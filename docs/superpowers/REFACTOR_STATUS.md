@@ -13,6 +13,10 @@
 >   Thesis view, its only reader. `pb-views.js` correspondingly holds **7** tab views, not
 >   11. Nothing else about the floor moved — the counts below are the inc-36 audit as
 >   taken, and are left as written.
+>   **38 again since 2026-12-11**: `useStockSearch` joined for the watchlist's search-any-
+>   stock (product change, not refactor work). It is an impure reader coupled to `DATA`
+>   (`ALL_TICKERS`) and the network (`fetchYahooSearch`), consumed by `pb-views.js`, which
+>   is exactly the bridge's admission rule.
 > - **Phase 5** (IndexedDB) will **not** be built. Both justifications failed measurement:
 >   the app uses **261 KB = 5.1%** of a 5 MB budget (812 KB / 15.9% on a 5-year model, churny
 >   blobs bounded by construction), and Safari's ITP evicts IndexedDB too, so the swap does not
