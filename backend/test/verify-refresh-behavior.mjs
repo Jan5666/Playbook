@@ -62,7 +62,7 @@ const VERIFY_HTML = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
   }
   window.fetch = async (u, o) => {
     const s = String(u || '');
-    // The app wraps Yahoo in corsmirror first: https://corsmirror.com/v1?url=ENCODED
+    // The app wraps Yahoo in a ?url=ENCODED proxy first (hexlet-raw since 2026-12-12)
     let inner = null;
     try { inner = new URL(s).searchParams.get('url'); } catch (e) {}
     if (inner && inner.includes('/v8/finance/chart/')) {

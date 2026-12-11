@@ -69,15 +69,18 @@ eq('fetchFxRates accepts a payload with no result field, forcing USD=1', r && r.
 installFetch(['notok', { result: 'success', rates: { ZAR: 17.1, AUD: 1.5 } }]);
 r = await PBData.fetchFxRates();
 ok('fetchFxRates falls through to the next proxy on !ok', r && r.rates.ZAR === 17.1);
-eq('fetchFxRates ladder order is direct -> corsmirror', calls.map(c => c.url), [
+// 2026-12-12: corsmirror, cors.lol and allorigins.win were all measured dead; the
+// fallbacks are now the two live raw-body proxies (FX reads res.json(), so the
+// enveloping ones -- hexlet /get, jina -- cannot serve here).
+eq('fetchFxRates ladder order is direct -> hexlet raw', calls.map(c => c.url), [
   'https://open.er-api.com/v6/latest/USD',
-  'https://corsmirror.com/v1?url=https%3A%2F%2Fopen.er-api.com%2Fv6%2Flatest%2FUSD'
+  'https://allorigins.hexlet.app/raw?url=https%3A%2F%2Fopen.er-api.com%2Fv6%2Flatest%2FUSD'
 ]);
 
 installFetch([{ result: 'success', rates: { JPY: 155 } }]);
 r = await PBData.fetchFxRates();
 ok('fetchFxRates rejects a single-rate result (needs >= 2) and exhausts the ladder', r === null);
-ok('fetchFxRates tries all 4 ladder entries before giving up', calls.length === 4);
+ok('fetchFxRates tries all 3 ladder entries before giving up', calls.length === 3);
 
 installFetch(['throw']);
 ok('fetchFxRates returns null when every attempt throws', await PBData.fetchFxRates() === null);
@@ -111,15 +114,17 @@ installFetch([{ rates: { ZAR: 0 } }, { rates: { ZAR: -3 } }, { rates: { ZAR: '18
               { rates: { ZAR: 19.25 } }]);
 ok('fetchHistoricalFx skips zero/negative/non-numeric rates, then falls to exchangerate.host',
   await PBData.fetchHistoricalFx('2026-03-04', 'ZAR') === 19.25);
-eq('fetchHistoricalFx exhausts all 4 proxies on endpoint 1 before endpoint 2',
-  [calls.length, calls[4].url],
+// Endpoint 1 takes the first three bad payloads (its whole ladder), endpoint 2's
+// direct call gets the empty one, and its first proxy the good rate.
+eq('fetchHistoricalFx exhausts all 3 ladder entries on endpoint 1 before endpoint 2',
+  [calls.length, calls[3].url],
   [5, 'https://api.exchangerate.host/2026-03-04?base=USD&symbols=ZAR']);
 
 PBData._resetFxCache();
 installFetch(['notok']);
 ok('fetchHistoricalFx returns null when both endpoints fail everywhere',
   await PBData.fetchHistoricalFx('2026-05-06', 'GBP') === null);
-ok('fetchHistoricalFx tries 2 endpoints x 4 proxies = 8 attempts', calls.length === 8);
+ok('fetchHistoricalFx tries 2 endpoints x 3 ladder entries = 6 attempts', calls.length === 6);
 installFetch([{ rates: { GBP: 0.78 } }]);
 ok('a FAILED historical lookup is not cached (a retry re-fetches)',
   await PBData.fetchHistoricalFx('2026-05-06', 'GBP') === 0.78 && calls.length === 1);
@@ -226,7 +231,7 @@ function stallingJson(signal) {
   });
 }
 
-// The real ladders are walked in full (4 proxies live, 2 endpoints x 4 historical);
+// The real ladders are walked in full (3 entries live, 2 endpoints x 3 historical);
 // only the per-attempt deadline is shortened, so the shapes under test are the
 // shipped ones. The HUNG guard is an order of magnitude above the whole walk.
 PBData._setFxTimeoutMs(50);
@@ -242,7 +247,7 @@ const fxStalled = await Promise.race([
 ]);
 ok('fetchFxRates: stalled body settles instead of hanging forever', fxStalled !== 'HUNG');
 ok('fetchFxRates: stalled body walks the whole ladder → null',
-  fxStalled === null && fxStallCalls === 4);
+  fxStalled === null && fxStallCalls === 3);
 
 // …and the very next call must reach the network again, not reuse a dead promise.
 installFetch([{ result: 'success', rates: { ZAR: 19.1, GBP: 0.8 } }]);

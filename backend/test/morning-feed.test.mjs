@@ -201,7 +201,9 @@ if (!isChild) {
     // serves, a dead edge is paid for at most PROXY_TRIP times, not once per URL.
     // (With every route refusing, cooled edges are still re-asked by design: a
     // cooling proxy is moved back, never removed.)
-    const DEAD = ['allorigins.win'];
+    // 2026-12-12: the ladder is hexlet-raw, sirjosh, hexlet-get, jina. Kill the
+    // hexlet host (two ladder entries) and keep sirjosh + jina live.
+    const DEAD = ['allorigins.hexlet.app'];
     const GOOD_BODY = '{"chart":{"result":[{"meta":{"regularMarketPrice":1}}]}}';
     let wasted = 0;
     globalThis.fetch = async (u) => {
@@ -214,7 +216,7 @@ if (!isChild) {
       wasted <= 2 * 2, `${wasted} requests to dead edges for 20 URLs`);
     const order = PBData.orderedProxies().map(p => p.name);
     ok('E3: the tripped edges sit at the back of the ladder',
-      ['allorigins-get', 'allorigins-raw'].every(n => order.indexOf(n) > order.indexOf('codetabs')),
+      ['hexlet-raw', 'hexlet-get'].every(n => order.indexOf(n) > order.indexOf('sirjosh')),
       order.join(' > '));
     // A 404 is Yahoo's answer about the SYMBOL — it must not cool the proxy.
     PBData._setLastGoodProxy(null); PBData._resetProxyHealth();
@@ -223,8 +225,8 @@ if (!isChild) {
     for (let i = 0; i < 4; i++) await PBData.fetchViaProxies('https://query1.finance.yahoo.com/v8/finance/chart/GONE' + i);
     ok('E3: a 404 does not trip anything', PBData.orderedProxies()[0].name === FIRST);
     // One success clears the record: a proxy that came back is not punished.
-    const firstHost = new URL(PBData.orderedProxies()[0].build('https://x.test/')).pathname;
-    globalThis.fetch = async (u) => (new URL(u).pathname === firstHost && u.includes('allorigins.win/get')
+    const firstPrefix = PBData.orderedProxies()[0].build('https://x.test/').split('?')[0];
+    globalThis.fetch = async (u) => (u.split('?')[0] === firstPrefix
       ? { ok: true, status: 200, text: async () => GOOD_BODY } : { ok: false, status: 503, text: async () => '' });
     PBData._resetProxyHealth();
     PBData._setLastGoodProxy(null);
