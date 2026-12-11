@@ -170,6 +170,22 @@ Adding a **new runtime file** additionally requires ALL of:
   call site is inside a function body.
 - Import matching: `IMPORT_SYNONYMS.total` has **no bare "total"**; "Book Cost" is
   deliberately claimed as a TOTAL column, not per-share cost.
+- **Easy Equities redesigned its transaction history (2026-11) and the screenshot import
+  read it as junk.** The labelled table (`DATE` / `COMMENT` / `DEBIT/CREDIT`) became a card
+  per trade with no labels: `24 Nov 2026` / `Bought Naspers Limited 1.5289 @ 64,999.00` /
+  `-R993.75` right-aligned and vertically centred, so Tesseract drops the amount wherever its
+  centre line falls. Real OCR of Jan's screenshot put it **between `@` and the price**. The
+  parser therefore lifts every currency-signed amount out *before* matching the comment, and
+  cuts the page into cards at each date so a scrolled list yields one row per buy. Three
+  things are load-bearing, and `ee-ocr-parse.test.mjs` pins each: history is checked
+  **before** the broker note (the list's separate fee rows, "Broker Commission" and
+  "Securities Transfer Tax", are two note markers, so with the note checked first a list of
+  buys read as ONE note); a history row's market comes from the **rand sign**, never
+  `eeDetectMarket` (a history page has no EXCHANGE field, and that scan read "Satrix
+  **Nasdaq** 100" as the US exchange); and two identical cards on ONE screenshot stay two
+  trades (`eeShot`), while the same card on two overlapping screenshots collapses to one.
+  The "@" price is still in **cents** on the JSE and the debit cross-check still picks the
+  reading; a TFSA row with no readable debit is now divided too (only `'JSE'` used to be).
 - `marketOpen` **fails open** (returns true) if Intl throws; CRYPTO is always open.
 - The live Worker runs an older bundle until Jan redeploys (GAPS.md #3) — don't
   chase "server fired a weird alert" bugs in repo code first.

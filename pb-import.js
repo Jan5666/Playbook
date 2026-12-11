@@ -590,12 +590,14 @@ function isEEEmailScreenshot(text) {
   ].reduce((n, re) => n + (re.test(t) ? 1 : 0), 0);
   return hits >= 2;
 }
-// A transaction-history row: "Bought <name> <qty> @ <price>" with a DEBIT/CREDIT
-// cash line. Only buys are imported (a "Sold" row would reduce a holding, which
-// the add-to-position flow doesn't model).
+// A transaction-history screen: "Bought|Sold <name> <qty> @ <price>" rows.
+// Detected by that shape alone (a quantity right before "@") — the 2026-11
+// redesign dropped the DATE / COMMENT / DEBIT/CREDIT labels the original table
+// carried, so no label can be required. A screen of only sells is still history
+// (it imports nothing, rather than falling through to the list parser and
+// offering "24 Nov 2026" as a holding). See parseEEHistoryScreenshot.
 function isEEHistoryScreenshot(text) {
-  const t = String(text || '').toLowerCase();
-  return /\bbought\b/.test(t) && /debit\s*\/?\s*credit/.test(t) && /@/.test(text || '');
+  return /\b(?:bought|sold)\b[\s\S]{1,240}?\d\s*@/i.test(String(text || ''));
 }
 // Chrome / label text that must never be mistaken for an instrument name.
 const EE_CHROME_RE = /(profit\s*\/?\s*loss|exchange|^open$|^closed$|^sell$|buy more|my holding|current value|purchase value|purchase price|previous close|dividend rewards|tap here|^pricing$|last updated|selling at|buying at|last price|delayed|biz news|own the market|asset management|portfolio|watchlist|notify|my funds|\btotal\b|my investments|available|net value|account value|view all|all holdings|^(?:jse|jnb|nasdaq|nsdq|nyse|nyq|nms|arca|amex|bats|lse|lon|asx|fra|fwb|etr|par|epa|ams|xetra)$)/i;
@@ -800,13 +802,39 @@ function parseEEListScreenshot(lines, market) {
 // table labels) that must never be mistaken for it.
 const EE_COMPANY_SUFFIX_RE = /\b(limited|ltd|plc|inc|incorporated|corp|corporation|group|holdings?|company|reit|properties|investments?|capital|resources|industries|international|bank|n\.?v|s\.?a|s\.?e|a\.?g)\b/i;
 const EE_EMAIL_CHROME_RE = /(easyequities|first world trader|wework|coworking|oxford|rosebank|johannesburg|south africa|reg\.?\s*no|vat\s*no|account|acc\.?\s*num|trader\s*:|invoice|submission|settlement|broker\s*commission|securities\s*transfer|investor\s*protection|value-?added|easymoney|trade\s*value|trade\s*price|total\s*cost|total\s*transaction|transaction\s*cost|^detail\b|^zar\b|^shares\b|^fsrs?\b|^traded\b|jan\s*stander|biz news)/i;
-// Pull a yyyy-mm-dd date from the value of a labelled row (label and value may
-// share a line or wrap to the next couple). Tolerates -, / or . separators and
-// any trailing time. Returns '' when none is found.
+// Every date in a string, as { at, end, ymd }. Three spellings: the broker note's
+// and the old history table's "2026-06-22" (-, / or . separators, any trailing
+// time), the redesigned history's "24 Nov 2026", and "Nov 24, 2026". ymd is ''
+// for a date-shaped token that names no real day ("31 Feb 2026"), so it still
+// marks a history card boundary but never books an impossible date.
+const _EE_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const _EE_MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+const EE_DATE_RE = new RegExp(
+  '\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b'
+  + '|\\b(\\d{1,2})\\s+' + _EE_MON + ',?\\s+(20\\d{2})\\b'
+  + '|\\b' + _EE_MON + '\\s+(\\d{1,2}),?\\s+(20\\d{2})\\b', 'gi');
+function _eeYmd(y, mo, d) {
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function _eeDatesIn(s) {
+  const out = [];
+  const re = new RegExp(EE_DATE_RE.source, 'gi');
+  let m;
+  while ((m = re.exec(String(s || '')))) {
+    const mon = (w) => _EE_MONTHS[String(w).slice(0, 3).toLowerCase()];
+    const ymd = m[1] ? _eeYmd(+m[1], +m[2], +m[3])
+              : m[4] ? _eeYmd(+m[6], mon(m[5]), +m[4])
+              : _eeYmd(+m[9], mon(m[7]), +m[8]);
+    out.push({ at: m.index, end: m.index + m[0].length, ymd });
+  }
+  return out;
+}
+// The first real date in a line, as yyyy-mm-dd; '' when none is found.
 const _eeDateInLine = (l) => {
-  const m = String(l).match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
-  return (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31)
-    ? `${m[1]}-${String(+m[2]).padStart(2, '0')}-${String(+m[3]).padStart(2, '0')}` : '';
+  const d = _eeDatesIn(l).find(x => x.ymd);
+  return d ? d.ymd : '';
 };
 function eeFindDate(lines, labelRe) {
   for (let i = 0; i < lines.length; i++) {
@@ -873,46 +901,123 @@ function parseEEEmailScreenshot(lines, market) {
     purchaseDate: date || '',
   };
 }
-// Parse one transaction-history row ("Bought <name> <qty> @ <price>" + a
-// DEBIT/CREDIT cash line). The COMMENT wraps over several OCR lines, so it's
-// rejoined before matching. Quantity always carries a decimal, which separates
-// it cleanly from any number inside the name.
-function parseEEHistoryScreenshot(lines, market) {
-  const joined = lines.join(' ').replace(/\s{2,}/g, ' ');
-  // Thousands groups must be exactly 3 digits: with a free-form [\d,\s]* a name
-  // ending in a number ("Satrix 40 12.5000") had that number glued onto the
-  // quantity (4012.5).
-  const m = joined.match(/bought\s+(.+?)\s+(\d{1,3}(?:[,\s]\d{3})*\.\d+|\d+\.\d+)\s*@\s*R?\s*([\d,\s]*\.?\d+)/i);
+// Transaction history — one row per buy. Two layouts share the "Bought <name>
+// <qty> @ <price>" comment:
+//  • the original table row, every field labelled:
+//        DATE 2026-06-22 / COMMENT Bought Afrimat Limited 34.5052 @ 2,880.00
+//        DEBIT/CREDIT -R993.75
+//  • the 2026-11 redesign, a card per transaction with no labels at all — date
+//    on top, the comment wrapping beneath it, the cash amount right-aligned and
+//    vertically centred. Real Tesseract output for one card:
+//        24 Nov 2026
+//        Bought Naspers Limited 1.5289 @ -R993.75
+//        64,999.00
+//    i.e. the amount lands wherever its centre line falls — here between "@"
+//    and the price; on a one-line comment, beside the date or before the
+//    quantity. So the amount is found by its currency sign and lifted out of
+//    the text BEFORE the comment is matched, wherever it sits.
+// A screenshot of the redesigned list holds many cards. It is cut into cards at
+// each date, and each card at each Bought/Sold, so every buy gets its own date
+// and its own cash amount. Only buys are imported (a "Sold" row would reduce a
+// holding, which the add-to-position flow doesn't model); sells, deposits and
+// the separate fee rows have no "Bought" and are skipped.
+
+// A cash amount always carries its currency sign ("-R993.75", "R1,375.13",
+// "-$300.00"); the "@" price never does. OCR drops or mangles the minus
+// ("R35.89", "“R2.48"), so the sign is optional and only used to prefer a debit.
+// Thousands groups may not cross a line break, or an amount would swallow the
+// start of the next line.
+const EE_CASH_RE = /(^|[^A-Za-z0-9])([-−–—~]?)[  ]?([R$£€])[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d.,]?\d)/g;
+// Thousands groups must be exactly 3 digits: with a free-form [\d,\s]* a name
+// ending in a number ("Satrix 40 12.5000") had that number glued onto the
+// quantity (4012.5). Quantity always carries a decimal, which separates it from
+// any number inside the name. Up to 8 stray glyphs may sit between "@" and the
+// price ("@ ’\n59.00" is real OCR).
+const EE_BOUGHT_RE = /\bbought\s+([\s\S]+?)\s+(\d{1,3}(?:[,  ]\d{3})+\.\d+|\d+\.\d+)\s*@[^A-Za-z0-9]{0,8}?[R$£€]?[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d.,]?\d)/i;
+function _eeHistoryRow(seg, ymd, resolveMarket) {
+  const cash = [];
+  EE_CASH_RE.lastIndex = 0;
+  let c;
+  while ((c = EE_CASH_RE.exec(seg))) {
+    const at = c.index + c[1].length;
+    cash.push({ at, end: c.index + c[0].length, signed: !!c[2], ccy: c[3], value: parseDecimal(c[4]) });
+  }
+  const blank = (keep) => {
+    let s = '', from = 0;
+    for (const x of cash) { if (x === keep) continue; s += seg.slice(from, x.at) + ' '; from = x.end; }
+    return s + seg.slice(from);
+  };
+  let used = null;
+  let m = EE_BOUGHT_RE.exec(blank(null));
+  if (!m) {
+    // A layout that prints the price WITH its currency sign ("@ R28.80") had it
+    // lifted out as cash above: retry with the amount right after "@" kept.
+    const afterAt = cash.find(x => /@[^A-Za-z0-9]{0,8}$/.test(seg.slice(0, x.at)));
+    if (afterAt) { m = EE_BOUGHT_RE.exec(blank(afterAt)); if (m) used = afterAt; }
+  }
   if (!m) return null;
-  const name = eeCleanName(m[1]);
+  const name = eeCleanName(m[1].replace(/\s+/g, ' '))
+    .split(' ').filter(t => /[A-Za-z0-9&]/.test(t)).join(' ');   // stray OCR glyphs (" : ", " ’ ")
   const shares = parseDecimal(m[2]);
   const atPrice = parseDecimal(m[3]);
-  const debitRaw = eeFieldValue(lines, /debit\s*\/?\s*credit/i);
-  const debit = debitRaw != null ? Math.abs(debitRaw) : null;
+  const rest = cash.filter(x => x !== used && isFinite(x.value) && x.value > 0);
+  const pick = rest.find(x => x.signed) || rest[0] || null;
+  let debit = pick ? pick.value : null;
+  // The old table could print the amount without its currency sign.
+  if (debit == null && /debit\s*\/?\s*credit/i.test(seg)) {
+    const v = eeFieldValue(seg.split('\n'), /debit\s*\/?\s*credit/i);
+    if (v != null && v !== 0) debit = Math.abs(v);
+  }
+  const market = resolveMarket(pick ? pick.ccy : null);
   const derived = (debit != null && shares > 0) ? debit / shares : null;
-  // The JSE quotes share prices in cents in the history ("@ 2,880.00" = R28.80),
-  // but US prices appear in dollars. Rather than hard-code that, pick whichever
-  // reading of the "@" price reproduces the cash debit (= shares × price) — which
-  // self-corrects the cents convention for any market. The "@" price is exact
-  // (the cash debit is only 2-dp), so it's preferred over debit ÷ shares.
+  // The JSE quotes share prices in cents in the history ("@ 2,880.00" = R28.80,
+  // "@ 64,999.00" = R649.99), but US prices appear in dollars. Rather than
+  // hard-code that, pick whichever reading of the "@" price reproduces the cash
+  // debit (= shares × price) — which self-corrects the cents convention for any
+  // market. The "@" price is exact (the cash debit is only 2-dp), so it's
+  // preferred over debit ÷ shares.
   let cost = null;
   if (atPrice != null && atPrice > 0 && derived != null) {
     const asIs = Math.abs(atPrice - derived) / derived;
     const asCents = Math.abs(atPrice / 100 - derived) / derived;
     cost = asCents < asIs ? atPrice / 100 : atPrice;
   } else if (atPrice != null && atPrice > 0) {
-    cost = market === 'JSE' ? atPrice / 100 : atPrice;
+    // No readable debit. TFSA holdings are JSE listings, quoted in cents too.
+    cost = (market === 'JSE' || market === 'TFSA') ? atPrice / 100 : atPrice;
   } else {
     cost = derived;
   }
-  const date = eeFindDate(lines, /\bdate\b/i);
   if (!name && !(isFinite(shares) && shares > 0)) return null;
   return {
     query: name || '', nameHint: name || '', tickerHint: null, marketHint: market,
     shares: (isFinite(shares) && shares > 0) ? shares : null,
     costBasis: (cost != null && isFinite(cost) && cost > 0) ? cost : null,
-    purchaseDate: date || '',
+    purchaseDate: ymd || '',
   };
+}
+// resolveMarket(currencySign) -> market code: a rand amount means the ZAR
+// account, which trades the JSE.
+function parseEEHistoryScreenshot(lines, resolveMarket) {
+  const text = lines.join('\n');
+  const dates = _eeDatesIn(text);
+  // Cards run from one date to the next; the date itself is cut out so it can
+  // never run into a name. Text above the first date (the page title, or a card
+  // whose date scrolled off the top) is a card with no date.
+  const cards = [{ ymd: '', s: text.slice(0, dates.length ? dates[0].at : text.length) }];
+  dates.forEach((d, i) => cards.push({ ymd: d.ymd, s: text.slice(d.end, i + 1 < dates.length ? dates[i + 1].at : text.length) }));
+  const out = [];
+  for (const card of cards) {
+    const verbs = [...card.s.matchAll(/\b(bought|sold)\b/gi)];
+    verbs.forEach((v, k) => {
+      if (v[1].toLowerCase() !== 'bought') return;
+      // The first transaction also owns the card's text above it — the amount
+      // can sit on the date line when the comment is a single line.
+      const seg = card.s.slice(k === 0 ? 0 : v.index, k + 1 < verbs.length ? verbs[k + 1].index : card.s.length);
+      const row = _eeHistoryRow(seg, card.ymd, resolveMarket);
+      if (row) out.push(row);
+    });
+  }
+  return out;
 }
 // Two views of the *same* trade — an emailed broker note and its transaction-
 // history row — read as two holdings. Left alone they'd double the position when
@@ -924,6 +1029,11 @@ function parseEEHistoryScreenshot(lines, market) {
 const _eeNorm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function _eeFirstWord(s) { const m = String(s || '').toLowerCase().match(/[a-z]{3,}/); return m ? m[0] : ''; }
 function _eeSameTrade(a, b) {
+  // Two rows read off ONE history screenshot are two cards, so two trades — even
+  // at an identical quantity on the same day. Only rows from different
+  // screenshots (a note and its history row, or two overlapping scrolls of the
+  // list) can be the same trade.
+  if (a.eeShot != null && a.eeShot === b.eeShot) return false;
   if (a.marketHint !== b.marketHint) return false;
   if (a.purchaseDate && b.purchaseDate && a.purchaseDate !== b.purchaseDate) return false;
   const sa = a.shares, sb = b.shares;
@@ -950,6 +1060,9 @@ function dedupeEeHoldings(list) {
   }
   return out;
 }
+// Each history screenshot's rows carry the same eeShot, so dedupe can tell two
+// cards on one screen (two trades) from one trade seen twice (two screens).
+let _eeShotSeq = 0;
 // defaultMarket = the market the user started from (the Holdings tab they were on
 // when they tapped Import). It's the fallback when a screenshot's own exchange
 // can't be read, and it disambiguates JSE vs TFSA (which share listings).
@@ -957,17 +1070,29 @@ function parseEasyEquitiesScreenshot(text, defaultMarket, opts) {
   const lines = String(text || '').replace(/\r/g, '').split('\n')
     .map(s => s.replace(/ /g, ' ').trim()).filter(Boolean);
   if (lines.length === 0) return [];
+  // Transaction history first: a scrolled history list also shows the separate
+  // fee rows ("Broker Commission", "Securities Transfer Tax"), which are broker-
+  // note markers — so a list of buys would otherwise be read as ONE note. Its
+  // market comes from the cash amount, not eeDetectMarket: a history page has no
+  // EXCHANGE field, and that scan would read a fund NAME ("Satrix Nasdaq 100")
+  // as the US exchange.
+  const isHistory = isEEHistoryScreenshot(text);
+  if (isHistory) {
+    const all = lines.join(' ');
+    const zar = /\bzar\b/i.test(all) && !/\b(usd|gbp|eur|aud)\b/i.test(all);
+    const resolve = (ccy) => eeResolveMarket(ccy === 'R' || (!ccy && zar) ? 'JSE' : null, defaultMarket);
+    const shot = ++_eeShotSeq;
+    const rows = parseEEHistoryScreenshot(lines, resolve).map(h => ({ ...h, eeShot: shot }));
+    if (rows.length) return rows;
+  }
   const market = eeResolveMarket(eeDetectMarket(lines, defaultMarket), defaultMarket);
-  // Broker note and transaction-history rows are checked first: the note's own
-  // "SHARES … FSRs" line would otherwise be mistaken for a holding page.
+  // The broker note is checked before the holding page: the note's own
+  // "SHARES … FSRs" line would otherwise be mistaken for one.
   if (isEEEmailScreenshot(text)) {
     const h = parseEEEmailScreenshot(lines, market);
     return h ? [h] : [];
   }
-  if (isEEHistoryScreenshot(text)) {
-    const h = parseEEHistoryScreenshot(lines, market);
-    return h ? [h] : [];
-  }
+  if (isHistory) return [];
   if (isEEDetailScreenshot(text)) {
     const h = parseEEDetailScreenshot(lines, market, opts && opts.headerText);
     return h ? [h] : [];

@@ -429,5 +429,143 @@ COMMENT Bought Afrimat Limited 10.0000 @ 2,900.00
 DEBIT/CREDIT -R290.00`, 'JSE')]);
 check('distinct same-stock buys kept separate', twoBuys.length === 2, `got ${twoBuys.length}`);
 
+// ── Transaction history, 2026-11 redesign: a card per trade, NO labels ────────
+// EE dropped DATE / COMMENT / DEBIT/CREDIT. Each transaction is now a card: the
+// date ("24 Nov 2026"), the comment wrapping beneath it, and the cash amount
+// right-aligned and vertically centred — so OCR drops the amount wherever its
+// centre line falls. NEW_NASPERS is REAL Tesseract.js 5.1.1 output (the version
+// the app loads) for the user's own screenshot: the amount landed between "@"
+// and the price, which the old "@ <price>" match could not get past.
+console.log('\nTransaction history — redesigned card (real OCR)');
+const NEW_NASPERS = `24 Nov 2026
+Bought Naspers Limited 1.5289 @ -R993.75
+64,999.00`;
+const nn = parse(NEW_NASPERS, 'JSE');
+check('one holding parsed (not list-parser junk)', nn.length === 1, `got ${nn.length}: ${JSON.stringify(nn.map(h => h.query))}`);
+const n0 = nn[0] || {};
+check('name = Naspers Limited', n0.query === 'Naspers Limited', `got "${n0.query}"`);
+check('shares = 1.5289', approx(n0.shares, 1.5289, 1e-9), `got ${n0.shares}`);
+check('@ 64,999.00 cents → R649.99 (debit 993.75 ÷ 1.5289 ≈ 649.98)', approx(n0.costBasis, 649.99, 1e-9), `got ${n0.costBasis}`);
+check('date "24 Nov 2026" → 2026-11-24', n0.purchaseDate === '2026-11-24', `got ${n0.purchaseDate}`);
+check('market = JSE', n0.marketHint === 'JSE', `got ${n0.marketHint}`);
+check('no ticker hint (resolved by name)', n0.tickerHint == null, `got ${n0.tickerHint}`);
+const nUS = parse(NEW_NASPERS, 'US')[0] || {};
+check('rand debit → JSE even when started from the US tab', nUS.marketHint === 'JSE' && approx(nUS.costBasis, 649.99, 1e-9), `got ${nUS.marketHint} ${nUS.costBasis}`);
+const nTF = parse(NEW_NASPERS, 'TFSA')[0] || {};
+check('started from the TFSA tab → TFSA', nTF.marketHint === 'TFSA' && approx(nTF.costBasis, 649.99, 1e-9), `got ${nTF.marketHint} ${nTF.costBasis}`);
+
+// Wherever OCR puts the amount, and however it mangles it, the row reads the same.
+console.log('\nTransaction history — redesigned card, amount placement / OCR noise');
+const NASPERS_VARIANTS = {
+  'amount beside the date': `24 Nov 2026 -R993.75\nBought Naspers Limited 1.5289 @ 64,999.00`,
+  'amount between name and quantity': `24 Nov 2026\nBought Naspers Limited -R993.75\n1.5289 @ 64,999.00`,
+  'amount on its own line after the price': `24 Nov 2026\nBought Naspers Limited 1.5289 @\n64,999.00\n-R993.75`,
+  'minus dropped + stray glyph after "@"': `24 Nov 2026\nBought Naspers Limited R993.75\n1.5289 @ ’\n64,999.00`,
+  'unicode minus sign': `24 Nov 2026\nBought Naspers Limited 1.5289 @ −R993.75\n64,999.00`,
+  'stray ":" token inside the wrapped name': `24 Nov 2026\nBought Naspers :\nLimited 1.5289 @ -R993.75\n64,999.00`,
+  'full month name': `24 November 2026\nBought Naspers Limited 1.5289 @ -R993.75\n64,999.00`,
+  'month-first date': `Nov 24, 2026\nBought Naspers Limited 1.5289 @ -R993.75\n64,999.00`,
+};
+for (const [label, txt] of Object.entries(NASPERS_VARIANTS)) {
+  const r = parse(txt, 'JSE');
+  const h = r[0] || {};
+  check(label, r.length === 1 && h.query === 'Naspers Limited' && approx(h.shares, 1.5289, 1e-9)
+    && approx(h.costBasis, 649.99, 1e-9) && h.purchaseDate === '2026-11-24' && h.marketHint === 'JSE',
+    JSON.stringify(r.map(x => [x.query, x.shares, x.costBasis, x.purchaseDate, x.marketHint])));
+}
+const badDay = parse(`31 Feb 2026\nBought Naspers Limited 1.5289 @ -R993.75\n64,999.00`, 'JSE')[0] || {};
+check('an impossible date books no date ("31 Feb")', badDay.purchaseDate === '' && approx(badDay.costBasis, 649.99, 1e-9), `got ${badDay.purchaseDate}`);
+
+// A scrolled list: many cards per screenshot. NEW_LIST is real Tesseract output
+// for a rendered list in that style — noisy on purpose (dropped minus signs, a
+// stray ":" and "’", a curly quote before a fee). It also carries the separate
+// fee rows, two of which are broker-NOTE markers: with the note checked first
+// the whole list read as one trade confirmation.
+console.log('\nTransaction history — redesigned list (many cards)');
+const NEW_LIST = `Transaction history
+
+24 Nov 2026
+Bought Naspers Limited -R993.75
+1.5289 @ 64,999.00
+24 Nov 2026
+Bought Hosken R35.89
+Consolidated Investments :
+Limited 0.2105 @ 17,050.00
+24 Nov 2026 2
+Broker Commission R2.48
+24 Nov 2026
+Securities Transfer Tax “R2.48
+21 Nov 2026
+Bought Satrix 40 ETF -R1,375.13
+12.5000 @ 11,001.00
+20 Nov 2026
+Sold Afrimat Limited R290.00
+10.0000 @ 2,900.00
+19 Nov 2026
+
+. R1,000.00
+Deposit
+18 Nov 2026
+Bought Jubilee Metals R993.75
+Group PLC 1,684.3220 @ ’
+59.00
+`;
+const nl = parse(NEW_LIST, 'JSE');
+check('4 buys read (sell, deposit and fee rows skipped)', nl.length === 4, `got ${nl.length}: ${JSON.stringify(nl.map(h => h.query))}`);
+const LIST_EXPECT = [
+  ['Naspers Limited', 1.5289, 649.99, '2026-11-24'],
+  ['Hosken Consolidated Investments Limited', 0.2105, 170.50, '2026-11-24'],
+  ['Satrix 40 ETF', 12.5, 110.01, '2026-11-21'],
+  ['Jubilee Metals Group PLC', 1684.322, 0.59, '2026-11-18'],
+];
+LIST_EXPECT.forEach(([name, sh, cost, date], i) => {
+  const h = nl[i] || {};
+  check(`card ${i + 1}: ${name} ${sh} @ R${cost} on ${date}`,
+    h.query === name && approx(h.shares, sh, 1e-9) && approx(h.costBasis, cost, 1e-9) && h.purchaseDate === date && h.marketHint === 'JSE',
+    JSON.stringify([h.query, h.shares, h.costBasis, h.purchaseDate, h.marketHint]));
+});
+check('no sold / deposit / fee row leaked in', !nl.some(h => /afrimat|deposit|commission|transfer/i.test(h.query)), JSON.stringify(nl.map(h => h.query)));
+check('list names carry no amounts', nl.every(h => !moneyInName(h.query)), JSON.stringify(nl.map(h => h.query)));
+check('a screen of only sells imports nothing (no "24 Nov 2026" junk row)',
+  parse(`20 Nov 2026\nSold Afrimat Limited R290.00\n10.0000 @ 2,900.00`, 'JSE').length === 0);
+const headless = parse(`Bought Naspers Limited 1.5289 @ -R993.75\n64,999.00\n21 Nov 2026\nBought Satrix 40 ETF -R1,375.13\n12.5000 @ 11,001.00`, 'JSE');
+check('a card whose date scrolled off gets no date — never the next card\'s',
+  headless.length === 2 && headless[0].purchaseDate === '' && headless[1].purchaseDate === '2026-11-21',
+  JSON.stringify(headless.map(h => [h.query, h.purchaseDate])));
+
+// The market comes from the cash amount, not an exchange scan: the history has
+// no EXCHANGE field, and scanning the text read a fund NAME as the US exchange.
+console.log('\nTransaction history — market and cents convention');
+const nasdaqFund = parse(`21 Nov 2026\nBought Satrix Nasdaq 100 ETF 2.0000 @ -R500.00\n25,000.00`, 'JSE')[0] || {};
+check('"Satrix Nasdaq 100" in rand stays on the JSE', nasdaqFund.marketHint === 'JSE', `got ${nasdaqFund.marketHint}`);
+check('…and its cents price reads R250.00', approx(nasdaqFund.costBasis, 250, 1e-9), `got ${nasdaqFund.costBasis}`);
+const usNew = parse(`24 Nov 2026\nBought Apple Inc 2.0000 @ -$300.00\n150.00`, 'US')[0] || {};
+check('US-dollar card keeps $150 (no cents ÷100) on the US tab', usNew.marketHint === 'US' && approx(usNew.costBasis, 150, 1e-9), `got ${usNew.marketHint} ${usNew.costBasis}`);
+const signedPrice = parse(`24 Nov 2026\nBought Naspers Limited 1.5289 @ R649.99\n-R993.75`, 'JSE')[0] || {};
+check('a price printed WITH its currency sign is still the price', approx(signedPrice.costBasis, 649.99, 1e-9) && approx(signedPrice.shares, 1.5289, 1e-9), `got ${signedPrice.shares} @ ${signedPrice.costBasis}`);
+const oldSigned = parse(`DATE 2026-06-20\nCOMMENT Bought Apple Inc 2.0000 @ $150.00\nDEBIT/CREDIT -$300.00`, 'US')[0] || {};
+check('old table: "@ $150.00" is the price, the DEBIT/CREDIT line the cash', approx(oldSigned.costBasis, 150, 1e-9), `got ${oldSigned.costBasis}`);
+const oldBare = parse(`DATE 2026-06-22\nCOMMENT Bought Afrimat Limited 34.5052 @ 2,880.00\nDEBIT/CREDIT -993.75`, 'JSE')[0] || {};
+check('old table: a DEBIT/CREDIT amount with no "R" still sets the cents reading', approx(oldBare.costBasis, 28.80, 1e-9), `got ${oldBare.costBasis}`);
+// No readable cash amount: the price convention falls back on the market. A
+// TFSA holding is a JSE listing, priced in cents too — it used to be booked at
+// 100x (only 'JSE' was divided).
+const noCash = `24 Nov 2026\nBought Naspers Limited 1.5289 @\n64,999.00`;
+const ncJ = parse(noCash, 'JSE')[0] || {}, ncT = parse(noCash, 'TFSA')[0] || {};
+check('no debit, JSE → cents (R649.99)', approx(ncJ.costBasis, 649.99, 1e-9), `got ${ncJ.costBasis}`);
+check('no debit, TFSA → cents too (R649.99, not R64,999)', ncT.marketHint === 'TFSA' && approx(ncT.costBasis, 649.99, 1e-9), `got ${ncT.marketHint} ${ncT.costBasis}`);
+
+// De-dup across the redesign: one trade seen on two screenshots collapses; two
+// trades that happen to share a card's every field, on ONE screenshot, do not.
+console.log('\nTransaction history — redesigned de-dup');
+check('the same list scanned twice (overlapping scrolls) → 4, not 8',
+  dedupe([...parse(NEW_LIST, 'JSE'), ...parse(NEW_LIST, 'JSE')]).length === 4);
+const twin = `24 Nov 2026\nBought Naspers Limited 1.5289 @ -R993.75\n64,999.00\n24 Nov 2026\nBought Naspers Limited 1.5289 @ -R993.75\n64,999.00`;
+const twinRows = parse(twin, 'JSE');
+check('two identical cards on one screen are two trades', twinRows.length === 2 && dedupe(twinRows).length === 2, `got ${twinRows.length} → ${dedupe(twinRows).length}`);
+const newAfrimat = `22 Jun 2026\nBought Afrimat Limited 34.5052 @ -R993.75\n2,880.00`;
+const noteAndCard = dedupe([...parse(EMAIL_AFRIMAT, 'JSE'), ...parse(newAfrimat, 'JSE')]);
+check('broker note + its redesigned history card → 1 holding', noteAndCard.length === 1 && approx(noteAndCard[0].shares, 34.5052, 0.01), JSON.stringify(noteAndCard.map(h => [h.query, h.shares])));
+
 console.log(`\n${failures === 0 ? 'ALL PASSED' : failures + ' CHECK(S) FAILED'}`);
 process.exit(failures === 0 ? 0 : 1);
