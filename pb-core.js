@@ -799,8 +799,9 @@
   // Apply reviewed crypto trades (the Luno screenshot import) to the positions
   // list. Pure: returns { positions, transactions, counts } for the caller to
   // store. Each trade: { id, coin, side: 'buy'|'sell'|'fee', date, qty, fee, coins,
-  // price } -- `coins` is the net wallet change (bought minus the coin fee, sold
-  // plus it), `price` is per coin in ctx.currency (default ZAR).
+  // price, feeCash? } -- `coins` is the net wallet change (bought minus the coin
+  // fee, sold plus it), `price` is per coin in ctx.currency (default ZAR), and
+  // `feeCash` is a fee taken in that currency instead (noted, changes no coins).
   //   * buy: adds `coins` at `price`. The coin fee is OUT of the cost basis, the
   //     way broker fees already are everywhere else (rule #3): the holding ends up
   //     with what the wallet holds, each coin costed at the trade price. A new coin
@@ -837,6 +838,10 @@
       const coins = Number(t && t.coins);
       const price = Number(t && t.price);
       const fee = Number(t && t.fee) > 0 ? Number(t.fee) : 0;
+      // A fee taken in rand (a sell order's) changes no coins; it is only noted.
+      const feeCash = Number(t && t.feeCash) > 0 ? Number(t.feeCash) : 0;
+      const feeNote = [fee ? 'fee ' + qtyStr(fee) + ' ' + coin : '', feeCash ? 'fee ' + feeCash.toFixed(2) + ' ' + ccy : '']
+        .filter(Boolean).join(', ');
       const date = (t && t.date) || today;
       if (!coin || !(coins > 0) || !isFinite(coins)) { counts.skipped++; continue; }
       const idx = next.findIndex(p => p && p.market === 'CRYPTO' && String(p.ticker).toUpperCase() === coin);
@@ -861,7 +866,7 @@
           counts.added++;
         }
         transactions.push(Object.assign(tx, { type: 'buy', shares: coins, price,
-          notes: fee ? label + ' - fee ' + qtyStr(fee) + ' ' + coin + ' (not in cost)' : label }));
+          notes: feeNote ? label + ' - ' + feeNote + ' (not in cost)' : label }));
         counts.buys++;
         continue;
       }
@@ -875,7 +880,7 @@
       if (t.side === 'sell') {
         const sold = Number(t.qty) > 0 ? Number(t.qty) : coins;
         transactions.push(Object.assign(tx, { type: 'sell', shares: sold, price: price > 0 ? price : 0,
-          notes: fee ? label + ' - fee ' + qtyStr(fee) + ' ' + coin : label }));
+          notes: feeNote ? label + ' - ' + feeNote : label }));
         counts.sells++;
       } else {
         transactions.push(Object.assign(tx, { type: 'fee', shares: coins, price: 0, notes: label + ' trading fee' }));

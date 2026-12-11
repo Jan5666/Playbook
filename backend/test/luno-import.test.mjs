@@ -429,6 +429,182 @@ console.log('applyCryptoTrades');
     (24.9 * 17.85 + 0.832345 * (19.10 / 0.832345) + 4.98 * 22) / 30.712345, 1e-9), applied.positions[0].costBasis);
 }
 
+// ── 8b. Order details (Exchange -> tap an order) ─────────────────────────────
+// Real OCR of this screen keeps ONLY the values: every grey label (ORDER TYPE,
+// STATUS, LIMIT PRICE, FILLED AMOUNT, VALUE, FEE...) drops out on the navy
+// background, the title wraps after "for", and the status icon reads as "@".
+const ORDER_ETH = `11:52 71 THR 64
+¢«
+Bought ETH 0.012000 for
+R 41,500 / ETH
+Limit
+Completed @
+3 December 2026 at 09:12
+R 41,500
+Good till cancelled
+ETH 0.012000
+ETH 0.012000
+3 December 2026 at 11:40
+R 498
+ETH 0.000048
+@ (>) :)
+Home Discover Pay
+`;
+// The same trade on the coin page: its card, and its fee as a separate card.
+const ETH_COIN_DEC = `15:51 aw! 2
+&
+(5) Ethereum
+Buy Sell Send More
+Balance ETH 0.04
+R 1,234.56
+DECEMBER 2026 A
+® ETH -0.000048 03 Dec 26
+Trading fee
+~ ETH 0.012 03 Dec 26
+Bought 0.012000 ETH/ZAR
+@ 41,500
+B (i) (>) i)
+Home Exchange Discover Pay
+`;
+// The same order, filled in two parts, as the table and coin page list it --
+// plus an unrelated buy earlier that day.
+const ETH_TABLE_DEC = `15:49 4 wl FT @
+ETH/ZAR 41,480 v eee
+Charts Order Book My Orders
+My trades Market trades
+DECEMBER 2026 A
+| 03, 11:40:02 290 41,500 0.007000
+| 03, 11:39:58 207 41,500 0.005000
+| 03, 08:15:31 124 41,500 0.003000
+`;
+const ETH_COIN_SPLIT = `15:51 aw! 2
+DECEMBER 2026 A
+® ETH -0.000028 03 Dec 26
+Trading fee
+~ ETH 0.007 03 Dec 26
+Bought 0.007000 ETH/ZAR
+@ 41,500
+® ETH -0.00002 03 Dec 26
+Trading fee
+~ ETH 0.005 03 Dec 26
+Bought 0.005000 ETH/ZAR
+@ 41,500
+Home Exchange Discover Pay
+`;
+// A sell: Luno takes this fee in RAND, so it changes no coins.
+const ORDER_BTC_SELL = `10:03 71 THR 80
+¢«
+Sold BTC 0.002000 for
+R 1,250,000 / BTC
+Limit
+Completed @
+5 December 2026 at 09:58
+R 1,250,000
+Good till cancelled
+BTC 0.002000
+BTC 0.002000
+5 December 2026 at 10:02
+R 2,500
+R 10.00
+Home Discover Pay
+`;
+const orderVariant = (o) => ORDER_ETH
+  .replace('Completed @', o.status || 'Completed @')
+  .replace('ETH 0.012000\nETH 0.012000', o.amounts || 'ETH 0.012000\nETH 0.012000')
+  .replace('R 498\n', o.value != null ? o.value + '\n' : 'R 498\n')
+  .replace('ETH 0.000048\n', o.fee != null ? o.fee + '\n' : 'ETH 0.000048\n');
+console.log('order details');
+{
+  const k = PBImport.lunoScreenKind;
+  check('order details read as an order, not a coin page', k(ORDER_ETH) === 'order' && k(ORDER_BTC_SELL) === 'order');
+  check('the coin pages still read as coin pages', k(BTC_COIN) === 'coin' && k(ETH_COIN_DEC) === 'coin');
+
+  const o = PBImport.parseLunoScreenshot(ORDER_ETH, { shot: 'o1' });
+  const t = o.trades[0];
+  check('one trade off the order screen', o.kind === 'order' && o.coin === 'ETH' && o.trades.length === 1 && o.skipped === 0, o);
+  check('order: side, coin, kind, source', t.side === 'buy' && t.coin === 'ETH' && t.kind === 'exchange' && t.src === 'order');
+  check('order: dated by its COMPLETION, not its creation', t.date === '2026-12-03' && t.time === '11:40', t);
+  check('order: the FILLED amount', t.qty === 0.012 && t.qtyDp === 6);
+  check('order: "for R 41,500 / ETH" is a price PER COIN, not a total', t.price === 41500 && near(t.value, 498), t);
+  check('order: its own fee, in coins', t.orderFee === 0.000048 && t.feeCash == null);
+  check('order: no flags', t.flags.length === 0, t.flags);
+
+  const alone = PBImport.mergeLunoScans([PBImport.parseLunoScreenshot(ORDER_ETH, { shot: 'a' })]);
+  const a = alone.trades[0];
+  check('merged alone: wallet gets bought minus fee', alone.trades.length === 1 && near(a.coins, 0.011952, 1e-12) && a.fee === 0.000048, a);
+  check('merged alone: id', a.id === 'luno:ETH:buy:2026-12-03:0.012', a.id);
+
+  for (const order of [['coin', 'order'], ['order', 'coin']]) {
+    const scans = order.map((w, i) => PBImport.parseLunoScreenshot(w === 'coin' ? ETH_COIN_DEC : ORDER_ETH, { shot: 'c' + i }));
+    const m = PBImport.mergeLunoScans(scans);
+    check(`order + its coin page (${order.join(' then ')}): one trade, fee counted ONCE`,
+      m.trades.length === 1 && near(m.trades[0].fee, 0.000048, 1e-12) && near(m.trades[0].coins, 0.011952, 1e-12)
+      && m.trades[0].sources.includes('coin') && m.trades[0].sources.includes('order'), m.trades);
+  }
+  const twice = PBImport.mergeLunoScans([PBImport.parseLunoScreenshot(ORDER_ETH, { shot: 'x' }), PBImport.parseLunoScreenshot(ORDER_ETH, { shot: 'y' })]);
+  check('the same order on two screenshots counts once', twice.trades.length === 1, twice.trades.length);
+
+  // Filled in two parts: the table lists two rows, the order one total.
+  for (const order of [['table', 'order'], ['order', 'table']]) {
+    const scans = order.map((w, i) => PBImport.parseLunoScreenshot(w === 'table' ? ETH_TABLE_DEC : ORDER_ETH, { shot: 't' + i }));
+    const m = PBImport.mergeLunoScans(scans);
+    const fills = m.trades.filter(x => x.sources.includes('order'));
+    const other = m.trades.filter(x => !x.sources.includes('order'));
+    check(`part-filled order + table (${order.join(' then ')}): the fills ARE the order`, m.trades.length === 3 && fills.length === 2 && other.length === 1, m.trades);
+    check('  the fills keep their own times and become buys', fills.every(x => x.side === 'buy' && /^11:(39:58|40:02)$/.test(x.time) && !x.flags.includes('side-unknown')), fills);
+    check('  the order\'s fee is shared pro rata', near(fills.reduce((s, x) => s + x.fee, 0), 0.000048, 1e-12)
+      && near((fills.find(x => x.qty === 0.007) || {}).fee, 0.000028, 1e-12), fills.map(x => [x.qty, x.fee]));
+    check('  the unrelated buy that day is untouched', other[0].qty === 0.003 && other[0].fee === 0 && other[0].time === '08:15:31', other[0]);
+  }
+  const split = PBImport.mergeLunoScans([ETH_COIN_SPLIT, ORDER_ETH].map((w, i) => PBImport.parseLunoScreenshot(w, { shot: 's' + i })));
+  check('part-filled order + coin page with a card and a fee per fill: fee once, no stray fee rows',
+    split.trades.length === 2 && split.trades.every(x => x.side === 'buy') && near(split.trades.reduce((s, x) => s + x.fee, 0), 0.000048, 1e-12)
+    && near(split.trades.reduce((s, x) => s + x.coins, 0), 0.011952, 1e-12), split.trades);
+
+  const sell = PBImport.parseLunoScreenshot(ORDER_BTC_SELL, { shot: 'b' }).trades[0];
+  check('sell order: side, filled amount, per-coin price', sell.side === 'sell' && sell.qty === 0.002 && sell.price === 1250000 && sell.date === '2026-12-05' && sell.time === '10:02', sell);
+  check('sell order: the fee is in RAND', sell.feeCash === 10 && sell.orderFee == null, sell);
+  const sm = PBImport.mergeLunoScans([PBImport.parseLunoScreenshot(ORDER_BTC_SELL, { shot: 'b2' })]).trades[0];
+  check('sell order merged: coins sold unchanged by a rand fee', sm.coins === 0.002 && sm.fee === 0 && sm.feeCash === 10, sm);
+
+  const part = PBImport.parseLunoScreenshot(orderVariant({ status: 'Cancelled', amounts: 'ETH 0.012000\nETH 0.004000', value: 'R 166', fee: 'ETH 0.000016' }), { shot: 'p' }).trades[0];
+  check('part-filled then cancelled: counts only the filled part', part && part.qty === 0.004 && part.price === 41500 && part.orderFee === 0.000016 && part.flags.includes('partial'), part);
+  const none = PBImport.parseLunoScreenshot(orderVariant({ status: 'Cancelled', amounts: 'ETH 0.012000\nETH 0.000000', value: 'R 0', fee: 'ETH 0.00000000' }), { shot: 'n' });
+  check('cancelled with nothing filled: no trade', none.trades.length === 0 && none.skipped === 1, none);
+  const better = PBImport.parseLunoScreenshot(orderVariant({ value: 'R 490' }), { shot: 'v' }).trades[0];
+  check('filled below the limit: price from value / filled, flagged', near(better.price, 40833.33, 1e-9) && better.flags.includes('estimated'), better);
+  const misread = PBImport.parseLunoScreenshot(orderVariant({ fee: 'ETH 0.004800' }), { shot: 'f' }).trades[0];
+  check('a "fee" of 40% is a misread: dropped and flagged', misread.orderFee == null && misread.flags.includes('check'), misread);
+
+  // "for R <n> / COIN" is never an instant buy's TOTAL, whatever else is on the
+  // screen (as a total, 0.0006 BTC for R1,089,000 is R1.8bn per coin). Before
+  // this screen was known it would have been read exactly that way.
+  const stray = PBImport.parseLunoScreenshot('Balance BTC 0.1\n~ BTC 0.0006 28 Jul 26\nBought BTC 0.000600 for R 1,089,000 / BTC\n', { shot: 'g' });
+  check('a per-coin title never reads as an instant buy total', stray.trades.length === 1 && stray.trades[0].price === 1089000
+    && stray.trades[0].flags.includes('no-day'), stray);
+
+  const MARKET = `Bought ETH 0.012000 for R 498\nMarket\nCompleted\n3 December 2026 at 09:12\nETH 0.012000\nETH 0.012000\n3 December 2026 at 09:12\nR 498\nETH 0.000048\n`;
+  check('market order: detected by its order type', k(MARKET) === 'order');
+  const mk = PBImport.parseLunoScreenshot(MARKET, { shot: 'm' }).trades[0];
+  check('market order: "for R 498" is the total, price = value / filled', mk.kind === 'exchange' && near(mk.price, 41500, 1e-9) && mk.flags.includes('estimated') && mk.orderFee === 0.000048, mk);
+
+  // Through planning and the money step.
+  let n = 0;
+  const ctx = { rates: { USD: 1, ZAR: 18 }, fxOn: { '2026-12-03': 17.6, '2026-12-05': 17.7 }, today: '2026-12-11',
+    nowIso: '2026-12-11T10:00:00.000Z', uid: () => 'o' + (++n), names: { ETH: 'Ethereum', BTC: 'Bitcoin' } };
+  const plan = PBImport.planCryptoImport([], [], alone.trades);
+  check('a new order is ticked', plan.rows.length === 1 && plan.rows[0].include, plan.rows);
+  const r = PBCore.applyCryptoTrades([], plan.rows, ctx);
+  check('applied: holding = filled minus fee, at the order price', near(r.positions[0].shares, 0.011952, 1e-12) && r.positions[0].costBasis === 41500, r.positions[0]);
+  check('applied: the fee is noted', r.transactions[0].notes === 'Luno - fee 0.000048 ETH (not in cost)', r.transactions[0].notes);
+  const btc = [{ id: 'b', ticker: 'BTC', market: 'CRYPTO', shares: 0.005, costBasis: 1100000, costCurrency: 'ZAR' }];
+  const rs = PBCore.applyCryptoTrades(btc, [{ id: sm.id, coin: 'BTC', side: 'sell', date: sm.date, qty: sm.qty, fee: sm.fee, coins: sm.coins, price: sm.price, feeCash: sm.feeCash }], ctx);
+  check('applied sell: rand fee leaves the coins alone', near(rs.positions[0].shares, 0.003, 1e-12) && rs.positions[0].costBasis === 1100000, rs.positions[0]);
+  check('applied sell: rand fee noted', rs.transactions[0].notes === 'Luno - fee 10.00 ZAR' && rs.transactions[0].price === 1250000, rs.transactions[0]);
+  const again = PBImport.planCryptoImport(r.positions, r.transactions, alone.trades);
+  check('scanned again after applying: already in Playbook', !again.rows[0].include && again.rows[0].reasons.includes('recorded'), again.rows[0]);
+}
+
 // ── 9. Wiring guards ─────────────────────────────────────────────────────────
 console.log('wiring');
 {

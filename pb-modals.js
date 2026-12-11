@@ -3401,7 +3401,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         setOcrStep(imgs.length > 1 ? `Reading screenshot ${k + 1} of ${imgs.length}…` : 'Reading screenshot…');
         setOcrProgress(0);
         const { text, headerText, lines, marks } = await ocrImageFile(imgs[k], p => setOcrProgress(p));
-        // A Luno screen (a coin's page, or Exchange → My trades) is read as trades,
+        // A Luno screen (a coin's page, Exchange → My trades, or an order's details) is read as trades,
         // not holdings. lines + marks carry each table row's buy/sell bar colour.
         const luno = PBImport.parseLunoScreenshot(text, { lines, marks });
         if (luno) { lunoScans.push(luno); continue; }
@@ -3417,7 +3417,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         }
         const merged = PBImport.mergeLunoScans(lunoScans);
         if (!merged.trades.length) {
-          setOcrError("Couldn’t read any trades on those Luno screenshots. Use a coin’s page (Home → the coin) or Exchange → Trades → My trades, with the trade rows in view.");
+          setOcrError("Couldn’t read any trades on those Luno screenshots. Use a coin’s page (Home → the coin), Exchange → Trades → My trades with the trade rows in view, or a completed order’s details.");
           return;
         }
         if (!onImportCrypto) { setOcrError("Luno trades can't be imported from here."); return; }
@@ -3720,7 +3720,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
               React.createElement(Icon, { name: "image", size: 24 }),
               React.createElement("div", { className: "ee-scan-cta" }, "Tap to choose screenshots"),
               React.createElement("div", { className: "ee-scan-hint" }, isCryptoTab
-                ? "A coin’s page (Home → the coin) or Exchange → Trades → My trades — add several at once; a trade on two screenshots counts once."
+                ? "A coin’s page (Home → the coin), Exchange → Trades → My trades, or an order’s details (tap the order) — add several at once; a trade on two screenshots counts once."
                 : "Holding pages, trade confirmations, transaction-history rows, or your portfolio list — add several at once.")),
         React.createElement("input", {
           ref: imgRef, type: "file", accept: "image/*", multiple: true,
@@ -4028,6 +4028,7 @@ const LUNO_FLAG_TEXT = {
   'no-price': 'No price read — enter it',
   'side-unknown': 'Couldn’t tell buy from sell — check it',
   'no-day': 'Day unreadable — month only',
+  partial: 'Only part of this order filled — this is the filled part',
 };
 function lunoCoinStr(n) { return n == null || !isFinite(n) ? '—' : (+n).toFixed(8).replace(/\.?0+$/, ''); }
 function lunoDateStr(r) {
@@ -4068,7 +4069,7 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
     setApplying(true);
     try {
       await onApply(ready.map(r => ({ id: r.id, coin: r.coin, side: r.side, date: r.date || (r.month ? r.month + '-01' : null),
-        qty: r.qty, fee: r.fee || 0, coins: r.coins, price: r.price })));
+        qty: r.qty, fee: r.fee || 0, coins: r.coins, price: r.price, feeCash: r.feeCash || 0 })));
     } finally { setApplying(false); }
   };
   const tag = (text, tone, key) => React.createElement("span", { key, className: "luno-tag" + (tone ? " " + tone : "") }, text);
@@ -4116,7 +4117,8 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
           ? React.createElement("span", null, "Takes ", lunoCoinStr(r.coins), " ", r.coin, " off the holding")
           : React.createElement(React.Fragment, null,
               React.createElement("span", null, r.side === 'buy' ? "Adds " : "Removes ", lunoCoinStr(r.coins), " ", r.coin,
-                r.fee > 0 ? " (fee " + lunoCoinStr(r.fee) + " " + r.coin + " — not in cost)" : ""),
+                r.fee > 0 ? " (fee " + lunoCoinStr(r.fee) + " " + r.coin + " — not in cost)" : "",
+                r.feeCash > 0 ? " (fee " + fmtCcy(r.feeCash, 'ZAR') + " — not in the price)" : ""),
               React.createElement("span", { className: "mono" }, total != null ? fmtCcy(total, 'ZAR') : 'R—'))),
       (reasons.length || flags.some(Boolean) || (r.include && r.exceeds))
         ? React.createElement("div", { className: "luno-tags" }, reasons, flags,
