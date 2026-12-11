@@ -216,6 +216,7 @@ const ROTATION_COPY = {
     pre: 'Pre-market',
     open: 'Market open',
     post: 'After hours',
+    overnight: 'Overnight - last session',
     closed: 'Closed - last session',
   },
   method: 'Flow estimate = index weight x day move (market-cap delta). A price-based proxy, not traded volume. Index weights are static reference caps, so read the bp shares as reliable and the currency totals as indicative.',

@@ -201,7 +201,12 @@ const { quoteSettled, hasExtendedSession } = PBCore;
 {
   const dataSrc = readFileSync(new URL('../../pb-data.js', import.meta.url), 'utf8');
   ok('pb-data: the intraday call is gated on intradayRedundant',
-    /if\s*\(\(looksStale\s*\|\|\s*inExtHours\)\s*&&\s*!intradayRedundant\)/.test(dataSrc));
+    /if\s*\(\(looksStale\s*\|\|\s*inExtHours\)\s*&&\s*!intradayRedundant\s*&&\s*!overnight\)/.test(dataSrc));
+  // US overnight (2026-12-11): the daily meta's fulldayPrice already IS the answer and
+  // the 1m chart carries no overnight bars, so the second call is skipped -- but only
+  // when a reading was actually produced (no reading -> the intraday call runs).
+  ok('pb-data: the overnight skip needs an overnight READING, not just the clock',
+    /const\s+overnight\s*=\s*\(quote\s*&&\s*phase\s*===\s*'overnight'\)\s*\?\s*deriveOvernightExt\(/.test(dataSrc));
   ok('pb-data: only for markets with no pre/post tier',
     /intradayRedundant\s*=[\s\S]{0,200}?!hasExtendedSession\(market\)/.test(dataSrc));
   ok('pb-data: CRYPTO is excluded (24h tape, the daily endpoint really does lag it)',

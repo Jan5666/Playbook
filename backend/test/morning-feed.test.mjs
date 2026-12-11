@@ -195,39 +195,41 @@ if (!isChild) {
   // refusing every other request with 429, codetabs healthy. Counted: requests
   // spent on dead edges over a 20-URL sweep. Pristine pb-data spends 40 here.
   {
-    const DEAD = ['corsmirror.com', 'api.cors.lol', 'allorigins.win'];
+    // Re-shaped 2026-12-11 for the 3-entry ladder (corsmirror, cors.lol and
+    // corsproxy.io were removed as dead/key-gated): allorigins dead (two ladder
+    // entries), codetabs live. The property is unchanged -- while ANY route
+    // serves, a dead edge is paid for at most PROXY_TRIP times, not once per URL.
+    // (With every route refusing, cooled edges are still re-asked by design: a
+    // cooling proxy is moved back, never removed.)
+    const DEAD = ['allorigins.win'];
     const GOOD_BODY = '{"chart":{"result":[{"meta":{"regularMarketPrice":1}}]}}';
     let wasted = 0;
-    const seen = {};
     globalThis.fetch = async (u) => {
       if (DEAD.some(d => u.includes(d))) { wasted++; throw new Error('timeout'); }
-      // The two live edges each refuse every other request they get — the shape a
-      // per-IP rate limit takes when one device is carrying the whole sweep.
-      const host = u.includes('corsproxy.io') ? 'corsproxy' : 'codetabs';
-      if ((seen[host] = (seen[host] || 0) + 1) % 2 === 0) return { ok: false, status: 429, text: async () => '' };
       return { ok: true, status: 200, text: async () => GOOD_BODY };
     };
     PBData._setLastGoodProxy(null); PBData._resetProxyHealth();
     for (let i = 0; i < 20; i++) await PBData.fetchViaProxies('https://query1.finance.yahoo.com/v8/finance/chart/S' + i);
     ok('E3: each dead edge is paid for at most PROXY_TRIP (2) times, not once per refused URL',
-      wasted <= 4 * 2, `${wasted} requests to dead edges for 20 URLs`);
+      wasted <= 2 * 2, `${wasted} requests to dead edges for 20 URLs`);
     const order = PBData.orderedProxies().map(p => p.name);
     ok('E3: the tripped edges sit at the back of the ladder',
-      ['corsmirror', 'cors.lol', 'allorigins-get', 'allorigins-raw'].every(n =>
-        order.indexOf(n) > order.indexOf('codetabs') && order.indexOf(n) > order.indexOf('corsproxy.io')),
+      ['allorigins-get', 'allorigins-raw'].every(n => order.indexOf(n) > order.indexOf('codetabs')),
       order.join(' > '));
     // A 404 is Yahoo's answer about the SYMBOL — it must not cool the proxy.
     PBData._setLastGoodProxy(null); PBData._resetProxyHealth();
+    const FIRST = PBData.orderedProxies()[0].name;
     globalThis.fetch = async () => ({ ok: false, status: 404, text: async () => '' });
     for (let i = 0; i < 4; i++) await PBData.fetchViaProxies('https://query1.finance.yahoo.com/v8/finance/chart/GONE' + i);
-    ok('E3: a 404 does not trip anything', PBData.orderedProxies()[0].name === 'corsmirror');
+    ok('E3: a 404 does not trip anything', PBData.orderedProxies()[0].name === FIRST);
     // One success clears the record: a proxy that came back is not punished.
-    globalThis.fetch = async (u) => (u.includes('corsmirror')
+    const firstHost = new URL(PBData.orderedProxies()[0].build('https://x.test/')).pathname;
+    globalThis.fetch = async (u) => (new URL(u).pathname === firstHost && u.includes('allorigins.win/get')
       ? { ok: true, status: 200, text: async () => GOOD_BODY } : { ok: false, status: 503, text: async () => '' });
     PBData._resetProxyHealth();
     PBData._setLastGoodProxy(null);
     await PBData.fetchViaProxies('https://query1.finance.yahoo.com/v8/finance/chart/BACK');
-    ok('E3: a recovered proxy is at the front again', PBData.orderedProxies()[0].name === 'corsmirror');
+    ok('E3: a recovered proxy is at the front again', PBData.orderedProxies()[0].name === FIRST);
     PBData._resetProxyHealth(); PBData._setLastGoodProxy(null);
   }
 

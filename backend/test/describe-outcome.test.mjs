@@ -114,7 +114,7 @@ test('returns null for an unrecognised code rather than throwing', () => {
 });
 
 test('every case yields a non-empty string for a plausible payload', () => {
-  // Blanket coverage over all 38 codes, so a case returning undefined (a missing
+  // Blanket coverage over all 45 codes, so a case returning undefined (a missing
   // `return`, say) cannot hide behind the targeted assertions below.
   const payload = { added: 2, merged: 1, count: 2, ticker: 'NVDA', name: 'Core',
                     list: 'default', isIOS: false, detail: 'boom', status: 500 };
@@ -123,7 +123,20 @@ test('every case yields a non-empty string for a plausible payload', () => {
     assert.strictEqual(typeof msg, 'string', `${code} returns a string`);
     assert.ok(msg.length > 0, `${code} returns a non-empty string`);
   }
-  assert.strictEqual(CASES.length, 38, 'case count is 38 (update this if copy is added)');
+  assert.strictEqual(CASES.length, 45, 'case count is 45 (update this if copy is added)');
+});
+
+test('price-server-connected: names the test-quote latency only when it is a number', () => {
+  // Settings -> Connections -> Price server (2026-12-11). The probe returns `ms`;
+  // an outcome without it must not print "undefined ms".
+  assert.strictEqual(describeOutcome({ code: 'price-server-connected', ms: 312.4 }),
+    'Price server connected (test quote 312 ms)');
+  assert.strictEqual(describeOutcome({ code: 'price-server-connected' }),
+    'Price server connected');
+  assert.strictEqual(describeOutcome({ code: 'price-server-connected', ms: NaN }),
+    'Price server connected');
+  assert.strictEqual(describeOutcome({ code: 'price-server-old-worker' }),
+    'That Worker predates the price route. Redeploy it, then connect again');
 });
 
 // ─── Pluralization and interpolation — the breakable branches ────────────────

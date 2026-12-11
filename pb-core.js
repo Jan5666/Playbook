@@ -22,7 +22,17 @@
 
   // ─── Market hours (DST-correct via Intl time zones) ──────────────────────────
   const SESSIONS = {
-    US:   { tz: 'America/New_York',    open: 4 * 60,  close: 20 * 60, regOpen: 9 * 60 + 30, regClose: 16 * 60 }, // open/close incl. pre/post; regOpen/regClose = regular session
+    // open/close incl. pre/post; regOpen/regClose = regular session. `overnight`:
+    // since 6 Dec 2026 NYSE Arca and Nasdaq also trade 21:00 -> 04:00 ET, Sunday to
+    // Thursday evenings (the 23-hour day; 20:00-21:00 ET is the daily break). It
+    // runs into the next morning's pre-market and belongs to THAT trading day.
+    // Kept apart from open/close on purpose: marketOpen() feeds the push Worker's
+    // alert cron and the poll cadence, and neither should change meaning here.
+    // `since`: the first overnight session (Sun 6 Dec 2026, 21:00 EST = 02:00Z on the
+    // 7th). Before it, 21:00-04:00 ET really was shut, so an older timestamp (a
+    // quote's fetchedAt, a test fixture) still classifies as it did at the time.
+    US:   { tz: 'America/New_York',    open: 4 * 60,  close: 20 * 60, regOpen: 9 * 60 + 30, regClose: 16 * 60,
+            overnight: { start: 21 * 60, end: 4 * 60, since: Date.UTC(2026, 11, 7, 2, 0) } },
     JSE:  { tz: 'Africa/Johannesburg', open: 9 * 60,  close: 17 * 60 + 5 },
     TFSA: { tz: 'Africa/Johannesburg', open: 9 * 60,  close: 17 * 60 + 5 },
     LSE:  { tz: 'Europe/London',       open: 8 * 60,  close: 16 * 60 + 35 },
@@ -86,10 +96,28 @@
     return abbr ? `${hh}:${mm} ${abbr}` : `${hh}:${mm}`;
   }
 
+  // Is a market with an overnight session (SESSIONS[m].overnight) inside it? The
+  // evening half runs Sunday-Thursday from `start`; the early-morning half Monday-
+  // Friday until `end`. So Friday night and Saturday are shut, and Sunday 21:00 ET
+  // opens Monday's trading day.
+  const OVERNIGHT_EVENING = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
+  const OVERNIGHT_MORNING = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  function inOvernight(s, wd, mins, now) {
+    const o = s && s.overnight;
+    if (!o) return false;
+    if (typeof o.since === 'number' && now < o.since) return false;
+    if (mins >= o.start) return OVERNIGHT_EVENING.indexOf(wd) >= 0;
+    if (mins < o.end) return OVERNIGHT_MORNING.indexOf(wd) >= 0;
+    return false;
+  }
+
   // Per-symbol market-session phase + the regular-open label, clock-derived (no
   // holiday calendar — same limitation as marketOpen). phase ∈
-  // 'pre'|'open'|'post'|'closed'. Markets without regOpen/regClose have no
-  // extended hours, so their whole [open,close] window is 'open'.
+  // 'pre'|'open'|'post'|'overnight'|'closed'. Markets without regOpen/regClose have
+  // no extended hours, so their whole [open,close] window is 'open'. 'overnight'
+  // (US only, 21:00-04:00 ET since 6 Dec 2026) is NOT a regular session: every
+  // `phase === 'open'` gate treats it exactly like 'closed', and the day move stays
+  // the last completed session's. It only means a live price exists to show.
   function marketSession(market, now = Date.now()) {
     if (market === 'CRYPTO') return { phase: 'open', nextOpen: null };
     const s = SESSIONS[market] || SESSIONS.US;
@@ -99,14 +127,16 @@
       const regOpen = typeof s.regOpen === 'number' ? s.regOpen : s.open;
       const regClose = typeof s.regClose === 'number' ? s.regClose : s.close;
       let phase;
-      if (weekend || mins < s.open || mins >= s.close) {
+      if (inOvernight(s, wd, mins, now)) {
+        phase = 'overnight';
+      } else if (weekend || mins < s.open || mins >= s.close) {
         phase = 'closed';
       } else {
         if (mins < regOpen) phase = 'pre';
         else if (mins >= regClose) phase = 'post';
         else phase = 'open';
       }
-      return { phase, nextOpen: phase === 'closed' ? fmtOpenLabel(s.tz, regOpen, now) : null };
+      return { phase, nextOpen: (phase === 'closed' || phase === 'overnight') ? fmtOpenLabel(s.tz, regOpen, now) : null };
     } catch (_e) {
       return { phase: 'open', nextOpen: null }; // Intl failure → assume open (don't show a false "Closed")
     }
@@ -334,6 +364,29 @@
     // sessions old used to be skipped all night too.
     if (quote.sessionDay != null && quote.sessionDay !== lastSessionDay(market, nowMs)) return false;
     return quoteSessionState(quote, market, nowMs) === 'atClose';
+  }
+
+  // The overnight session (US, 21:00-04:00 ET) is real trading, so a US quote is
+  // no longer "settled" through the SA morning -- quoteSettled() says so, because
+  // its market is not 'closed'. But an overnight tape is thin and slow, and in the
+  // SA morning it shares the free proxies with the JSE open, so the AUTO-poll
+  // refreshes such a quote at most every OVERNIGHT_POLL_MS (Jan's call,
+  // 2026-12-11: "every 5 min, JSE first"). A 'stale' quote is never held back --
+  // it is wrong, not just old -- and a manual refresh skips nothing (app.js).
+  //
+  // The slack matters: with nothing else open the poll itself ticks every 5 min
+  // (app.js CLOSED_POLL_MS), and fetchedAt is stamped when the quote LANDS, a few
+  // seconds after the tick that asked for it -- so the next tick finds it 4:5x old.
+  // A bare `< 5 min` skipped it there and the refresh quietly became every 10 min.
+  const OVERNIGHT_POLL_MS = 5 * 60 * 1000;
+  const OVERNIGHT_POLL_SLACK_MS = 30 * 1000;
+  function quoteOvernightFresh(quote, market, nowMs = Date.now()) {
+    if (!quote || typeof quote.price !== 'number' || !isFinite(quote.price) || quote.price <= 0) return false;
+    if (marketSession(market, nowMs).phase !== 'overnight') return false;
+    const at = quote.fetchedAt;
+    if (typeof at !== 'number' || !isFinite(at) || at > nowMs
+        || nowMs - at >= OVERNIGHT_POLL_MS - OVERNIGHT_POLL_SLACK_MS) return false;
+    return quoteSessionState(quote, market, nowMs) !== 'stale';
   }
 
   // Relative "time since" for the freshness chip; coarsens as it ages so the
@@ -1231,6 +1284,43 @@
     // overwrite the real market state (CLOSED) with a stale session flag.
     if (live) out.marketState = kind === 'post' ? 'POST' : 'PRE';
     return out;
+  }
+  // The OVERNIGHT reading (US, 21:00-04:00 ET, since 6 Dec 2026). Yahoo's chart
+  // API carries no overnight bars -- measured 2026-12-11 at 03:23 ET: the 1m
+  // chart with includePrePost stops at 19:59 ET, and range=5d/2d hold none either
+  // -- but every chart response's meta now has `fulldayPrice`, the latest price
+  // across ALL sessions, and it moved minute to minute through the night (AAPL
+  // 340.40 -> 340.22 -> 340.77, NVDA -1.5% below its close) while
+  // regularMarketPrice/regularMarketTime stayed on the 16:00 close.
+  //
+  // So: while the clock says 'overnight', fulldayPrice vs the LAST REGULAR CLOSE
+  // (the caller's anchored quote.price, display units) is the overnight move, in
+  // the same ext fields pre/post use, so every chip, sort and the Holdings
+  // estimate pick it up unchanged. Measured from the close, like Yahoo's own
+  // "Overnight" figure, so it includes any after-hours move before it.
+  //   - not 'overnight' -> null (pre/post keep deriveIntradayExt; regular hours
+  //     have a live day move; the 20:00-21:00 break and weekends are 'closed')
+  //   - no fulldayPrice, or one that equals the close -> null (no trade to show;
+  //     the after-close reading from the intraday bars stays in charge)
+  //   - an implausible jump vs the close (a unit glitch) -> null
+  // There is no trade timestamp, so extAsOf is the fetch time.
+  function deriveOvernightExt(meta, market, regularClose, now = Date.now()) {
+    if (!meta || !(regularClose > 0) || !isFinite(regularClose)) return null;
+    if (marketSession(market, now).phase !== 'overnight') return null;
+    const raw = meta.fulldayPrice;
+    if (typeof raw !== 'number' || !isFinite(raw) || raw <= 0) return null;
+    const currency = meta.currency || (MARKET_CURRENCY[market]?.code || 'USD');
+    const px = raw / centDivisor(market, currency);
+    if (!plausiblePriceMove(regularClose, px)) return null;
+    if (Math.abs(px - regularClose) <= Math.abs(regularClose) * 1e-9) return null;
+    return {
+      extPrice: px,
+      extChange: px - regularClose,
+      extChangePct: (px - regularClose) / regularClose * 100,
+      extKind: 'overnight',
+      extLive: true,
+      extAsOf: now
+    };
   }
   // Rough portfolio effect of the extended-hours (pre/post) moves: what the
   // Holdings summary shows while the pre-market toggle is on. It is NOT a day
@@ -2503,6 +2593,8 @@ function holdingsTableText(table, delim) {
     quoteTradedToday,
     quoteSessionState,
     quoteSettled,
+    quoteOvernightFresh,
+    OVERNIGHT_POLL_MS,
     quoteOlderThan,
     lastSessionDay,
     prioritizeSweep,
@@ -2540,6 +2632,7 @@ function holdingsTableText(table, delim) {
     resolveTradingWindows,
     lastCloseInWindow,
     deriveIntradayExt,
+    deriveOvernightExt,
     parseYahooQuote,
     parseDecimal,
     parseFundamentalsTimeseries,

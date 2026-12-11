@@ -255,7 +255,9 @@ try {
   await evals(ws, `const d=document.querySelector('button[data-tab="watchlist"]'); if(d) d.click(); return true;`);
   await sleep(800);
   const badge = await evals(ws, `const b=document.querySelector('.watchlist-view .session-badge, .session-badge'); return b ? b.innerText : null;`);
-  ok('a session badge renders (Open/Closed/Pre-market/After-hours)', !!badge && /Open|Closed|Pre-market|After-hours/i.test(badge), JSON.stringify(badge));
+  // 'Overnight': the US 21:00-04:00 ET session (since 6 Dec 2026) -- this harness
+  // runs on the real clock, so from an SA morning it is what the badge says.
+  ok('a session badge renders (Open/Closed/Pre-market/After-hours/Overnight)', !!badge && /Open|Closed|Pre-market|After-hours|Overnight/i.test(badge), JSON.stringify(badge));
 
 
   // Holdings list rows DELIBERATELY omit the per-symbol session badge — Jan removed
