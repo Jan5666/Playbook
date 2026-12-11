@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (52)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (55)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v123`), or installed PWAs serve stale assets offline.
+`playbook-shell-v124`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -483,6 +483,50 @@ Adding a **new runtime file** additionally requires ALL of:
   container first; the section printed `(no stock detail)` and, having no assertion behind
   it, read as green for its whole life. Fixed to `.holding-row`. A `console.log`-only
   "check" in a browser harness is not a check.
+- **The free CORS proxies are (nearly) all dead, so prices go through Jan's own Worker
+  (2026-12-11).** Measured: corsmirror returns its own 404 page for every URL, cors.lol
+  401 `api_key_required`, corsproxy.io 403 `keyless_legacy_url`, codetabs 521,
+  allorigins-raw timed out 3/3, allorigins-get answers ~1 call in 5 (the rest time out
+  at 8 s). Stooq answers a JavaScript browser check, never a CSV. That ladder is why
+  "prices take a long time": modelled on the real `pb-data.js`, 40 symbols took ~348 s
+  and 815 requests and still left 11 unpriced. `backend/worker.js` `GET /proxy?url=` is
+  now the first rung whenever a Worker URL is known (Settings -> Connections -> Price
+  server, else the push server URL); the public ladder is allorigins x2 + codetabs.
+  Three things are load-bearing. (1) `EDGE_HOSTS` exists twice (worker allowlist,
+  client routing) and `data-edge.test.mjs` pins them equal. (2) An edge that ANSWERED
+  is healthy even when the upstream refused: Yahoo's 429 envelope or Stooq's bot wall
+  falls through to the public ladder without cooling the edge, and only an edge that
+  doesn't answer (down, or an old Worker with no `/proxy`) cools to the back. (3) The
+  Worker relays the upstream status in `X-Upstream-Status` and always answers 200, so
+  a relayed Yahoo 404 envelope is an answer and stops the ladder. **The Worker does
+  not auto-deploy**: until Jan runs `wrangler deploy` and connects it, the app is on
+  the public fallback and is still slow. That is the expected state, not a bug in this code.
+- **workerd THROWS on `fetch(url, { cache: 'no-store' })` at this
+  `compatibility_date` (2024-11-01)** -- "The 'cache' field on 'RequestInitializerDict'
+  is not implemented". Node and browsers accept it, so every node suite passed while
+  the Worker's alert cron, which set it on every quote fetch, could never get a price.
+  It would never have fired a background alert. Measured by bundling with
+  `wrangler deploy --dry-run` and running the bundle in Miniflare.
+  `worker-edge.test.mjs` source-guards worker.js against any `cache:` field and runs
+  the cron against a fetch that throws on one. A Node pass is not evidence for workerd.
+- **The US trades OVERNIGHT now (since Sun 6 Dec 2026): 21:00 -> 04:00 ET, Sun-Thu
+  evenings** (NYSE Arca / Nasdaq), i.e. 04:00-11:00 SAST in winter. It is
+  `marketSession(...).phase === 'overnight'`, deliberately NOT `'open'`, so every
+  `phase === 'open'` gate, `marketOpen` (the Worker cron, the poll cadence) and the day
+  move are unchanged, and a row reads "At close" with an **Overnight** chip beside it.
+  `SESSIONS.US.overnight.since` date-gates it, so older timestamps classify as they did
+  at the time. Yahoo's 1m chart has **no overnight bars** (the last is 19:59 ET), but
+  `meta.fulldayPrice` moves live overnight and is on the daily (1d/5d) response.
+  `PBCore.deriveOvernightExt` measures it against the **last regular close**, never
+  against Yahoo's `fulldayChange`, which is vs the day BEFORE and folds the whole
+  regular day in (AAPL read -3.24% where the overnight move was -0.17%). Such a
+  quote costs one request, because the 1m call is skipped. Overnight quotes are no
+  longer "settled", and `quoteOvernightFresh` throttles them to one poll per ~5 min.
+  Its 30 s slack matters: with nothing else open the poll itself ticks every 5 min,
+  and a bare `< 5 min` skipped every other tick. No holiday calendar, same as
+  everywhere else. On a night with no session, `fulldayPrice` sits at the after-hours
+  print and the chip shows the after-hours move labelled "Overnight".
+  `overnight-session.test.mjs` pins all of it.
 
 ## Current state (2026-07-26)
 
