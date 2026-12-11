@@ -3292,7 +3292,7 @@ function AlertsModal(_ref11) {
     size: 12
   })))))))));
 }
-function ImportModal({ onClose, onImport, defaultMarket }) {
+function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positions, transactions }) {
   const { Icon, fmt, uid, sanitizeDecimalInput, resolveTickerName, useBodyScrollLock, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   const todayISO = PBCore.localDateKey();
@@ -3318,6 +3318,10 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
   // Confirm before discarding a review in progress (only the X button can close
   // the review stage — swipe and backdrop are disabled there).
   const [confirmClose, setConfirmClose] = useState(false);
+  // Luno screenshots skip the listing matcher entirely: their trades go to the
+  // 'crypto' stage (CryptoTradesReview) as one merged scan.
+  const [cryptoScan, setCryptoScan] = useState(null);
+  const isCryptoTab = defaultMarket === 'CRYPTO';
   const fileRef = useRef(null);
   const imgRef = useRef(null);
   const panelRef = useRef(null);
@@ -3327,7 +3331,7 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
   useBodyScrollLock();
   // The X (and any close intent) prompts when there's a review in flight.
   const requestClose = () => {
-    if (stage === 'review' && rows.length > 0 && !importing) setConfirmClose(true);
+    if ((stage === 'review' && rows.length > 0 && !importing) || stage === 'crypto') setConfirmClose(true);
     else onClose();
   };
 
@@ -3392,14 +3396,34 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
     setOcrBusy(true); setOcrError(''); setParseError(''); setOcrProgress(0);
     try {
       const all = [];
+      const lunoScans = [];
       for (let k = 0; k < imgs.length; k++) {
         setOcrStep(imgs.length > 1 ? `Reading screenshot ${k + 1} of ${imgs.length}…` : 'Reading screenshot…');
         setOcrProgress(0);
-        const { text, headerText } = await ocrImageFile(imgs[k], p => setOcrProgress(p));
+        const { text, headerText, lines, marks } = await ocrImageFile(imgs[k], p => setOcrProgress(p));
+        // A Luno screen (a coin's page, or Exchange → My trades) is read as trades,
+        // not holdings. lines + marks carry each table row's buy/sell bar colour.
+        const luno = PBImport.parseLunoScreenshot(text, { lines, marks });
+        if (luno) { lunoScans.push(luno); continue; }
         // Each holding's market comes from the screenshot's own EXCHANGE field,
         // falling back to the market the user started from (defaultMarket). The
         // dedicated title-bar read (headerText) gives the cleanest full name.
         all.push(...parseEasyEquitiesScreenshot(text, defaultMarket, { headerText }));
+      }
+      if (lunoScans.length) {
+        if (all.length) {
+          setOcrError("Those look like a mix of Luno and Easy Equities screenshots. Scan each app’s screenshots on their own.");
+          return;
+        }
+        const merged = PBImport.mergeLunoScans(lunoScans);
+        if (!merged.trades.length) {
+          setOcrError("Couldn’t read any trades on those Luno screenshots. Use a coin’s page (Home → the coin) or Exchange → Trades → My trades, with the trade rows in view.");
+          return;
+        }
+        if (!onImportCrypto) { setOcrError("Luno trades can't be imported from here."); return; }
+        setCryptoScan(merged);
+        setStage('crypto');
+        return;
       }
       if (!all.length) {
         setOcrError("Couldn't read any holdings from those images. Use an Easy Equities holding page (“# Shares” + “Avg. Purchase Price”), a trade confirmation, a transaction-history row, or your portfolio list — and crop out anything else.");
@@ -3675,8 +3699,10 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
       React.createElement("div", { className: "ee-scan-head" },
         React.createElement("div", { className: "ee-scan-badge" }, React.createElement(Icon, { name: "image", size: 18 })),
         React.createElement("div", null,
-          React.createElement("div", { className: "ee-scan-title" }, "Scan Easy Equities screenshots"),
-          React.createElement("div", { className: "ee-scan-sub" }, "Add holdings from screenshots — read on your device, nothing uploaded."))),
+          React.createElement("div", { className: "ee-scan-title" }, isCryptoTab ? "Scan Luno screenshots" : "Scan Easy Equities screenshots"),
+          React.createElement("div", { className: "ee-scan-sub" }, isCryptoTab
+            ? "Add buys and sells from your trade history — read on your device, nothing uploaded."
+            : "Add holdings from screenshots — read on your device, nothing uploaded."))),
       React.createElement("div", {
         className: "ee-scan-drop" + (ocrBusy ? " busy" : ""),
         onDragOver: e => { e.preventDefault(); },
@@ -3693,7 +3719,9 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
           : React.createElement(React.Fragment, null,
               React.createElement(Icon, { name: "image", size: 24 }),
               React.createElement("div", { className: "ee-scan-cta" }, "Tap to choose screenshots"),
-              React.createElement("div", { className: "ee-scan-hint" }, "Holding pages, trade confirmations, transaction-history rows, or your portfolio list — add several at once.")),
+              React.createElement("div", { className: "ee-scan-hint" }, isCryptoTab
+                ? "A coin’s page (Home → the coin) or Exchange → Trades → My trades — add several at once; a trade on two screenshots counts once."
+                : "Holding pages, trade confirmations, transaction-history rows, or your portfolio list — add several at once.")),
         React.createElement("input", {
           ref: imgRef, type: "file", accept: "image/*", multiple: true,
           style: { display: 'none' },
@@ -3954,25 +3982,181 @@ function ImportModal({ onClose, onImport, defaultMarket }) {
       stage === 'input' ? React.createElement("div", { className: "modal-handle" }) : null,
       React.createElement("div", { className: "modal-header" },
         React.createElement("div", null,
-          React.createElement("div", { className: "modal-title" }, defaultMarket === 'TFSA' ? "Import TFSA holdings" : "Import holdings"),
-          React.createElement("div", { className: "modal-subtitle" }, stage === 'input' ? "Match company names to live listings" : "Review matches before importing")
+          React.createElement("div", { className: "modal-title" }, stage === 'crypto' ? "Luno trades" : defaultMarket === 'TFSA' ? "Import TFSA holdings" : isCryptoTab ? "Import crypto" : "Import holdings"),
+          React.createElement("div", { className: "modal-subtitle" }, stage === 'input' ? (isCryptoTab ? "Scan Luno screenshots, or match names to live listings" : "Match company names to live listings")
+            : stage === 'crypto' ? "Review the trades before applying them" : "Review matches before importing")
         ),
         React.createElement("button", { className: "modal-close", onClick: requestClose, "aria-label": "Close" }, React.createElement(Icon, { name: "x" }))
       ),
-      stage === 'input' ? renderInput() : renderReview()
+      stage === 'input' ? renderInput()
+        : stage === 'crypto' ? React.createElement(CryptoTradesReview, {
+            scan: cryptoScan, positions: positions || [], transactions: transactions || [],
+            onBack: () => { setStage('input'); setCryptoScan(null); },
+            onApply: async (list) => { await onImportCrypto(list); onClose(); }
+          })
+        : renderReview()
     ),
     confirmClose ? React.createElement("div", { className: "import-confirm" },
       React.createElement("div", { className: "import-confirm-card" },
         React.createElement("div", { className: "import-confirm-title" }, "Discard this import?"),
         React.createElement("div", { className: "import-confirm-body" },
-          "You're reviewing ", React.createElement("strong", null, rows.length, " holding", rows.length !== 1 ? "s" : ""),
-          ". Closing now discards these matches — nothing will be added to your portfolio."),
+          stage === 'crypto'
+            ? React.createElement(React.Fragment, null, "You're reviewing ", React.createElement("strong", null, (cryptoScan ? cryptoScan.trades.length : 0), " Luno trade", (cryptoScan && cryptoScan.trades.length === 1) ? "" : "s"),
+                ". Closing now discards them — none will be applied to your holdings.")
+            : React.createElement(React.Fragment, null, "You're reviewing ", React.createElement("strong", null, rows.length, " holding", rows.length !== 1 ? "s" : ""),
+                ". Closing now discards these matches — nothing will be added to your portfolio.")),
         React.createElement("div", { className: "import-confirm-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: () => setConfirmClose(false) }, "Keep editing"),
           React.createElement("button", { className: "btn btn-danger", onClick: () => { setConfirmClose(false); onClose(); } }, "Discard import"))
       )
     ) : null
   );
+}
+// ── Luno crypto trades review (Import → screenshots) ────────────────────────
+// The stage the Import sheet switches to when the screenshots were Luno screens.
+// One card per trade, grouped by coin. Defaults come from
+// PBImport.planCryptoImport ("tick only new trades": already in Playbook, or from
+// before the holding was added → unticked); every toggle or edit re-runs
+// PBImport.checkCryptoRunning so a sell taking more coins than would be held is
+// called out and blocks Apply. Each coin shows Playbook's quantity before and
+// after next to Luno's own Balance line — the check that catches a missed or
+// double-counted trade. The money step itself is PBCore.applyCryptoTrades.
+const LUNO_FLAG_TEXT = {
+  estimated: 'Price worked out from value ÷ amount — check it',
+  repaired: 'Amount corrected from value ÷ price — check it',
+  check: 'The figures on this row disagree — check them',
+  'no-price': 'No price read — enter it',
+  'side-unknown': 'Couldn’t tell buy from sell — check it',
+  'no-day': 'Day unreadable — month only',
+};
+function lunoCoinStr(n) { return n == null || !isFinite(n) ? '—' : (+n).toFixed(8).replace(/\.?0+$/, ''); }
+function lunoDateStr(r) {
+  if (r.date) return new Date(r.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (r.month) return new Date(r.month + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  return 'Date unreadable';
+}
+function lunoRecount(r) {
+  const q = r.qty;
+  const coins = !(q > 0) ? 0 : r.side === 'buy' ? q - (r.fee || 0) : r.side === 'sell' ? q + (r.fee || 0) : q;
+  return { ...r, coins };
+}
+function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) {
+  const { fmtCcy } = window.PBApp;
+  const DATA = window.PB_DATA;
+  const [rows, setRows] = useState(() => PBImport.planCryptoImport(positions, transactions, scan.trades).rows
+    .map(r => ({ ...r, qtyStr: lunoCoinStr(r.qty), priceStr: r.price != null ? String(Math.round(r.price * 100) / 100) : '' })));
+  const [applying, setApplying] = useState(false);
+  const checked = useMemo(() => PBImport.checkCryptoRunning(positions, rows), [positions, rows]);
+  const edit = (id, patch) => setRows(prev => prev.map(r => {
+    if (r.id !== id) return r;
+    const n = { ...r, ...patch };
+    if ('qtyStr' in patch) { const q = parseDecimal(patch.qtyStr); n.qty = isFinite(q) && q > 0 ? q : null; }
+    if ('priceStr' in patch) { const p = parseDecimal(patch.priceStr); n.price = isFinite(p) && p > 0 ? p : null; }
+    return lunoRecount(n);
+  }));
+  const needsPrice = r => r.side !== 'fee' && !(r.price > 0);
+  const ticked = checked.rows.filter(r => r.include);
+  const exceeding = ticked.filter(r => r.exceeds);
+  const unpriced = ticked.filter(r => needsPrice(r) || !(r.coins > 0));
+  const ready = ticked.filter(r => !r.exceeds && !needsPrice(r) && r.coins > 0);
+  const blocked = exceeding.length > 0 || unpriced.length > 0;
+  const coinOrder = [];
+  checked.rows.forEach(r => { if (coinOrder.indexOf(r.coin) < 0) coinOrder.push(r.coin); });
+  const nameOf = c => ((DATA && DATA.CRYPTO_SUGGESTIONS) || []).find(s => s.ticker === c)?.name || c;
+  const apply = async () => {
+    if (blocked || !ready.length) return;
+    setApplying(true);
+    try {
+      await onApply(ready.map(r => ({ id: r.id, coin: r.coin, side: r.side, date: r.date || (r.month ? r.month + '-01' : null),
+        qty: r.qty, fee: r.fee || 0, coins: r.coins, price: r.price })));
+    } finally { setApplying(false); }
+  };
+  const tag = (text, tone, key) => React.createElement("span", { key, className: "luno-tag" + (tone ? " " + tone : "") }, text);
+  const renderRow = (r) => {
+    const reasons = (r.reasons || []).filter(x => x !== 'exceeds').map(x =>
+      x === 'recorded' ? tag('Already in Playbook', '', x) : tag('Before you added ' + r.coin, '', x));
+    const flags = (r.flags || []).map(f => LUNO_FLAG_TEXT[f] ? tag(LUNO_FLAG_TEXT[f], 'warn', f) : null);
+    const kind = r.side === 'fee' ? 'Trading fee' : r.kind === 'instant' ? (r.side === 'buy' ? 'Instant buy' : 'Instant sell') : 'Exchange order';
+    const total = r.price > 0 && r.qty > 0 ? r.qty * r.price : null;
+    return React.createElement("div", {
+      key: r.id, "data-luno-id": r.id,
+      className: "import-card luno-trade" + (r.include ? "" : " excluded") + (r.include && r.exceeds ? " is-bad" : "") + (r.include && flags.some(Boolean) ? " is-low" : "")
+    },
+      React.createElement("div", { className: "import-card-top" },
+        React.createElement("label", { className: "import-include" + (r.include ? " on" : "") },
+          React.createElement("input", { type: "checkbox", className: "import-include-input", checked: !!r.include, onChange: e => edit(r.id, { include: e.target.checked }) }),
+          React.createElement("span", { className: "import-include-track" }, React.createElement("span", { className: "import-include-thumb" })),
+          React.createElement("span", { className: "import-include-label" }, r.include ? "Include" : "Skipped")),
+        r.side === 'fee'
+          ? React.createElement("span", { className: "tx-type-badge fee" }, "FEE")
+          : React.createElement("div", { className: "luno-side", role: "group", "aria-label": "Buy or sell" },
+              ['buy', 'sell'].map(s => React.createElement("button", {
+                key: s, type: "button", className: "luno-side-btn " + s + (r.side === s ? " active" : ""),
+                "aria-pressed": r.side === s,
+                onClick: () => edit(r.id, { side: s, flags: (r.flags || []).filter(f => f !== 'side-unknown') })
+              }, s === 'buy' ? 'Buy' : 'Sell')))),
+      React.createElement("div", { className: "luno-trade-line" },
+        React.createElement("span", { className: "luno-trade-date" }, lunoDateStr(r), r.time ? ' · ' + r.time.slice(0, 5) : ''),
+        React.createElement("span", { className: "text-dim" }, kind)),
+      React.createElement("div", { className: "import-card-qty" + (r.side === 'fee' ? " luno-one" : "") },
+        React.createElement("div", { className: "import-qty-field" },
+          React.createElement("span", { className: "import-qty-label" }, r.side === 'fee' ? "Fee (" + r.coin + ")" : r.coin + " " + (r.side === 'sell' ? "sold" : "bought")),
+          React.createElement("input", {
+            className: "import-input" + (r.qty > 0 ? "" : " bad"), inputMode: "decimal", value: r.qtyStr,
+            onChange: e => edit(r.id, { qtyStr: e.target.value })
+          })),
+        r.side === 'fee' ? null : React.createElement("div", { className: "import-qty-field" },
+          React.createElement("span", { className: "import-qty-label" }, "Price per coin (R)"),
+          React.createElement("input", {
+            className: "import-input" + (needsPrice(r) ? " bad" : ""), inputMode: "decimal", value: r.priceStr,
+            onChange: e => edit(r.id, { priceStr: e.target.value })
+          }))),
+      React.createElement("div", { className: "import-amount-line" },
+        r.side === 'fee'
+          ? React.createElement("span", null, "Takes ", lunoCoinStr(r.coins), " ", r.coin, " off the holding")
+          : React.createElement(React.Fragment, null,
+              React.createElement("span", null, r.side === 'buy' ? "Adds " : "Removes ", lunoCoinStr(r.coins), " ", r.coin,
+                r.fee > 0 ? " (fee " + lunoCoinStr(r.fee) + " " + r.coin + " — not in cost)" : ""),
+              React.createElement("span", { className: "mono" }, total != null ? fmtCcy(total, 'ZAR') : 'R—'))),
+      (reasons.length || flags.some(Boolean) || (r.include && r.exceeds))
+        ? React.createElement("div", { className: "luno-tags" }, reasons, flags,
+            r.include && r.exceeds ? tag('Sells more ' + r.coin + ' than you’d hold', 'bad', 'exceeds') : null)
+        : null);
+  };
+  return React.createElement("div", { className: "modal-body" },
+    React.createElement("div", { className: "import-review-head" },
+      React.createElement("span", null, checked.rows.length, " trade", checked.rows.length !== 1 ? "s" : "", " · ", coinOrder.length, " coin", coinOrder.length !== 1 ? "s" : ""),
+      React.createElement("span", { className: "text-dim text-xs" }, ticked.length, " ticked")),
+    React.createElement("div", { className: "form-help luno-help" },
+      "Ticked trades update your holdings. Trades already in Playbook, or from before you added a coin, start unticked — tick any that aren’t counted yet. Luno’s coin fees reduce your coins, not your cost."),
+    React.createElement("div", { className: "import-cards luno-cards" },
+      coinOrder.map(coin => {
+        const sum = checked.coins.find(c => c.coin === coin) || { held: 0, after: 0 };
+        const bal = scan.balances ? scan.balances[coin] : null;
+        const diff = bal != null ? sum.after - bal : null;
+        const matches = diff != null && Math.abs(diff) <= 1e-8 + 1e-6 * bal;
+        return React.createElement("div", { key: coin, className: "luno-coin", "data-luno-coin": coin },
+          React.createElement("div", { className: "luno-coin-head" },
+            React.createElement("span", { className: "import-match-tkr" }, coin),
+            React.createElement("span", { className: "import-match-name" }, nameOf(coin))),
+          React.createElement("div", { className: "luno-coin-sum" },
+            "In Playbook ", React.createElement("b", null, lunoCoinStr(sum.held)),
+            " → after ", React.createElement("b", { "data-luno-after": coin }, lunoCoinStr(sum.after))),
+          bal != null ? React.createElement("div", { className: "luno-coin-sum" + (matches ? " ok" : " off") },
+            "Luno balance ", React.createElement("b", null, lunoCoinStr(bal)), matches ? " · matches ✓"
+              : " · " + (diff > 0 ? "after is " : "after is short by ") + (diff > 0 ? lunoCoinStr(diff) + " more" : lunoCoinStr(-diff))
+                + (Math.abs(diff) <= 0.01 * bal ? " — likely fees on trades you didn’t scan" : "")) : null,
+          checked.rows.filter(r => r.coin === coin).map(renderRow));
+      })),
+    exceeding.length ? React.createElement("div", { className: "import-gate-note import-dup-note" },
+      "A ticked sell takes more coins than you’d hold at that point. Untick it, or tick the buys before it.") : null,
+    unpriced.length ? React.createElement("div", { className: "import-gate-note" },
+      unpriced.length === 1 ? "One ticked trade still needs its coins and price." : unpriced.length + " ticked trades still need their coins and price.") : null,
+    React.createElement("div", { className: "form-actions", style: { marginTop: 14 } },
+      React.createElement("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
+      React.createElement("button", {
+        className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
+      }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
 }
 // Buy more of an existing holding. Adds shares at a new cost/share and lets the
 // shared addPosition merge + re-average the position. Previews the resulting
