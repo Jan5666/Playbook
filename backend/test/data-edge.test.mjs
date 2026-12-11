@@ -26,6 +26,7 @@ const YAHOO_404 = '{"chart":{"result":null,"error":{"code":"Not Found","descript
 const YAHOO_429 = '{"chart":{"result":null,"error":{"code":"Too Many Requests","description":"Rate limited"}}}';
 const Y = s => `https://query1.finance.yahoo.com/v8/finance/chart/${s}?interval=1d&range=5d`;
 const isEdge = u => u.startsWith(EDGE + '/proxy?url=');
+const PUBLIC = PBData.orderedProxies().length;   // public ladder length (no edge configured at import)
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => body });
 
 // ─── 0. the public ladder ────────────────────────────────────────────────────
@@ -35,7 +36,10 @@ PBData.configure({ edgeBase: '' }); reset();
   const names = PBData.orderedProxies().map(p => p.name);
   ok('dead/key-gated proxies removed (corsmirror, cors.lol, corsproxy.io)',
     !names.some(n => /corsmirror|cors\.lol|corsproxy/.test(n)), names);
-  ok('allorigins + codetabs remain as the fallback', names.join(',') === 'allorigins-get,allorigins-raw,codetabs', names);
+  // 2026-12-12: allorigins.win (500/timeouts) and codetabs (521) died too; these four
+  // were the only keyless proxies of 19 probed that returned a Yahoo chart with CORS.
+  ok('the public ladder is the 2026-12-12 survivors, in order', names.join(',') === 'hexlet-raw,sirjosh,hexlet-get,jina', names);
+  ok('allorigins.win and codetabs are gone', !names.some(n => /allorigins-|codetabs/.test(n)), names);
   ok('no edge configured -> no edge entry even with a url', !PBData.orderedProxies(Y('AAPL')).some(p => p.edge));
 }
 
@@ -47,9 +51,9 @@ PBData.configure({ edgeBase: EDGE + '/' }); reset();
   ok('edge first for a Yahoo url', ladder[0].edge && ladder[0].build(Y('AAPL')) === EDGE + '/proxy?url=' + encodeURIComponent(Y('AAPL')), ladder.map(p => p.name));
   ok('trailing slash on the base is tolerated', !ladder[0].build('https://stooq.com/q').includes('//proxy'));
   ok('edge is NOT used for a host it does not serve', !PBData.orderedProxies('https://example.com/x').some(p => p.edge));
-  PBData._setLastGoodProxy('codetabs');
+  PBData._setLastGoodProxy('jina');
   ok('edge stays ahead of lastGoodProxy', PBData.orderedProxies(Y('AAPL'))[0].edge
-    && PBData.orderedProxies(Y('AAPL'))[1].name === 'codetabs', PBData.orderedProxies(Y('AAPL')).map(p => p.name));
+    && PBData.orderedProxies(Y('AAPL'))[1].name === 'jina', PBData.orderedProxies(Y('AAPL')).map(p => p.name));
   for (const bad of ['http://insecure.example', 'not a url', '   ', 42]) {
     PBData.configure({ edgeBase: bad });
     ok(`invalid edge base ignored (${JSON.stringify(bad)})`, !PBData.orderedProxies(Y('AAPL')).some(p => p.edge));
@@ -134,8 +138,8 @@ console.log('4. relayed 404');
   calls.length = 0;
   globalThis.fetch = async (u) => { calls.push(u); return res(404, '<html>proxy page</html>'); };
   const b2 = await PBData.fetchViaProxies(Y('GONE2'));
-  ok('a 404 that is NOT an upstream envelope still walks on, and trips nothing', b2 === null && calls.length === 3
-    && PBData.orderedProxies()[0].name === 'allorigins-get', calls.length);
+  ok('a 404 that is NOT an upstream envelope still walks on, and trips nothing', b2 === null && calls.length === PUBLIC
+    && PBData.orderedProxies()[0].name === 'hexlet-raw', calls.length);
   PBData.configure({ edgeBase: EDGE });
 }
 
@@ -155,14 +159,14 @@ console.log('6. Stooq back-off');
     return res(503, '');   // Yahoo unreachable through every proxy
   };
   const q1 = await PBData.fetchQuote('AAA', 'US');
-  ok('a miss asks Stooq (through the whole ladder)', q1 === null && stooq === 3, stooq);
+  ok('a miss asks Stooq (through the whole ladder)', q1 === null && stooq === PUBLIC, stooq);
   // The SAME symbol again (the sweep's retry pass) is not new evidence.
   await PBData.fetchQuote('AAA', 'US');
-  ok('one symbol missed twice does not trip the back-off', stooq === 6, stooq);
+  ok('one symbol missed twice does not trip the back-off', stooq === 2 * PUBLIC, stooq);
   await PBData.fetchQuote('BBB', 'US');
   await PBData.fetchQuote('CCC', 'JSE');
   const afterTrip = stooq;
-  ok('three different symbols missed in a row: each walked the ladder', afterTrip === 12, afterTrip);
+  ok('three different symbols missed in a row: each walked the ladder', afterTrip === 4 * PUBLIC, afterTrip);
   const q4 = await PBData.fetchQuote('DDD', 'US');
   const q5 = await PBData.fetchQuote('EEE', 'JSE');
   ok('then later misses skip Stooq while it is backing off (was: a full ladder walk each, twice per sweep)', q4 === null && q5 === null && stooq === afterTrip, stooq);
