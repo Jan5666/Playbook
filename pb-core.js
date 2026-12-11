@@ -796,6 +796,100 @@
     return { shares, costBasis, fxRateAtCost: same ? (rateAtCost || existing.fxRateAtCost) : existing.fxRateAtCost };
   }
 
+  // Apply reviewed crypto trades (the Luno screenshot import) to the positions
+  // list. Pure: returns { positions, transactions, counts } for the caller to
+  // store. Each trade: { id, coin, side: 'buy'|'sell'|'fee', date, qty, fee, coins,
+  // price, feeCash? } -- `coins` is the net wallet change (bought minus the coin
+  // fee, sold plus it), `price` is per coin in ctx.currency (default ZAR), and
+  // `feeCash` is a fee taken in that currency instead (noted, changes no coins).
+  //   * buy: adds `coins` at `price`. The coin fee is OUT of the cost basis, the
+  //     way broker fees already are everywhere else (rule #3): the holding ends up
+  //     with what the wallet holds, each coin costed at the trade price. A new coin
+  //     books costCurrency ZAR exactly as addPosition does; an existing one goes
+  //     through mergeTopUp, converting at the TRADE DAY's rate (ctx.fxOn) when the
+  //     holding's cost is in another currency.
+  //   * sell: removes `coins`; the average cost per coin is unchanged. A sell
+  //     larger than the holding is skipped, never clamped -- the review stops that.
+  //   * fee: a coin fee whose trade wasn't imported; removes `coins`, costs nothing.
+  // Closing threshold is RELATIVE (a millionth of the holding): sellPosition's
+  // absolute 0.0001 would delete a whole 0.00005 BTC position on a partial sale.
+  // ctx: { rates, fxOn: { 'YYYY-MM-DD': units of currency per USD }, today,
+  //        nowIso, uid, names: { BTC: 'Bitcoin' }, currency, source }
+  function applyCryptoTrades(positions, trades, ctx) {
+    const c = ctx || {};
+    const ccy = c.currency || 'ZAR';
+    const rates = c.rates || null;
+    const fxOn = c.fxOn || {};
+    const today = c.today || localDateKey();
+    const nowIso = c.nowIso || new Date().toISOString();
+    const mkId = typeof c.uid === 'function' ? c.uid : (() => Math.random().toString(36).slice(2, 11));
+    const names = c.names || {};
+    const source = c.source || 'luno';
+    const label = source === 'luno' ? 'Luno' : source;
+    const next = (positions || []).slice();
+    const transactions = [];
+    const counts = { buys: 0, sells: 0, fees: 0, added: 0, skipped: 0 };
+    const qtyStr = n => (+n).toFixed(8).replace(/\.?0+$/, '');
+    const sorted = (trades || []).map((t, i) => ({ t, i }))
+      .sort((a, b) => String(a.t.date || '').localeCompare(String(b.t.date || '')) || a.i - b.i)
+      .map(x => x.t);
+    for (const t of sorted) {
+      const coin = String((t && t.coin) || '').toUpperCase();
+      const coins = Number(t && t.coins);
+      const price = Number(t && t.price);
+      const fee = Number(t && t.fee) > 0 ? Number(t.fee) : 0;
+      // A fee taken in rand (a sell order's) changes no coins; it is only noted.
+      const feeCash = Number(t && t.feeCash) > 0 ? Number(t.feeCash) : 0;
+      const feeNote = [fee ? 'fee ' + qtyStr(fee) + ' ' + coin : '', feeCash ? 'fee ' + feeCash.toFixed(2) + ' ' + ccy : '']
+        .filter(Boolean).join(', ');
+      const date = (t && t.date) || today;
+      if (!coin || !(coins > 0) || !isFinite(coins)) { counts.skipped++; continue; }
+      const idx = next.findIndex(p => p && p.market === 'CRYPTO' && String(p.ticker).toUpperCase() === coin);
+      const rateOn = fxOn[date] != null ? fxOn[date] : (rates && rates[ccy]) || null;
+      const tx = { id: mkId(), ticker: coin, market: 'CRYPTO', currency: ccy, date, createdAt: nowIso, source };
+      if (t.id) tx.ref = t.id;
+      if (t.side === 'buy') {
+        if (!(price > 0)) { counts.skipped++; continue; }
+        if (idx >= 0) {
+          const ex = next[idx];
+          const dayRates = rateOn ? Object.assign({ USD: 1 }, rates || {}, { [ccy]: rateOn }) : rates;
+          const m = mergeTopUp(ex, coins, price, ccy, rateOn, dayRates);
+          next[idx] = { ...ex, shares: m.shares, costBasis: m.costBasis, fxRateAtCost: m.fxRateAtCost };
+        } else {
+          next.push({
+            id: mkId(), ticker: coin, market: 'CRYPTO', name: names[coin] || null,
+            shares: coins, costBasis: price,
+            costCurrency: ccy !== marketCurrency('CRYPTO') ? ccy : undefined,
+            notes: '', addedAt: nowIso, purchaseDate: date,
+            fxRateAtCost: rateOn, fxBase: 'USD'
+          });
+          counts.added++;
+        }
+        transactions.push(Object.assign(tx, { type: 'buy', shares: coins, price,
+          notes: feeNote ? label + ' - ' + feeNote + ' (not in cost)' : label }));
+        counts.buys++;
+        continue;
+      }
+      if (t.side !== 'sell' && t.side !== 'fee') { counts.skipped++; continue; }
+      if (idx < 0) { counts.skipped++; continue; }
+      const ex = next[idx];
+      if (coins > ex.shares * (1 + 1e-6) + 1e-12) { counts.skipped++; continue; }
+      const remaining = ex.shares - coins;
+      if (remaining <= Math.max(1e-12, ex.shares * 1e-6)) next.splice(idx, 1);
+      else next[idx] = { ...ex, shares: remaining };
+      if (t.side === 'sell') {
+        const sold = Number(t.qty) > 0 ? Number(t.qty) : coins;
+        transactions.push(Object.assign(tx, { type: 'sell', shares: sold, price: price > 0 ? price : 0,
+          notes: feeNote ? label + ' - ' + feeNote : label }));
+        counts.sells++;
+      } else {
+        transactions.push(Object.assign(tx, { type: 'fee', shares: coins, price: 0, notes: label + ' trading fee' }));
+        counts.fees++;
+      }
+    }
+    return { positions: next, transactions, counts };
+  }
+
   // ─── Yahoo chart parsers (pure, client-only) ─────────────────────────────────
   // Normalize Yahoo's v8 chart payloads into the app's quote shape. Pure given the
   // core helpers above (MARKET_CURRENCY, centDivisor, SESSIONS); the worker keeps
@@ -2620,6 +2714,7 @@ function holdingsTableText(table, delim) {
     resolvePositionUpdates,
     mergeCostBasis,
     mergeTopUp,
+    applyCryptoTrades,
     localDateKey,
     buildDailyBars,
     marketDayKey,
