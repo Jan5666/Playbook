@@ -27,7 +27,7 @@ export const TV_SLUG = {
   "AMS:KPN": "kpn-kon", // Royal KPN NV
   "AMS:MT": "arcelormittal", // ArcelorMittal SA
   "AMS:NN": "nn-group", // NN Group N.V.
-  "AMS:OCI": "oci-n-v", // OCI NV
+  "AMS:OCI": "oci-n-v", // OCI NV [no longer listed]
   "AMS:PHIA": "philips", // Koninklijke Philips N.V.
   "AMS:PNL": "postnl", // PostNL NV
   "AMS:PRX": "prosus", // Prosus N.V. Class N
@@ -63,7 +63,7 @@ export const TV_SLUG = {
   "ASX:JBH": "jb-hi-fi", // JB Hi-Fi Limited
   "ASX:JHX": "james-hardie", // James Hardie Industries PLC Chess Units of For
   "ASX:LYC": "lynas", // Lynas Rare Earths Limited
-  "ASX:MFG": "magellan-financial-group-limited", // Magellan Financial Group Ltd
+  "ASX:MFG": "magellan-financial-group-limited", // Magellan Financial Group Ltd [no longer listed]
   "ASX:MGR": "mirvac", // Mirvac Group
   "ASX:MIN": "mineral-resources", // Mineral Resources Limited
   "ASX:MQG": "macquarie", // Macquarie Group, Ltd.
@@ -99,7 +99,7 @@ export const TV_SLUG = {
   "ASX:ZIP": "zip-co-limited", // Zip Co Ltd.
   "CRYPTO:AAVE": "crypto/XTVCAAVE", // Aave
   "CRYPTO:ADA": "crypto/XTVCADA", // Cardano
-  "CRYPTO:AERO": "crypto/XTVCAEROD", // Aerodrome Finance
+  "CRYPTO:AERO": "crypto/XTVCAEROD", // Aero
   "CRYPTO:ALGO": "crypto/XTVCALGO", // Algorand
   "CRYPTO:APT": "crypto/XTVCAPTO", // Aptos
   "CRYPTO:AR": "crypto/XTVCAR", // Arweave
@@ -163,7 +163,7 @@ export const TV_SLUG = {
   "CRYPTO:TAO": "crypto/XTVCTAOB", // Bittensor
   "CRYPTO:THETA": "crypto/XTVCTHETA", // Theta Network
   "CRYPTO:TIA": "crypto/XTVCTIA2", // Celestia
-  "CRYPTO:TON": "crypto/XTVCTONTO", // TON Token
+  "CRYPTO:TON": "crypto/XTVCTONTO", // TON Token [no longer listed]
   "CRYPTO:TRX": "crypto/XTVCTRX", // TRON
   "CRYPTO:UNI": "crypto/XTVCUNI", // Uniswap
   "CRYPTO:USDC": "crypto/XTVCUSDC", // USDC
@@ -229,8 +229,8 @@ export const TV_SLUG = {
   "JSE:ACL": "arcelormittal", // ArcelorMittal South Africa Limited
   "JSE:ACS": "acsion", // Acsion Limited
   "JSE:ACT": "afrocentric", // AfroCentric Investment Corporation Limited
-  "JSE:ADETNC": "firstrand-ltd", // FNB ETN on ADOBEC NOV25
-  "JSE:ADETNQ": "firstrand-ltd", // FNB ETN on ADOBEQ NOV25
+  "JSE:ADETNC": "firstrand-ltd", // FNB ETN on
+  "JSE:ADETNQ": "firstrand-ltd", // FNB ETN on
   "JSE:ADH": "advtech-ltd", // ADvTECH Limited
   "JSE:ADR": "adcorp-holdings", // Adcorp Holdings Limited
   "JSE:AEG": "aveng", // Aveng Limited
@@ -265,8 +265,8 @@ export const TV_SLUG = {
   "JSE:ASETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 ASETNQ on ASM
   "JSE:ASIETF": "asi-actively-managed-etf", // Arysteq Short-Term Income Actively Managed Exc
   "JSE:ATT": "attacq", // Attacq Limited
-  "JSE:AVETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 AVETNC on
-  "JSE:AVETNQ": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 AVETNQ on
+  "JSE:AVETNC": "firstrand-ltd", // FNB ETN on ADVMICC
+  "JSE:AVETNQ": "firstrand-ltd", // FNB ETN on ADVMICQ
   "JSE:AVI": "avi-ltd", // AVI Limited Class Y
   "JSE:AXX": "capital-appreciation", // Araxi Limited
   "JSE:BAC": "altvest-capital-ltd", // Africa Bitcoin Corporation Limited
@@ -281,7 +281,7 @@ export const TV_SLUG = {
   "JSE:BHETNQ": "firstrand-ltd", // FNB ETN on BERKSHQ NOV25
   "JSE:BHG": "bhp", // BHP Group Ltd
   "JSE:BID": "bid-ltd", // Bid Corporation Limited
-  "JSE:BIK": "brikor", // Brikor Limited
+  "JSE:BIK": "brikor", // Brikor Limited [no longer listed]
   "JSE:BKETNC": "firstrand-ltd", // FirstRand Bank Ltd Underlying Tracker 2024-25.
   "JSE:BLU": "blue-label-telecoms", // Blu Label Unlimited Group Ltd
   "JSE:BOX": "boxer-retail-limited", // Boxer Retail Limited
@@ -292,15 +292,17 @@ export const TV_SLUG = {
   "JSE:BTI": "british-american-tobacco", // British American Tobacco p.l.c.
   "JSE:BTN": "investec-ltd", // Burstone Group Limited
   "JSE:BVT": "bidvest-ltd", // Bidvest Group Limited
-  "JSE:BWN": "balwin-properties", // Balwin Properties Ltd.
+  "JSE:BWN": "balwin-properties", // Balwin Properties Ltd. [no longer listed]
   "JSE:BYI": "bytes-technology-grp-plc", // Bytes Technology Group Plc
-  "JSE:CAA": "ca-sales-holdings", // CA Sales Holdings (Pty) Ltd.
+  "JSE:C4A": "south-ocean-ltd", // Cables 4 Africa Holdings Limited
+  "JSE:CAA": "ca-sales-holdings", // CA Sales Holdings Limited
   "JSE:CARTBL": "baf-actively-managed-etf", // Cartesian EasyETFs Balanced Actively Managed E
   "JSE:CAT": "caxton-ctp-publish-print", // Caxton and CTP Publishers and Printers Limited
   "JSE:CCC": "cilo-cybin-ltd", // Cilo Cybin Holdings Limited
   "JSE:CCD": "cell-c-ltd", // Cell C Holdings Ltd.
   "JSE:CFR": "richemont-n", // Compagnie Financiere Richemont SA
   "JSE:CGR": "calgro-m3-hldgs", // Calgro M3 Holdings Limited
+  "JSE:CHB": "coca-cola", // Coca-Cola HBC AG
   "JSE:CHP": "choppies-enterprises-ltd", // Choppies Enterprises Limited
   "JSE:CKS": "crooked-brothers", // Crookes Brothers Limited
   "JSE:CLH": "city-lodge-hotels-ltd", // City Lodge Hotels Limited
@@ -317,7 +319,7 @@ export const TV_SLUG = {
   "JSE:COGOE": "coe-actively-managed-etf", // Coronation Global Opportunities Equity Prescie
   "JSE:COOPTI": "vge-actively-managed-etf", // Coronation Global Optimum Growth Prescient Fee
   "JSE:COUSDI": "cdi-actively-managed-etf", // Coronation Global Strategic USD Income Prescie
-  "JSE:CPI": "capitec-bank-hldgs-ltd", // Capitec Bank Holdings Limited
+  "JSE:CPI": "capitec-bank-hldgs-ltd", // Capitec Limited
   "JSE:CPP": "tradehold-limited-b-pref", // Collins Property Group Limited
   "JSE:CPR": "copper-360-limited", // Copper 360 Limited
   "JSE:CSB": "cashbuild-ltd", // Cashbuild Limited
@@ -368,14 +370,14 @@ export const TV_SLUG = {
   "JSE:ETFUSD": "1nvest", // 1nvest ICE US Treasury Short Bond Index Feeder
   "JSE:ETFWLD": "1nvest", // 1nvest MSCI World Index Feeder ETF
   "JSE:EUZ": "europa-metals", // Europa Metals Limited
-  "JSE:EXETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 EXETNC on
+  "JSE:EXETNC": "firstrand-ltd", // FNB ETN on EUSTOXC
   "JSE:EXP": "exemplar-reitail", // Exemplar REITail Ltd.
   "JSE:EXX": "exxaro-resources-ltd", // Exxaro Resources Limited
   "JSE:FAETNC": "firstrand-ltd", // FNB ETN on FACEBC SEP25
   "JSE:FAETNQ": "firstrand-ltd", // FNB ETN on FACEBQ SEP25
   "JSE:FBR": "famous-brands-ltd", // Famous Brands Limited
-  "JSE:FDETNC": "firstrand-ltd", // FNB ETN on FORDC NOV25
-  "JSE:FDETNQ": "firstrand-ltd", // FNB ETN on FORDQ NOV25
+  "JSE:FDETNC": "firstrand-ltd", // FNB ETN on
+  "JSE:FDETNQ": "firstrand-ltd", // FNB ETN on
   "JSE:FFB": "fortress-reit-ltd-b", // Fortress Real Estate Investments Limited Class
   "JSE:FGL": "finbond", // Finbond Group Limited
   "JSE:FNB500": "firstrand-ltd", // FNB S&P 500 Feeder ZAR
@@ -405,12 +407,12 @@ export const TV_SLUG = {
   "JSE:GPL": "grand-parade-inv", // Grand Parade Investments Limited
   "JSE:GRSP": "recm-and-calibre-limited", // Goldrush Holdings Limited Non-Cum Pref Registe
   "JSE:GRT": "growthpoint-prop-ltd", // Growthpoint Properties Limited
-  "JSE:GSETNC": "firstrand-ltd", // FNB ETN on GSACHSC NOV25
+  "JSE:GSETNC": "firstrand-ltd", // FNB ETN on
   "JSE:GSETNQ": "firstrand-ltd", // FNB ETN on GSACHSQ NOV25
   "JSE:HAR": "harmony-gold", // Harmony Gold Mining Co. Ltd.
   "JSE:HCI": "hosken-cons-inv-ltd", // Hosken Consolidated Investments Limited
   "JSE:HDC": "hudaco-industries", // Hudaco Industries Limited
-  "JSE:HET": "heriot-reit", // Heriot REIT Ltd.
+  "JSE:HET": "heriot-reit", // Heriot REIT Ltd. [no longer listed]
   "JSE:HLM": "hulamin", // Hulamin Limited
   "JSE:HMN": "hammerson", // Hammerson plc
   "JSE:HUG": "huge", // Huge Group Limited
@@ -419,6 +421,7 @@ export const TV_SLUG = {
   "JSE:INCOME": "10x-genomics", // 10X Income Actively Managed ETF
   "JSE:INL": "investec-ltd", // Investec Limited
   "JSE:INP": "investec-plc-ord-gbp0-0002", // Investec plc
+  "JSE:INPPR": "investec-plc-ord-gbp0-0002", // Investec PLC Pref. (Rand)
   "JSE:INPR": "investec-ltd", // Investec Limited Non-Red.Non-Cum.Non-Ptg.Prf.S
   "JSE:IOC": "eoh-holdings", // iOCO Limited
   "JSE:ISA": "isa-holdings", // ISA Holdings Limited
@@ -427,9 +430,10 @@ export const TV_SLUG = {
   "JSE:ITE": "italtile-ltd", // Italtile Limited
   "JSE:IVT": "invicta-holdings", // Invicta Holdings Limited
   "JSE:IVYAI": "ivy-easyetfs-ai-innovation-actively-managed-etf-accum-zar", // Ivy EasyETFs AI Innovation Actively Managed ET
+  "JSE:JAETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 JAETNC on
   "JSE:JBL": "jubilee-metals-plc", // Jubilee Metals Group PLC
   "JSE:JPETNC": "firstrand-ltd", // FNB ETN on JPMORGC NOV25
-  "JSE:JPETNQ": "firstrand-ltd", // FNB ETN on JPMORGQ NOV25
+  "JSE:JPETNQ": "firstrand-ltd", // FNB ETN on
   "JSE:JSE": "jse-ltd", // JSE Limited
   "JSE:KAL": "kaap-agri", // KAL Group Limited
   "JSE:KAP": "kap-industrial-hldgs-ltd", // KAP Limited
@@ -437,7 +441,7 @@ export const TV_SLUG = {
   "JSE:KP2": "kore-potash", // Kore Potash PLC
   "JSE:KRO": "karooooo-ltd", // Karooooo Ltd.
   "JSE:KST": "psg-konsult-limited", // PSG Financial Services Limited
-  "JSE:LAB": "labat-africa", // Labat Africa Ltd
+  "JSE:LAB": "labat-africa", // Labat Africa Ltd [no longer listed]
   "JSE:LBR": "libstar-holdings", // Libstar Holdings Ltd.
   "JSE:LEW": "lewis", // Lewis Group Limited
   "JSE:LHC": "life-healthc-grp-hldgs-ltd", // Life Healthcare Group Holdings Limited
@@ -451,7 +455,9 @@ export const TV_SLUG = {
   "JSE:MCETNQ": "firstrand-ltd", // FNB ETN on MACDOQ SEP25
   "JSE:MCZ": "mc-mining", // MC Mining Ltd
   "JSE:MDI": "master-drilling-grp", // Master Drilling Group Ltd.
+  "JSE:MHB": "mahube-infrastructure", // Mahube Infrastructure Ltd.
   "JSE:MKR": "montauk-renewables", // Montauk Renewables, Inc.
+  "JSE:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20
   "JSE:MMP": "marshall-monteagle", // Marshall Monteagle PLC
   "JSE:MNP": "mondi", // Mondi plc
   "JSE:MPT": "mpact", // Mpact Limited
@@ -485,7 +491,7 @@ export const TV_SLUG = {
   "JSE:NPH": "northam-platinum-hldgs-ltd", // Northam Platinum Holdings Limited
   "JSE:NPK": "nampak", // Nampak Limited
   "JSE:NPN": "naspers", // Naspers Limited Class N
-  "JSE:NRL": "newpark-reit", // Newpark REIT Ltd.
+  "JSE:NRL": "newpark-reit", // Newpark REIT Ltd. [no longer listed]
   "JSE:NRP": "nepi-rockcastle-nv", // NEPI Rockcastle N.V.
   "JSE:NTC": "netcare-limited", // Netcare Limited
   "JSE:NTU": "transaction-capital-ltd", // Nutun Limited
@@ -494,7 +500,7 @@ export const TV_SLUG = {
   "JSE:NVS": "novus-limited", // Novus Holdings Ltd.
   "JSE:NWL": "nu-world-hldgs-ltd", // Nu-World Holdings Limited
   "JSE:NY1": "ninety-one-plc-ord-001", // Ninety One Ltd.
-  "JSE:OAO": "oando-plc", // Oando PLC
+  "JSE:OAO": "oando-plc", // Oando PLC [no longer listed]
   "JSE:OAS": "oasis-crescent-prop-fund", // Oasis Crescent Property Fund
   "JSE:OCE": "oceana-ltd", // Oceana Group Limited
   "JSE:OCT": "octodec-invest-ltd", // Octodec Investments Limited
@@ -502,7 +508,7 @@ export const TV_SLUG = {
   "JSE:OMU": "old-mutual-limited", // Old Mutual Ltd.
   "JSE:OPA": "channel-vas-investments-limited", // Optasia Limited
   "JSE:ORBIGG": "oribi-global-growth-prescient-actively-managed-etf-units-zar", // Oribi Global Growth Prescient Actively Managed
-  "JSE:ORN": "orion-minerals-limited", // Orion Minerals Limited
+  "JSE:ORN": "orion-minerals-limited", // Orion Minerals Limited [no longer listed]
   "JSE:OUT": "outsurance-limited", // OUTsurance Group Limited
   "JSE:OYSTER": "etfsa-oyster-global-balanced-prescient-actively-managed-etf", // ETFSA Oyster Global Balanced Prescient Activel
   "JSE:PAETNC": "firstrand-ltd", // FirstRand Bank Ltd 2024-25.04.29 Underlying Tr
@@ -520,9 +526,10 @@ export const TV_SLUG = {
   "JSE:PMXINC": "actively-managed-etf", // PortfolioMetrix Active Income Prescient AMETF 
   "JSE:PPC": "ppc-ltd", // PPC Limited
   "JSE:PPE": "purple-ltd", // Purple Group Limited
-  "JSE:PPETNC": "firstrand-ltd", // FNB ETN on PAYPALC NOV25
-  "JSE:PPETNQ": "firstrand-ltd", // FNB ETN on PAYPALQ NOV25
+  "JSE:PPETNC": "firstrand-ltd", // FNB ETN on
+  "JSE:PPETNQ": "firstrand-ltd", // FNB ETN on
   "JSE:PPH": "pepkor-ltd", // Pepkor Holdings Ltd.
+  "JSE:PPR": "putprop-ltd", // Putprop Limited
   "JSE:PREGIP": "gip-actively-managed-etf", // Prescient Global Income Provider Feeder Active
   "JSE:PRX": "prosus", // Prosus N.V. Class N
   "JSE:PTETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 PTETNC on Pal
@@ -543,8 +550,8 @@ export const TV_SLUG = {
   "JSE:RNG": "randgold-and-expl-co-ltd", // Randgold & Exploration Company Ltd
   "JSE:RNI": "reinetin", // Reinet Investments S.C.A.
   "JSE:RWAGP": "rw-global-income-etf", // Reitway Global Property Actively Managed Presc
-  "JSE:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient 
-  "JSE:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR
+  "JSE:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient  [no longer listed]
+  "JSE:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR [no longer listed]
   "JSE:RWGPR": "rw-global-income-etf", // Reitway Global Property Prescient ETF
   "JSE:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient ETF Z
   "JSE:S32": "south32", // South32 Ltd.
@@ -568,7 +575,7 @@ export const TV_SLUG = {
   "JSE:SLM": "sanlam-limited", // Sanlam Limited
   "JSE:SNT": "santam-limited", // Santam Limited
   "JSE:SNV": "santova-logistics-ltd", // Santova Limited
-  "JSE:SOH": "south-ocean-ltd", // South Ocean Holdings Limited
+  "JSE:SOH": "south-ocean-ltd", // South Ocean Holdings Limited [no longer listed]
   "JSE:SOL": "sasol", // Sasol Limited
   "JSE:SOLBE1": "sasol", // BEE - Sasol Limited
   "JSE:SPG": "super-ltd", // Super Group Limited
@@ -589,17 +596,17 @@ export const TV_SLUG = {
   "JSE:STXEME": "satrix-40-portfolio", // Satrix MSCI EM ESG Enhanced ETF Accum Units ZA
   "JSE:STXEMG": "satrix-40-portfolio", // Satrix MSCI Emerging Markets ETF
   "JSE:STXESG": "satrix-40-portfolio", // Satrix MSCI World ESG Enhanced ETF Accum Units
-  "JSE:STXEUR": "satrix-40-portfolio", // Satrix Collective Investment Scheme - Satrix S
+  "JSE:STXEUR": "satrix-40-portfolio", // Satrix Stoxx Europe 600 Feeder ETF
   "JSE:STXFIN": "satrix-40-portfolio", // Satrix FINI
   "JSE:STXGBD": "satrix-40-portfolio", // Satrix Global Bond ETF
   "JSE:STXGLB": "satrix-40-portfolio", // Satrix Global Balanced Fund of Funds ETF Units
   "JSE:STXGLP": "satrix-40-portfolio", // Satrix Global Property Feeder ETF Accum Units 
   "JSE:STXGOV": "satrix-40-portfolio", // Satrix SA Bond Portfolio
   "JSE:STXGVI": "satrix-40-portfolio", // Satrix GOVI ETF
-  "JSE:STXID": "satrix-40-portfolio", // Satrix Inclusion and Diversity ETF
+  "JSE:STXID": "satrix-40-portfolio", // Satrix Inclusion and Diversity ETF [no longer listed]
   "JSE:STXIFR": "satrix-40-portfolio", // Satrix Global Infrastructure Feeder ETF
   "JSE:STXILB": "satrix-40-portfolio", // Satrix ILBI ETF
-  "JSE:STXINC": "satrix-40-portfolio", // Satrix Collective Investment Scheme - Satrix I
+  "JSE:STXINC": "satrix-40-portfolio", // Satrix Income Actively Managed ETF
   "JSE:STXIND": "satrix-40-portfolio", // Satrix Capped Indi ETF
   "JSE:STXJGE": "satrix-40-portfolio", // Satrix JSE Global Equity ETF
   "JSE:STXJPN": "satrix-40-portfolio", // Satrix MSCI Japan Feeder ETF
@@ -614,7 +621,7 @@ export const TV_SLUG = {
   "JSE:STXRES": "satrix-40-portfolio", // Satrix RESI
   "JSE:STXSAI": "sai-actively-managed-etf-zar", // SAI Actively Managed ETF ZAR
   "JSE:STXSHA": "satrix-40-portfolio", // Satrix Shariah Top 40 ETF Units ZAR
-  "JSE:STXTRA": "satrix-40-portfolio", // Satrix TRACI 3 Month ETF Accum Units ZAR
+  "JSE:STXTRA": "satrix-40-portfolio", // Satrix TRACI 3 Month ETF Accum Units ZAR [no longer listed]
   "JSE:STXVEQ": "satrix-40-portfolio", // Satrix Value Equity ETF Units ZAR
   "JSE:STXWDM": "satrix-40-portfolio", // Satrix MSCI World ETF
   "JSE:STXWIS": "satrix-40-portfolio", // Satrix MSCI World Islamic Feeder ETF ZAR
@@ -644,25 +651,26 @@ export const TV_SLUG = {
   "JSE:TGA": "thungela-resources-ltd", // Thungela Resources Limited
   "JSE:THA": "tharisa-plc", // Tharisa Plc
   "JSE:TKG": "telkom-sa-soc-ltd", // Telkom SA SOC Ltd.
-  "JSE:TLM": "telemaster-ltd", // TeleMasters Holdings Ltd.
+  "JSE:TLM": "telemaster-ltd", // TeleMasters Holdings Ltd. [no longer listed]
   "JSE:TMT": "trematon-capital-inv-ltd", // Trematon Capital Investments Limited
   "JSE:TPC": "transpaco-ltd", // Transpaco Limited
   "JSE:TRL": "trellidor-hldgs-ltd", // Trellidor Holdings Ltd.
   "JSE:TRU": "truworths-int-ltd", // Truworths International Limited
   "JSE:TSETNC": "firstrand-ltd", // FNB ETN on TESLAC SEP25
-  "JSE:TSETNQ": "firstrand-ltd", // FNB ETN on TESLAQ SEP25
+  "JSE:TSETNQ": "firstrand-ltd", // FNB ETN on TESLAQ
   "JSE:TSG": "tsogo-sun-gaming-ltd", // Tsogo Sun Limited
   "JSE:UMMIES": "ubs-group", // UBS Actively Managed Exchange Traded Notes lin
-  "JSE:UPL": "universal-partners", // Universal Partners Ltd.
+  "JSE:UPL": "universal-partners", // Universal Partners Ltd. [no longer listed]
   "JSE:VAL": "anglo-american", // Valterra Platinum Limited
   "JSE:VKE": "vukile-property-fund-ltd", // Vukile Property Fund Limited
   "JSE:VOD": "vodacom-ltd", // Vodacom Group Limited
-  "JSE:VSETNC": "firstrand-ltd", // FNB ETN on VISAC NOV25
+  "JSE:VSETNC": "firstrand-ltd", // FNB ETN on
   "JSE:VSETNQ": "firstrand-ltd", // FNB ETN on VISAQ NOV25
   "JSE:VUN": "vunani-ltd", // Vunani Limited
   "JSE:VUNGLE": "vge-actively-managed-etf", // Vunani Global Equity Prescient Feeder Actively
   "JSE:WBC": "we-buy-cars-ltd", // We Buy Cars Holdings Ltd.
   "JSE:WBO": "wilson-bayly-hlm-ovc-ltd", // Wilson Bayly Holmes-Ovcon Limited
+  "JSE:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal
   "JSE:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal
   "JSE:WEZ": "wesizwe-platinum-ltd", // Wesizwe Platinum Limited
   "JSE:WHL": "woolworths-ltd", // Woolworths Holdings Limited
@@ -687,7 +695,10 @@ export const TV_SLUG = {
   "LSE:0A22": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV Sponsored ADR
   "LSE:0A27": "mpc-container-ships", // MPC Container Ships ASA
   "LSE:0A2B": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A. Sponsore
+  "LSE:0A2I": "huazhu", // H World Group Limited Sponsored ADR
+  "LSE:0A2K": "ing", // ING Groep N.V. Sponsored ADR
   "LSE:0A2M": "philips", // Koninklijke Philips N.V. Sponsored ADR
+  "LSE:0A2N": "lynas", // Lynas Rare Earths Limited
   "LSE:0A2T": "qudian", // High Templar Tech Limited Sponsored ADR Class 
   "LSE:0A2V": "sanofi", // Sanofi SA Sponsored ADR
   "LSE:0A2X": "tal-education", // TAL Education Group Sponsored ADR Class A
@@ -711,7 +722,7 @@ export const TV_SLUG = {
   "LSE:0A4H": "stoneco", // StoneCo Ltd. Class A
   "LSE:0A4L": "bloom-energy", // Bloom Energy Corporation Class A
   "LSE:0A4S": "sunrun", // Sunrun Inc.
-  "LSE:0A4V": "callinex-mines", // Visionary Copper and Gold Mines Inc.
+  "LSE:0A4V": "callinex-mines", // Visionary Copper and Gold Mines Inc. [no longer listed]
   "LSE:0A4Y": "aim-immunotech", // AIM ImmunoTech Inc.
   "LSE:0A4Z": "chegg", // Chegg, Inc.
   "LSE:0A50": "co-diagnostics", // Co-Diagnostics, Inc.
@@ -720,10 +731,12 @@ export const TV_SLUG = {
   "LSE:0A56": "sibanye-stillwater", // Sibanye Stillwater Limited Sponsored ADR
   "LSE:0A5H": "global-fashion-sa", // Global Fashion Group S.A.
   "LSE:0A5S": "hensoldt-ag", // HENSOLDT AG
+  "LSE:0A61": "discovery-metals", // Discovery Mining Ltd.
   "LSE:0A6A": "digital-turbine", // Digital Turbine, Inc.
   "LSE:0A6D": "henry-jack-and-associates", // Jack Henry & Associates, Inc.
   "LSE:0A6I": "soligenix", // Soligenix, Inc.
-  "LSE:0A6K": "inpost-s-a", // InPost S.A.
+  "LSE:0A6K": "inpost-s-a", // InPost S.A. [no longer listed]
+  "LSE:0A6N": "amex-exploration", // Amex Gold Mining Inc.
   "LSE:0A6Q": "aia", // AIA Group Limited Sponsored ADR
   "LSE:0A6W": "abb", // ABB Ltd. Sponsored ADR
   "LSE:0A6X": "ambev", // Ambev SA Sponsored ADR
@@ -740,6 +753,7 @@ export const TV_SLUG = {
   "LSE:0A7D": "dell", // Dell Technologies, Inc. Class C
   "LSE:0A7F": "equinor", // Equinor ASA Sponsored ADR
   "LSE:0A7G": "gsx-techedu", // Gaotu Techedu, Inc. Sponsored ADR Class A
+  "LSE:0A7I": "hdfc-bank", // HDFC Bank Limited Sponsored ADR
   "LSE:0A7K": "houston-american-energy", // Abundia Global Impact Group Inc.
   "LSE:0A7L": "irhythm-technologies", // iRhythm Holdings, Inc.
   "LSE:0A7M": "icici-bank", // ICICI Bank Limited Sponsored ADR
@@ -748,6 +762,7 @@ export const TV_SLUG = {
   "LSE:0A7R": "palantir", // Palantir Technologies Inc. Class A
   "LSE:0A7S": "quantum", // Quantum Corporation
   "LSE:0A7X": "virtu-financial", // Virtu Financial, Inc. Class A
+  "LSE:0A7Y": "wabtec", // Westinghouse Air Brake Technologies Corporatio
   "LSE:0A88": "10x-genomics", // 10x Genomics Inc Class A
   "LSE:0A89": "vnv-global-ab-publ-vnv-global-ord-shs", // VNV Global AB
   "LSE:0A8A": "technip-energies-n-v", // Technip Energies NV
@@ -755,6 +770,8 @@ export const TV_SLUG = {
   "LSE:0A8D": "mymd-pharmaceuticals", // Q/C Technologies, Inc.
   "LSE:0A8E": "xeris-pharmaceuticals", // Xeris Biopharma Holdings, Inc.
   "LSE:0A8F": "shutterstock", // Shutterstock, Inc.
+  "LSE:0A8H": "future-fintech", // Future FinTech Group Inc.
+  "LSE:0A8I": "genprex", // Genprex Inc
   "LSE:0A8L": "opgen", // CapForce Inc.
   "LSE:0A8O": "vistra-energy", // Vistra Corp.
   "LSE:0A8P": "walker-and-dunlop", // Walker & Dunlop, Inc.
@@ -769,19 +786,20 @@ export const TV_SLUG = {
   "LSE:0A91": "lemonade", // Lemonade Inc
   "LSE:0A92": "nano-dimension", // Nano Dimension Ltd Sponsored ADR
   "LSE:0A95": "corsair", // Corsair Gaming, Inc.
+  "LSE:0A96": "silvergate-capital", // Silvergate Capital Corp. Class A
   "LSE:0A99": "magnite", // Magnite, Inc.
   "LSE:0A9G": "mereo-biopharma-plc", // Mereo BioPharma Group plc Sponsored ADR
   "LSE:0A9L": "auto1-group-se-inh-o-n", // AUTO1 Group SE
   "LSE:0A9M": "pepco", // Pepco Group BV
-  "LSE:0A9N": "nacon-sa", // Nacon SASU
+  "LSE:0A9N": "nacon-sa", // Nacon SAS
   "LSE:0A9V": "mister-spex-se", // Mister Spex SE
-  "LSE:0A9W": "organon-and-co", // Organon & Co.
+  "LSE:0A9W": "organon-and-co", // Organon & Co. [no longer listed]
   "LSE:0A9Z": "acast-ab-publ", // Acast AB
   "LSE:0AA3": "nagarro", // Nagarro SE
   "LSE:0AA6": "azelis-nv", // Azelis Group N.V.
   "LSE:0AA7": "truecaller-ab-ser-b", // Truecaller AB Class B
   "LSE:0AAA": "aramis-sa", // Aramis Group SA
-  "LSE:0AAB": "netel-ab-npv", // Netel Holding AB
+  "LSE:0AAB": "netel-ab-npv", // Netelinfra Holding AB (publ)
   "LSE:0AAI": "montana-n", // Montana Aerospace AG
   "LSE:0AAJ": "polypeptide-n", // PolyPeptide Group AG
   "LSE:0AAU": "surgical-science-sweden-ab", // Surgical Science Sweden AB
@@ -791,7 +809,7 @@ export const TV_SLUG = {
   "LSE:0AB9": "daimler-truck-hldg-jge-na", // Daimler Truck Holding AG
   "LSE:0ABI": "industrie-de-nora-spa", // Industrie De Nora SpA
   "LSE:0ABJ": "alleima-ab", // Alleima AB
-  "LSE:0ABN": "norse-atlantic-asa", // Norse Atlantic ASA
+  "LSE:0ABN": "norse-atlantic-asa", // Norse Atlantic ASA [no longer listed]
   "LSE:0ABR": "h-lundbeck-a-s-b", // H. Lundbeck A/S Class A
   "LSE:0ABT": "kalray-sadir", // Kalray SA
   "LSE:0ABV": "odfjell-technology-ltd", // Odfjell Technology Ltd.
@@ -811,8 +829,8 @@ export const TV_SLUG = {
   "LSE:0ACY": "tui", // TUI AG
   "LSE:0AD3": "seagate", // Seagate Technology Holdings PLC
   "LSE:0AD5": "nortonlifelock", // Gen Digital Inc.
-  "LSE:0ADC": "monolithic-power-system", // Monolithic Power Systems, Inc.
-  "LSE:0ADE": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A
+  "LSE:0ADC": "monolithic-power-system", // Monolithic Power Systems, Inc. [no longer listed]
+  "LSE:0ADE": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A [no longer listed]
   "LSE:0ADF": "arm", // ARM Holdings PLC Sponsored ADR
   "LSE:0ADJ": "bunge", // Bunge Global SA
   "LSE:0ADL": "ge-healthcare-technologies", // GE Healthcare Technologies Inc.
@@ -820,9 +838,12 @@ export const TV_SLUG = {
   "LSE:0ADV": "otis-worldwide", // Otis Worldwide Corporation
   "LSE:0ADY": "west-pharmaceutical-services", // West Pharmaceutical Services, Inc.
   "LSE:0AH3": "great-west-lifeco", // Great-West Lifeco Inc.
+  "LSE:0AH6": "baywa-bayerische-warenvermit", // BayWa AG
   "LSE:0AH7": "baywa-bayerische-warenvermit", // BayWa AG
   "LSE:0AHI": "ca-nord-de-france-cci", // Caisse Regionale de Credit Agricole Mutuel Nor
   "LSE:0AHJ": "hudbay-minerals", // Hudbay Minerals Inc
+  "LSE:0AHX": "credit-agricole", // CRCAM du Morbihan
+  "LSE:0AI3": "carlsberg-b-a-s", // Carlsberg AS Class A
   "LSE:0AJ1": "maple-gold-mines-ltd", // Maple Gold Mines Ltd
   "LSE:0AMJ": "trisura-group", // Trisura Group Ltd.
   "LSE:0APM": "danieli-and-c", // Danieli & C. Officine Meccaniche S.p.A.
@@ -834,20 +855,27 @@ export const TV_SLUG = {
   "LSE:0CHZ": "qbeyond-ag", // q.beyond AG
   "LSE:0CIH": "raisio-plc-vaihto-osake", // Raisio Plc Class K
   "LSE:0CIJ": "raisio-plc-vaihto-osake", // Raisio Plc Class V
+  "LSE:0CUN": "tcm-a-s", // TCM Group AS
   "LSE:0CX9": "stora-enso", // Stora Enso Oyj Class A
   "LSE:0CXS": "gofore-plc", // Gofore Plc
   "LSE:0D00": "mgi-digital-graphic-technolo", // MGI Digital Graphic Technology
+  "LSE:0D1W": "biophytis", // Biophytis SA
   "LSE:0D1X": "groupe-guillin", // Groupe Guillin SA
   "LSE:0D25": "drone-volt", // Drone Volt SA
   "LSE:0D53": "tubize-fin", // Financiere de Tubize S.A.
+  "LSE:0DEQ": "neodecortech", // Neodecortech SpA
+  "LSE:0DEY": "equita", // Equita Group SpA
+  "LSE:0DG8": "aspocomp-oyj", // Aspocomp Group Oyj
   "LSE:0DGZ": "adolfo-dominguez-sa", // Adolfo Dominguez, S.A.
   "LSE:0DH7": "af-gruppen-asa", // AF Gruppen ASA Class A
+  "LSE:0DHA": "arendals-fossekampani", // Arendals Fossekompani ASA
   "LSE:0DI7": "afc-ajax-nv", // AFC Ajax N.V.
   "LSE:0DIP": "akva-asa", // AKVA Group ASA
   "LSE:0DJN": "alma-media", // Alma Media Oyj
   "LSE:0DK7": "eq-oyj", // eQ Oyj
   "LSE:0DLI": "amsterdam-commodities", // Acomo N.V.
-  "LSE:0DO2": "avax-sa-cr", // Avax S.A.
+  "LSE:0DM3": "artmarket-com", // Artmarket.com SA
+  "LSE:0DO2": "avax-sa-cr", // Avax S.A. [no longer listed]
   "LSE:0DO7": "avenir-telecom", // Avenir Telecom SA
   "LSE:0DOG": "azkoyen-sa", // Azkoyen, S.A.
   "LSE:0DOL": "biofrontera", // Biofrontera AG
@@ -856,35 +884,46 @@ export const TV_SLUG = {
   "LSE:0DRV": "arcticzymes-technologies-asa", // ArcticZymes Technologies ASA
   "LSE:0DSJ": "nrc-asa", // NRC Group ASA
   "LSE:0DT1": "bque-nat-belgique", // Banque nationale de Belgique SA
+  "LSE:0DTF": "boiron-sa", // Boiron SA
   "LSE:0DTK": "savencia-sa", // Savencia SA
   "LSE:0DUI": "basler-ag", // Basler AG
   "LSE:0DWL": "adecoagro", // Adecoagro S.A.
   "LSE:0DWV": "cbrain-a-s", // cBrain A/S
   "LSE:0DXG": "cropenergies-ag", // CropEnergies AG
   "LSE:0DXU": "cembre", // Cembre S.p.A.
+  "LSE:0DYL": "acanthe-developpement-sa", // Acanthe Developpement SA
   "LSE:0DYQ": "cegedim-sa", // Cegedim SA
-  "LSE:0DZJ": "groupe-crit", // Groupe Crit SA
+  "LSE:0DZJ": "groupe-crit", // Groupe Crit SA [no longer listed]
   "LSE:0E1L": "capman-plc", // CapMan Oyj Class B
   "LSE:0E2F": "ctac", // Ctac NV
-  "LSE:0E3F": "data-modul-ag", // DATA MODUL AG
+  "LSE:0E3F": "data-modul-ag", // DATA MODUL AG [no longer listed]
   "LSE:0E4J": "delticom-ag", // Delticom AG
   "LSE:0E63": "ease2pay-nv", // Ease2pay N.V.
+  "LSE:0E9P": "eisen-and-huettenwerke-ag", // Eisen- und Huttenwerke AG
   "LSE:0E9V": "energiekontor-ag", // EnergieKontor AG
-  "LSE:0E9W": "ekter-sa-cr", // EKTER S.A.
+  "LSE:0E9W": "ekter-sa-cr", // EKTER S.A. [no longer listed]
+  "LSE:0EA2": "elica-spa", // Elica S.p.A.
   "LSE:0EAQ": "teekay-tankers-ltd", // Teekay Tankers Ltd Class A
   "LSE:0EDD": "lyondellbasell", // LyondellBasell Industries NV
   "LSE:0EDE": "nxp-semiconductors", // NXP Semiconductors NV
   "LSE:0EDL": "etteplan-oyj", // Etteplan Oyj
   "LSE:0EE0": "uniqure-n-v", // uniQure N.V.
+  "LSE:0EEA": "euwax-ag", // EUWAX AG
   "LSE:0EEV": "exmar-ord", // EXMAR NV
   "LSE:0EHB": "fnm-spa", // FNM S.p.A.
+  "LSE:0EJQ": "gea", // Grenobloise d'Electronique et d'Automatismes S
+  "LSE:0EKI": "gefran-spa", // Gefran S.p.A.
+  "LSE:0EL9": "geratherm-medical-ag", // Geratherm Medical AG
   "LSE:0ELH": "goodtech-asa-nok2", // Goodtech ASA Class A
   "LSE:0ELV": "guerbet", // Guerbet SA
   "LSE:0EMB": "ubs-group", // Reach Subsea ASA
   "LSE:0EMK": "gas-plus", // Gas Plus S.p.A.
   "LSE:0ENE": "harboes-bryggeri-b-a-s", // Harboes Bryggeri A/S Class B
+  "LSE:0ENJ": "hawesko-se", // Hawesko Holding SE
   "LSE:0ENN": "hornbach-baumarkt", // HORNBACH Baumarkt AG
+  "LSE:0EO8": "sparebank-1-smn", // SpareBank 1 Helgeland
   "LSE:0EOI": "hf-company", // HF Company
+  "LSE:0EPM": "holland-colours", // Holland Colours NV
   "LSE:0ERM": "iberpapel-gestion", // Iberpapel Gestion, S.A.
   "LSE:0ERY": "incap", // Incap Oyj
   "LSE:0ET5": "vastned-belgium", // Vastned
@@ -895,25 +934,33 @@ export const TV_SLUG = {
   "LSE:0EWR": "traffic-systems-se", // init innovation in traffic systems SE
   "LSE:0EX6": "jensen", // Jensen-Group NV
   "LSE:0EYY": "kesla-oyj-a", // Kesla Oyj Class A
+  "LSE:0EZK": "jaeren-sparebank-nok25-grunnfondsbevis", // Jaeren Sparebank
   "LSE:0F0J": "kitron-asa", // Kitron ASA
   "LSE:0F1C": "keskisuomalainen-oyj-a", // Keskisuomalainen Oyj Class A
   "LSE:0F1U": "lacroix", // Lacroix Group SA
   "LSE:0F29": "luotea-plc", // Luotea Plc
+  "LSE:0F2N": "groupe-ldlc", // Groupe LDLC SA
   "LSE:0F2Z": "leifheit-ag", // Leifheit AG
+  "LSE:0F4L": "lollands-bank-a-s", // Lollands Bank A/S
   "LSE:0F4O": "lotus-bakeries", // Lotus Bakeries NV
+  "LSE:0F55": "apetit-oyj", // Apetit Oyj
+  "LSE:0F5M": "luxor-b-a-s", // Luxor A/S Class B
   "LSE:0F6L": "maurel-et-prom", // Etablissements Maurel & Prom SA
   "LSE:0F7F": "duro-felguera-sa", // Duro Felguera S.A.
   "LSE:0F8T": "hexaom", // HEXAOM SA
   "LSE:0F8V": "akwel", // AKWEL SA
+  "LSE:0F9V": "mueller-die-lila-logistik-se", // Mueller - Die lila Logistik SE
   "LSE:0FBM": "micro-systemation-ab-b", // Micro Systemation AB Class B
-  "LSE:0FBX": "montebalito-sa", // Montebalito, S.A.
+  "LSE:0FBX": "montebalito-sa", // Montebalito, S.A. [no longer listed]
   "LSE:0FCK": "mvv-energie-ag-na-o-n", // MVV Energie AG
   "LSE:0FCT": "masterflex-se", // Masterflex SE
+  "LSE:0FDB": "navamedic-asa", // Navamedic ASA
   "LSE:0FDN": "nicolas-correa", // Nicolas Correa, S.A.
-  "LSE:0FGS": "orbis-ag", // ORBIS SE
+  "LSE:0FGS": "orbis-ag", // ORBIS SE [no longer listed]
   "LSE:0FH7": "ohb-se-on", // OHB SE
+  "LSE:0FHO": "pireus-port-authority-sa-cr", // Piraeus Port Authority S.A.
   "LSE:0FHS": "olvi-plc-a", // Olvi Oyj Class A
-  "LSE:0FI5": "otello-asa", // Otello Corporation ASA
+  "LSE:0FI5": "otello-asa", // Otello Corporation ASA [no longer listed]
   "LSE:0FIW": "ossur-hf", // Embla Medical hf
   "LSE:0FNZ": "ponsse-oyj-1", // Ponsse Oyj
   "LSE:0FOS": "precia", // Precia SA
@@ -921,28 +968,39 @@ export const TV_SLUG = {
   "LSE:0FPJ": "prologue-reg", // Prologue SA
   "LSE:0FQ8": "pharol-sgps-sa", // Pharol, SA
   "LSE:0FQS": "pescanovasa", // Pescanova, S.A.
-  "LSE:0FRE": "questfor-gr-pricaf", // Quest for Growth NV
+  "LSE:0FRE": "questfor-gr-pricaf", // Quest for Growth NV [no longer listed]
   "LSE:0FRI": "lumibird", // Lumibird SA
   "LSE:0FRW": "rosenbauer-international-ag", // Rosenbauer International AG
   "LSE:0FSJ": "renta-corporacion-real-estate-sa", // Renta Corporacion Real Estate, S.A.
   "LSE:0FT3": "riber-sa", // Riber SA
   "LSE:0FUT": "futu-holdings", // Futu Holdings Ltd. Sponsored ADR Class A
   "LSE:0FUW": "raute-a", // Raute Oyj Class A
+  "LSE:0FXT": "ennogie-solar-a-s", // Ennogie Solar Group A/S
   "LSE:0G19": "skjern-bank-a-s", // Skjern Bank A/S
-  "LSE:0G1T": "wavestone", // Wavestone SA
+  "LSE:0G1T": "wavestone", // Wavestone SA [no longer listed]
   "LSE:0G29": "semperit-ag", // Semperit AG Holding
   "LSE:0G2C": "smtpc", // Societe Marseillaise du Tunnel Prado Carenage 
+  "LSE:0G2O": "soprano-oyj", // Wetteri Oyj
   "LSE:0G2Z": "solstad-offshore-asa", // Solstad Offshore ASA
+  "LSE:0G33": "solar-b-a-s", // Solar A/S Class B
   "LSE:0G3L": "gruvaktiebolaget-viscaria-npv", // Gruvaktiebolaget Viscaria
+  "LSE:0G40": "sparebanken-more", // Sparebanken More
+  "LSE:0G45": "sparebanken-ost", // Sparebanken Ost
+  "LSE:0G4W": "investors-house-oyj", // Investors House Oyj
   "LSE:0G5B": "sto-se-and-co-kgaa-pref-shrs", // Sto SE & Co. KGaA Vorz-Inhaber-Akt ohne Stimmr
+  "LSE:0G5H": "solteq-oyj-solteq-ord-shs", // Solteq Oyj
   "LSE:0G67": "sparebanken-vest", // Sparebanken Norge
   "LSE:0G68": "kendrion-n-v", // Kendrion N.V.
   "LSE:0G6J": "schloss-wachenheim-ag", // Schloss Wachenheim AG
   "LSE:0G6X": "clavister-ab-npv", // Clavister AB
+  "LSE:0G73": "softing-ag", // Softing AG
   "LSE:0G8X": "immunovia-ab-npv", // Immunovia AB
+  "LSE:0G99": "oxurion", // Oxurion NV
   "LSE:0GBU": "storytel-ab", // Storytel AB Class B
   "LSE:0GCJ": "tulikivi-oyj-a", // Tulikivi Oyj Class A
   "LSE:0GCM": "saga-furs-oyj-c", // Saga Furs Oyj Class C
+  "LSE:0GD5": "ubm-development-ag", // UBM Development AG
+  "LSE:0GE8": "gomspace-ab", // GomSpace Group AB
   "LSE:0GEA": "maha-energy-ab-ser-a-npv", // Keo Capital AB Class A
   "LSE:0GED": "viscom-ag", // Viscom AG
   "LSE:0GEG": "vaisala-a", // Vaisala Oyj Class A
@@ -951,17 +1009,20 @@ export const TV_SLUG = {
   "LSE:0GFY": "viking-line-abp", // Viking Line Abp
   "LSE:0GHZ": "xspray-pharma-ab-publ-xspray-pharma-ord-shs", // Xspray Pharma AB
   "LSE:0GID": "warehouses-estates-belgium-web", // Warehouses Estates N.V.
+  "LSE:0GJ1": "mag-interactive-ab", // MAG Interactive AB
   "LSE:0GJA": "wolford-ag", // Wolford Aktiengesellschaft
   "LSE:0GJS": "xilam-animation", // Xilam Animation SA
+  "LSE:0GLY": "samse-sa", // Groupe Samse
   "LSE:0GMG": "addnode-ab", // Addnode Group AB Class B
   "LSE:0GN6": "argan", // Argan
   "LSE:0GNV": "heba-fastighets-ab-b", // HEBA Fastighets AB Class B
   "LSE:0GO6": "studsvik-ab", // Studsvik AB
   "LSE:0GOI": "martifer-sgps-sa", // Martifer SGPS
-  "LSE:0GOS": "traction-ab-traction-b-ord-shs", // Traction AB Class B
+  "LSE:0GOS": "traction-ab-traction-b-ord-shs", // Traction AB Class B [no longer listed]
   "LSE:0GOX": "polytec-ag", // POLYTEC HOLDING AG
   "LSE:0GP7": "medivir-ab-b-shs", // Medivir AB
   "LSE:0GQU": "active-biotech-ab", // Active Biotech AB
+  "LSE:0GRO": "profilgruppen-ab-b-shs", // ProfilGruppen AB Class B
   "LSE:0GRX": "hexagon-ab", // Hexagon AB Class B
   "LSE:0GSE": "midsona-ab-b-shs", // Midsona AB Class B
   "LSE:0GSS": "note-ab", // NOTE AB
@@ -969,21 +1030,26 @@ export const TV_SLUG = {
   "LSE:0GT8": "beijer-electronics-ab", // Ependion AB
   "LSE:0GTI": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Bri
   "LSE:0GTO": "kapsch-trafficcom-ag", // Kapsch TrafficCom AG
+  "LSE:0GTU": "tradedoubler-ab", // Nyorda AB
+  "LSE:0GU8": "softronic-ab-b-shs", // Softronic AB Class B
   "LSE:0GUO": "ctt-systems-ab", // CTT Systems AB
   "LSE:0GUX": "skandinaviska-enskilda-banken-ser-a", // Skandinaviska Enskilda Banken AB Class C
   "LSE:0GWI": "husqvarna-ab-ser-b", // Husqvarna AB Class A
   "LSE:0GWJ": "clinica-baviera", // Clinica Baviera SA
+  "LSE:0GX2": "neurones", // Neurones SA
   "LSE:0GXK": "vbg-ab-publ-vbg-b-ord-shs", // VBG Group AB Class B
   "LSE:0GYZ": "nordic-mining-asa", // Nordic Mining ASA
   "LSE:0H0L": "rottneros-ab", // Rottneros AB
+  "LSE:0H0U": "sensys-gatso-ab", // Sensys Gatso Group AB
   "LSE:0H14": "net-insight-ab-b", // Net Insight AB Class B
   "LSE:0H2J": "prevas-ab-b-shs", // Prevas AB Class B
   "LSE:0H38": "pricer-ab-b-shs", // Pricer AB Class B
   "LSE:0H68": "aflac", // Aflac Incorporated
   "LSE:0H6E": "agnc-investment", // AGNC Investment Corp.
-  "LSE:0H6G": "aes", // AES Corporation
+  "LSE:0H6G": "aes", // AES Corporation [no longer listed]
   "LSE:0H7R": "abeona-therapeutics", // Abeona Therapeutics, Inc.
-  "LSE:0H8I": "accuray", // Accuray Incorporated
+  "LSE:0H8I": "accuray", // Accuray Incorporated [no longer listed]
+  "LSE:0H8M": "copenhagen-capital-a-s-stam", // Copenhagen Capital A/S
   "LSE:0H8T": "aclaris-therapeutics", // Aclaris Therapeutics, Inc.
   "LSE:0H90": "acuity-brands", // Acuity Inc.
   "LSE:0H9G": "advance-auto-parts", // Advance Auto Parts, Inc.
@@ -1034,6 +1100,7 @@ export const TV_SLUG = {
   "LSE:0HGV": "applied-optoelectronics", // Applied Optoelectronics, Inc.
   "LSE:0HH6": "aqua-metals", // Aqua Metals, Inc.
   "LSE:0HHB": "aramark", // Aramark
+  "LSE:0HHI": "surteco-se", // SURTECO GROUP SE
   "LSE:0HHO": "argan", // Argan, Inc.
   "LSE:0HHP": "ares-capital", // Ares Capital Corporation
   "LSE:0HHR": "arista-networks", // Arista Networks Inc
@@ -1046,7 +1113,7 @@ export const TV_SLUG = {
   "LSE:0HJH": "autoliv", // Autoliv Inc.
   "LSE:0HJI": "automatic-data-processing", // Automatic Data Processing, Inc.
   "LSE:0HJL": "autozone", // AutoZone, Inc.
-  "LSE:0HJO": "avalonbay-communities", // AvalonBay Communities, Inc.
+  "LSE:0HJO": "avalonbay-communities", // AvalonBay Communities, Inc. [no longer listed]
   "LSE:0HJR": "avery-dennison", // Avery Dennison Corporation
   "LSE:0HK4": "avis-budget-group", // Avis Budget Group, Inc.
   "LSE:0HKD": "axogen", // Axogen, Inc.
@@ -1057,13 +1124,15 @@ export const TV_SLUG = {
   "LSE:0HL1": "baidu", // Baidu, Inc. Sponsored ADR Class A
   "LSE:0HL5": "ball", // Ball Corporation
   "LSE:0HL8": "bradesco", // Banco Bradesco SA Sponsored ADR Pfd
+  "LSE:0HL9": "affimed", // Affimed N.V.
   "LSE:0HLE": "santander", // Banco Santander S.A. Sponsored ADR
   "LSE:0HLQ": "bank-of-new-york-mellon", // Bank of New York Mellon Corp
   "LSE:0HLU": "baozun", // Baozun, Inc. Sponsored ADR Class A
   "LSE:0HM0": "vgp", // VGP NV
-  "LSE:0HMG": "beazer-homes-usa", // Beazer Homes USA, Inc.
+  "LSE:0HMG": "beazer-homes-usa", // Beazer Homes USA, Inc. [no longer listed]
   "LSE:0HMZ": "berkley-w-r-corp", // W. R. Berkley Corporation
   "LSE:0HN3": "bhp", // BHP Group Ltd Sponsored American Depositary Re
+  "LSE:0HN5": "big-lots", // Former BL Stores, Inc.
   "LSE:0HNC": "biomarin-pharmaceutical", // BioMarin Pharmaceutical Inc.
   "LSE:0HO8": "blackstone", // Blackstone Inc.
   "LSE:0HOB": "block-h-and-r", // H&R Block, Inc.
@@ -1077,7 +1146,7 @@ export const TV_SLUG = {
   "LSE:0HQ1": "brooks-automation", // Azenta, Inc.
   "LSE:0HQ3": "brown-forman", // Brown-Forman Corporation Class B
   "LSE:0HQ7": "buckle", // Buckle, Inc.
-  "LSE:0HQI": "cbiz", // CBIZ, Inc.
+  "LSE:0HQI": "cbiz", // CBIZ, Inc. [no longer listed]
   "LSE:0HQK": "cbl-and-associates-properties", // CBL & Associates Properties, Inc.
   "LSE:0HQN": "cboe-global-markets", // Cboe Global Markets Inc
   "LSE:0HQP": "cbre-group", // CBRE Group, Inc. Class A
@@ -1104,12 +1173,13 @@ export const TV_SLUG = {
   "LSE:0HVB": "centene", // Centene Corporation
   "LSE:0HVD": "permian-resources", // Permian Resources Corporation Class A
   "LSE:0HVF": "centerpoint-energy", // CenterPoint Energy, Inc.
-  "LSE:0HVP": "lumen", // Lumen Technologies, Inc.
+  "LSE:0HVP": "lumen", // Lumen Technologies, Inc. [no longer listed]
   "LSE:0HW0": "kongsberg-automotive-asa", // Kongsberg Automotive ASA
   "LSE:0HW4": "charter", // Charter Communications, Inc. Class A
+  "LSE:0HW9": "sintercast-ab", // SinterCast AB
   "LSE:0HWG": "the-chemours", // Chemours Co.
   "LSE:0HWH": "cheniere-energy-partners", // Cheniere Energy, Inc.
-  "LSE:0HX1": "ol-groupe", // Eagle Football Group
+  "LSE:0HX1": "ol-groupe", // Olympique Lyonnais Groupe
   "LSE:0HX7": "adicet-bio", // Adicet Bio Inc
   "LSE:0HXW": "chipotle-mexican-grill", // Chipotle Mexican Grill, Inc.
   "LSE:0HY2": "cementir", // Cementir Holding N.V.
@@ -1128,6 +1198,7 @@ export const TV_SLUG = {
   "LSE:0I14": "cognex", // Cognex Corporation
   "LSE:0I1B": "enovis", // Enovis Corporation
   "LSE:0I1W": "royal-caribbean-cruises", // Royal Caribbean Group
+  "LSE:0I26": "havsfrun-investment-ab-b", // Havsfrun Investment AB Class B
   "LSE:0I2P": "conagra-brands", // Conagra Brands, Inc.
   "LSE:0I35": "consolidated-edison", // Consolidated Edison, Inc.
   "LSE:0I3G": "controladora-vuela-cia-de-aviacion", // Controladora Vuela Compania de Aviacion SAB de
@@ -1135,7 +1206,7 @@ export const TV_SLUG = {
   "LSE:0I3Q": "corcept-therapeutics", // Corcept Therapeutics Incorporated.
   "LSE:0I47": "costco-wholesale", // Costco Wholesale Corporation
   "LSE:0I4A": "coty", // Coty Inc. Class A
-  "LSE:0I4T": "criteo", // Criteo SA Sponsored ADR Repr 1 Sh
+  "LSE:0I4T": "criteo", // Criteo SA
   "LSE:0I4W": "crown-castle-international", // Crown Castle Inc.
   "LSE:0I4X": "crown-holdings", // Crown Holdings, Inc.
   "LSE:0I50": "ctrip-com-international", // Trip.com Group Ltd. Sponsored ADR
@@ -1146,9 +1217,10 @@ export const TV_SLUG = {
   "LSE:0I6Q": "dte-energy", // DTE Energy Company
   "LSE:0I6U": "dxc-technology-company", // DXC Technology Co.
   "LSE:0I74": "daqo-new-energy", // Daqo New Energy Corp Sponsored ADR
-  "LSE:0I76": "cambodge-nom", // Compagnie du Cambodge SA
+  "LSE:0I76": "cambodge-nom", // Compagnie du Cambodge SA [no longer listed]
   "LSE:0I77": "darden", // Darden Restaurants, Inc.
   "LSE:0I7E": "davita", // DaVita Inc.
+  "LSE:0I8C": "aqua-bio-technology-asa", // Aqua Bio Technology ASA
   "LSE:0I8F": "dentsply-sirona", // DENTSPLY SIRONA, Inc.
   "LSE:0I8W": "devon-energy", // Devon Energy Corporation
   "LSE:0I9F": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust, Inc.
@@ -1169,7 +1241,7 @@ export const TV_SLUG = {
   "LSE:0IFM": "egain", // eGain Corporation
   "LSE:0IFR": "chronoscale", // ChronoScale Holdings Corporation
   "LSE:0IFS": "8x8-new", // 8x8, Inc.
-  "LSE:0IFX": "electronic-arts", // Electronic Arts Inc.
+  "LSE:0IFX": "electronic-arts", // Electronic Arts Inc. [no longer listed]
   "LSE:0IGA": "emergent-biosolutions", // Emergent BioSolutions Inc.
   "LSE:0IGX": "ilkka-oyj", // Ilkka Oyj
   "LSE:0IH3": "energous", // Energous Corp.
@@ -1178,13 +1250,14 @@ export const TV_SLUG = {
   "LSE:0IHQ": "enbw-energie-bad-wue-on", // ENBW Energie Baden-Wuerttemberg AG
   "LSE:0II3": "equifax", // Equifax Inc.
   "LSE:0II4": "equinix", // Equinix, Inc.
-  "LSE:0IIB": "equity-residential", // Equity Residential
+  "LSE:0IIB": "equity-residential", // Vivmark Residential
   "LSE:0IID": "ericsson", // Telefonaktiebolaget LM Ericsson Sponsored ADR 
   "LSE:0IIO": "gr-sarantis-sa-cr", // GR. SARANTIS S.A.
   "LSE:0IIR": "essex-property-trust", // Essex Property Trust, Inc.
   "LSE:0IIW": "etsy", // Etsy, Inc.
   "LSE:0IJ2": "eversource-energy", // Eversource Energy
   "LSE:0IJ3": "everspin-technologies", // Everspin Technologies, Inc.
+  "LSE:0IJ7": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel du 
   "LSE:0IJN": "exelon", // Exelon Corporation
   "LSE:0IJO": "exelixis", // Exelixis, Inc.
   "LSE:0IJR": "expeditors", // Expeditors International of Washington, Inc.
@@ -1202,7 +1275,7 @@ export const TV_SLUG = {
   "LSE:0ILW": "fidelity-information-services", // Fidelity National Information Services, Inc.
   "LSE:0IM1": "fifth-third-bancorp", // Fifth Third Bancorp
   "LSE:0IMT": "photocure-asa", // Photocure ASA
-  "LSE:0IN0": "ca-ille-et-vilaine-cci", // Caisse Regionale de Credit Agricole Mutuel d'I
+  "LSE:0IN0": "ca-ille-et-vilaine-cci", // Caisse Regionale de Credit Agricole Mutuel d'I [no longer listed]
   "LSE:0IP1": "bastide-le-confort-medical", // Bastide Le Confort Medical SA
   "LSE:0IP9": "fiserv", // Fiserv, Inc.
   "LSE:0IPB": "firstenergy", // FirstEnergy Corp.
@@ -1211,13 +1284,16 @@ export const TV_SLUG = {
   "LSE:0IPY": "aubay", // Aubay SA
   "LSE:0IQC": "fluor", // Fluor Corporation
   "LSE:0IQE": "flowserve", // Flowserve Corporation
+  "LSE:0IQP": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel de 
   "LSE:0IR9": "fortinet", // Fortinet, Inc.
   "LSE:0IRE": "fortive", // Fortive Corp.
+  "LSE:0IRH": "mons-bank-a-s", // Mons Bank A/S
   "LSE:0IRK": "altarea", // Altarea SCA
   "LSE:0IRN": "fortune-brands-home-and-security", // Fortune Brands Innovations, Inc.
-  "LSE:0IS8": "covivio", // Covivio Hotels SCA
+  "LSE:0IS8": "covivio", // Covivio Hotels SCA [no longer listed]
   "LSE:0ISM": "hkscan-oyj-a", // HKFoods Oyj Class A
   "LSE:0ITL": "gallagher", // Arthur J. Gallagher & Co.
+  "LSE:0ITP": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Loi
   "LSE:0ITS": "gap", // Gap, Inc.
   "LSE:0ITV": "gartner", // Gartner, Inc.
   "LSE:0IU9": "wulff-plc", // Wulff-Yhtiot Oyj
@@ -1231,11 +1307,11 @@ export const TV_SLUG = {
   "LSE:0IVR": "gladstone-investment-business-development-company", // Gladstone Investment Corporation
   "LSE:0IVW": "glencore", // Glencore plc Unsponsored ADR
   "LSE:0IW3": "global-net-lease", // Global Net Lease Inc
-  "LSE:0IW6": "moncey-fin-nom", // Financiere Moncey
+  "LSE:0IW6": "moncey-fin-nom", // Financiere Moncey [no longer listed]
   "LSE:0IW7": "global-payments", // Global Payments Inc.
   "LSE:0IWU": "fabasoft-ag", // Fabasoft AG
   "LSE:0IWV": "van-de-velde", // Van de Velde NV
-  "LSE:0IX0": "gl-events", // GL events SA
+  "LSE:0IX0": "gl-events", // GL events SA [no longer listed]
   "LSE:0IXL": "nrj", // NRJ Group SA
   "LSE:0IY1": "atria-plc-a", // Atria Oyj Class A
   "LSE:0IYQ": "gogo", // Gogo Inc.
@@ -1245,6 +1321,7 @@ export const TV_SLUG = {
   "LSE:0IZ6": "golub-capital-bdc", // Golub Capital BDC, Inc.
   "LSE:0IZI": "grainger", // W.W. Grainger, Inc.
   "LSE:0IZM": "abg-sundal-collier-hldg-asa", // ABG Sundal Collier Holding ASA
+  "LSE:0J0E": "brioschi-sviluppo-immobiliar", // Brioschi Sviluppo Immobiliare S.p.A.
   "LSE:0J0N": "green-dot", // Green Dot Corporation Class A
   "LSE:0J0P": "green-plains", // Green Plains Inc.
   "LSE:0J0V": "campine", // Campine nv
@@ -1273,11 +1350,12 @@ export const TV_SLUG = {
   "LSE:0J5T": "honda", // Honda Motor Co., Ltd. Sponsored ADR
   "LSE:0J5Z": "hormel-foods", // Hormel Foods Corporation
   "LSE:0J66": "host-hotels", // Host Hotels & Resorts, Inc.
-  "LSE:0J6U": "catering-intl-services", // Catering International Services
+  "LSE:0J6U": "catering-intl-services", // Catering International Services [no longer listed]
   "LSE:0J6Z": "humana", // Humana Inc.
   "LSE:0J71": "j-b-hunt", // J.B. Hunt Transport Services, Inc.
   "LSE:0J72": "huntington-bancshares", // Huntington Bancshares Incorporated
   "LSE:0J74": "electricite-de-strasbourg-rg", // Electricite de Strasbourg SA
+  "LSE:0J75": "fleury-michon-sa", // Fleury Michon SA
   "LSE:0J76": "huntington-ingalls-industries", // Huntington Ingalls Industries, Inc.
   "LSE:0J77": "odfjell-se", // Odfjell SE Class A
   "LSE:0J78": "odfjell-se", // Odfjell SE Class B
@@ -1292,6 +1370,7 @@ export const TV_SLUG = {
   "LSE:0J8Z": "illumina", // Illumina, Inc.
   "LSE:0J9J": "impinj", // Impinj, Inc.
   "LSE:0J9P": "incyte", // Incyte Corporation
+  "LSE:0J9S": "intica-systems-ag", // InTiCa Systems AG
   "LSE:0JAV": "insmed", // Insmed Incorporated
   "LSE:0JAX": "innospec", // Innospec Inc.
   "LSE:0JBD": "innovative-industrial-properties", // Innovative Industrial Properties Inc
@@ -1309,19 +1388,22 @@ export const TV_SLUG = {
   "LSE:0JDP": "iron-mountain-incorporated-delaware", // Iron Mountain, Inc.
   "LSE:0JDU": "precise-biometrics-ab", // Precise Biometrics AB
   "LSE:0JEV": "crescent", // OPTION
-  "LSE:0JEZ": "strongpoint-asa", // StrongPoint ASA
+  "LSE:0JEZ": "strongpoint-asa", // StrongPoint ASA [no longer listed]
   "LSE:0JG5": "bittium", // Bittium Corporation
   "LSE:0JGO": "endur-asa", // Endur ASA
   "LSE:0JH0": "rejlers-ab", // Rejlers AB Class B
   "LSE:0JI3": "hunter-asa-nok00382", // Hunter Group ASA
   "LSE:0JI9": "ensurge-micropower-asa", // Ensurge Micropower ASA
+  "LSE:0JJM": "bioporto-a-s", // BioPorto A/S
   "LSE:0JKF": "jackson-financial", // Jackson Financial Incorporation Class A
   "LSE:0JMU": "technotrans-se", // technotrans SE
+  "LSE:0JOD": "jinhui-shipping-and-transporta", // Jinhui Shipping & Transportation Ltd.
   "LSE:0JOI": "jacobs-engineering", // Jacobs Solutions Inc.
   "LSE:0JOP": "ramada-investimentos-e-industria-s-a", // Ramada Investimentos e Industria,S.A.
   "LSE:0JOQ": "jd-com", // JD.com, Inc. Sponsored ADR Class A
   "LSE:0JOT": "jetblue", // JetBlue Airways Corporation
   "LSE:0JPB": "jones-lang-lasalle", // Jones Lang LaSalle Incorporated
+  "LSE:0JPI": "panostaja-oyj", // Panostaja Oyj
   "LSE:0JPN": "kbr", // KBR, Inc.
   "LSE:0JPO": "kla-tencor", // KLA Corporation
   "LSE:0JQ2": "kala-bio", // KALA BIO, Inc.
@@ -1347,10 +1429,10 @@ export const TV_SLUG = {
   "LSE:0JT5": "lam-research", // Lam Research Corporation
   "LSE:0JTM": "estee-lauder", // Estee Lauder Companies Inc. Class A
   "LSE:0JTQ": "lear", // Lear Corporation
-  "LSE:0JTT": "legget-platt", // Leggett & Platt, Incorporated
+  "LSE:0JTT": "legget-platt", // Leggett & Platt, Incorporated [no longer listed]
   "LSE:0JTZ": "lendingtree", // LendingTree, Inc.
   "LSE:0JU0": "lennar", // Lennar Corporation Class A
-  "LSE:0JUJ": "liberty-media", // Liberty Media Corporation Class A
+  "LSE:0JUJ": "liberty-media", // Liberty Media Corporation Series A
   "LSE:0JV3": "lincoln-national", // Lincoln National Corp
   "LSE:0JVB": "lithium-com-usd0001", // Lithium Corporation
   "LSE:0JVD": "live-nation", // Live Nation Entertainment, Inc.
@@ -1389,7 +1471,7 @@ export const TV_SLUG = {
   "LSE:0K1W": "mitek-systems", // Mitek Systems, Inc.
   "LSE:0K1Y": "mitsubishi-group", // Mitsubishi UFJ Financial Group, Inc. Sponsored
   "LSE:0K2F": "mohawk-industries", // Mohawk Industries, Inc.
-  "LSE:0K2H": "moleculin-biotech", // Moleculin Biotech, Inc.
+  "LSE:0K2H": "moleculin-biotech", // Moleculin Biotech, Inc. [no longer listed]
   "LSE:0K2K": "molson-coors", // Molson Coors Beverage Company Class B
   "LSE:0K2P": "momo", // Hello Group Inc. Sponsored ADR
   "LSE:0K34": "monster-beverage", // Monster Beverage Corporation
@@ -1402,7 +1484,7 @@ export const TV_SLUG = {
   "LSE:0K4C": "nrg-energy", // NRG Energy, Inc.
   "LSE:0K4T": "nasdaq", // Nasdaq, Inc.
   "LSE:0K50": "national-beverage", // National Beverage Corp.
-  "LSE:0K5R": "navient", // Navient Corp
+  "LSE:0K5R": "navient", // Navient Holdings, Inc.
   "LSE:0K6F": "netapp", // NetApp, Inc.
   "LSE:0K6G": "netease", // Netease Inc Sponsored ADR
   "LSE:0K6M": "netlist", // Netlist, Inc.
@@ -1427,7 +1509,7 @@ export const TV_SLUG = {
   "LSE:0K9L": "nucor", // Nucor Corporation
   "LSE:0K9O": "nutanix", // Nutanix, Inc. Class A
   "LSE:0K9U": "hellenic-petroleum-sa", // HELLENiQ ENERGY Holdings S.A.
-  "LSE:0KA1": "intralot-sa-cr", // Ballys Intralot S.A.
+  "LSE:0KA1": "intralot-sa-cr", // Ballys Intralot S.A. [no longer listed]
   "LSE:0KAB": "o-reilly-auto", // O'Reilly Automotive, Inc.
   "LSE:0KAK": "occidental-petroleum", // Occidental Petroleum Corporation
   "LSE:0KAN": "oceaneering-international", // Oceaneering International, Inc.
@@ -1442,23 +1524,23 @@ export const TV_SLUG = {
   "LSE:0KBY": "renta-4-banco", // RENTA 4 BANCO SA
   "LSE:0KC4": "on-semiconductor", // ON Semiconductor Corporation
   "LSE:0KCC": "oncocyte-oration", // Insight Molecular Diagnostics Inc.
-  "LSE:0KCI": "oneok", // ONEOK, Inc.
+  "LSE:0KCI": "oneok", // ONEOK, Inc. [no longer listed]
   "LSE:0KCS": "opko-health", // OPKO Health, Inc.
   "LSE:0KD1": "tubacex", // Tubacex, S.A.
   "LSE:0KDD": "vocento", // Vocento, S.A.
   "LSE:0KDH": "ormat-technologies", // Ormat Technologies, Inc.
   "LSE:0KDI": "oshkosh", // Oshkosh Corp
-  "LSE:0KDU": "overstock", // Bed Bath & Beyond, Inc.
+  "LSE:0KDU": "overstock", // Neighborhood Intelligence Inc
   "LSE:0KE0": "pbf-energy", // PBF Energy, Inc. Class A
   "LSE:0KEC": "pjt-partners", // PJT Partners, Inc. Class A
   "LSE:0KEF": "pnc-financial", // PNC Financial Services Group, Inc.
-  "LSE:0KEH": "brookfield", // Brookfield Corporation
+  "LSE:0KEH": "brookfield", // Brookfield Corporation [no longer listed]
   "LSE:0KEI": "ppg-industries", // PPG Industries, Inc.
   "LSE:0KEJ": "ppl-units-15022029", // PPL Corporation
   "LSE:0KEQ": "pvh", // PVH Corp.
   "LSE:0KET": "paccar", // PACCAR Inc
   "LSE:0KEZ": "packaging-of-america", // Packaging Corporation of America
-  "LSE:0KF1": "questerre-energy", // Questerre Energy Corporation Class A
+  "LSE:0KF1": "questerre-energy", // Questerre Energy Corporation Class A [no longer listed]
   "LSE:0KF3": "palatin-technologies", // Palatin Technologies, Inc.
   "LSE:0KF5": "palo-alto-networks", // Palo Alto Networks, Inc.
   "LSE:0KFH": "revenio", // Revenio Group Oyj
@@ -1469,6 +1551,7 @@ export const TV_SLUG = {
   "LSE:0KGE": "paychex", // Paychex, Inc.
   "LSE:0KGH": "paycom-software", // Paycom Software, Inc.
   "LSE:0KGQ": "uie-plc", // UIE PLC
+  "LSE:0KGR": "digitalist-oyj", // Digitalist Group Oyj
   "LSE:0KGS": "pegasystems", // Pegasystems Inc.
   "LSE:0KGY": "bts-ab-b-shares", // BTS Group AB Class B
   "LSE:0KH0": "pennantpark-floating-rate-capital-ltd", // PennantPark Floating Rate Capital Ltd.
@@ -1484,6 +1567,7 @@ export const TV_SLUG = {
   "LSE:0KJZ": "post-holdings", // Post Holdings, Inc.
   "LSE:0KKZ": "mongodb", // MongoDB, Inc. Class A
   "LSE:0KNY": "rowe-price", // T. Rowe Price Group, Inc.
+  "LSE:0KO0": "elon-ab", // Elon AB
   "LSE:0KO5": "principal", // Principal Financial Group, Inc.
   "LSE:0KOC": "progressive-ohio", // Progressive Corporation
   "LSE:0KOD": "prologis", // Prologis, Inc.
@@ -1493,7 +1577,7 @@ export const TV_SLUG = {
   "LSE:0KS3": "public-storage", // Public Storage
   "LSE:0KS6": "pulte-group", // PulteGroup, Inc.
   "LSE:0KSA": "pure-storage", // Everpure, Inc. Class A
-  "LSE:0KSJ": "qorvo", // Qorvo, Inc.
+  "LSE:0KSJ": "qorvo", // Qorvo, Inc. [no longer listed]
   "LSE:0KSR": "quanta-services", // Quanta Services, Inc.
   "LSE:0KSX": "quest-diagnostics", // Quest Diagnostics Incorporated
   "LSE:0KT6": "rci-hospitality-holdings", // RCI Hospitality Holdings, Inc.
@@ -1504,15 +1588,16 @@ export const TV_SLUG = {
   "LSE:0KTX": "rapid7", // Rapid7 Inc.
   "LSE:0KU1": "raymond-james", // Raymond James Financial, Inc.
   "LSE:0KUE": "realty-income", // Realty Income Corporation
-  "LSE:0KUR": "psi-software-ag", // PSI Software SE
+  "LSE:0KUR": "psi-software-ag", // PSI Software SE [no longer listed]
   "LSE:0KUT": "regency-centers", // Regency Centers Corporation
   "LSE:0KV3": "regions-financial", // Regions Financial Corporation
   "LSE:0KW1": "republic-services", // Republic Services, Inc.
   "LSE:0KW4": "resmed", // ResMed Inc.
   "LSE:0KWZ": "rio-tinto", // Rio Tinto plc Sponsored ADR
+  "LSE:0KX0": "riot-blockchain", // Riot Platforms, Inc.
   "LSE:0KX9": "robert-half-international", // Robert Half Inc.
   "LSE:0KXA": "rockwell-automation", // Rockwell Automation, Inc.
-  "LSE:0KXI": "roku", // Roku, Inc. Class A
+  "LSE:0KXI": "roku", // Roku, Inc. Class A [no longer listed]
   "LSE:0KXM": "roper-technologies", // Roper Technologies, Inc.
   "LSE:0KXO": "ross-stores", // Ross Stores, Inc.
   "LSE:0KXS": "royal-gold", // Royal Gold, Inc.
@@ -1539,11 +1624,14 @@ export const TV_SLUG = {
   "LSE:0L7G": "snap-on", // Snap-on Incorporated
   "LSE:0L7L": "softbank", // SoftBank Group Corp. Unsponsored ADR
   "LSE:0L7O": "slr-investment", // SLR Investment Corp.
+  "LSE:0L7R": "solarwindow-technologies", // SolarWindow Technologies, Inc.
   "LSE:0L7S": "solaredge-technologies", // SolarEdge Technologies, Inc.
   "LSE:0L83": "sony", // Sony Group Corporation Sponsored ADR
+  "LSE:0L85": "sorrento-therapeutics", // Sorrento Therapeutics, Inc.
   "LSE:0L8A": "southern", // Southern Company
   "LSE:0L8B": "southern-copper", // Southern Copper Corporation
   "LSE:0L8F": "southwest", // Southwest Airlines Co.
+  "LSE:0L8Z": "contextvision-ab", // ContextVision AB
   "LSE:0L98": "stag-industrial", // STAG Industrial, Inc.
   "LSE:0L9E": "stanley-black-and-decker", // Stanley Black & Decker, Inc.
   "LSE:0L9F": "starwood-property-trust", // Starwood Property Trust, Inc.
@@ -1551,8 +1639,9 @@ export const TV_SLUG = {
   "LSE:0L9Q": "fiskars", // Fiskars Oyj Abp
   "LSE:0L9X": "stitch-fix", // Stitch Fix, Inc. Class A
   "LSE:0L9Y": "stmicroelectronics", // STMicroelectronics NV Sponsored ADR RegS
+  "LSE:0L9Z": "kabe-husvagnar-ab-b-shs", // KABE Group AB Class B
   "LSE:0LAF": "sumitomo-mitsui", // Sumitomo Mitsui Financial Group Inc Sponsored 
-  "LSE:0LB2": "supernus-pharmaceuticals", // Supernus Pharmaceuticals, Inc.
+  "LSE:0LB2": "supernus-pharmaceuticals", // Supernus Pharmaceuticals, Inc. [no longer listed]
   "LSE:0LBP": "synopsys", // Synopsys, Inc.
   "LSE:0LC3": "synchrony", // Synchrony Financial
   "LSE:0LC6": "sysco", // Sysco Corporation
@@ -1565,6 +1654,7 @@ export const TV_SLUG = {
   "LSE:0LD9": "targa-resources", // Targa Resources Corp.
   "LSE:0LDR": "teladoc-health", // Teladoc Health, Inc.
   "LSE:0LEA": "tencent", // Tencent Holdings Ltd Unsponsored ADR
+  "LSE:0LEC": "cardlytics", // Cardlytics, Inc.
   "LSE:0LEE": "teradata", // Teradata Corporation
   "LSE:0LEF": "teradyne", // Teradyne, Inc.
   "LSE:0LF0": "textron", // Textron Inc.
@@ -1572,9 +1662,11 @@ export const TV_SLUG = {
   "LSE:0LF8": "thor-industries", // Thor Industries, Inc.
   "LSE:0LFS": "toll-bros", // Toll Brothers, Inc.
   "LSE:0LG5": "toyota", // Toyota Motor Corp. Sponsored ADR
+  "LSE:0LGI": "havila-shipping-asa", // Havila Shipping ASA
   "LSE:0LH0": "trupanion", // Trupanion, Inc.
   "LSE:0LH4": "tucows", // Tucows Inc.
   "LSE:0LHL": "twilio", // Twilio, Inc. Class A
+  "LSE:0LHO": "coherent", // Coherent Corp.
   "LSE:0LHR": "tyson-foods", // Tyson Foods, Inc. Class A
   "LSE:0LHS": "udr", // UDR, Inc.
   "LSE:0LHW": "us-gold", // U.S. Gold Corp.
@@ -1595,6 +1687,7 @@ export const TV_SLUG = {
   "LSE:0LK3": "vail-resorts", // Vail Resorts, Inc.
   "LSE:0LK6": "valero-energy", // Valero Energy Corporation
   "LSE:0LKB": "vanda-pharmaceuticals", // Vanda Pharmaceuticals Inc.
+  "LSE:0LLP": "tiscali", // Tessellis S.p.A.
   "LSE:0LO3": "veeva-systems", // Veeva Systems Inc. Class A
   "LSE:0LO4": "ventas", // Ventas, Inc.
   "LSE:0LOV": "verastem", // Verastem, Inc.
@@ -1612,9 +1705,10 @@ export const TV_SLUG = {
   "LSE:0LSO": "wabash-national", // Wabash National Corporation
   "LSE:0LTG": "waste-management", // Waste Management, Inc.
   "LSE:0LTI": "waters", // Waters Corporation
-  "LSE:0LTO": "eurotel", // Eurotel S.A.
+  "LSE:0LTO": "eurotel", // Eurotel S.A. [no longer listed]
   "LSE:0LUG": "weibo", // Weibo Corp. Sponsored ADR Class A
   "LSE:0LUS": "welltower-indrn", // Welltower Inc.
+  "LSE:0LVI": "develia", // Develia S.A.
   "LSE:0LVJ": "western-union-company", // Western Union Company
   "LSE:0LVK": "westlake-chemical", // Westlake Corporation
   "LSE:0LWG": "weyerhaeuserdrn", // Weyerhaeuser Company
@@ -1644,7 +1738,9 @@ export const TV_SLUG = {
   "LSE:0M6J": "h-h-international-a-s", // H+H International A/S
   "LSE:0M7V": "benfica-sad", // Sport Lisboa e Benfica-Futebol SA
   "LSE:0M8V": "philip-morris", // Philip Morris International Inc.
-  "LSE:0M8Z": "glintt", // GLINTT GLOBAL, S.A.
+  "LSE:0M8W": "thunderbird-resorts", // Agility Capital Holding Inc.
+  "LSE:0M8Z": "glintt", // GLINTT GLOBAL, S.A. [no longer listed]
+  "LSE:0M9E": "sparebank-1-smn", // SpareBank 1 Ostfold Akershus
   "LSE:0MAU": "exceet-sa", // H2APEX Group SCA
   "LSE:0MCB": "ework-ab", // Ework Group AB
   "LSE:0MCJ": "svenska-cellulosa-ab-sca-ser-b", // Svenska Cellulosa AB SCA Class A
@@ -1666,7 +1762,9 @@ export const TV_SLUG = {
   "LSE:0MO8": "seabird-exploration-plc", // Sed Energy Holdings PLC
   "LSE:0MOE": "schweizer-electronic-ag", // Schweizer Electronic AG
   "LSE:0MOS": "itissalat-al-ma-inh-dh", // Maroc Telecom SA
+  "LSE:0MPF": "boreo-oyj", // Boreo Oyj
   "LSE:0MQ0": "north-media-a-s", // North Media A/S
+  "LSE:0MQC": "nekkar-asa", // Nekkar ASA
   "LSE:0MRM": "bang-and-olufsen-a-s", // Bang & Olufsen A/S
   "LSE:0MS9": "crypto/XTVCLAZIO", // Societa Sportiva Lazio S.p.A.
   "LSE:0MSE": "nyesa-valores-corporacion-sa", // Nyesa Valores Corporacion, S.A.
@@ -1683,7 +1781,7 @@ export const TV_SLUG = {
   "LSE:0N08": "panoro-energy-asa", // Panoro Energy ASA
   "LSE:0N0B": "wallenius-wilhelmsen-asa", // Wallenius Wilhelmsen ASA
   "LSE:0N0L": "kmc-properties-asa", // BEVEST ASA
-  "LSE:0N0X": "sotkamo-silver-ab", // Sotkamo Silver AB
+  "LSE:0N0X": "sotkamo-silver-ab", // Sotkamo Silver AB [no longer listed]
   "LSE:0N1H": "khd-humboldt-wedag-internati", // KHD Humboldt Wedag International AG
   "LSE:0N1O": "teixeira-duarte-sa", // Teixeira Duarte, S.A.
   "LSE:0N2B": "ms-industrie-ag", // MS Industrie AG
@@ -1693,19 +1791,24 @@ export const TV_SLUG = {
   "LSE:0N4I": "danieli-and-c", // Danieli & C.Officine Meccaniche SPA Az. di ris
   "LSE:0N5A": "aap-implantate", // aap Implantate AG
   "LSE:0N5I": "adesso-ag", // adesso SE
+  "LSE:0N5X": "dekuple", // Dekuple
   "LSE:0N66": "atoss-software-ag", // ATOSS Software SE
+  "LSE:0N6O": "basicnet-spa", // BasicNet S.p.A.
   "LSE:0N7N": "compagnie-des-alpes", // Compagnie des Alpes SA
+  "LSE:0N7Y": "centrale-del-latte-d-italia", // Centrale del Latte d'Italia S.p.A.
   "LSE:0N8R": "digital-bros-spa", // Digital Bros S.p.A.
-  "LSE:0N99": "ludwig-beck-am-rathauseck", // LUDWIG BECK am Rathauseck - Textilhaus Feldmei
+  "LSE:0N99": "ludwig-beck-am-rathauseck", // LUDWIG BECK am Rathauseck - Textilhaus Feldmei [no longer listed]
   "LSE:0N9F": "einhell-germany-ag-vorzug", // Einhell Germany AG Pref
+  "LSE:0N9O": "emak-spa", // Emak S.p.A.
   "LSE:0N9P": "groupe-sfpi", // Groupe SFPI SA
   "LSE:0N9V": "esso-thailand-public-company-limited", // North Atlantic Energies
   "LSE:0N9W": "netgem-sa", // Netgem SA
   "LSE:0N9Z": "evs-broadcequipm", // EVS SA
   "LSE:0NA0": "exel-industries-sa-a-shs", // EXEL Industries SA
-  "LSE:0NB0": "gerard-perrier-electric", // Gerard Perrier Industrie SA
+  "LSE:0NB0": "gerard-perrier-electric", // Gerard Perrier Industrie SA [no longer listed]
   "LSE:0NB2": "guillemot", // Guillemot Corp. SA
   "LSE:0NC5": "investor-ab", // Investor AB Class A
+  "LSE:0NC8": "it-link-sa", // IT Link SA
   "LSE:0NCA": "ivu-traffic-technologies-ag", // IVU Traffic Technologies AG
   "LSE:0ND9": "h2-core-ag-npv-br", // H2 Core AG
   "LSE:0NDG": "mediclin-ag", // MEDICLIN Aktiengesellschaft
@@ -1717,13 +1820,16 @@ export const TV_SLUG = {
   "LSE:0NFS": "esprinet-spa", // Esprinet S.p.A.
   "LSE:0NG6": "atenor", // ATENOR S.A.
   "LSE:0NGP": "home-invest-belgium", // Home Invest Belgium SA
-  "LSE:0NHL": "progress-werk-oberkirch-ag", // PWO AG
+  "LSE:0NGR": "nebius-group-nv", // Nebius Group N.V. Class A
+  "LSE:0NHL": "progress-werk-oberkirch-ag", // PWO AG [no longer listed]
   "LSE:0NHS": "nutrien", // Nutrien Ltd.
   "LSE:0NIB": "realtech-ag", // REALTECH AG
   "LSE:0NIQ": "sartorius", // Sartorius AG
-  "LSE:0NJB": "snp-schneider-neureither-and-p", // SNP Schneider-Neureither & Partner SE
+  "LSE:0NJB": "snp-schneider-neureither-and-p", // SNP Schneider-Neureither & Partner SE [no longer listed]
   "LSE:0NJP": "sol", // SOL S.p.A.
+  "LSE:0NKH": "syzygy-ag", // SYZYGY AG
   "LSE:0NL1": "pva-tepla-ag", // PVA TePla AG
+  "LSE:0NL8": "innotec-tss-ag", // InnoTec TSS AG
   "LSE:0NLD": "txt-e-solutions-spa", // TXT e-solutions S.p.A.
   "LSE:0NLT": "uzin-utz-ag", // Uzin Utz SE
   "LSE:0NLV": "vita-34-ag", // FamiCord AG
@@ -1732,16 +1838,21 @@ export const TV_SLUG = {
   "LSE:0NN5": "yoc-ag-on", // YOC AG
   "LSE:0NNC": "zignago-vetro", // Zignago Vetro SpA
   "LSE:0NNU": "nedap", // Nedap N.V
-  "LSE:0NO6": "amper", // Amper, S.A.
+  "LSE:0NO6": "amper", // Amper, S.A. [no longer listed]
   "LSE:0NOF": "procter-and-gamble", // Procter & Gamble Company
   "LSE:0NPJ": "columbus-a-s", // Columbus A/S
   "LSE:0NQ3": "mr-bricolage-sa", // Mr Bricolage SA
+  "LSE:0NQ7": "novotek-ab-b-shs", // Novotek AB Class B
+  "LSE:0NQJ": "rtx-a-s", // RTX A/S
   "LSE:0NST": "payton-planar-magnetics", // Payton Planar Magnetics Ltd.
   "LSE:0NUG": "deutsche-telekom", // Magyar Telekom Telecommunications PLC
+  "LSE:0NUR": "immo-moury-d", // Immo Moury SCA
   "LSE:0NV0": "sogefi", // Sogefi S.p.A.
+  "LSE:0NV3": "accentis", // Accentis nv
   "LSE:0NVU": "bands-banksysteme-ag", // B+S Banksysteme Aktiengesellschaft
   "LSE:0NWC": "secunet-security-ag-o-n", // secunet Security Networks AG
   "LSE:0NWK": "onxeo-sa", // Valerio Therapeutics
+  "LSE:0NWQ": "cpi-property-grp-eo-10", // CPI PROPERTY GROUP S.A.
   "LSE:0NWW": "skf-ab", // SKF AB Class A
   "LSE:0NXT": "11-88-0-solutions-ag", // 11 88 0 Solutions AG
   "LSE:0NY3": "stef", // STEF
@@ -1755,17 +1866,22 @@ export const TV_SLUG = {
   "LSE:0O2N": "bank-of-aland-plc-b", // Alandsbanken Abp Class B
   "LSE:0O2R": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel de 
   "LSE:0O2W": "gft-technologies-se", // GFT Technologies SE
-  "LSE:0O2Z": "muehlbauer-ag", // Muhlbauer Holding AG & Co. KGaA
+  "LSE:0O2Z": "muehlbauer-ag", // Muhlbauer Holding AG & Co. KGaA [no longer listed]
+  "LSE:0O3Q": "credit-agricole", // CRCAM de Sud Rhone-Alpes
+  "LSE:0O3R": "credit-agricole", // Caisse Regionale De Credit Agricole Mutuel Alp
+  "LSE:0O3X": "intertainment-ag", // Intertainment AG
   "LSE:0O45": "ls-telcom-ag", // LS telcom AG
   "LSE:0O5V": "banco-desio-e-della-brianza", // Banco di Desio e della Brianza S.p.A.
-  "LSE:0O66": "cibox-inter-ctive-sa", // Cibox Inter@ctive SA
+  "LSE:0O66": "cibox-inter-ctive-sa", // Cibox Inter@ctive SA [no longer listed]
   "LSE:0O6D": "miquel-costas-miquel", // Miquel y Costas & Miquel, S.A.
   "LSE:0O6Z": "nelly-ab", // Nelly Group AB
+  "LSE:0O79": "metsa-board-oyj-b", // Metsa Board Oyj Class A
   "LSE:0O80": "bains-mer-monaco", // Monte-Carlo Societe des Bains de Mer SA
   "LSE:0O82": "bodegas-riojanassa", // Bodegas Riojanas, S.A.
   "LSE:0O86": "ericsson", // Telefonaktiebolaget LM Ericsson Class A
   "LSE:0O9C": "cie-bois-sauvage", // Compagnie du Bois Sauvage SA
   "LSE:0O9Y": "high-co", // HighCo SA
+  "LSE:0OA2": "qpr-software-plc", // QPR Software Oyj
   "LSE:0OA4": "ses-imagotag", // VusionGroup S.A.
   "LSE:0OA7": "assystem", // Assystem SA
   "LSE:0OA9": "nolato-ab-b-shs", // Nolato AB Class B
@@ -1774,18 +1890,22 @@ export const TV_SLUG = {
   "LSE:0OCD": "medistim-asa", // Medistim ASA
   "LSE:0OCQ": "transgene", // Transgene SA
   "LSE:0OD6": "ramsay-generale-de-sante", // Ramsay Generale de Sante SA
+  "LSE:0OEJ": "neoindus-6-24", // Reka Industrial Plc Class B
   "LSE:0OEY": "d-amico-international-shippi", // d'Amico International Shipping S.A.
   "LSE:0OF2": "banknordik-p-f", // Foroya Banki
-  "LSE:0OF9": "atlantic-petroleum-p-f", // Atlantic Petroleum P/F
+  "LSE:0OF9": "atlantic-petroleum-p-f", // Atlantic Petroleum P/F [no longer listed]
+  "LSE:0OFO": "ncc-ab-b-shs", // NCC AB Class A
   "LSE:0OG5": "burelle", // Burelle S.A.
   "LSE:0OG6": "seche-environnement", // Seche Environnement SA
   "LSE:0OGG": "catana", // Catana Group SA
+  "LSE:0OGV": "gronlandsbanken-a-s", // GronlandsBANKEN A/S
   "LSE:0OHC": "groupe-gorge", // Exail Technologies SA
   "LSE:0OHK": "stolt-nielsen-limited", // Stolt-Nielsen Limited
   "LSE:0OHY": "aegean-airlines-cr", // Aegean Airlines SA
   "LSE:0OI0": "archos-eur0009", // Archos SA
   "LSE:0OIY": "caltagirone", // Caltagirone S.p.A.
   "LSE:0OJ4": "egide", // Egide SA
+  "LSE:0OJJ": "actia", // Actia Group
   "LSE:0OK9": "coheris-sa", // Coheris SA
   "LSE:0OKB": "alantra-partners", // Alantra Partners SA
   "LSE:0OM7": "bandc-speakers-spa", // B&C Speakers S.p.A.
@@ -1797,22 +1917,27 @@ export const TV_SLUG = {
   "LSE:0OPY": "parrot", // Parrot SA
   "LSE:0OQ0": "pierre-vacances", // Pierre et Vacances SA
   "LSE:0OQ2": "sogeclair", // SOGECLAIR SA
+  "LSE:0OQK": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Atl
   "LSE:0OQQ": "infotel", // Infotel SA
   "LSE:0OQX": "grammer-ag", // Grammer AG
   "LSE:0OR2": "lna-sante", // LNA Sante SA
-  "LSE:0ORK": "graines-voltz-sa", // Graines Voltz SA
+  "LSE:0ORK": "graines-voltz-sa", // Graines Voltz SA [no longer listed]
   "LSE:0P07": "first-mining-gold", // First Mining Gold Corp.
   "LSE:0P0O": "wilh-wilhelmsen-hldg-asa", // Wilh. Wilhelmsen Holding ASA Class B
   "LSE:0P0T": "wilh-wilhelmsen-hldg-asa", // Wilh. Wilhelmsen Holding ASA Class A
   "LSE:0P2J": "ascencio", // Ascencio SA
-  "LSE:0P30": "patrimoine-et-commerce-regr", // Patrimoine et Commerce
+  "LSE:0P30": "patrimoine-et-commerce-regr", // Patrimoine et Commerce [no longer listed]
+  "LSE:0P3C": "karolinska-development-ab", // KDventures AB Class B
   "LSE:0P3K": "dedicare-ab-b", // Dedicare AB
   "LSE:0P3O": "alerion", // Alerion Clean Power S.p.A.
+  "LSE:0P3V": "nord-precious-metals-mining", // Nord Precious Metals Mining Inc.
   "LSE:0P49": "bulten-ab", // Bulten AB
   "LSE:0P4F": "ford", // Ford Motor Company
   "LSE:0P59": "colgate-palmolive", // Colgate-Palmolive Company
+  "LSE:0P5C": "danske-andelskassers-bank-a-s", // Danske Andelskassers Bank A/S
   "LSE:0P5I": "mauna-kea-technologies", // Mauna Kea Technologies SA Class O
   "LSE:0P5L": "axway-software-sa", // 74Software
+  "LSE:0P6E": "first-quantum-minerals", // First Quantum Minerals Ltd.
   "LSE:0PMJ": "siemens-health-ag-na-o-n", // Siemens Healthineers AG
   "LSE:0Q0J": "mitsubishi", // Mitsubishi Corporation
   "LSE:0Q15": "abbott", // Abbott Laboratories
@@ -1825,7 +1950,7 @@ export const TV_SLUG = {
   "LSE:0Q3C": "suess-microtec-se", // SUSS MicroTec SE
   "LSE:0Q4C": "gesco-ag", // GESCO AG
   "LSE:0Q4G": "awilco-lng-as", // ALNG ASA
-  "LSE:0Q51": "rovsing-a-s", // Rovsing A/S
+  "LSE:0Q51": "rovsing-a-s", // Rovsing A/S [no longer listed]
   "LSE:0Q59": "scanfil-plc", // Scanfil Oyj
   "LSE:0Q6P": "lanson-bcc", // Lanson-BCC
   "LSE:0Q76": "cbo-territoria", // CBo Territoria SA
@@ -1833,6 +1958,9 @@ export const TV_SLUG = {
   "LSE:0Q7L": "amag-austria-metall-ag", // AMAG Austria Metall AG
   "LSE:0Q7U": "fluxys-belgium", // Fluxys Belgium SA Class D
   "LSE:0Q89": "thomson-reuters", // Thomson Reuters Corporation
+  "LSE:0Q92": "selvaag-bolig-as", // Selvaag Bolig ASA
+  "LSE:0Q98": "kr-energy-spa", // Seri Industrial S.p.A.
+  "LSE:0Q9C": "r-stahl-ag", // R. STAHL Aktiengesellschaft
   "LSE:0QAB": "petrolia-se", // Petrolia SE
   "LSE:0QAG": "id-logistics-group", // ID Logistics Group
   "LSE:0QAH": "merck-and-co", // Merck & Co., Inc.
@@ -1841,6 +1969,8 @@ export const TV_SLUG = {
   "LSE:0QAV": "nanobiotix", // Nanobiotix SA
   "LSE:0QB4": "medios-ag", // Medios AG
   "LSE:0QC9": "leg-immobilien-se-na-o-n", // LEG Immobilien SE
+  "LSE:0QCR": "tie-kinetix", // ER Capital N.V.
+  "LSE:0QEJ": "rcs-mediagroup-spa", // RCS MediaGroup S.p.A.
   "LSE:0QF8": "aktia-bank-plc", // Aktia Bank Plc Class A
   "LSE:0QFK": "celyad-oncology-sa", // Celyad Oncology SA
   "LSE:0QG6": "kri-kri-milk-industry-sa-cr", // Kri-Kri Milk Industry S.A.
@@ -1851,6 +1981,8 @@ export const TV_SLUG = {
   "LSE:0QI9": "creades-ab-a-shares", // Creades AB Class A
   "LSE:0QIH": "grupo-ezentis-sa", // Grupo Ezentis SA
   "LSE:0QIP": "qrf-comm-va", // Qrf Comm. VA
+  "LSE:0QIT": "value8", // VALUE8 NV
+  "LSE:0QIV": "fast-ejendom-danmark-a-s", // Fast Ejendom Danmark A/S
   "LSE:0QJ4": "napatech-a-s", // Napatech A/S
   "LSE:0QJQ": "zeal-network-se", // ZEAL Network SE
   "LSE:0QJX": "efg-international-n", // EFG International AG
@@ -1859,44 +1991,48 @@ export const TV_SLUG = {
   "LSE:0QKA": "rieter-n", // Rieter Holding AG
   "LSE:0QKB": "lem-n", // LEM Holding SA
   "LSE:0QKD": "forbo-n", // Forbo Holding AG
-  "LSE:0QKG": "snb-n", // Schweizerische Nationalbank
+  "LSE:0QKG": "snb-n", // Schweizerische Nationalbank [no longer listed]
   "LSE:0QKL": "komax-n", // Komax Holding AG
   "LSE:0QKN": "lindt-n", // Chocoladefabriken Lindt & Spruengli AG
+  "LSE:0QKP": "phoenix-i", // Phoenix Mecano AG
   "LSE:0QKQ": "relief-therapeutics", // MindMaze Therapeutics Holding SA
   "LSE:0QKR": "arbonia-n", // Arbonia AG
   "LSE:0QKU": "royal-bank-of-canada", // Royal Bank of Canada
   "LSE:0QL5": "gavazzi-i", // Carlo Gavazzi Holding AG
   "LSE:0QL7": "cie-fin-tr-i", // Compagnie Financiere Tradition SA
   "LSE:0QLD": "swissquote-ltd", // Swissquote Group Holding Ltd.
+  "LSE:0QLM": "feintool-n", // Feintool International Holding AG
   "LSE:0QLN": "tecan-ag-n", // Tecan Group AG
   "LSE:0QLQ": "ypsomed-hldg", // Ypsomed Holding AG
   "LSE:0QLT": "graub-kb-ps", // Graubuendner Kantonalbank
   "LSE:0QLU": "basler-kb-ps", // Basler Kantonalbank Partizipsch
   "LSE:0QLW": "also-n", // ALSO Holding AG
+  "LSE:0QLX": "metall-zug-ag", // Metall Zug AG Class B
   "LSE:0QLZ": "bellevue-n", // Bellevue Group AG
   "LSE:0QM2": "bekb-bcbe-n", // Berner Kantonalbank AG
   "LSE:0QM4": "swatch-group", // Swatch Group Ltd. Registered
   "LSE:0QM5": "emmi-n", // Emmi AG
   "LSE:0QM6": "orior-n", // Orior AG
   "LSE:0QME": "o-fuessli-n", // Orell Fussli AG
-  "LSE:0QML": "bvz-hol-n", // BVZ Holding AG
+  "LSE:0QML": "bvz-hol-n", // BVZ Holding AG [no longer listed]
   "LSE:0QMR": "belimo-ag-unsponsored-adr", // BELIMO Holding AG
   "LSE:0QMS": "dormakaba-n", // dormakaba Holding AG
-  "LSE:0QMX": "shl-telemedicine-n", // Shl Telemedicine Ltd.
+  "LSE:0QMX": "shl-telemedicine-n", // Shl Telemedicine Ltd. [no longer listed]
   "LSE:0QN0": "apg-sga-n", // APG SGA SA
   "LSE:0QN1": "santhera-n", // Santhera Pharmaceuticals Holding AG
   "LSE:0QN2": "interroll-n", // Interroll Holding AG
-  "LSE:0QN6": "sf-urban-properties-n", // SF Urban Properties AG
+  "LSE:0QN6": "sf-urban-properties-n", // SF Urban Properties AG [no longer listed]
   "LSE:0QN7": "vaudoise-assu-n", // Vaudoise Assurances Holding SA
   "LSE:0QNA": "basilea-n", // Basilea Pharmaceutica AG
   "LSE:0QND": "bachem-n-b", // Bachem Holding AG Class B
   "LSE:0QNE": "leonteq-n", // Leonteq AG
   "LSE:0QNG": "jungfraubahn-hld-n", // Jungfraubahn Holding AG
   "LSE:0QNH": "huber-suhner-n", // Huber + Suhner AG
-  "LSE:0QNK": "warteck-n", // Warteck Invest AG
+  "LSE:0QNK": "warteck-n", // Warteck Invest AG [no longer listed]
   "LSE:0QNM": "adecco-n", // Adecco Group AG
   "LSE:0QNN": "burckhardt-n", // Burckhardt Compression Holding AG
   "LSE:0QNO": "lonza-n", // Lonza Group AG
+  "LSE:0QNQ": "kudelski-i", // Kudelski SA
   "LSE:0QNU": "luzerner-kb-n", // Luzerner Kantonalbank AG
   "LSE:0QNV": "addex-n", // Addex Therapeutics Ltd
   "LSE:0QNZ": "cph-n", // CPH Group AG Class A
@@ -1936,9 +2072,11 @@ export const TV_SLUG = {
   "LSE:0QQN": "bucher-n", // Bucher Industries AG
   "LSE:0QQO": "siegfried-n", // Siegfried Holding AG
   "LSE:0QQR": "gurit-ag-gurit-ord-shs", // Gurit Holding AG
+  "LSE:0QQT": "edisun-power-europe-n", // Edisun Power Europe AG
   "LSE:0QQZ": "st-galler-kb-n", // St.Galler Kantonalbank AG
   "LSE:0QR1": "schweiter-i", // Schweiter Technologies AG
   "LSE:0QR3": "pg-and-e", // PG&E Corporation
+  "LSE:0QR5": "almunda-professional-n-v", // Almunda Professionals N.V.
   "LSE:0QRA": "bufab-ab", // Bufab AB
   "LSE:0QS4": "thurgauer-kb-ps", // Thurgauer Kantonalbank
   "LSE:0QS5": "bossard-n", // Bossard Holding AG
@@ -1951,6 +2089,7 @@ export const TV_SLUG = {
   "LSE:0QU6": "hiag-immobilien-n", // HIAG Immobilien Holding AG
   "LSE:0QUS": "g5-entertainment-ab", // G5 Entertainment AB
   "LSE:0QUT": "episurf-medical-ab-ser-b-npv", // Episurf Medical AB Class B
+  "LSE:0QV2": "bactiguard-ab", // Bactiguard Holding AB
   "LSE:0QV3": "bc-geneve-n", // Glarner Kantonalbank
   "LSE:0QV6": "7c-solarparken-ag", // 7C Solarparken AG
   "LSE:0QVE": "fenix-outdoor-international", // Fenix Outdoor International AG Series B
@@ -1960,10 +2099,12 @@ export const TV_SLUG = {
   "LSE:0QW5": "heidelberg-pharma-ag", // Heidelberg Pharma AG
   "LSE:0QW7": "voltalia", // Voltalia SA
   "LSE:0QWB": "brederode", // Brederode S.A.
-  "LSE:0QWF": "zalaris-asa", // Zalaris ASA
-  "LSE:0QWK": "next-biometrics-asa", // NEXT Biometrics Group ASA
-  "LSE:0QWR": "eqva-asa-nok005", // Eqva ASA
+  "LSE:0QWF": "zalaris-asa", // Zalaris ASA [no longer listed]
+  "LSE:0QWK": "next-biometrics-asa", // NEXT Biometrics Group ASA [no longer listed]
+  "LSE:0QWR": "eqva-asa-nok005", // Eqva ASA [no longer listed]
+  "LSE:0QXA": "abo-environment", // ABO-Group Environment NV
   "LSE:0QXF": "abl-asa", // Aqualis ASA
+  "LSE:0QXW": "image-systems-ab", // Image Systems AB
   "LSE:0QXX": "molecular-partners-n", // Molecular Partners AG
   "LSE:0QY2": "norcom-information-technolog", // NorCom Information Technology GmbH & Co. KGaA
   "LSE:0QY4": "las-vegas-sands", // Las Vegas Sands Corp.
@@ -1978,6 +2119,7 @@ export const TV_SLUG = {
   "LSE:0QYM": "fortuna-silver-mines", // Fortuna Mining Corp.
   "LSE:0QYN": "b2gold", // B2Gold Corp.
   "LSE:0QYP": "microsoft", // Microsoft Corporation
+  "LSE:0QYR": "panasonic", // Panasonic Holdings Corporation
   "LSE:0QYU": "morgan-stanley", // Morgan Stanley
   "LSE:0QYY": "harley-davidson", // Harley-Davidson, Inc.
   "LSE:0QYZ": "franco-nevada", // Franco-Nevada Corporation
@@ -2011,7 +2153,7 @@ export const TV_SLUG = {
   "LSE:0R0U": "coeur-mining", // Coeur Mining, Inc.
   "LSE:0R0X": "tesla", // Tesla, Inc.
   "LSE:0R13": "church-and-dwight", // Church & Dwight Co., Inc.
-  "LSE:0R15": "softbank", // SoftBank Group Corp.
+  "LSE:0R15": "softbank", // SoftBank Group Corp. [no longer listed]
   "LSE:0R16": "mcdonalds", // McDonald's Corporation
   "LSE:0R18": "best-buy", // Best Buy Co., Inc.
   "LSE:0R19": "becton-dickinson", // Becton, Dickinson and Company
@@ -2020,6 +2162,7 @@ export const TV_SLUG = {
   "LSE:0R1D": "sangamo-therapeutics", // Sangamo Therapeutics, Inc.
   "LSE:0R1G": "home-depot", // Home Depot, Inc.
   "LSE:0R1H": "groupon", // Groupon, Inc.
+  "LSE:0R1M": "exxon", // Exxonmobil Holdings Corporation
   "LSE:0R1O": "amazon", // Amazon.com, Inc.
   "LSE:0R1T": "expedia", // Expedia Group, Inc.
   "LSE:0R1W": "walmart", // Walmart Inc.
@@ -2054,6 +2197,7 @@ export const TV_SLUG = {
   "LSE:0R3E": "lockheed-martin", // Lockheed Martin Corporation
   "LSE:0R3G": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc.
   "LSE:0R3M": "vivoryon-therapeutics-n-v", // Vivoryon Therapeutics N.V.
+  "LSE:0R3Q": "perrot-duval-i", // Infomaniak SA Class B
   "LSE:0R40": "rai-way", // Rai Way SpA
   "LSE:0R43": "np3-fastigheter-ab-npv", // NP3 Fastigheter AB
   "LSE:0R44": "c-rad-ab-ser-b-npv", // C-Rad AB Class B
@@ -2074,9 +2218,12 @@ export const TV_SLUG = {
   "LSE:0R8H": "pihlajalinna-oyj", // Pihlajalinna Plc
   "LSE:0R8N": "multiconsult-asa", // Multiconsult ASA
   "LSE:0R8X": "plazza-n", // PLAZZA AG Class A
+  "LSE:0R9B": "elumeo-se", // elumeo SE
   "LSE:0R9G": "naturhouse-health-sa", // Naturhouse Health SA
+  "LSE:0R9Q": "jacques-bogart-eur0076224519685-post-subdivision", // Jacques Bogart SA
   "LSE:0R9T": "pharmagest-inter", // Equasens SA
   "LSE:0R9U": "paypal", // PayPal Holdings, Inc.
+  "LSE:0RA7": "hipay-sa", // Hipay Group SA
   "LSE:0RA9": "abivax-sa", // Abivax SA
   "LSE:0RAD": "ose-immunotherapeutics", // OSE Immunotherapeutics SA
   "LSE:0RAE": "amoeba", // Amoeba SA
@@ -2087,10 +2234,11 @@ export const TV_SLUG = {
   "LSE:0RBA": "archer", // Archer Limited
   "LSE:0RBL": "berentzen-gruppe-ag", // Berentzen-Gruppe AG
   "LSE:0RCQ": "nicox-sa", // Nicox SA
-  "LSE:0RCU": "attica-bank-sa", // CrediaBank S.A.
+  "LSE:0RCU": "attica-bank-sa", // CrediaBank S.A. [no longer listed]
   "LSE:0RCW": "kid-asa", // Kid ASA
   "LSE:0RD0": "sparekassen-sjaelland-fyn-a-s", // SJF Bank A/S
   "LSE:0RD1": "camurus-ab", // Camurus AB
+  "LSE:0RD4": "alisa-pankki-oyj", // Alisa Pankki Oyj
   "LSE:0RD9": "consti-plc", // Consti Oyj
   "LSE:0RDB": "oryzon-genomics", // Oryzon Genomics SA
   "LSE:0RDE": "dtkonsum-reit-ag", // Deutsche Konsum Real Estate AG
@@ -2099,8 +2247,9 @@ export const TV_SLUG = {
   "LSE:0RE6": "walliser-kb-n", // Walliser Kantonalbank
   "LSE:0REK": "transdigm-group", // TransDigm Group Incorporated
   "LSE:0REL": "tractor-supply", // Tractor Supply Company
+  "LSE:0REW": "zueblin-imm-n", // Zublin Immobilien Holding AG
   "LSE:0REZ": "addlife-ab-ser-b", // AddLife AB Class B
-  "LSE:0RF1": "wisekey-n", // WISeKey International Holding Ltd. Class B
+  "LSE:0RF1": "wisekey-n", // WISeKey International Holding Ltd. Class B [no longer listed]
   "LSE:0RF6": "taaleri-oyj", // Taaleri Plc
   "LSE:0RFI": "brain-biotech-ag", // BRAIN Biotech AG
   "LSE:0RFM": "figeac-aero", // Figeac Aero SA
@@ -2109,7 +2258,7 @@ export const TV_SLUG = {
   "LSE:0RG5": "qt-oyj", // Qt Group Plc
   "LSE:0RG7": "vpb-vaduz-n", // VP Bank AG Class A
   "LSE:0RGB": "investment-ab-oresund", // Investment AB Oresund
-  "LSE:0RGI": "cosmo-pharm-n", // Cosmo Pharmaceuticals NV
+  "LSE:0RGI": "cosmo-pharm-n", // Cosmo N.V.
   "LSE:0RGK": "be-ab", // BE Group AB
   "LSE:0RGN": "hybrid-software-plc", // Hybrid Software Group PLC
   "LSE:0RGW": "itab-shop-concept-ab-b", // ITAB Group AB (publ)
@@ -2123,10 +2272,11 @@ export const TV_SLUG = {
   "LSE:0RHU": "flughafen-wien-ag", // Flughafen Wien AG
   "LSE:0RHV": "investis-n", // Investis Holding SA
   "LSE:0RI3": "pareto-bank-asa", // Pareto Bank ASA
-  "LSE:0RIA": "diagnostic-medical-systems", // Diagnostic Medical Systems
+  "LSE:0RIA": "diagnostic-medical-systems", // Diagnostic Medical Systems [no longer listed]
   "LSE:0RIH": "alphabet", // Alphabet Inc. Class A
   "LSE:0RIL": "francaise-energie", // La Francaise de l'Energie SA
   "LSE:0RIM": "gensight-biologics", // Gensight Biologics SA
+  "LSE:0RIR": "lhv-group", // LHV Group AS
   "LSE:0RIS": "circio-asa", // Circio Holding ASA
   "LSE:0RIX": "globant", // Globant SA
   "LSE:0RJ6": "l-d-c", // LDC SA
@@ -2138,6 +2288,7 @@ export const TV_SLUG = {
   "LSE:0RKW": "varia-us-properties-n", // Varia US Properties AG
   "LSE:0RL1": "b3-consulting-ab-npv", // B3 Consulting Group AB
   "LSE:0RL2": "cenergy", // Cenergy Holdings SA
+  "LSE:0RL4": "catella-ab", // Catella AB Class B
   "LSE:0RL9": "procredit-ag", // ProCredit Holding AG
   "LSE:0RLO": "aq-ab-npv", // AQ Group AB
   "LSE:0RMP": "bc-geneve-n", // Banque Cantonale de Geneve SA
@@ -2149,6 +2300,8 @@ export const TV_SLUG = {
   "LSE:0RNW": "berner-industrier-ab-ser-b-npv", // Berner Industrier AB Class B
   "LSE:0RNZ": "shelly-plc", // Shelly Group PLC
   "LSE:0ROG": "galenica-n", // Galenica AG
+  "LSE:0ROH": "aquafil-spa", // Aquafil SpA
+  "LSE:0ROI": "actic-ab-npv", // Actic Group AB
   "LSE:0ROQ": "comet-n", // COMET Holding AG
   "LSE:0ROS": "plastivaloire", // Plastiques du Val de Loire SA
   "LSE:0ROZ": "x-fab-silicon-foundries-se", // X-FAB Silicon Foundries SE
@@ -2166,6 +2319,7 @@ export const TV_SLUG = {
   "LSE:0RQH": "fagerhult-ab", // Fagerhult Group AB
   "LSE:0RQI": "talenom-oyj", // Talenom Oyj
   "LSE:0RQJ": "saniona-ab-npv", // Saniona AB
+  "LSE:0RQK": "balta", // Belysse Group NV
   "LSE:0RQO": "bonesupport-ab", // BONESUPPORT HOLDING AB
   "LSE:0RQV": "luve", // LU-VE S.p.A.
   "LSE:0RR8": "baker-hughes", // Baker Hughes Company Class A
@@ -2173,19 +2327,20 @@ export const TV_SLUG = {
   "LSE:0RRC": "handr-gmbh-and-co-kgaa", // H&R GmbH & Co. KGaA
   "LSE:0RS1": "lang-and-schwarz-ag", // Lang & Schwarz AG
   "LSE:0RS2": "mensch-und-maschon", // Mensch und Maschine Software SE
-  "LSE:0RT6": "franklin-resources", // Franklin Resources, Inc.
+  "LSE:0RT6": "franklin-resources", // Franklin Templeton, Inc.
   "LSE:0RTJ": "general-de-alquiler-de-maquinaria-sa", // General de Alquiler de Maquinaria, S.A.
   "LSE:0RTK": "alligo-ab-ser-b-npv", // Alligo AB Class B
   "LSE:0RTL": "landis-gyr-n", // Landis+Gyr Group AG
-  "LSE:0RTZ": "intrakat-sa-cr", // Aktor Societe Anonyme Holding Company Technica
+  "LSE:0RTZ": "intrakat-sa-cr", // Aktor Societe Anonyme Holding Company Technica [no longer listed]
   "LSE:0RU4": "nepi-rockcastle-nv", // NEPI Rockcastle N.V.
   "LSE:0RU5": "bergenbio-asa", // Oncoinvent ASA
   "LSE:0RU6": "sparebank-1-smn", // Sparebank 1 Ostlandet
   "LSE:0RU7": "fjord-defence-asa", // Fjord Defence Group ASA
   "LSE:0RUJ": "delta-plus", // Delta Plus Group SA
   "LSE:0RUM": "allgeier-se", // Allgeier SE
-  "LSE:0RUQ": "anoto-ab", // Anoto Group AB
+  "LSE:0RUQ": "anoto-ab", // INQ Group AB (publ)
   "LSE:0RUU": "starbreeze-ab-a-shares", // Starbreeze AB
+  "LSE:0RUW": "balco-ab-npv", // Balco Group AB
   "LSE:0RV4": "voltabox-ag", // Voltatron AG
   "LSE:0RWM": "bitcoin-se", // Bitcoin Group SE
   "LSE:0S23": "enterprise-prods-partners", // Enterprise Products Partners L.P.
@@ -2203,14 +2358,16 @@ export const TV_SLUG = {
   "LSE:0SZI": "corbus-pharmaceuticals", // Corbus Pharmaceuticals Holdings Inc
   "LSE:0T3W": "bilibili", // Bilibili Inc. Sponsored ADR Class Z
   "LSE:0T6G": "homology-medicines", // Q32 Bio Inc
-  "LSE:0T9J": "orex-minerals", // Orex Minerals Inc.
+  "LSE:0T9J": "orex-minerals", // Orex Minerals Inc. [no longer listed]
   "LSE:0TCU": "howmet-aerospace", // Howmet Aerospace Inc.
+  "LSE:0TCZ": "webstep-asa", // Webstep AS
   "LSE:0TD7": "femsa", // Fomento Economico Mexicano SAB de CV Sponsored
   "LSE:0TDD": "novo-nordisk", // Novo Nordisk A/S Sponsored ADR Class B
   "LSE:0TDF": "roche", // Roche Holding Ltd Sponsored ADR
   "LSE:0TDG": "sqm", // Sociedad Quimica y Minera de Chile S.A. Sponso
   "LSE:0TGA": "enel", // Enel SpA Unsponsored ADR
   "LSE:0TIQ": "fair-isaac", // Fair Isaac Corporation
+  "LSE:0TIV": "fanuc", // Fanuc Corporation Unsponsored ADR
   "LSE:0TMV": "five9", // Five9, Inc.
   "LSE:0TVQ": "grupo-supervielle", // Grupo Supervielle SA Sponsored ADR Class B
   "LSE:0TXW": "perseus-mining", // Perseus Mining Limited
@@ -2223,11 +2380,12 @@ export const TV_SLUG = {
   "LSE:0UB6": "lazard", // Lazard Inc
   "LSE:0UC0": "nordic-american-tankers", // Nordic American Tankers Limited
   "LSE:0UC3": "norwegian-cruise-line", // Norwegian Cruise Line Holdings Ltd.
-  "LSE:0UGP": "aimia", // Aimia Inc.
+  "LSE:0UGP": "aimia", // Aimia Inc. [no longer listed]
   "LSE:0UGS": "alamos-gold", // Alamos Gold Inc.
   "LSE:0UHC": "altius-minerals", // Altius Minerals Corporation
   "LSE:0UIT": "galiano-gold", // Galiano Gold, Inc.
   "LSE:0UJK": "fury-gold-mines-limited", // Fury Gold Mines Limited
+  "LSE:0UJN": "avalon-advanced-materials", // Avalon Advanced Materials Inc.
   "LSE:0UKH": "bank-of-montreal", // Bank of Montreal
   "LSE:0UKI": "bank-of-nova-scotia", // Bank of Nova Scotia
   "LSE:0UMG": "universal-music-group-n-v", // Universal Music Group N.V.
@@ -2237,23 +2395,25 @@ export const TV_SLUG = {
   "LSE:0UNS": "ibu-tec-advanced-materials-ag", // IBU-tec advanced materials AG
   "LSE:0UNV": "canalaska-uranium-ltd", // CanAlaska Uranium Ltd
   "LSE:0UP5": "centerra-gold", // Centerra Gold Inc.
-  "LSE:0UR4": "corus-entertainment", // Corus Entertainment Inc. Class B
+  "LSE:0UR4": "corus-entertainment", // Corus Entertainment Inc. Class B [no longer listed]
   "LSE:0URG": "cub-energy", // Hemlo Mining Corp
   "LSE:0URY": "denison-mines", // Denison Mines Corp.
   "LSE:0UU0": "energy-fuels", // Energy Fuels Inc.
   "LSE:0UV1": "excellon-resources", // Excellon Resources Inc.
   "LSE:0UVO": "finning", // Finning International Inc.
-  "LSE:0UWG": "fortune-minerals-limited", // Fortune Minerals Limited
+  "LSE:0UWG": "fortune-minerals-limited", // Fortune Minerals Limited [no longer listed]
   "LSE:0UWL": "freehold-royalties", // Freehold Royalties Ltd.
   "LSE:0UYN": "goldmining", // GoldMining Inc.
-  "LSE:0V1N": "international-tower-hill-mines-ltd", // International Tower Hill Mines Ltd.
+  "LSE:0V1N": "international-tower-hill-mines-ltd", // International Tower Hill Mines Ltd. [no longer listed]
   "LSE:0V3P": "laramide-resources-ltd", // Laramide Resources Ltd.
+  "LSE:0V3V": "leading-edge-materials", // Leading Edge Materials Corp.
   "LSE:0V46": "liberty-gold", // Liberty Gold Corp
   "LSE:0V50": "ringcentral", // RingCentral, Inc. Class A
   "LSE:0V5G": "maple-leaf-foods", // Maple Leaf Foods Inc.
   "LSE:0V5H": "manulife", // Manulife Financial Corporation
   "LSE:0V6R": "perpetua-resources", // Perpetua Resources Corp.
-  "LSE:0V7X": "mountain-province-diamonds", // Mountain Province Diamonds Inc.
+  "LSE:0V7X": "mountain-province-diamonds", // Mountain Province Diamonds Inc. [no longer listed]
+  "LSE:0V9B": "newrange-gold", // Pinnacle Silver and Gold Corp
   "LSE:0V9D": "nexgen-energy", // NexGen Energy Ltd.
   "LSE:0V9N": "science-application-intl", // Science Applications International Corp.
   "LSE:0VA3": "northern-dynasty-minerals", // Northern Dynasty Minerals Ltd.
@@ -2266,8 +2426,9 @@ export const TV_SLUG = {
   "LSE:0VIF": "sprott", // Sprott Physical Silver Trust
   "LSE:0VIK": "standard-lithium", // Standard Lithium Ltd.
   "LSE:0VJA": "sun-life", // Sun Life Financial Inc.
-  "LSE:0VL5": "torex-gold-resources", // Torex Gold Resources Inc.
+  "LSE:0VL5": "torex-gold-resources", // Torex Resources Inc.
   "LSE:0VL8": "toronto-dominion-bank", // Toronto-Dominion Bank
+  "LSE:0VLY": "triumph-gold", // Triumph Gold Corp.
   "LSE:0VNO": "vista-gold", // Vista Gold Corp.
   "LSE:0VOA": "wesdome-gold-mines", // Wesdome Gold Mines Ltd.
   "LSE:0VOU": "varonis-systems", // Varonis Systems, Inc.
@@ -2280,7 +2441,7 @@ export const TV_SLUG = {
   "LSE:0W1V": "steico-se", // Steico SE
   "LSE:0W2J": "deutsche-rohstoff-ag", // Deutsche Rohstoff AG
   "LSE:0W2Y": "booking", // Booking Holdings Inc.
-  "LSE:0W30": "pantaflix-ag", // SCP Standard Capital Partners AG
+  "LSE:0W30": "pantaflix-ag", // VANEA AG
   "LSE:0W3X": "naga-ag", // Naga Group AG
   "LSE:0W4N": "formycon-ag", // Formycon AG
   "LSE:0W8Y": "mint", // Mint SA
@@ -2294,7 +2455,7 @@ export const TV_SLUG = {
   "LSE:0XWG": "iqiyi", // iQIYI, Inc. Sponsored ADR Class A
   "LSE:0Y0Y": "accenture", // Accenture Plc Class A
   "LSE:0Y3K": "eaton", // Eaton Corp. Plc
-  "LSE:0Y3M": "prothena-corporation", // Prothena Corp. Plc
+  "LSE:0Y3M": "prothena-corporation", // Prothena Corporation Public Limited Company
   "LSE:0Y4Q": "willis-towers-watson", // Willis Towers Watson Public Limited Company
   "LSE:0Y5C": "allegion-plc", // Allegion Public Limited Company
   "LSE:0Y5E": "perrigo", // Perrigo Co. Plc
@@ -2305,6 +2466,7 @@ export const TV_SLUG = {
   "LSE:0YB1": "huya", // HUYA, Inc. Sponsored ADR Class A
   "LSE:0YCG": "orsero-npv", // Orsero SpA
   "LSE:0YG7": "beijer-alma-ab", // Beijer Alma AB Class B
+  "LSE:0YG8": "eniro-ab", // Eniro Group AB Class A
   "LSE:0YI6": "allot-ltd", // Allot Ltd.
   "LSE:0YQA": "carel-industries", // Carel Industries SpA
   "LSE:0YSU": "epiroc-ab-ser-b", // Epiroc AB Class A
@@ -2312,7 +2474,7 @@ export const TV_SLUG = {
   "LSE:0YTR": "wyndham-hotels", // Wyndham Hotels & Resorts, Inc.
   "LSE:0YU1": "ambarella", // Ambarella, Inc.
   "LSE:0YXG": "broadcom", // Broadcom Inc.
-  "LSE:0YY7": "digitalbridge", // DigitalBridge Group, Inc. Class A
+  "LSE:0YY7": "digitalbridge", // DigitalBridge Group, Inc. Class A [no longer listed]
   "LSE:0Z0F": "ichor", // Ichor Holdings, Ltd.
   "LSE:0Z1Q": "manchester-united-plc-new", // Manchester United Plc Class A
   "LSE:0Z1W": "kkr", // KKR & Co Inc
@@ -2322,13 +2484,15 @@ export const TV_SLUG = {
   "LSE:0ZFN": "sonos", // Sonos, Inc.
   "LSE:0ZNF": "turtle-beach", // Turtle Beach Corporation
   "LSE:0ZQ7": "instone-real-estate-ag", // Instone Real Estate Group SE
-  "LSE:0ZW8": "vaa-vista-alegre", // VAA Vista Alegre Atlantis SGPS SA
+  "LSE:0ZW8": "vaa-vista-alegre", // VAA Vista Alegre Atlantis SGPS SA [no longer listed]
   "LSE:1SN": "first-tin-plc-ord-gbp0001", // First Tin Plc
+  "LSE:39IB": "lg-display", // LG Electronics Inc. Sponsored GDR Pfd 144A
   "LSE:3IN": "3i-infrastructure-plc-ord-npv", // 3i Infrastructure PLC
+  "LSE:44GL": "brunner-investment-trust-plc", // Brunner Investment Trust PLC
   "LSE:49GP": "croda", // Croda International PLC 6.6 % Cum Pref
   "LSE:4BB": "4basebio-plc-ord-eur1", // 4basebio PLC
   "LSE:53GW": "fuller-smith-and-turner-a", // Fuller Smith & Turner PLC 4.2 % 1St.Cum.Prf.Sh
-  "LSE:72HN": "merchants", // Merchants Trust PLC
+  "LSE:72HN": "merchants", // Merchants Trust PLC [no longer listed]
   "LSE:80M": "bluejay-mining", // 80 Mile PLC
   "LSE:88E": "88-energy", // 88 Energy Limited
   "LSE:AAEV": "albion-development-vct-plc-ord-1p", // Albion Enterprise VCT PLC
@@ -2354,6 +2518,7 @@ export const TV_SLUG = {
   "LSE:AEG": "active-energy-plc", // Active Energy Group plc
   "LSE:AEI": "abrdn", // Aberdeen Equity Income Trust PLC GBP
   "LSE:AEO": "aeorema-communications-plc-ord-gbp0125", // Aeorema Communications plc
+  "LSE:AEP": "anglo-eastern-plantations", // AEP Plantations Plc
   "LSE:AERI": "aquila-european-renewables", // Aquila European Renewables PLC Registered
   "LSE:AERS": "aquila-european-renewables", // Aquila European Renewables PLC Registered
   "LSE:AET": "afentra-plc", // Afentra PLC
@@ -2361,7 +2526,8 @@ export const TV_SLUG = {
   "LSE:AEX": "aminex-plc", // Aminex Plc
   "LSE:AFL": "invesco", // Artemis UK Future Leaders plc GBP
   "LSE:AFP": "african-pioneer-plc-ord-npv", // African Pioneer PLC
-  "LSE:AFRK": "afarak-se", // Afarak Group SE Class A
+  "LSE:AFRK": "afarak-se", // Afarak Group SE Class A [no longer listed]
+  "LSE:AGI": "tiger-royalties-and-investments-plc-ord-gbp001", // Potentially AI Plc
   "LSE:AGT": "avi-global-trust", // AVI Global Trust PLC GBP
   "LSE:AGVI": "aberforth-geared-value-and-income-tru-ord-gbp001", // Aberforth Geared Value & Income Trust PLC
   "LSE:AGY": "allergy-therapeutics-plc", // Allergy Therapeutics plc
@@ -2370,6 +2536,7 @@ export const TV_SLUG = {
   "LSE:AIC": "achilles-investment-company-limited-ord-npv", // Achilles Investment Company Limited
   "LSE:AIE": "ashoka-india-equity", // Ashoka India Equity Investment Trust Plc
   "LSE:AIEA": "airea-plc-ord-gbp025", // AIREA plc
+  "LSE:AII": "aimia", // Aimia Inc.
   "LSE:AIQ": "aiq-ltd-ords-gbp001-di", // AIQ Limited
   "LSE:AIRE": "alternative-income-reit-plc-ord-gbp001", // Alternative Income REIT Plc
   "LSE:AJB": "aj-bell-plc", // AJ Bell Plc
@@ -2394,7 +2561,7 @@ export const TV_SLUG = {
   "LSE:AMP": "simec-atlantis-energy-ltd", // Ampeak Energy Limited
   "LSE:AMRQ": "amaroq-minerals-ltd", // Amaroq Ltd.
   "LSE:AMS": "advanced-medical-solutions", // Advanced Medical Solutions Group plc
-  "LSE:ANCR": "animalcare-plc-ord-gbp020", // Animalcare Group PLC
+  "LSE:ANCR": "animalcare-plc-ord-gbp020", // Animalcare Group PLC [no longer listed]
   "LSE:ANG": "angling-direct-plc-ord-gbp001", // Angling Direct Plc
   "LSE:ANGS": "angus-energy-plc-ord-gbp0002", // Angus Energy Plc
   "LSE:ANIC": "agronomics-ltd", // Agronomics Limited
@@ -2422,24 +2589,25 @@ export const TV_SLUG = {
   "LSE:ASAI": "asa-international-plc", // ASA International Group PLC
   "LSE:ASBE": "associated-british-engineering-ord-gbp0025", // Associated British Engineering plc
   "LSE:ASC": "asos", // ASOS Plc
-  "LSE:ASHI": "ashington-innovation-plc-ord-gbp001", // Ashington Innovation Plc
+  "LSE:ASHI": "ashington-innovation-plc-ord-gbp001", // Ashington Innovation Plc [no longer listed]
   "LSE:ASHM": "ashmore-plc", // Ashmore Group plc
   "LSE:ASL": "abrdn", // Aberforth Smaller Companies Trust PLC
   "LSE:ASLI": "abrdn", // abrdn European Logistics Income PLC
-  "LSE:ASPL": "aseana-properties-ltd-ord-usd005", // Aseana Properties Limited
+  "LSE:ASPL": "aseana-properties-ltd-ord-usd005", // Aseana Properties Limited [no longer listed]
   "LSE:ASY": "andrews-sykes-ord-gbp001", // Andrews Sykes Group plc
   "LSE:AT.": "ashtead-technology-plc-ord-gbp005", // Ashtead Technology Holdings PLC
   "LSE:ATC": "all-things-considered-plc", // ATC Music Group plc
   "LSE:ATG": "auction-technology", // Auction Technology Group PLC
   "LSE:ATM": "andrada-mining-limited", // Andrada Mining Limited
   "LSE:ATN": "aterian-plc-ord-gbp01", // Aterian PLC
+  "LSE:ATOM": "atome-plc-ord-gbp0002", // ATOME PLC
   "LSE:ATR": "schroder-asian-total-return", // Schroder Asian Total Return Investment Company
   "LSE:ATT": "allianz", // Allianz Technology Trust PLC
   "LSE:ATY": "athelney-trust-plc", // Athelney Trust PLC
   "LSE:ATYM": "atalaya-mng-plc", // Atalaya Mining Copper SA
   "LSE:AURA": "aura-energy-ltd", // Aura Energy Ltd
   "LSE:AURR": "aurrigo-international-plc-ord-gbp0002", // Aurrigo International PLC
-  "LSE:AUSC": "abrdn", // Aberdeen UK Smaller Companies Growth Trust plc
+  "LSE:AUSC": "abrdn", // Aberdeen UK Smaller Companies Growth Trust plc [no longer listed]
   "LSE:AUTG": "autins-plc-ord-gbp002", // Autins Group Plc
   "LSE:AUTO": "auto-trader-group-plc-ord-1p", // Autotrader Group PLC
   "LSE:AV": "aviva", // Aviva plc
@@ -2461,17 +2629,17 @@ export const TV_SLUG = {
   "LSE:BARC": "barclays", // Barclays PLC
   "LSE:BASC": "brown-advisory-us-smaller", // Brown Advisory US Smaller Companies PLC GBP
   "LSE:BATS": "british-american-tobacco", // British American Tobacco p.l.c.
-  "LSE:BAY": "bay-capital-plc-ord-gbp001", // Bay Capital Plc
+  "LSE:BAY": "bay-capital-plc-ord-gbp001", // Bay Capital Plc [no longer listed]
   "LSE:BBOX": "tritax-big-box-reit-plc", // Tritax Big Box REIT PLC
   "LSE:BBSN": "brave-bison-plc-ord-gbp0001", // Brave Bison Group Plc
   "LSE:BBY": "balfour-beatty", // Balfour Beatty plc
   "LSE:BC94": "samsung", // Samsung Electronics Co., Ltd. Sponsored GDR
   "LSE:BCE": "beacon-energy-plc-ord-npv", // Beacon Energy PLC
   "LSE:BCG": "baltic-classifieds-plc", // Baltic Classifieds Group Plc
-  "LSE:BEM": "beowulf-mining-sdb", // Beowulf Mining PLC
+  "LSE:BEM": "beowulf-mining-sdb", // Beowulf Mining PLC [no longer listed]
   "LSE:BEMO": "barings-emerging-emea", // Barings Emerging EMEA Opportunities PLC GBP
   "LSE:BERI": "blackrock", // BlackRock Energy and Resources Income Trust pl
-  "LSE:BEZ": "beazley-plc-ord-5p", // Beazley Plc
+  "LSE:BEZ": "beazley-plc-ord-5p", // Beazley Plc [no longer listed]
   "LSE:BFSP": "blackfinch-spring-vct-plc-ord-gbp001", // Blackfinch Spring VCT Plc
   "LSE:BGCG": "baillie-gifford-china-growth", // Baillie Gifford China Growth Trust Plc
   "LSE:BGEO": "bgeo-plc", // Lion Finance Group PLC
@@ -2529,10 +2697,11 @@ export const TV_SLUG = {
   "LSE:BRIG": "blackrock", // BlackRock Income and Growth Investment Trust P
   "LSE:BRK": "brooks-macdonald-plc", // Brooks Macdonald Group plc
   "LSE:BRLA": "blackrock", // Blackrock Latin American Investment Trust PLC
+  "LSE:BRSC": "blackrock", // Blackrock Smaller Companies Trust PLC
   "LSE:BRWM": "blackrock", // Blackrock World Mining Trust PLC
   "LSE:BSC": "british-smaller-companies", // British Smaller Companies VCT2 plc
   "LSE:BSFA": "bsf-enterprise-plc-ord-gbp001", // BSF Enterprise PLC
-  "LSE:BSIF": "bluefield-solar-income", // Bluefield Solar Income Fund Ltd.
+  "LSE:BSIF": "bluefield-solar-income", // Bluefield Solar Income Fund Ltd. [no longer listed]
   "LSE:BSRT": "baker-steel-resources", // Baker Steel Resources Trust Ltd GBP Ptg.Shs
   "LSE:BSV": "british-smaller-companies", // British Smaller Companies VCT plc
   "LSE:BT-A": "bt-group", // BT Group plc
@@ -2545,6 +2714,7 @@ export const TV_SLUG = {
   "LSE:BUT": "brunner-investment-trust-plc", // Brunner Investment Trust PLC
   "LSE:BVA": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A.
   "LSE:BVC": "batm-advanced-communications", // BATM Advanced Communications Ltd.
+  "LSE:BVS": "bravura-solutions", // Bravura Solutions Limited
   "LSE:BVT": "baronsmead-second", // Baronsmead Venture Trust plc
   "LSE:BVXP": "bioventix-plc-ord-gbp005", // Bioventix Plc
   "LSE:BWY": "bellway", // Bellway p.l.c.
@@ -2554,14 +2724,17 @@ export const TV_SLUG = {
   "LSE:BZT": "bezant-resources-plc-ord-gbp000002", // Bezant Resources Plc
   "LSE:CABP": "cab-pmts-hldgs-ltd", // CAB Payments Holdings PLC
   "LSE:CAD": "cadogan-energy-solutions-plc-ord-gbp003", // Cadogan Energy Solutions PLC
+  "LSE:CAGP": "lloyds", // Lloyds Banking Group PLC 11 3/4 % Notes Reg. 1
   "LSE:CAM": "camellia-plc", // Camellia Plc
   "LSE:CAML": "central-asia-metals-plc", // Central Asia Metals Plc
   "LSE:CAN": "canal", // Canal+ SA
   "LSE:CAPD": "capital-ltd", // Capital Limited
   "LSE:CAR": "carclo-plc", // Carclo plc
   "LSE:CARD": "card-factory-plc", // Card Factory Plc
+  "LSE:CAS": "insig-ai-plc-ord-gbp001", // Candessa AI PLC
+  "LSE:CASP": "caspian-sunrise-plc", // Caspian Sunrise PLC
   "LSE:CAV": "cavendish-financial-plc-ord-gbp001", // Cavendish plc
-  "LSE:CBA": "abrdn", // CEIBA Investments Limited Ordinary Shs GBP
+  "LSE:CBA": "abrdn", // CEIBA Investments Limited Ordinary Shs GBP [no longer listed]
   "LSE:CBG": "close-brothers-plc", // Close Brothers Group plc
   "LSE:CBOX": "cake-box-plc-ord-gbp001", // Cake Box Holdings Plc
   "LSE:CCC": "computacenter-plc-ord-7-5-9p", // Computacenter Plc
@@ -2585,6 +2758,7 @@ export const TV_SLUG = {
   "LSE:CGNR": "conroy-gold-and-natural-resources-plc-ord-eur0001-cdi", // Conroy Gold & Natural Resources Plc
   "LSE:CGO": "contango-plc", // Contango Holdings Plc
   "LSE:CGS": "castings-plc", // Castings Public Limited Company
+  "LSE:CGT": "capital-gearing-trust", // Capital Gearing Trust PLC GBP
   "LSE:CHAR": "chariot-ltd", // Chariot Limited
   "LSE:CHF": "chesterfield-resources-plc-ord-gbp0001", // Chesterfield Resources Plc
   "LSE:CHG": "chemring-plc", // Chemring Group PLC
@@ -2592,11 +2766,13 @@ export const TV_SLUG = {
   "LSE:CHI": "ct-uk-cap-and-inv-trust-pl", // CT UK High Income Trust PLC GBP
   "LSE:CHIB": "ct-uk-cap-and-inv-trust-pl", // CT UK High Income Trust PLC B GBP
   "LSE:CHLL": "chill-brands-plc", // Chill Brands Group PLC
+  "LSE:CHP": "vela-technologies-plc-ord-gbp00001", // Caledonian Holdings plc.
   "LSE:CHRT": "cohort-ord-gbp010", // Cohort plc
   "LSE:CHRY": "chrysalis-investments-ltd", // Chrysalis Investments Limited
   "LSE:CHSS": "world-chess-plc-ord-gbp00001", // World Chess PLC
   "LSE:CIC": "conygar-investment-company-ord-gbp005", // Conygar Investment Company PLC
   "LSE:CINH": "cindrigo-limited", // Cindrigo Holdings Limited
+  "LSE:CIQ": "gfinity-plc-ord-gbp00001", // CIQ Plc
   "LSE:CIZ": "cizzle-biotechnology-plc-ord-gbp00001", // Cizzle Biotechnology Holdings PLC
   "LSE:CKI": "ck-infrastructure-holdings-limited", // CK Infrastructure Holdings Limited
   "LSE:CKN": "clarkson-horace-plc", // Clarkson PLC
@@ -2633,7 +2809,7 @@ export const TV_SLUG = {
   "LSE:COPC": "various-eateries-plc-ord-gbp001", // Coppa Collective PLC
   "LSE:COR": "corpus-resources-plc-ord-gbp00001", // Corpus Resources PLC
   "LSE:CORA": "cora-gold-ltd-ord-npv-di", // Cora Gold Ltd.
-  "LSE:CORD": "cordiant-digital-infrastructure", // Cordiant Digital Infrastructure Limited
+  "LSE:CORD": "cordiant-digital-infrastructure", // Corilis Digital Infrastructure Limited
   "LSE:CORO": "coro-energy-plc-ord-gbp0001", // Coro Energy Plc
   "LSE:COST": "costain-plc", // Costain Group PLC
   "LSE:CPAI": "capai-plc", // CapAI PLC
@@ -2643,7 +2819,7 @@ export const TV_SLUG = {
   "LSE:CPX": "cap-xx-ltd-ord-npv", // CAP-XX Limited
   "LSE:CRCL": "corcel-plc-ord-gbp00001", // Corcel PLC
   "LSE:CRDA": "croda", // Croda International Plc
-  "LSE:CRDL": "cordel-plc-ord-gbp001", // Cordel Group PLC
+  "LSE:CRDL": "cordel-plc-ord-gbp001", // Cordel Group PLC [no longer listed]
   "LSE:CRE": "conduit-ltd", // Conduit Holdings Ltd.
   "LSE:CREI": "custodian-reit-plc", // Custodian Property Income REIT plc
   "LSE:CREO": "creo-medical-plc-ord-gbp0001", // Creo Medical Group Plc
@@ -2654,9 +2830,9 @@ export const TV_SLUG = {
   "LSE:CRTA": "wandisco-plc", // Cirata Plc
   "LSE:CRTM": "critical-metals-plc", // Critical Metals Plc
   "LSE:CRTX": "amur-minerals", // CRISM Therapeutics Corporation
-  "LSE:CRU": "coral-products-ord-gbp001", // Coral Products plc
+  "LSE:CRU": "coral-products-ord-gbp001", // Coral Products plc [no longer listed]
   "LSE:CRW": "craneware-plc", // Craneware plc
-  "LSE:CRWC": "albion-development-vct-plc-ord-1p", // Albion Crown VCT PLC
+  "LSE:CRWC": "albion-development-vct-plc-ord-1p", // Albion Crown VCT PLC [no longer listed]
   "LSE:CRWN": "albion-development-vct-plc-ord-1p", // Albion Crown VCT PLC
   "LSE:CSC": "pressure-technologies-plc-ord-gbp005", // Chesterfield Special Cylinders Holdings PLC
   "LSE:CSN": "chesnara-plc", // Chesnara Plc
@@ -2676,19 +2852,19 @@ export const TV_SLUG = {
   "LSE:CVSG": "cvs-plc", // CVS Group plc
   "LSE:CWK": "cranswick", // Cranswick plc
   "LSE:CWR": "ceres-power-plc", // Ceres Power Holdings plc
-  "LSE:CYAN": "cyanconnode-plc-ord-gbp002", // CyanConnode Holdings plc
+  "LSE:CYAN": "cyanconnode-plc-ord-gbp002", // CyanConnode Holdings plc [no longer listed]
   "LSE:CYKL": "defidevcorp", // Cykel AI PLC
-  "LSE:CYN": "cqs-natural-resources-growth", // CQS Natural Resources Growth and Income PLC GB
+  "LSE:CYN": "cqs-natural-resources-growth", // City Natural Resources Growth and Income PLC G
   "LSE:DAR": "dar-global-plc-ord-usd001", // Dar Global Plc
   "LSE:DATA": "globaldata-plc", // GlobalData Plc
   "LSE:DBOX": "digitalbox-plc-ord-gbp001", // Digitalbox PLC
-  "LSE:DCC": "dcc-plc-ord-eur0-25-cdi", // DCC Energy plc
+  "LSE:DCC": "dcc-plc-ord-eur0-25-cdi", // DCC Energy Plc
   "LSE:DCH": "american-axle-manufacturing", // Dauch Corporation
   "LSE:DCI": "dci-advisors-ltd-ord-npv", // DCI Advisors Limited
   "LSE:DEBS": "boohoo-group", // boohoo group Plc
   "LSE:DEC": "diversified-energy-co-plc", // Diversified Energy Company
-  "LSE:DELT": "deltic-energy-plc-ord-gbp01", // Deltic Energy Plc
-  "LSE:DEVO": "devolver-digital-com-shs-usd00001-di-reg-s-cat-3-144a", // Devolver Digital, Inc.
+  "LSE:DELT": "deltic-energy-plc-ord-gbp01", // Deltic Energy Plc [no longer listed]
+  "LSE:DEVO": "devolver-digital-com-shs-usd00001-di-reg-s-cat-3-144a", // Devolver Digital, Inc. [no longer listed]
   "LSE:DFCH": "distribution-finance-capital-hldgs-ord-gbp001", // Distribution Finance Capital Holdings Plc
   "LSE:DFS": "dfs-furniture-plc", // DFS Furniture PLC
   "LSE:DGE": "diageo", // Diageo plc
@@ -2697,12 +2873,12 @@ export const TV_SLUG = {
   "LSE:DIA": "dialight-plc", // Dialight plc
   "LSE:DIAL": "diales-plc-ord-gbp0004", // Diales Group PLC
   "LSE:DIG": "dunedin-enterprise-investment", // Dunedin Income Growth Investment Trust PLC
-  "LSE:DIS": "distil-plc-ord-gbp0001", // Distil PLC
+  "LSE:DIS": "distil-plc-ord-gbp0001", // Distil PLC [no longer listed]
   "LSE:DISH": "amala-foods-plc", // Amala Foods Plc
   "LSE:DKL": "dekel-agri-vision-plc-ord-eur00003367-di", // Dekel Agri-Vision Plc
   "LSE:DLN": "derwent-london-plc", // Derwent London plc
   "LSE:DNLM": "dunelm-group-plc-ord-1p", // Dunelm Group plc
-  "LSE:DNM": "dianomi-plc-ord-gbp0002", // Dianomi Plc
+  "LSE:DNM": "dianomi-plc-ord-gbp0002", // Dianomi Plc [no longer listed]
   "LSE:DOCS": "dr-martens-plc-ord-gbp0-01", // Dr. Martens Plc
   "LSE:DOM": "dominos-pizza", // Domino's Pizza Group plc
   "LSE:DOTD": "dotdigital-plc", // DotDigital Group PLC
@@ -2726,7 +2902,7 @@ export const TV_SLUG = {
   "LSE:ECOB": "eco-buildings-plc-ord-gbp001", // Eco Buildings Group plc
   "LSE:ECOR": "ecora-resources-plc", // Ecora Royalties PLC
   "LSE:ECR": "ecr-minerals-plc-ord-gbp000001", // ECR Minerals plc
-  "LSE:EDEN": "eden-research-plc-ord-gbp001", // Eden Research plc
+  "LSE:EDEN": "eden-research-plc-ord-gbp001", // Eden Biosolutions PLC
   "LSE:EDIN": "edinburgh-investment", // Edinburgh Investment Trust PLC
   "LSE:EDV": "endeavour-mining", // Endeavour Mining PLC
   "LSE:EDX": "edx-medical-plc", // EDX Medical Group PLC
@@ -2737,10 +2913,10 @@ export const TV_SLUG = {
   "LSE:EJFI": "ejf-investments-ltd-ord-npv", // EJF Investments Ltd GBP
   "LSE:EJFZ": "ejf-investments-ltd-ord-npv", // EJF Investments Ltd Red Registered Pref shs
   "LSE:EKF": "ekf-diagnostics-plc", // EKF Diagnostics Holdings plc
-  "LSE:ELCO": "eleco-public-limited-company-ord-gbp001", // Eleco Plc
+  "LSE:ELCO": "eleco-public-limited-company-ord-gbp001", // Eleco Plc [no longer listed]
   "LSE:ELIX": "elixirr-international-plc", // Elixirr International Plc
   "LSE:ELM": "elementis-plc", // Elementis plc
-  "LSE:EMAN": "everyman-media-plc-ord-gbp010", // Everyman Media Group PLC
+  "LSE:EMAN": "everyman-media-plc-ord-gbp010", // Everyman Media Group PLC [no longer listed]
   "LSE:EME": "empyrean-energy-plc", // Empyrean Energy PLC
   "LSE:EMG": "man-group-plc-ord-usd0-0342857142", // Man Group PLC
   "LSE:EMH": "european-metals-ltd", // European Metals Holdings Ltd
@@ -2755,7 +2931,7 @@ export const TV_SLUG = {
   "LSE:ENT": "entain", // Entain PLC
   "LSE:ENW": "enwell-energy-plc", // Enwell Energy plc
   "LSE:EOG": "europa-oil-and-gas-hldgs-ord-gbp001", // Europa Oil & Gas (Holdings) plc
-  "LSE:EOT": "european-opportunities", // European Opportunities Trust PLC GBP
+  "LSE:EOT": "european-opportunities", // European Opportunities Trust PLC GBP [no longer listed]
   "LSE:EPP": "energypathways-plc-ord-gbp001", // EnergyPathways plc
   "LSE:ESCT": "henderson-diversified-income", // European Smaller Companies Trust PLC
   "LSE:ESNT": "essentra-plc", // Essentra PLC
@@ -2765,10 +2941,10 @@ export const TV_SLUG = {
   "LSE:EVOK": "888-holdings", // Evoke plc
   "LSE:EVPL": "team-17-ltd", // Everplay Group Plc
   "LSE:EVST": "everest-global-plc", // Everest Global PLC
-  "LSE:EWG": "wag-payment-solutions", // W.A.G. Payment Solutions Plc
-  "LSE:EWI": "edinburgh-investment", // Edinburgh Worldwide Investment Trust
+  "LSE:EWG": "wag-payment-solutions", // Eurowag Group plc
+  "LSE:EWI": "edinburgh-investment", // Edinburgh Worldwide Investment Trust plc
   "LSE:EXPN": "experian", // Experian PLC
-  "LSE:EXR": "engage-xr-plc-ord-eur0001-cdi", // Engage XR Holdings PLC
+  "LSE:EXR": "engage-xr-plc-ord-eur0001-cdi", // Engage XR Holdings PLC [no longer listed]
   "LSE:EYE": "eagle-eye-solutions-plc-ord-gbp001", // Eagle Eye Solutions Group PLC
   "LSE:EZJ": "easyjet", // easyJet plc
   "LSE:FAB": "fusion-antibodies-plc-ord-gbp004", // Fusion Antibodies Plc
@@ -2799,7 +2975,7 @@ export const TV_SLUG = {
   "LSE:FKE": "fiske-ord-gbp025", // Fiske Plc
   "LSE:FLK": "fletcher-king-plc-ord-gbp010", // Fletcher King Plc
   "LSE:FLO": "flowtech-fluidpower-plc", // Flowtech Fluidpower plc
-  "LSE:FLTR": "flutter-entertainment", // Flutter Entertainment Plc
+  "LSE:FLTR": "flutter-entertainment", // Flutter Entertainment Plc [no longer listed]
   "LSE:FMET": "fulcrum-metals-plc-ord-gbp001", // Fulcrum Metals Plc
   "LSE:FNTL": "fintel-plc", // Fintel PLC
   "LSE:FNX": "fonix-plc-ord-gbp0001", // Fonix plc
@@ -2829,6 +3005,7 @@ export const TV_SLUG = {
   "LSE:FVA": "carr-s-plc", // Fevara PLC
   "LSE:FVEN": "downing-four-vct", // Foresight Ventures VCT
   "LSE:FWT": "foresight-enterprise-vct-plc-ord-1p", // Foresight Technology Vct PLC
+  "LSE:FXPO": "ferrexpo-plc", // Ferrexpo plc
   "LSE:G4M": "gear4music-plc-ord-gbp01", // Gear4music (Holdings) PLC
   "LSE:GABI": "gcp-asset-backed-income-fund-ltd", // GCP Asset Backed Income Fund Ltd.
   "LSE:GAL": "galantas-gold", // Galantas Gold Corporation
@@ -2854,12 +3031,12 @@ export const TV_SLUG = {
   "LSE:GEO": "global-petroleum-limited-npv", // GEO Exploration Limited
   "LSE:GETB": "getbusy-plc-ord-gbp00015", // GetBusy Plc
   "LSE:GEX": "georgina-energy-plc-ord-gbp005", // Georgina Energy plc
-  "LSE:GFIN": "gfinity-plc-ord-gbp00001", // Gfinity PLC
+  "LSE:GFIN": "gfinity-plc-ord-gbp00001", // Gfinity PLC [no longer listed]
   "LSE:GFM": "griffin-mining-ord-usd001", // Griffin Mining Limited
   "LSE:GFRD": "galliford-try", // Galliford Try Holdings PLC
   "LSE:GFTU": "grafton-group-plc-ut-1-ord-cdi", // Grafton Group Plc
   "LSE:GGP": "greatland-resources-limited", // Greatland Resources Limited
-  "LSE:GHH": "gooch-and-housego-plc", // Gooch & Housego PLC
+  "LSE:GHH": "gooch-and-housego-plc", // Gooch & Housego PLC [no longer listed]
   "LSE:GHV1": "income-and-growth-vct", // Gresham House Income & Growth VCT plc
   "LSE:GHV2": "income-and-growth-vct", // Gresham House Income & Growth 2 VCT plc
   "LSE:GKP": "gulf-keystone-petroleum", // Gulf Keystone Petroleum Limited
@@ -2867,7 +3044,7 @@ export const TV_SLUG = {
   "LSE:GLE": "mj-gleeson-plc", // MJ Gleeson PLC
   "LSE:GLEN": "glencore", // Glencore plc
   "LSE:GLR": "galileo-resources-plc-ord-gbp0001", // Galileo Resources Plc
-  "LSE:GLV": "glenveagh-properties-plc-cdi", // Glenveagh Properties Plc
+  "LSE:GLV": "glenveagh-properties-plc-cdi", // Glenveagh Properties Plc [no longer listed]
   "LSE:GMET": "golden-metal-resources-plc", // Guardian Metal Resources PLC
   "LSE:GMP": "gabelli-etfs-trust", // Gabelli Merchant Partners PLC
   "LSE:GMR": "gaming-realms-plc", // Gaming Realms PLC
@@ -2887,6 +3064,7 @@ export const TV_SLUG = {
   "LSE:GROW": "molten-ventures", // Molten Ventures PLC
   "LSE:GRP": "greencoat-renewables-plc", // Greencoat Renewables Plc
   "LSE:GRX": "greenx-metals-ltd", // GreenX Metals Limited
+  "LSE:GSC": "gs-chain-plc", // GS Chain Plc
   "LSE:GSCT": "columbia-diversified-fixed", // Global Smaller Companies Trust PLC
   "LSE:GSCU": "great-southern-copper-plc-ord-gbp001", // Great Southern Copper PLC
   "LSE:GSF": "gore-street-energy-storage", // Gore Street Energy Storage Fund PLC
@@ -2897,11 +3075,12 @@ export const TV_SLUG = {
   "LSE:GTE": "gran-tierra-energy", // Gran Tierra Energy Inc.
   "LSE:GTLY": "gateley-hldgs-plc-ord-gbp01", // Gateley (Holdings) Plc
   "LSE:GUN": "gunsynd-plc-ord-gbp000085", // Gunsynd plc
-  "LSE:GV1A": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 1 Plc Class
-  "LSE:GV1O": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 1 PLC
-  "LSE:GV2A": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 2 PLC Class
-  "LSE:GV2O": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 2 PLC
-  "LSE:GVCT": "guinness-vct-plc-ord-gbp001", // Guinness VCT Plc
+  "LSE:GV1A": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 1 Plc Class [no longer listed]
+  "LSE:GV1O": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 1 PLC [no longer listed]
+  "LSE:GV2A": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 2 PLC Class [no longer listed]
+  "LSE:GV2O": "gresham-house-energy-storage", // Gresham House Renewable Energy VCT 2 PLC [no longer listed]
+  "LSE:GVCT": "guinness-vct-plc-ord-gbp001", // Guinness VCT Plc [no longer listed]
+  "LSE:GVMH": "grand-vision-media-plc-ord-gbp01", // Grand Vision Media Holdings plc
   "LSE:GWI": "globalworth-real-estate-invest-ltd-3-snr-emtn-29-03-2025-eur1000-1-regs", // Globalworth Real Estate Investments Limited
   "LSE:GWMO": "great-western-mining-plc-ord-eur00001-cdi", // Great Western Mining Corp. Plc
   "LSE:GYM": "gym-plc-the", // Gym Group Plc
@@ -2915,7 +3094,7 @@ export const TV_SLUG = {
   "LSE:HCM": "hutchison-china-meditech", // HUTCHMED (China) Limited
   "LSE:HDD": "hardide-plc-ord-gbp004", // Hardide plc
   "LSE:HE1": "helium-one-global-ltd", // Helium One Global Limited
-  "LSE:HEAD": "headlam-plc", // Headlam Group plc
+  "LSE:HEAD": "headlam-plc", // Headlam Group plc [no longer listed]
   "LSE:HEMO": "hemogenyx-pharmaceuticals-plc-ord-gbp001-post-reorg", // HemoGenyx Pharmaceuticals Plc
   "LSE:HERC": "hercules-site-services-plc-ord-gbp0001", // Hercules plc
   "LSE:HEX": "helix-exploration-plc-ord-gbp001", // Helix Exploration Plc
@@ -2929,6 +3108,7 @@ export const TV_SLUG = {
   "LSE:HIK": "hikma-pharmaceuticals", // Hikma Pharmaceuticals Plc
   "LSE:HILS": "hill-and-smith-plc", // Hill & Smith PLC
   "LSE:HKLD": "hongkongland", // Hongkong Land Holdings Limited
+  "LSE:HLCL": "helical-plc", // Helical plc
   "LSE:HLMA": "halma", // Halma plc
   "LSE:HLN": "haleon-plc", // Haleon PLC
   "LSE:HMI": "harvest-minerals-ltd-ord-npv-di", // Harvest Minerals Limited
@@ -2956,7 +3136,7 @@ export const TV_SLUG = {
   "LSE:HVT": "heavitree-brewery-a-lim-vtg-ord-gbp005", // Heavitree Brewery PLC
   "LSE:HVTA": "heavitree-brewery-a-lim-vtg-ord-gbp005", // Heavitree Brewery PLC Class A
   "LSE:HWDN": "howden-joinery", // Howden Joinery Group PLC
-  "LSE:HWG": "harworth-plc", // Harworth Group PLC
+  "LSE:HWG": "harworth-plc", // Harworth Group PLC [no longer listed]
   "LSE:HYG": "seneca-growth-capital-vct", // Seneca Growth Capital VCT PLC
   "LSE:IAD": "invesco", // Invesco Asia Dragon Trust PLC GBP
   "LSE:IAG": "international-consolidated-airlines-group", // International Consolidated Airlines Group SA
@@ -2965,7 +3145,7 @@ export const TV_SLUG = {
   "LSE:IBT": "international-biotechnology", // International Biotechnology Trust PLC
   "LSE:ICFG": "icfg-limited-ord-npv", // Icfg Limited
   "LSE:ICG": "intermediate-capital", // ICG plc
-  "LSE:ICGC": "irish-continental-plc-c", // Irish Continental Group PLC
+  "LSE:ICGC": "irish-continental-plc-c", // Irish Continental Group PLC [no longer listed]
   "LSE:ICGT": "icg-enterprise-trust", // ICG Enterprise Trust PLC GBP
   "LSE:ICON": "iconic-labs-plc-ord-gbp00001", // Iconic Labs plc
   "LSE:IDHC": "integrated-diagnostics-plc", // Integrated Diagnostics Holdings Plc
@@ -2981,7 +3161,7 @@ export const TV_SLUG = {
   "LSE:IHC": "inspiration-healthcare-plc-ord-gbp01", // Inspiration Healthcare Group PLC
   "LSE:IHG": "intercontinental-hotels", // InterContinental Hotels Group PLC
   "LSE:IHP": "integrafin-plc", // IntegraFin Holdings PLC
-  "LSE:IIG": "intuitive-investments-plc-ord-gbp01", // Intuitive Investments Group Plc
+  "LSE:IIG": "intuitive-investments-plc-ord-gbp01", // Intuitive Investments Group Plc [no longer listed]
   "LSE:III": "3i-group", // 3i Group plc
   "LSE:IKA": "ilika-plc", // Ilika plc
   "LSE:IMB": "imperial-brands", // Imperial Brands PLC
@@ -2994,13 +3174,14 @@ export const TV_SLUG = {
   "LSE:ING": "ingenta-plc-ord-gbp010", // Ingenta plc
   "LSE:INOV": "schroder-asian-total-return", // Schroders Capital Global Innovation Trust Plc 
   "LSE:INPP": "international-public-partnerships", // International Public Partnerships Ltd
-  "LSE:INSG": "insig-ai-plc-ord-gbp001", // Insig AI PLC
+  "LSE:INSG": "insig-ai-plc-ord-gbp001", // Insig AI PLC [no longer listed]
+  "LSE:INT": "intelliam-ai-plc", // IntelliAM AI Plc
   "LSE:INV": "investment-co-ord-gbp010", // Investment Co. Plc
   "LSE:INVP": "investec-plc-ord-gbp0-0002", // Investec plc
   "LSE:IOF": "iofina-plc", // Iofina plc
   "LSE:IOM": "iomart-plc", // Iomart Group PLC
   "LSE:IPC": "international-paper", // International Paper Company
-  "LSE:IPF": "international-personal-finan", // International Personal Finance plc
+  "LSE:IPF": "international-personal-finan", // International Personal Finance plc [no longer listed]
   "LSE:IPO": "ip-plc", // IP Group plc
   "LSE:IPX": "impax-asset-management", // Impax Asset Management Group plc
   "LSE:IQE": "iqe-plc", // IQE plc
@@ -3017,9 +3198,9 @@ export const TV_SLUG = {
   "LSE:JAM": "jpmorgan", // JPMorgan American Investment Trust Plc
   "LSE:JAN": "jangada-mines-plc-ord-gbp00004", // Jangada Mines PLC
   "LSE:JAR": "jardine", // Jardine Matheson Holdings Limited
-  "LSE:JARA": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP
-  "LSE:JARE": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP
-  "LSE:JARU": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP
+  "LSE:JARA": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP [no longer listed]
+  "LSE:JARE": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP [no longer listed]
+  "LSE:JARU": "jpmorgan", // JPMorgan Global Core Real Assets Limited GBP [no longer listed]
   "LSE:JCGI": "jpmorgan", // JPMorgan China Growth & Income PLC
   "LSE:JCH": "jpmorgan", // JPMorgan Claverhouse Investment Trust PLC
   "LSE:JD": "jd-sports", // JD Sports Fashion Plc
@@ -3044,12 +3225,12 @@ export const TV_SLUG = {
   "LSE:JPEL": "jpel-private-equity-ltd", // JPEL Private Equity Ltd
   "LSE:JSE": "jadestone-energy-plc", // Jadestone Energy PLC
   "LSE:JSG": "johnson-service-plc", // Johnson Service Group PLC
-  "LSE:JTC": "jtc-plc", // JTC Plc
+  "LSE:JTC": "jtc-plc", // JTC Plc [no longer listed]
   "LSE:JUGI": "jpmorgan", // JPMorgan UK Small Cap Growth & Income plc GBP
   "LSE:JUP": "jupiter-fund-management", // Jupiter Fund Management plc
   "LSE:JUSC": "jpmorgan", // JPMorgan US Smaller Companies Investment Trust
   "LSE:JZCP": "jz-capital-partners-ltd-ord-npv", // JZ Capital Partners Limited
-  "LSE:KAKU": "kakuzi", // Kakuzi PLC
+  "LSE:KAKU": "kakuzi", // Kakuzi PLC [no longer listed]
   "LSE:KAV": "kavango-resources-plc", // Kavango Resources Plc
   "LSE:KCR": "kcr-residential-reit-plc-ord-gbp010", // KCR Residential REIT PLC
   "LSE:KDNC": "cadence-minerals-plc-ord-gbp001", // Cadence Minerals PLC
@@ -3074,7 +3255,7 @@ export const TV_SLUG = {
   "LSE:KP2": "kore-potash", // Kore Potash PLC
   "LSE:KR1": "kr1-plc", // KR1 Plc
   "LSE:KRM": "krm22-plc-ord", // KRM22 Plc
-  "LSE:KRPZ": "kropz-plc-ord-gbp0001", // Kropz Plc
+  "LSE:KRPZ": "kropz-plc-ord-gbp0001", // Kropz Plc [no longer listed]
   "LSE:KYGA": "kerry-group", // Kerry Group Plc Class A
   "LSE:KZG": "kazera-global-plc-ord-gbp0001", // Kazera Global plc
   "LSE:LAND": "land-securities", // Land Securities Group PLC
@@ -3120,6 +3301,7 @@ export const TV_SLUG = {
   "LSE:MAV4": "maven-income-growth", // Maven Income and Growth VCT 4 PLC
   "LSE:MAY": "mayflower-acquisition-ltd", // Mayflower Acquisition Ltd.
   "LSE:MBH": "michelmersh-brick-hldgs-ord-gbp02", // Michelmersh Brick Holdings PLC
+  "LSE:MBO": "mobilityone-ltd-ord-gbp0025", // MobilityOne Limited
   "LSE:MCB": "mcbride-plc", // McBride plc
   "LSE:MCG": "national-express-plc", // Mobico Group PLC
   "LSE:MCON": "mincon-plc", // Mincon Group Plc
@@ -3143,10 +3325,10 @@ export const TV_SLUG = {
   "LSE:MIG3": "maven-income-growth", // Maven Income and Growth VCT 3 PLC
   "LSE:MIG5": "maven-income-growth", // Maven Income and Growth VCT 5 PLC
   "LSE:MIGO": "migo-opportunities", // MIGO Opportunities Trust PLC GBP
-  "LSE:MII": "milton-capital-plc-ord-gbp001", // Milton Capital PLC
+  "LSE:MII": "milton-capital-plc-ord-gbp001", // Milton Capital PLC [no longer listed]
   "LSE:MILA": "mila-resources-plc-ord-gbp001", // Mila Resources Plc
   "LSE:MIND": "mind-gym-plc-ord-gbp000001", // Mind Gym Plc
-  "LSE:MKA": "mkango-res-ltd", // Mkango Resources Ltd.
+  "LSE:MKA": "mkango-res-ltd", // Mkango Magnetic Materials Ltd.
   "LSE:MKS": "marks-and-spencer", // Marks and Spencer Group plc
   "LSE:MLHL": "third-point-investors", // Malibu Life Holdings Limited
   "LSE:MLVN": "malvern-international-plc-ord-gbp001", // Malvern International plc
@@ -3156,8 +3338,11 @@ export const TV_SLUG = {
   "LSE:MNKS": "monks-investment-trust-plc-ord-5p", // Monks Investment Trust PLC
   "LSE:MNL": "manchester-and-london", // Manchester & London Investment Trust PLC
   "LSE:MNO": "meridian-mining-uk-societas", // Meridian Mining PLC
+  "LSE:MNTL": "technology-minerals-plc-ord-gbp0001", // Mantle Resilience PLC
   "LSE:MNTN": "schiehallion-fund", // Schiehallion Fund Limited Accum Ordinary- USD
   "LSE:MNTS": "schiehallion-fund", // Schiehallion Fund Limited Accum Ordinary- USD
+  "LSE:MODE": "mode-global-plc", // R8 Capital Investments PLC
+  "LSE:MOL": "vulcan-two-plc", // Molecule Group plc
   "LSE:MONY": "moneysupermarketcom", // Mony Group PLC
   "LSE:MOON": "moonpig-plc", // Moonpig Group Plc
   "LSE:MOTR": "motorpoint-plc", // Motorpoint Group Plc
@@ -3218,7 +3403,7 @@ export const TV_SLUG = {
   "LSE:NG": "national-grid", // National Grid plc
   "LSE:NICL": "nichols-plc", // Nichols plc
   "LSE:NIOX": "niox-plc-ord-gbp00008", // NIOX Group Plc
-  "LSE:NOG": "nostrum-oil-and-gas-plc", // Nostrum Oil & Gas Plc
+  "LSE:NOG": "nostrum-oil-and-gas-plc", // Nostrum Oil & Gas Plc [no longer listed]
   "LSE:NRR": "newriver-reit-plc", // NewRiver REIT plc
   "LSE:NSI": "new-star-investment-trust", // New Star Investment Trust PLC
   "LSE:NTBR": "northern-bear-plc-ord-gbp001", // Northern Bear Plc
@@ -3238,10 +3423,12 @@ export const TV_SLUG = {
   "LSE:OBI": "ondine-biomedical-com-shs-npv-cdi", // Ondine Biomedical, Inc.
   "LSE:OCDO": "ocado-group", // Ocado Group PLC
   "LSE:OCI": "oakley-capital-investments", // Oakley Capital Investments Ltd Registered
+  "LSE:OFG": "octopus-aim-vct-2", // Octopus Future Generations VCT PLC
   "LSE:OGN": "origin-enterprises-plc", // Origin Enterprises Plc
   "LSE:OHGR": "one-health-plc-ord-gbp0005", // One Health Group PLC
   "LSE:OIG": "oryx-international-growth", // Oryx International Growth Fund Ltd GBP Accum.S
   "LSE:OIT": "odyssean-investment-trust", // Odyssean Investment Trust PLC
+  "LSE:OKP": "keras-resources-plc-ord-gbp001", // Okopa Plc
   "LSE:OMG": "oxford-metrics-plc-ord-gbp00025", // Oxford Metrics PLC
   "LSE:OMI": "orosur-mining", // Orosur Mining Inc.
   "LSE:OMIP": "one-media-ip-plc-ord-gbp0005", // One Media iP Group PLC
@@ -3269,12 +3456,12 @@ export const TV_SLUG = {
   "LSE:OXB": "oxford-biomedica", // Oxford BioMedica plc
   "LSE:OXH": "oxford-technology-2-venture", // Oxford Technology 2 Venture Capital Trust PLC
   "LSE:OXIG": "oxford-instruments-plc", // Oxford Instruments plc
-  "LSE:PAC": "pacific-assets-trust", // Pacific Assets Trust PLC Shs GBP
+  "LSE:PAC": "pacific-assets-trust", // Pacific Assets Trust PLC Shs GBP [no longer listed]
   "LSE:PACS": "agriterra-ltd-ord-gbp010", // Pacsco Limited
   "LSE:PAF": "pan-african-resource-plc", // Pan African Resources PLC
   "LSE:PAG": "paragon-banking-plc", // Paragon Banking Group PLC
   "LSE:PAGE": "michael-page-international", // Michael Page PLC
-  "LSE:PAIM": "puma-vct-12-plc-ord-gbp00005", // Puma Aim VCT PLC
+  "LSE:PAIM": "puma-vct-12-plc-ord-gbp00005", // Puma Aim VCT PLC [no longer listed]
   "LSE:PALM": "panther-metals-plc-ord-npv", // Panther Metals Plc
   "LSE:PAM": "creightons-ord-gbp001", // Potter & Moore Plc
   "LSE:PANR": "pantheon-resources", // Pantheon Resources plc
@@ -3287,8 +3474,8 @@ export const TV_SLUG = {
   "LSE:PCH": "pacific-global-plc-ord-gbp001", // Pacific Global Holdings Plc
   "LSE:PCIP": "pci-pal-plc-ord-gbp001", // PCI-PAL PLC
   "LSE:PCT": "polar-capital-technology-trust-plc-ord-25p", // Polar Capital Technology Trust PLC
-  "LSE:PCTN": "picton-property-income-ltd", // Picton Property Income Limited
-  "LSE:PDL": "petra-diamonds-ltd", // Petra Diamonds Limited
+  "LSE:PCTN": "picton-property-income-ltd", // Picton Property Income Limited [no longer listed]
+  "LSE:PDL": "petra-diamonds-ltd", // Petra Diamonds Limited [no longer listed]
   "LSE:PEB": "the-pebble-plc-ord-gbp001", // Pebble Beach Systems Group PLC
   "LSE:PEBB": "the-pebble-plc-ord-gbp001", // Pebble Group PLC
   "LSE:PEEL": "peel-hunt-limited-ord-npv", // Peel Hunt Limited
@@ -3298,7 +3485,7 @@ export const TV_SLUG = {
   "LSE:PET": "petrel-resources-ord-eur00125-cdi", // Petrel Resources Plc
   "LSE:PETS": "pets-at-home-plc", // Pets At Home Group Plc
   "LSE:PEY": "partners-n", // Partners Group Private Equity Limited
-  "LSE:PEYS": "partners-n", // Partners Group Private Equity Limited
+  "LSE:PEYS": "partners-n", // Partners Group Private Equity Limited [no longer listed]
   "LSE:PFD": "premier-foods-plc", // Premier Foods plc
   "LSE:PGH": "personal-hldgs-ord-gbp005", // Personal Group Holdings Plc
   "LSE:PGOO": "proven-growth-and-income-vct", // ProVen Growth & Income VCT Plc
@@ -3308,15 +3495,15 @@ export const TV_SLUG = {
   "LSE:PHP": "primary-health-properties", // Primary Health Properties PLC
   "LSE:PHSC": "phsc-ord-gbp010", // PHSC plc
   "LSE:PIN": "pantheon-international", // Pantheon International Plc
-  "LSE:PINE": "pinewood", // Pinewood Technologies Group PLC
+  "LSE:PINE": "pinewood", // Pinewood Technologies Group PLC [no longer listed]
   "LSE:PINT": "pantheon-infrastructure-plc", // Pantheon Infrastructure PLC
   "LSE:PIP": "pipehawk-ord-gbp001", // PIPEHAWK PLC
-  "LSE:PLAZ": "plaza-centers-nv-ord-eur100-cdi", // Plaza Centers N.V.
+  "LSE:PLAZ": "plaza-centers-nv-ord-eur100-cdi", // Plaza Centers N.V. [no longer listed]
   "LSE:PLSR": "pulsar-helium", // Pulsar Helium, Inc.
   "LSE:PLUS": "plus500", // Plus500 Ltd.
   "LSE:PMG": "parkmead-plc-the", // Parkmead Group PLC
   "LSE:PMI": "migo-opportunities", // Premier Miton Group Plc
-  "LSE:PMP": "portmeirion-ord-gbp005", // Portmeirion Group PLC
+  "LSE:PMP": "portmeirion-ord-gbp005", // Portmeirion Group PLC [no longer listed]
   "LSE:PNL": "personal-assets-trust", // Personal Assets Trust PLC GBP
   "LSE:PNN": "pennon-group", // Pennon Group Plc
   "LSE:PNS": "panther-securities-ord-gbp025", // Panther Securities PLC
@@ -3333,6 +3520,7 @@ export const TV_SLUG = {
   "LSE:PRE": "pensana-plc", // Pensana Plc
   "LSE:PREM": "premier-african-minerals-ltd", // Premier African Minerals Ltd.
   "LSE:PRIM": "primorus-investments-plc-ord-gbp0002", // Primorus Investments PLC
+  "LSE:PRIS": "pristine-capital-plc-ord-gbp001", // Pristine Capital Plc
   "LSE:PRM": "proteome-sciences-plc", // Proteome Sciences plc
   "LSE:PRN": "princes-plc", // Princes Group Plc
   "LSE:PRO": "hss-hire-plc", // Proservice Building Services Marketplace Plc
@@ -3340,6 +3528,7 @@ export const TV_SLUG = {
   "LSE:PRTC": "puretech-health", // PureTech Health PLC
   "LSE:PRU": "prudential-plc", // Prudential plc
   "LSE:PRV": "porvair-plc", // Porvair plc
+  "LSE:PSDL": "phoenix-spree-deutschland-lt", // Phoenix Spree Deutschland Ltd
   "LSE:PSH": "pershing-square-holding", // Pershing Square Holdings, Ltd. Public Class US
   "LSE:PSHD": "pershing-square-holding", // Pershing Square Holdings, Ltd. Public Class US
   "LSE:PSN": "persimmon-plc-ord-10p", // Persimmon Plc
@@ -3348,7 +3537,7 @@ export const TV_SLUG = {
   "LSE:PTEC": "playtech-plc", // Playtech PLC
   "LSE:PTSB": "permanent-tsb-plc", // permanent tsb Group Holdings PLC
   "LSE:PU13": "puma-vct-12-plc-ord-gbp00005", // Puma VCT 13 PLC
-  "LSE:PUAL": "puma-vct-12-plc-ord-gbp00005", // Puma Alpha VCT Plc
+  "LSE:PUAL": "puma-vct-12-plc-ord-gbp00005", // Puma Alpha VCT Plc [no longer listed]
   "LSE:PULS": "pulsar-plc-ord-gbp005", // Pulsar Group PLC
   "LSE:PVN": "proven-growth-and-income-vct", // ProVen VCT plc
   "LSE:PWR": "power-probe-plc", // Power Probe Plc
@@ -3358,7 +3547,9 @@ export const TV_SLUG = {
   "LSE:PYC": "physiomics-ord-gbp0004", // Physiomics Plc
   "LSE:PZC": "pz-cussons-plc", // PZ Cussons Plc
   "LSE:QBT": "quantum-blockchain-technologies-plc-ord-gbp00025", // Quantum Blockchain Technologies PLC
+  "LSE:QDE": "mast-energy-developments-plc-ord-gbp0001", // Quantum Data Energy PLC
   "LSE:QED": "quadrise-fuels-international", // Quadrise PLC
+  "LSE:QHE": "mosman-oil-and-gas-ltd-ord-npv-di", // Quantum Helium Limited
   "LSE:QLT": "quilter-plc", // Quilter Plc
   "LSE:QQ": "qinetiq-plc", // QinetiQ Group plc
   "LSE:QTX": "quartix-technologies-plc-ord-gbp001", // Quartix Technologies PLC
@@ -3386,10 +3577,11 @@ export const TV_SLUG = {
   "LSE:RFX": "ramsdens-plc-ord-gbp001", // Ramsdens Holdings PLC
   "LSE:RGG": "rentguarantor-plc", // RentGuarantor Holdings PLC
   "LSE:RGL": "regional-reit-ltd", // Regional REIT Ltd.
+  "LSE:RHAI": "roundhouse-digital-ltd", // Roundhouse AI LTD
   "LSE:RHIM": "rhi-magnesita-nv", // RHI Magnesita NV
   "LSE:RHR": "richmond-hill-resources-plc", // Richmond Hill Resources PLC
   "LSE:RICA": "ruffer-investment-company-ld", // Ruffer Investment Co. Ltd.
-  "LSE:RICO": "ricoh", // Ricoh Company, Ltd.
+  "LSE:RICO": "ricoh", // Ricoh Company, Ltd. [no longer listed]
   "LSE:RIFT": "rift-helium-plc", // Rift Helium plc
   "LSE:RIII": "rights-and-issues-investment", // Rights & Issues Investment Trust PLC
   "LSE:RIO": "rio-tinto", // Rio Tinto plc
@@ -3437,7 +3629,7 @@ export const TV_SLUG = {
   "LSE:SALT": "microsalt-plc-ord-gbp0001625", // MicroSalt plc
   "LSE:SAR": "sareum-plc-ord-gbp00125", // Sareum Holdings plc
   "LSE:SAV": "savannah-resources-plc", // Savannah Resources Plc
-  "LSE:SBAR": "kondor-ai-plc", // Sundae Bar PLC
+  "LSE:SBAR": "kondor-ai-plc", // Sundae Bar AI PLC
   "LSE:SBO": "schroder-asian-total-return", // Schroder British Opportunities Trust Plc
   "LSE:SBRE": "sabre-insurance-plc", // Sabre Insurance Group Plc
   "LSE:SBRY": "sainsbury-s", // J Sainsbury plc
@@ -3452,18 +3644,20 @@ export const TV_SLUG = {
   "LSE:SDI": "scientific-digital-imaging-plc", // SDI Group plc
   "LSE:SDLF": "phoenix-group-holdings-plc-ord-10p", // Standard Life plc
   "LSE:SDP": "schroder-asian-total-return", // Schroder AsiaPacific Fund Plc
-  "LSE:SDR": "schroders-plc", // Schroders PLC
+  "LSE:SDR": "schroders-plc", // Schroders PLC [no longer listed]
   "LSE:SDV": "chelverton-growth-trust", // Chelverton UK Dividend Trust PLC GBP
   "LSE:SDY": "speedy-hire-plc", // Speedy Hire Plc
   "LSE:SEA": "seascape-energy-asia-plc-ord-gbp010", // Seascape Energy Asia PLC
   "LSE:SEC": "gresham-house-energy-storage", // Strategic Equity Capital plc
   "LSE:SEE": "seeing-machines-ltd", // Seeing Machines Limited
   "LSE:SEED": "seed-innovations-limited", // Seed Innovations Limited GBP
+  "LSE:SEEN": "seeen-plc-ord-gbp0001", // SEEEN Plc
   "LSE:SEI": "sintana-energy", // Sintana Energy Inc.
   "LSE:SEIT": "sdcl-energy-efficiency-incom", // SDCL Efficiency Income Trust PLC
   "LSE:SELK": "selkirk-plc-ord-gbp0001", // Selkirk Group Plc
   "LSE:SEPL": "seplat-petroleum-development-co-plc", // Seplat Energy PLC
   "LSE:SEQI": "sequoia-economic-infrastructure", // Sequoia Economic Infrastructure Income Fund Li
+  "LSE:SER": "serica-energy-plc", // Serica Energy PLC
   "LSE:SERE": "schroder-eur-reit-plc", // Schroder European Real Estate Investment Trust
   "LSE:SFOR": "s4-capital", // S4 Capital plc
   "LSE:SFR": "severfield-plc", // Severfield Plc
@@ -3477,6 +3671,7 @@ export const TV_SLUG = {
   "LSE:SHIP": "tufton-assets-limited-ord-npv-gbp", // Tufton Assets Limited GBP
   "LSE:SHOE": "shoe-zone-plc-ord-gbp001", // Shoe Zone PLC
   "LSE:SHPP": "tufton-assets-limited-ord-npv-gbp", // Tufton Assets Limited GBP
+  "LSE:SHR": "jade-road-investments-limited", // Shaires Holdings Ltd.
   "LSE:SIGC": "sherborne-investors", // Sherborne Investors (Guernsey) C Ltd.
   "LSE:SIHL": "symphony-international-ltd", // Symphony International Holdings Ltd.
   "LSE:SJG": "schroder-asian-total-return", // Schroder Japan Trust PLC
@@ -3491,7 +3686,7 @@ export const TV_SLUG = {
   "LSE:SMWH": "wh-smith-plc", // WH Smith PLC
   "LSE:SN": "smith-and-nephew", // Smith & Nephew plc
   "LSE:SNDA": "sunda-energy-plc", // Sunda Energy PLC
-  "LSE:SNR": "senior-plc", // Senior plc
+  "LSE:SNR": "senior-plc", // Senior plc [no longer listed]
   "LSE:SNT": "sabien-technology-plc-ord-gbp003", // Sabien Technology Group plc
   "LSE:SNWS": "smiths-news", // Smiths News PLC
   "LSE:SNX": "synectics-plc-ord-gbp020", // Synectics PLC
@@ -3501,13 +3696,15 @@ export const TV_SLUG = {
   "LSE:SOS": "sosandar-plc-ord-gbp0001", // Sosandar Plc
   "LSE:SOU": "sound-energy-plc", // Sound Energy plc
   "LSE:SOUC": "southern-energy", // Southern Energy Corp.
+  "LSE:SPDE": "portmeirion-ord-gbp005", // Spode Group PLC
   "LSE:SPDI": "secure-property-dev-and-inv-plc-ord-eur001-di", // SECURE PROPERTY Development & Investment plc
   "LSE:SPEC": "inspecs-plc-ord-gbp001", // Inspecs Group Plc
-  "LSE:SPI": "spire-healthcare", // Spire Healthcare Group PLC
+  "LSE:SPI": "spire-healthcare", // Spire Healthcare Group PLC [no longer listed]
   "LSE:SPR": "springfield-properties-plc-ord-gbp000125", // Springfield Properties PLC
+  "LSE:SPSC": "spectra-systems-com-shs-usd001-unres", // Spectra Systems Corporation
   "LSE:SPSY": "spectra-systems-com-shs-usd001-unres", // Spectra Systems Corporation
   "LSE:SPX": "spirax-sarco-engineering-plc-ord-26-12-13p", // Spirax Group plc.
-  "LSE:SQZ": "serica-energy-plc", // Serica Energy PLC
+  "LSE:SQZ": "serica-energy-plc", // Serica Energy PLC [no longer listed]
   "LSE:SRAD": "stelrad-plc", // Stelrad Group Plc
   "LSE:SRB": "serabi-gold-plc", // Serabi Gold PLC
   "LSE:SRC": "sigmaroc-plc", // SigmaRoc Plc
@@ -3534,7 +3731,7 @@ export const TV_SLUG = {
   "LSE:STS": "secured-income-fund", // STS Global Income & Growth Trust PLC
   "LSE:STVG": "stv-plc", // STV Group plc
   "LSE:STX": "shield-therapeutics-plc", // Shield Therapeutics Plc
-  "LSE:SUH": "sutton-harbour-plc-ord-gbp001", // Sutton Harbour Group Plc
+  "LSE:SUH": "sutton-harbour-plc-ord-gbp001", // Sutton Harbour Group Plc [no longer listed]
   "LSE:SUN": "surgical-innovations-ord-gbp001", // Surgical Innovations Group plc
   "LSE:SUNB": "sunbelt-rentals", // Sunbelt Rentals Holdings Inc
   "LSE:SUP": "supreme-plc-ord-gbp010", // Supreme PLC
@@ -3560,7 +3757,7 @@ export const TV_SLUG = {
   "LSE:TAND": "tan-delta-systems-plc-ord-gbp0001", // Tan Delta Systems PLC
   "LSE:TAP": "tap-global-plc", // TAP Global PLC
   "LSE:TAPH": "tapir-limited", // Tapir Holdings Limited
-  "LSE:TAR": "medcaw-investments-plc-ord-gbp001", // Talon Resources plc
+  "LSE:TAR": "medcaw-investments-plc-ord-gbp001", // Talon Resources plc [no longer listed]
   "LSE:TATE": "tate-and-lyle-plc-ord-25p", // Tate & Lyle PLC
   "LSE:TAVI": "tavistock-investments-plc-ord-gbp001", // Tavistock Investments PLC
   "LSE:TBCG": "tbc-bank-plc", // TBC Bank Group Plc
@@ -3571,7 +3768,7 @@ export const TV_SLUG = {
   "LSE:TEAM": "team-plc-ord-npv", // TEAM plc
   "LSE:TEK": "tekcapital-plc", // Tekcapital Plc
   "LSE:TEM": "templtn-emg-mkt-in-gbp005", // Templeton Emerging Markets Investment Trust PL
-  "LSE:TENG": "ten-lifestyle-plc-ord-gbp0001", // Ten Lifestyle Group PLC
+  "LSE:TENG": "ten-lifestyle-plc-ord-gbp0001", // Ten Technologies Group plc
   "LSE:TEP": "telecom-plus-plc", // Telecom Plus PLC
   "LSE:TERA": "altona-rare-earths-plc-ord-gbp001", // NeoTerra Group PLC
   "LSE:TERN": "tern-plc-ord-gbp00002", // Tern PLC
@@ -3580,7 +3777,7 @@ export const TV_SLUG = {
   "LSE:TFIF": "twentyfour-income", // TwentyFour Income Fund Ltd GBP
   "LSE:TFW": "thorpe-fw-plc", // FW Thorpe Plc
   "LSE:TGA": "thungela-resources-ltd", // Thungela Resources Limited
-  "LSE:TGE": "the-generation-essentials", // Generation Essentials Group Class A
+  "LSE:TGE": "the-generation-essentials", // Generation Essentials Group Class A [no longer listed]
   "LSE:TGP": "tekmar-plc-ord-gbp001", // Tekmar Group Plc
   "LSE:TGR": "tirupati-graphite-plc", // Total Graphite PLC
   "LSE:THAL": "thalassa-ltd-ord-shs-usd001-di", // Thalassa Holdings Ltd
@@ -3596,9 +3793,12 @@ export const TV_SLUG = {
   "LSE:TIG": "centralnic-plc", // Team Internet Group plc
   "LSE:TIME": "time-finance-plc-ord-gbp01", // Time Finance plc
   "LSE:TIN": "cornish-metals-plc", // Cornish Metals PLC
+  "LSE:TKO": "taseko-mines", // Trekor Metals Limited
   "LSE:TLM": "ovoca-bio-plc-eur0125-cdi", // Talisman Metals plc
   "LSE:TLW": "tullow-oil-plc", // Tullow Oil plc
   "LSE:TMG": "the-mission-plc-ord-gbp010", // Mission Group Public Limited Company
+  "LSE:TMI": "taylor-maritime-limited", // Taylor Maritime Limited
+  "LSE:TMIP": "taylor-maritime-limited", // Taylor Maritime Limited
   "LSE:TMO": "time-out-plc-ord-gbp0001", // Time Out Group PLC
   "LSE:TMPL": "temple-bar", // Temple Bar Investment Trust PLC GBP
   "LSE:TMT": "tmt-investments-plc-ord-npv", // TMT Investments PLC
@@ -3638,12 +3838,13 @@ export const TV_SLUG = {
   "LSE:TW": "taylor-wimpey", // Taylor Wimpey plc
   "LSE:TXP": "touchstone-exploration", // Touchstone Exploration Inc
   "LSE:TYM": "tertiary-minerals-plc-ord-gbp00001", // Tertiary Minerals plc
-  "LSE:TYT": "toyota", // Toyota Motor Corp.
+  "LSE:TYT": "toyota", // Toyota Motor Corp. [no longer listed]
   "LSE:UAV": "unicorn-aim", // Unicorn AIM VCT plc
   "LSE:UEM": "utilico-emerging", // Utilico Emerging Markets Trust PLC GBP
   "LSE:UFO": "alien-metals-ltd", // Alien Metals Ltd
   "LSE:UJO": "union-jack-oil-plc", // Union Jack Oil Plc
-  "LSE:UKOG": "uk-oil-and-gas-plc-ord-gbp0000001", // UK Oil & Gas Plc
+  "LSE:UKEN": "uk-oil-and-gas-plc-ord-gbp0000001", // UK Energy Group PLC
+  "LSE:UKOG": "uk-oil-and-gas-plc-ord-gbp0000001", // UK Oil & Gas Plc [no longer listed]
   "LSE:UKR": "ukrproduct-limited-ord-gbp01", // Ukrproduct Group Ltd
   "LSE:UKW": "greencoat", // Greencoat UK Wind Plc
   "LSE:ULTP": "up-global-sourcing-pl", // Ultimate Products PLC
@@ -3658,14 +3859,15 @@ export const TV_SLUG = {
   "LSE:USFP": "us-solar-fund", // US Solar Fund Plc
   "LSE:UTG": "unite", // UNITE Group plc
   "LSE:UTL": "uil-limited-ord", // UIL Limited
-  "LSE:UTLH": "uil-limited-ord", // UIL Finance Ltd Zero Div Pfd Registered Shs 20
+  "LSE:UTLH": "uil-limited-ord", // UIL Finance Ltd Zero Div Pfd Registered Shs 20 [no longer listed]
   "LSE:UU": "united-utilities-group-plc-ord-5p", // United Utilities Group PLC
   "LSE:VAL": "valirx-ord-gbp0001", // ValiRx PLC
   "LSE:VALT": "anglo-american", // Valterra Platinum Limited
   "LSE:VANQ": "provident-financial", // Vanquis Banking Group PLC
+  "LSE:VAST": "vast-resources-plc-ord-gbp0001", // Vast Resources plc
   "LSE:VCP": "victoria-plc", // Victoria PLC
   "LSE:VCT": "victrex-plc", // Victrex plc
-  "LSE:VEID": "vietnam-enterprise", // Vietnam Enterprise Investments Ltd Red.Shs
+  "LSE:VEID": "vietnam-enterprise", // Vietnam Enterprise Investments Ltd Red.Shs [no longer listed]
   "LSE:VEIL": "vietnam-enterprise", // Vietnam Enterprise Investments Ltd Red.Shs
   "LSE:VEL": "velocity-composites-plc-ord-gbp00025", // Velocity Composites Plc
   "LSE:VIC": "victorian-plumbing-plc", // Victorian Plumbing Group Plc
@@ -3688,13 +3890,13 @@ export const TV_SLUG = {
   "LSE:VTAS": "volta-finance-limited", // Volta Finance Limited
   "LSE:VTU": "vertu-motors-plc", // Vertu Motors PLC
   "LSE:VTY": "vistry-group-plc-ord-50p", // Vistry Group PLC
-  "LSE:VUL": "vulcan-two-plc", // Vulcan Two Group PLC
-  "LSE:VZLA": "red-capital-plc-ord-gbp001", // Apertura Energy PLC
+  "LSE:VUL": "vulcan-two-plc", // Vulcan Two Group PLC [no longer listed]
+  "LSE:VZLA": "red-capital-plc-ord-gbp001", // Apertura Energy PLC [no longer listed]
   "LSE:W7L": "warpaint-london-plc-ord-gbp025", // Warpaint London PLC
   "LSE:WATR": "water-intelligence-plc", // Water Intelligence plc
-  "LSE:WCAT": "wildcat-petroleum-plc-ord-gbp0000028", // Wildcat Gold Plc
-  "LSE:WEIR": "weir-group-plc-ord-12-5p", // Weir Group PLC
-  "LSE:WFR": "wolfram-resources-plc-ord-gbp001", // Wolfram Resources PLC
+  "LSE:WCAT": "wildcat-petroleum-plc-ord-gbp0000028", // Wildcat Gold Plc [no longer listed]
+  "LSE:WEIR": "weir-group-plc-ord-12-5p", // Weir PLC
+  "LSE:WFR": "wolfram-resources-plc-ord-gbp001", // Wolfram Resources PLC [no longer listed]
   "LSE:WIL": "wilmington-plc", // Wilmington plc
   "LSE:WINE": "naked-wines-plc", // Naked Wines plc
   "LSE:WINK": "winkworth", // M Winkworth plc
@@ -3707,9 +3909,10 @@ export const TV_SLUG = {
   "LSE:WKS": "winking-studios-limited-ord-sgd-004-di", // Winking Studios Limited
   "LSE:WNX": "wellnex-life-limited", // Wellnex Life Ltd
   "LSE:WOSG": "watches-of-switzerland-group-plc-ord-gbp0-0125", // Watches of Switzerland Group PLC
+  "LSE:WPHO": "windar-photonics-plc-ord-gbp001", // Windar Photonics Plc
   "LSE:WPM": "wheaton-precious-metals", // Wheaton Precious Metals Corp
   "LSE:WPP": "wpp", // WPP Plc
-  "LSE:WRKS": "theworkscouk-plc", // TheWorks.co.uk plc
+  "LSE:WRKS": "theworkscouk-plc", // TheWorks PLC
   "LSE:WSBN": "wishbone-gold-plc", // Wishbone Gold Plc
   "LSE:WSL": "worldsec-ld-ord-usd0001", // Worldsec Limited
   "LSE:WSP": "wynnstay-properties-ord-gbp025", // Wynnstay Properties PLC
@@ -3736,6 +3939,7 @@ export const TV_SLUG = {
   "LSE:ZIN": "zinc-media-plc-ord-0125p", // Zinc Media Group plc
   "LSE:ZIOC": "zanaga-iron-ore-company-limited-ord-npv-di", // Zanaga Iron Ore Co. Ltd.
   "LSE:ZOO": "zoo-digital-plc-ord-1p", // ZOO Digital Group plc
+  "LSE:ZOYO": "zoyo-limited-ord-gbp001-di", // Zoyo Limited
   "LSE:ZPHR": "zephyr-energy-plc", // Zephyr Energy PLC
   "LSE:ZTF": "zotefoams-plc-ord-5p", // Zotefoams plc
   "PAR:ACA": "credit-agricole", // Credit Agricole SA
@@ -3779,7 +3983,7 @@ export const TV_SLUG = {
   "PAR:TEP": "teleperformance", // Teleperformance SE
   "PAR:TFI": "tf1", // Television Francaise 1 SA
   "PAR:TTE": "total", // TotalEnergies SE
-  "PAR:URW": "unibail-rodamco-westfield", // Unibail-Rodamco-Westfield SE Stapled Secs Cons
+  "PAR:URW": "unibail-rodamco-westfield", // Unibail-Rodamco-Westfield SE
   "PAR:VIE": "veolia-environnement", // Veolia Environnement SA
   "PAR:VIV": "vivendi", // Vivendi SE
   "TFSA:27FGMF": "smf-actively-managed-etf", // 27Four Global Multi-Factor Equity Ametf
@@ -3790,8 +3994,8 @@ export const TV_SLUG = {
   "TFSA:91GINC": "ninety-one-plc-ord-001", // Ninety One Global Diversified Income Prescient
   "TFSA:AAGEET": "baf-actively-managed-etf", // Anchor EasyETFs Aspirant Global Equity Activel
   "TFSA:AASAET": "baf-actively-managed-etf", // Anchor EasyETFs Aspirant SA Equity Actively Ma
-  "TFSA:ADETNC": "firstrand-ltd", // FNB ETN on ADOBEC NOV25
-  "TFSA:ADETNQ": "firstrand-ltd", // FNB ETN on ADOBEQ NOV25
+  "TFSA:ADETNC": "firstrand-ltd", // FNB ETN on
+  "TFSA:ADETNQ": "firstrand-ltd", // FNB ETN on
   "TFSA:AGOGB": "aob-actively-managed-etf", // Allan Gray-Orbis Global Balanced Feeder AMETF 
   "TFSA:AGOGE": "allan-gray-orbis-global-equity-feeder-ametf", // Allan Gray-Orbis Global Equity Feeder AMETF
   "TFSA:ALETNC": "firstrand-ltd", // FNB ETN on ALPHAC SEP25
@@ -3806,8 +4010,8 @@ export const TV_SLUG = {
   "TFSA:ASETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 ASETNC on ASM
   "TFSA:ASETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 ASETNQ on ASM
   "TFSA:ASIETF": "asi-actively-managed-etf", // Arysteq Short-Term Income Actively Managed Exc
-  "TFSA:AVETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 AVETNC on
-  "TFSA:AVETNQ": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 AVETNQ on
+  "TFSA:AVETNC": "firstrand-ltd", // FNB ETN on ADVMICC
+  "TFSA:AVETNQ": "firstrand-ltd", // FNB ETN on ADVMICQ
   "TFSA:BBETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 BBETNC on Air
   "TFSA:BBETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 BBETNQ on Air
   "TFSA:BCETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 BCETNC on Bro
@@ -3859,11 +4063,11 @@ export const TV_SLUG = {
   "TFSA:ETFT40": "1nvest", // 1nvest TOP 40 ETF
   "TFSA:ETFUSD": "1nvest", // 1nvest ICE US Treasury Short Bond Index Feeder
   "TFSA:ETFWLD": "1nvest", // 1nvest MSCI World Index Feeder ETF
-  "TFSA:EXETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 EXETNC on
+  "TFSA:EXETNC": "firstrand-ltd", // FNB ETN on EUSTOXC
   "TFSA:FAETNC": "firstrand-ltd", // FNB ETN on FACEBC SEP25
   "TFSA:FAETNQ": "firstrand-ltd", // FNB ETN on FACEBQ SEP25
-  "TFSA:FDETNC": "firstrand-ltd", // FNB ETN on FORDC NOV25
-  "TFSA:FDETNQ": "firstrand-ltd", // FNB ETN on FORDQ NOV25
+  "TFSA:FDETNC": "firstrand-ltd", // FNB ETN on
+  "TFSA:FDETNQ": "firstrand-ltd", // FNB ETN on
   "TFSA:FNB500": "firstrand-ltd", // FNB S&P 500 Feeder ZAR
   "TFSA:FNBEMG": "firstrand-ltd", // FNB MSCI Emerging Markets Feeder ETF AccumZAR
   "TFSA:FNBEQF": "fnb-global-1200-fof-etf", // FNB Global 1200 Equity Fund of Funds ETF
@@ -3878,18 +4082,20 @@ export const TV_SLUG = {
   "TFSA:GLOBAL": "coreshares-divtrax", // 10X Total World Stock Feeder Exchange Traded F
   "TFSA:GLODIV": "coreshares-divtrax", // 10X S&P Global Dividend Aristocrats ETF ZAR
   "TFSA:GLPROP": "coreshares-divtrax", // 10X S&P Global Property ETF Units ZAR
-  "TFSA:GSETNC": "firstrand-ltd", // FNB ETN on GSACHSC NOV25
+  "TFSA:GSETNC": "firstrand-ltd", // FNB ETN on
   "TFSA:GSETNQ": "firstrand-ltd", // FNB ETN on GSACHSQ NOV25
   "TFSA:INCOME": "10x-genomics", // 10X Income Actively Managed ETF
   "TFSA:IVYAI": "ivy-easyetfs-ai-innovation-actively-managed-etf-accum-zar", // Ivy EasyETFs AI Innovation Actively Managed ET
+  "TFSA:JAETNC": "firstrand-ltd", // FirstRand Bank Ltd ETP 2026-04.05.31 JAETNC on
   "TFSA:JPETNC": "firstrand-ltd", // FNB ETN on JPMORGC NOV25
-  "TFSA:JPETNQ": "firstrand-ltd", // FNB ETN on JPMORGQ NOV25
+  "TFSA:JPETNQ": "firstrand-ltd", // FNB ETN on
   "TFSA:LLETNC": "firstrand-ltd", // FirstRand Bank Ltd Underlying Tracker 2024-25.
   "TFSA:LLETNQ": "firstrand-ltd", // FirstRand Bank Underlying Tracker 2024-25.04.2
   "TFSA:LVETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 LVETNC on LVM
   "TFSA:LVETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 LVETNQ on LVM
   "TFSA:MCETNC": "firstrand-ltd", // FNB ETN on MACDOC SEP25
   "TFSA:MCETNQ": "firstrand-ltd", // FNB ETN on MACDOQ SEP25
+  "TFSA:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20
   "TFSA:MSETNC": "firstrand-ltd", // FNB ETN on MICROC SEP25
   "TFSA:MSETNQ": "firstrand-ltd", // FNB ETN on MICROQ SEP25
   "TFSA:MWETNC": "firstrand-ltd", // FirstRand Bank Limited Exchange Traded Product
@@ -3916,15 +4122,15 @@ export const TV_SLUG = {
   "TFSA:PCWGE": "10x-genomics", // PCW Actively Managed ETF
   "TFSA:PIPETF": "vge-actively-managed-etf", // Prescient Income Provider Feeder Actively Mana
   "TFSA:PMXINC": "actively-managed-etf", // PortfolioMetrix Active Income Prescient AMETF 
-  "TFSA:PPETNC": "firstrand-ltd", // FNB ETN on PAYPALC NOV25
-  "TFSA:PPETNQ": "firstrand-ltd", // FNB ETN on PAYPALQ NOV25
+  "TFSA:PPETNC": "firstrand-ltd", // FNB ETN on
+  "TFSA:PPETNQ": "firstrand-ltd", // FNB ETN on
   "TFSA:PREGIP": "gip-actively-managed-etf", // Prescient Global Income Provider Feeder Active
   "TFSA:PTETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 PTETNC on Pal
   "TFSA:PTETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 PTETNQ on Pal
   "TFSA:RFFI": "realfin-fixed-income-actively-managed-etf", // RealFin Fixed Income Actively Managed ETF
   "TFSA:RWAGP": "rw-global-income-etf", // Reitway Global Property Actively Managed Presc
-  "TFSA:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient 
-  "TFSA:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR
+  "TFSA:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient  [no longer listed]
+  "TFSA:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR [no longer listed]
   "TFSA:RWGPR": "rw-global-income-etf", // Reitway Global Property Prescient ETF
   "TFSA:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient ETF Z
   "TFSA:SBCOP": "standard-bank-ltd", // Standard Bank Copper ETN
@@ -3939,17 +4145,17 @@ export const TV_SLUG = {
   "TFSA:STXEME": "satrix-40-portfolio", // Satrix MSCI EM ESG Enhanced ETF Accum Units ZA
   "TFSA:STXEMG": "satrix-40-portfolio", // Satrix MSCI Emerging Markets ETF
   "TFSA:STXESG": "satrix-40-portfolio", // Satrix MSCI World ESG Enhanced ETF Accum Units
-  "TFSA:STXEUR": "satrix-40-portfolio", // Satrix Collective Investment Scheme - Satrix S
+  "TFSA:STXEUR": "satrix-40-portfolio", // Satrix Stoxx Europe 600 Feeder ETF
   "TFSA:STXFIN": "satrix-40-portfolio", // Satrix FINI
   "TFSA:STXGBD": "satrix-40-portfolio", // Satrix Global Bond ETF
   "TFSA:STXGLB": "satrix-40-portfolio", // Satrix Global Balanced Fund of Funds ETF Units
   "TFSA:STXGLP": "satrix-40-portfolio", // Satrix Global Property Feeder ETF Accum Units 
   "TFSA:STXGOV": "satrix-40-portfolio", // Satrix SA Bond Portfolio
   "TFSA:STXGVI": "satrix-40-portfolio", // Satrix GOVI ETF
-  "TFSA:STXID": "satrix-40-portfolio", // Satrix Inclusion and Diversity ETF
+  "TFSA:STXID": "satrix-40-portfolio", // Satrix Inclusion and Diversity ETF [no longer listed]
   "TFSA:STXIFR": "satrix-40-portfolio", // Satrix Global Infrastructure Feeder ETF
   "TFSA:STXILB": "satrix-40-portfolio", // Satrix ILBI ETF
-  "TFSA:STXINC": "satrix-40-portfolio", // Satrix Collective Investment Scheme - Satrix I
+  "TFSA:STXINC": "satrix-40-portfolio", // Satrix Income Actively Managed ETF
   "TFSA:STXIND": "satrix-40-portfolio", // Satrix Capped Indi ETF
   "TFSA:STXJGE": "satrix-40-portfolio", // Satrix JSE Global Equity ETF
   "TFSA:STXJPN": "satrix-40-portfolio", // Satrix MSCI Japan Feeder ETF
@@ -3964,11 +4170,12 @@ export const TV_SLUG = {
   "TFSA:STXRES": "satrix-40-portfolio", // Satrix RESI
   "TFSA:STXSAI": "sai-actively-managed-etf-zar", // SAI Actively Managed ETF ZAR
   "TFSA:STXSHA": "satrix-40-portfolio", // Satrix Shariah Top 40 ETF Units ZAR
-  "TFSA:STXTRA": "satrix-40-portfolio", // Satrix TRACI 3 Month ETF Accum Units ZAR
+  "TFSA:STXTRA": "satrix-40-portfolio", // Satrix TRACI 3 Month ETF Accum Units ZAR [no longer listed]
   "TFSA:STXVEQ": "satrix-40-portfolio", // Satrix Value Equity ETF Units ZAR
   "TFSA:STXWDM": "satrix-40-portfolio", // Satrix MSCI World ETF
   "TFSA:STXWIS": "satrix-40-portfolio", // Satrix MSCI World Islamic Feeder ETF ZAR
   "TFSA:SYFANG": "sygnia-itrix", // Sygnia Itrix Fang.AI Actively Managed ETF ZAR
+  "TFSA:SYG": "sygnia-itrix", // Sygnia Ltd.
   "TFSA:SYG4IR": "sygnia-itrix", // Sygnia Itrix 4th Industrial Revolution Global 
   "TFSA:SYG500": "sygnia-itrix", // Sygnia Itrix S&P 500 ETF
   "TFSA:SYGCN": "sygnia-itrix", // Sygnia Itrix New China Sectors ETF
@@ -3985,19 +4192,22 @@ export const TV_SLUG = {
   "TFSA:TBIGTF": "tbi-global-targeted-yield-ucits-fund", // Tbi Global Targeted Yield Ucits Fund
   "TFSA:TBIMAI": "tbi-actively-managed-etf", // TBI Global Multi-Asset Income Fund AccumZAR
   "TFSA:TSETNC": "firstrand-ltd", // FNB ETN on TESLAC SEP25
-  "TFSA:TSETNQ": "firstrand-ltd", // FNB ETN on TESLAQ SEP25
+  "TFSA:TSETNQ": "firstrand-ltd", // FNB ETN on TESLAQ
   "TFSA:UMMIES": "ubs-group", // UBS Actively Managed Exchange Traded Notes lin
-  "TFSA:VSETNC": "firstrand-ltd", // FNB ETN on VISAC NOV25
+  "TFSA:VSETNC": "firstrand-ltd", // FNB ETN on
   "TFSA:VSETNQ": "firstrand-ltd", // FNB ETN on VISAQ NOV25
   "TFSA:VUNGLE": "vge-actively-managed-etf", // Vunani Global Equity Prescient Feeder Actively
+  "TFSA:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal
   "TFSA:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal
   "TFSA:WNXT40": "10x-genomics", // CoreShares Wealth Next 40 Equal Weighted ETF
   "TFSA:WTOP20": "10x-wealth-top-20", // CoreShares Wealth Top 20 Capped ETF Units ZAR
   "TFSA:WWETNC": "firstrand-ltd", // FNB ETN on WATERWC AUG26
   "TFSA:WWETNQ": "firstrand-ltd", // FNB ETN on WATERWQ AUG26
+  "US:A": "agilent-technologies", // Agilent Technologies, Inc.
   "US:AAL": "american-airlines-group", // American Airlines Group Inc.
   "US:AAPL": "apple", // Apple Inc.
   "US:ABBV": "abbvie", // AbbVie, Inc.
+  "US:ABEV": "ambev", // Ambev SA Sponsored ADR
   "US:ABNB": "airbnb", // Airbnb, Inc. Class A
   "US:ABT": "abbott", // Abbott Laboratories
   "US:ACGL": "arch-capital", // Arch Capital Group Ltd.
@@ -4015,10 +4225,12 @@ export const TV_SLUG = {
   "US:ADSK": "autodesk", // Autodesk, Inc.
   "US:ADUS": "addus-homecare", // Addus HomeCare Corporation
   "US:AEE": "ameren", // Ameren Corporation
+  "US:AEG": "aegon", // Aegon Ltd. Sponsored ADR
   "US:AEM": "agnico-eagle-mines", // Agnico Eagle Mines Limited
   "US:AEO": "american-eagle-outfitters", // American Eagle Outfitters, Inc.
   "US:AEP": "american-electric-power", // American Electric Power Company, Inc.
-  "US:AES": "aes", // AES Corporation
+  "US:AER": "aercap", // AerCap Holdings NV
+  "US:AES": "aes", // AES Corporation [no longer listed]
   "US:AFG": "american-financial-group-ohio", // American Financial Group, Inc.
   "US:AFL": "aflac", // Aflac Incorporated
   "US:AFRM": "affirm", // Affirm Holdings, Inc. Class A
@@ -4027,22 +4239,27 @@ export const TV_SLUG = {
   "US:AGG": "ishares", // iShares Core U.S. Aggregate Bond ETF
   "US:AGI": "alamos-gold", // Alamos Gold Inc.
   "US:AGNC": "agnc-investment", // AGNC Investment Corp.
+  "US:AHR": "american-healthcare-reit", // American Healthcare REIT, Inc.
   "US:AI": "c3-ai", // C3.ai, Inc. Class A
   "US:AIG": "american-international", // American International Group, Inc.
+  "US:AIT": "applied-industrial-technologies", // Applied Industrial Technologies, Inc.
   "US:AIZ": "assurant", // Assurant, Inc.
   "US:AJG": "gallagher", // Arthur J. Gallagher & Co.
   "US:AKAM": "akamai", // Akamai Technologies, Inc.
   "US:ALAB": "astera-labs", // Astera Labs, Inc.
   "US:ALB": "albemarle", // Albemarle Corporation
+  "US:ALC": "alcon", // Alcon AG
   "US:ALGN": "align-technology", // Align Technology, Inc.
   "US:ALHC": "alignment-healthcare", // Alignment Healthcare, Inc.
   "US:ALL": "allstate", // Allstate Corporation
   "US:ALLE": "allegion-plc", // Allegion Public Limited Company
   "US:ALLY": "ally", // Ally Financial Inc
   "US:ALNY": "alnylam-pharmaceuticals", // Alnylam Pharmaceuticals, Inc
+  "US:ALSN": "allison-transmission", // Allison Transmission Holdings, Inc.
   "US:AM": "antero-midstream", // Antero Midstream Corp.
   "US:AMAT": "applied-materials", // Applied Materials, Inc.
   "US:AMBA": "ambarella", // Ambarella, Inc.
+  "US:AMCR": "amcor", // Amcor PLC
   "US:AMD": "advanced-micro-devices", // Advanced Micro Devices, Inc.
   "US:AME": "ametek", // AMETEK, Inc.
   "US:AMGN": "amgen", // Amgen Inc.
@@ -4050,17 +4267,21 @@ export const TV_SLUG = {
   "US:AMLP": "ss-and-c", // Alerian MLP ETF
   "US:AMP": "ameriprise-financial", // Ameriprise Financial, Inc.
   "US:AMR": "alpha-metallurgical-resources", // Alpha Metallurgical Resources, Inc.
+  "US:AMRZ": "amrize-ltd", // Amrize Ltd
   "US:AMT": "american-tower", // American Tower Corporation
   "US:AMWL": "american-well", // American Well Corporation Class A
+  "US:AMX": "america-movil", // America Movil SAB de CV Sponsored ADR Class B
   "US:AMZN": "amazon", // Amazon.com, Inc.
   "US:ANET": "arista-networks", // Arista Networks Inc
   "US:ANF": "abercrombie-and-fitch", // Abercrombie & Fitch Co. Class A
   "US:ANGL": "vaneck", // VanEck Fallen Angel High Yield Bond ETF
+  "US:ANT": "anthropic", // Anthropic, PBC Class A
   "US:AON": "aon", // Aon Plc Class A
   "US:AOS": "smith-a-o", // A. O. Smith Corporation
   "US:AOSL": "alpha-and-omega-semiconductor", // Alpha and Omega Semiconductor Limited
   "US:APA": "apa-corporation", // APA Corporation
   "US:APD": "air-products-and-chemicals", // Air Products and Chemicals, Inc.
+  "US:APG": "api-group", // APi Group Corporation
   "US:APH": "amphenol", // Amphenol Corporation Class A
   "US:APLD": "applied-digital", // Applied Digital Corporation
   "US:APO": "apollo", // Apollo Global Management Inc
@@ -4070,27 +4291,34 @@ export const TV_SLUG = {
   "US:APTV": "aptiv", // Aptiv PLC
   "US:AR": "antero-resources", // Antero Resources Corporation
   "US:ARCB": "arcbest-corporation", // ArcBest Corporation
+  "US:ARCC": "ares-capital", // Ares Capital Corporation
   "US:ARE": "alexandria-real-estate-equities", // Alexandria Real Estate Equities, Inc.
-  "US:ARES": "ares-management", // Ares Management Corporation
+  "US:ARES": "ares-management", // Ares Management Corporation Class A
+  "US:ARGX": "argenx", // argenx SE Sponsored ADR
   "US:ARLP": "alliance-resource-partners-lp", // Alliance Resource Partners, L.P.
   "US:ARM": "arm", // ARM Holdings PLC Sponsored ADR
+  "US:ARMK": "aramark", // Aramark
   "US:AROC": "archrock", // Archrock Inc.
   "US:ARTNA": "artesian-resources", // Artesian Resources Corporation Class A
   "US:ARWR": "arrowhead-pharmaceuticals", // Arrowhead Pharmaceuticals, Inc.
+  "US:ARXS": "arxis-class-a", // Arxis, Inc. Class A
+  "US:AS": "amer-sports-inc", // Amer Sports, Inc.
   "US:ASAN": "asana", // Asana, Inc. Class A
   "US:ASHR": "dws", // Xtrackers Harvest CSI 300 China A-Shares ETF
   "US:ASIX": "advansix", // Advansix, Inc.
   "US:ASML": "asml", // ASML Holding NV Sponsored ADR
+  "US:ASND": "ascendis-pharma", // Ascendis Pharma A/S
   "US:ASPI": "asp-isotopes", // ASP Isotopes, Inc.
   "US:ASTH": "apollo-medical", // Astrana Health Inc.
   "US:ASTS": "ast-spacemobile", // AST SpaceMobile, Inc. Class A
+  "US:ASX": "ase-technology-holding", // ASE Technology Holding Co., Ltd. Sponsored ADR
   "US:ATI": "allegheny-technologies", // ATI Inc
   "US:ATO": "atmos-energy", // Atmos Energy Corporation
   "US:AU": "anglogold-ashanti", // Anglogold Ashanti PLC
   "US:AUR": "aurora-innovation", // Aurora Innovation, Inc. Class A
   "US:AVA": "avista", // Avista Corporation
   "US:AVAV": "aerovironment", // AeroVironment, Inc.
-  "US:AVB": "avalonbay-communities", // AvalonBay Communities, Inc.
+  "US:AVB": "avalonbay-communities", // AvalonBay Communities, Inc. [no longer listed]
   "US:AVDE": "avantis-core-fixed-income", // Avantis International Equity ETF
   "US:AVDV": "avantis-core-fixed-income", // Avantis International Small Cap Value ETF
   "US:AVEM": "avantis-core-fixed-income", // Avantis Emerging Markets Equity ETF
@@ -4098,34 +4326,52 @@ export const TV_SLUG = {
   "US:AVTR": "avantor", // Avantor, Inc.
   "US:AVUS": "avantis-core-fixed-income", // Avantis U.S. Equity ETF
   "US:AVUV": "avantis-core-fixed-income", // Avantis U.S. Small Cap Value ETF
+  "US:AVY": "avery-dennison", // Avery Dennison Corporation
   "US:AWK": "american-water-works", // American Water Works Company, Inc.
   "US:AWR": "american-states-water", // American States Water Company
   "US:AXON": "axon-enterprise", // Axon Enterprise Inc
   "US:AXP": "american-express", // American Express Company
+  "US:AZN": "astrazeneca", // AstraZeneca PLC
   "US:AZO": "autozone", // AutoZone, Inc.
+  "US:B": "barrick-gold", // Barrick Mining Corporation
   "US:BA": "boeing", // Boeing Company
   "US:BABA": "alibaba", // Alibaba Group Holding Limited Sponsored ADR
   "US:BAC": "bank-of-america", // Bank of America Corp
   "US:BAH": "booz-allen", // Booz Allen Hamilton Holding Corporation Class 
+  "US:BALL": "ball", // Ball Corporation
+  "US:BAM": "brookfield-asset-management", // Brookfield Asset Management Ltd. Class A
   "US:BAND": "bandwidth", // Bandwidth Inc. Class A
+  "US:BAP": "credicorp", // Credicorp Ltd.
   "US:BAR": "graniteshares", // GraniteShares Gold Shares
   "US:BATRK": "liberty-media", // Atlanta Braves Holdings Inc Class C
   "US:BAX": "baxter", // Baxter International Inc.
   "US:BBAI": "bigbear-ai", // BigBear.ai Holdings, Inc.
+  "US:BBD": "bradesco", // Banco Bradesco SA Sponsored ADR Pfd
+  "US:BBDO": "bradesco", // Banco Bradesco SA Sponsored ADR
+  "US:BBIO": "bridgebio-pharma", // BridgeBio Pharma, Inc.
+  "US:BBVA": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A. Sponsore
   "US:BBWI": "bath-and-body-works", // Bath & Body Works, Inc.
   "US:BBY": "best-buy", // Best Buy Co., Inc.
+  "US:BCE": "bce", // BCE Inc.
+  "US:BCH": "banco-de-chile", // Banco de Chile Sponsored ADR
   "US:BCI": "abrdn", // abrdn Bloomberg All Commodity Strategy K-1 Fre
+  "US:BCS": "barclays", // Barclays PLC Sponsored ADR
   "US:BDN": "brandywine-realty-trust", // Brandywine Realty Trust
   "US:BDX": "becton-dickinson", // Becton, Dickinson and Company
   "US:BE": "bloom-energy", // Bloom Energy Corporation Class A
   "US:BEAM": "beam-therapeutics", // Beam Therapeutics, Inc.
-  "US:BEN": "franklin-resources", // Franklin Resources, Inc.
+  "US:BEKE": "ke-holdings", // KE Holdings, Inc. Sponsored ADR Class A
+  "US:BEN": "franklin-resources", // Franklin Templeton, Inc.
+  "US:BEP": "brookfield", // Brookfield Renewable Partners LP
+  "US:BF-A": "brown-forman", // Brown-Forman Corporation Class A
   "US:BF-B": "brown-forman", // Brown-Forman Corporation Class B
+  "US:BG": "bunge", // Bunge Global SA
   "US:BHP": "bhp", // BHP Group Ltd Sponsored American Depositary Re
   "US:BIDU": "baidu", // Baidu, Inc. Sponsored ADR Class A
   "US:BIIB": "biogen", // Biogen Inc.
   "US:BIL": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg 1-3 Month T-Bill E
   "US:BILL": "bill-com", // BILL Holdings, Inc.
+  "US:BIP": "brookfield", // Brookfield Infrastructure Partners Inc. Class 
   "US:BIRK": "birkenstock", // Birkenstock Holding plc
   "US:BITB": "bitwise-crypto-industry", // Bitwise Bitcoin ETF Trust
   "US:BITI": "proshares", // ProShares Short Bitcoin ETF
@@ -4133,8 +4379,9 @@ export const TV_SLUG = {
   "US:BITQ": "bitwise-crypto-industry", // Bitwise Crypto Industry Innovators ETF
   "US:BITS": "global-x", // Global X Blockchain & Bitcoin Strategy ETF
   "US:BIV": "vanguard", // Vanguard Intermediate-Term Bond ETF
+  "US:BJ": "bjs-whsl-club-hldgs", // BJ's Wholesale Club Holdings, Inc.
   "US:BKCH": "global-x", // Global X Blockchain ETF
-  "US:BKH": "black-hills", // Black Hills Corporation
+  "US:BKH": "black-hills", // Black Hills Corporation [no longer listed]
   "US:BKLN": "invesco", // Invesco Senior Loan ETF
   "US:BKNG": "booking", // Booking Holdings Inc.
   "US:BKR": "baker-hughes", // Baker Hughes Company Class A
@@ -4142,28 +4389,40 @@ export const TV_SLUG = {
   "US:BLK": "blackrock", // BlackRock, Inc.
   "US:BLMN": "bloomin-brands", // Bloomin' Brands, Inc.
   "US:BLOK": "amplify", // Amplify Blockchain Technology ETF
-  "US:BLV": "vanguard", // Vanguard Bd. Ind. Fds. - Long Term Bond Index 
+  "US:BLV": "vanguard", // Vanguard Long-Term Bond ETF
   "US:BMBL": "bumble", // Bumble, Inc. Class A
   "US:BMNR": "bitmine-immersion-technologies", // BitMine Immersion Technologies Inc
+  "US:BMO": "bank-of-montreal", // Bank of Montreal
+  "US:BMRN": "biomarin-pharmaceutical", // BioMarin Pharmaceutical Inc.
   "US:BMY": "bristol-myers-squibb", // Bristol-Myers Squibb Company
+  "US:BN": "brookfield", // Brookfield Corporation Limited Class A
   "US:BND": "vanguard", // Vanguard Total Bond Market ETF
   "US:BNDX": "vanguard", // Vanguard Total International Bond ETF
   "US:BNO": "uscf-fund", // United States Brent Oil Fund LP
+  "US:BNS": "bank-of-nova-scotia", // Bank of Nova Scotia
   "US:BNTX": "biontech", // BioNTech SE Sponsored ADR
+  "US:BNY": "bank-of-new-york-mellon", // Bank of New York Mellon Corp
   "US:BOIL": "proshares", // ProShares Ultra Bloomberg Natural Gas
   "US:BOX": "box", // Box, Inc. Class A
+  "US:BP": "bp", // BP PLC Sponsored ADR
+  "US:BR": "broadridge", // Broadridge Financial Solutions, Inc.
   "US:BRK-A": "berkshire-hathaway", // Berkshire Hathaway Inc. Class A
   "US:BRK-B": "berkshire-hathaway", // Berkshire Hathaway Inc. Class B
   "US:BRO": "brown-and-brown", // Brown & Brown, Inc.
   "US:BRRR": "coinshares", // Coinshares Bitcoin ETF
   "US:BRZE": "braze", // Braze, Inc. Class A
+  "US:BSAC": "santander", // Banco Santander-Chile Sponsored ADR
+  "US:BSBR": "santander", // Banco Santander (Brasil) S.A. Sponsored ADR
   "US:BSCQ": "invesco", // Invesco BulletShares 2026 Corporate Bond ETF
+  "US:BSP": "bending-spoons-spa", // Bending Spoons S.p.A.
   "US:BSV": "vanguard", // Vanguard Short-Term Bond ETF
   "US:BSX": "boston-scientific", // Boston Scientific Corporation
   "US:BSY": "bentley-systems", // Bentley Systems, Incorporated Class B
   "US:BTC": "grayscale", // Grayscale Bitcoin Mini Trust ETF
-  "US:BTF": "coinshares", // CoinShares Bitcoin and Ether ETF
+  "US:BTF": "coinshares", // CoinShares Bitcoin and Ether ETF [no longer listed]
   "US:BTG": "b2gold", // B2Gold Corp.
+  "US:BTI": "british-american-tobacco", // British American Tobacco PLC Sponsored ADR
+  "US:BTSG": "brightspring-health-services-inc", // BrightSpring Health Services, Inc.
   "US:BTU": "peabody-energy", // Peabody Energy Corporation
   "US:BUD": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV Sponsored ADR
   "US:BUG": "global-x", // Global X Cybersecurity ETF
@@ -4187,9 +4446,13 @@ export const TV_SLUG = {
   "US:CASY": "casey-s-general-stores", // Casey's General Stores, Inc.
   "US:CAT": "caterpillar", // Caterpillar Inc.
   "US:CB": "chubb", // Chubb Limited
+  "US:CBRE": "cbre-group", // CBRE Group, Inc. Class A
+  "US:CBRS": "cerebras-systems", // Cerebras Systems, Inc. Class A
   "US:CC": "the-chemours", // Chemours Co.
+  "US:CCEP": "coca-cola", // Coca-Cola Europacific Partners plc
   "US:CCI": "crown-castle-international", // Crown Castle Inc.
   "US:CCJ": "cameco", // Cameco Corporation
+  "US:CCK": "crown-holdings", // Crown Holdings, Inc.
   "US:CCL": "carnival", // Carnival Corporation Ltd.
   "US:CDE": "coeur-mining", // Coeur Mining, Inc.
   "US:CDNA": "caredx", // CareDx, Inc.
@@ -4207,30 +4470,43 @@ export const TV_SLUG = {
   "US:CHD": "church-and-dwight", // Church & Dwight Co., Inc.
   "US:CHE": "chemed", // Chemed Corporation
   "US:CHEF": "chefs-warehouse", // Chefs' Warehouse, Inc.
+  "US:CHKP": "check-point-software-technologies", // Check Point Software Technologies Ltd.
   "US:CHRW": "ch-robinson", // C.H. Robinson Worldwide, Inc.
+  "US:CHT": "chunghwa-telecom", // Chunghwa Telecom Co., Ltd Sponsored ADR
   "US:CHTR": "charter", // Charter Communications, Inc. Class A
   "US:CHWY": "chewy", // Chewy, Inc. Class A
+  "US:CHYM": "chime-financial-inc", // Chime Financial, Inc. Class A
   "US:CI": "cigna", // Cigna Group
+  "US:CIB": "grupo-cibest-sa", // Grupo Cibest S.A. Unsponsored ADR Pfd
   "US:CIBR": "first-trust", // First Trust NASDAQ Cybersecurity ETF
   "US:CIEN": "ciena", // Ciena Corporation
   "US:CIFR": "cipher-mining", // Cipher Digital Inc.
   "US:CINF": "cincinnati-financial", // Cincinnati Financial Corporation
   "US:CL": "colgate-palmolive", // Colgate-Palmolive Company
   "US:CLF": "cleveland-cliffs", // Cleveland-Cliffs Inc
+  "US:CLH": "clean-harbors", // Clean Harbors, Inc.
+  "US:CLS": "celestica", // Celestica Inc.
   "US:CLSK": "cleanspark", // Cleanspark, Inc.
   "US:CLX": "clorox", // Clorox Company
+  "US:CM": "canadian-imperial-bank-of-commerce", // Canadian Imperial Bank of Commerce
   "US:CMC": "commercial-metals", // Commercial Metals Company
   "US:CMCSA": "comcast", // Comcast Corporation Class A
   "US:CME": "cme", // CME Group Inc. Class A
   "US:CMG": "chipotle-mexican-grill", // Chipotle Mexican Grill, Inc.
   "US:CMI": "cummins", // Cummins Inc.
   "US:CMS": "cms-energy", // CMS Energy Corporation
+  "US:CNA": "cna", // CNA Financial Corporation
   "US:CNC": "centene", // Centene Corporation
+  "US:CNH": "cnh", // CNH Industrial NV
+  "US:CNI": "canadian-national-railways", // Canadian National Railway Company
   "US:CNP": "centerpoint-energy", // CenterPoint Energy, Inc.
+  "US:CNQ": "canadian-natural-resources", // Canadian Natural Resources Limited
   "US:COF": "capital-one", // Capital One Financial Corp
   "US:COHR": "coherent", // Coherent Corp.
   "US:COIN": "coinbase", // Coinbase Global, Inc. Class A
+  "US:COKE": "coca-cola", // Coca-Cola Consolidated, Inc.
   "US:COMT": "ishares", // iShares U.S. ETF Trust iShares GSCI Commodity 
+  "US:COO": "cooper-cos", // Cooper Companies, Inc.
   "US:COP": "conocophillips", // ConocoPhillips
   "US:COPX": "global-x", // Global X Copper Miners ETF
   "US:COR": "amerisourcebergen", // Cencora, Inc.
@@ -4238,17 +4514,23 @@ export const TV_SLUG = {
   "US:CORZ": "core-scientific", // Core Scientific Inc
   "US:COST": "costco-wholesale", // Costco Wholesale Corporation
   "US:COTY": "coty", // Coty Inc. Class A
+  "US:CP": "canadian-pacific-railway", // Canadian Pacific Kansas City Limited
+  "US:CPAY": "fleetcor-technologies", // Corpay, Inc.
   "US:CPB": "campbell-soup", // Campbell's Company
   "US:CPER": "uscf-fund", // United States Copper Index Fund
   "US:CPK": "chesapeake-utilities", // Chesapeake Utilities Corporation
+  "US:CPNG": "coupang", // Coupang, Inc. Class A
   "US:CPRI": "capri-holdings", // Capri Holdings Limited
   "US:CPRT": "copart", // Copart, Inc.
   "US:CPT": "camden-property-trust", // Camden Property Trust
   "US:CQP": "cheniere-energy-partners", // Cheniere Energy Partners, L.P.
   "US:CQQQ": "invesco", // Invesco China Technology ETF
   "US:CR": "crane", // Crane Company
+  "US:CRBG": "corebridge-financial-inc", // Corebridge Financial, Inc.
+  "US:CRCL": "circle-internet-group-inc", // Circle Internet Group, Inc. Class A
   "US:CRDO": "credo-technology-ltd", // Credo Technology Group Holding Ltd.
   "US:CRGY": "crescent-energy-company", // Crescent Energy Company Class A
+  "US:CRH": "crh", // CRH public limited company
   "US:CRK": "comstock-resources", // Comstock Resources, Inc.
   "US:CRL": "charles-river-laboratories", // Charles River Laboratories International, Inc.
   "US:CRM": "salesforce", // Salesforce, Inc.
@@ -4257,7 +4539,10 @@ export const TV_SLUG = {
   "US:CRSP": "crispr-therapeutics-ag", // CRISPR Therapeutics AG
   "US:CRUS": "cirrus-logic", // Cirrus Logic, Inc.
   "US:CRWD": "crowdstrike", // CrowdStrike Holdings, Inc. Class A
+  "US:CRWV": "coreweave", // CoreWeave, Inc. Class A
   "US:CSCO": "cisco", // Cisco Systems, Inc.
+  "US:CSGP": "costar-group", // CoStar Group, Inc.
+  "US:CSL": "carlisle-cos", // Carlisle Companies Incorporated
   "US:CSX": "csx", // CSX Corporation
   "US:CTAS": "cintas", // Cintas Corporation
   "US:CTRE": "caretrust-reit", // CareTrust REIT, Inc.
@@ -4266,36 +4551,41 @@ export const TV_SLUG = {
   "US:CUBE": "cubesmart", // CubeSmart
   "US:CURI": "curiositystream", // CuriosityStream Inc Class A
   "US:CUZ": "cousins-properties-incorporated", // Cousins Properties Incorporated
+  "US:CVE": "cenovus", // Cenovus Energy Inc.
   "US:CVNA": "carvana", // Carvana Co. Class A
   "US:CVS": "cvs-health", // CVS Health Corporation
   "US:CVX": "chevron", // Chevron Corporation
   "US:CW": "curtiss-wright", // Curtiss-Wright Corporation
-  "US:CWT": "california-water-service-group", // California Water Service Group
+  "US:CWT": "california-water-service-group", // Watermark Utilities
+  "US:CX": "cemex", // Cemex SAB de CV Sponsored ADR
   "US:CYTK": "cytokinetics", // Cytokinetics, Incorporated
   "US:D": "dominion-energy", // Dominion Energy Inc
   "US:DAL": "delta-air-lines", // Delta Air Lines, Inc.
   "US:DAPP": "vaneck", // VanEck Digital Transformation ETF
   "US:DASH": "doordash", // DoorDash, Inc. Class A
+  "US:DB": "deutsche-bank-ag", // Deutsche Bank Aktiengesellschaft
   "US:DBA": "invesco", // Invesco DB Agriculture Fund
   "US:DBB": "invesco", // Invesco DB Base Metals Fund
   "US:DBC": "invesco", // Invesco DB Commodity Index Tracking Fund
   "US:DBE": "invesco", // Invesco DB Energy Fund
   "US:DBO": "invesco", // Invesco DB Oil Fund
   "US:DBX": "dropbox", // Dropbox, Inc. Class A
+  "US:DCI": "donaldson", // Donaldson Company, Inc.
+  "US:DD": "dupont-de-nemours", // DuPont de Nemours, Inc.
   "US:DDOG": "datadog", // Datadog, Inc. Class A
   "US:DDS": "dillards", // Dillard's, Inc. Class A
   "US:DE": "deere", // Deere & Company
   "US:DECK": "deckers-outdoor", // Deckers Outdoor Corporation
-  "US:DEFI": "hashdex", // Hashdex Commodities Trust
+  "US:DEFI": "hashdex", // Hashdex Commodities Trust [no longer listed]
   "US:DEI": "douglas-emmett", // Douglas Emmett, Inc
   "US:DELL": "dell", // Dell Technologies, Inc. Class C
   "US:DEM": "wisdomtree", // WisdomTree Emerging Markets High Dividend Fund
   "US:DEO": "diageo", // Diageo plc Sponsored ADR
   "US:DES": "wisdomtree", // WisdomTree U.S. SmallCap Dividend Fund
-  "US:DFAC": "dimensional-emerging-core", // Dimensional U.S. Core Equity 2 ETF
+  "US:DFAC": "dimensional-emerging-core", // Dimensional U.S. Core Equity 2 ETF [no longer listed]
   "US:DFAE": "dimensional-emerging-core", // Dimensional Emerging Core Equity Market ETF
   "US:DFAI": "dimensional-emerging-core", // Dimensional International Core Equity Market E
-  "US:DFAS": "dimensional-emerging-core", // Dimensional U.S. Small Cap ETF
+  "US:DFAS": "dimensional-emerging-core", // Dimensional U.S. Small Cap ETF [no longer listed]
   "US:DFAU": "dimensional-emerging-core", // Dimensional US Core Equity Market ETF
   "US:DFAX": "dimensional-emerging-core", // Dimensional World ex U.S. Core Equity 2 ETF
   "US:DFIV": "dimensional-emerging-core", // Dimensional International Value ETF
@@ -4315,6 +4605,7 @@ export const TV_SLUG = {
   "US:DJP": "barclays", // iPath Bloomberg Commodity Index Total Return E
   "US:DKL": "delek-us-holdings", // Delek Logistics Partners LP
   "US:DKNG": "draftkings", // DraftKings, Inc. Class A
+  "US:DKS": "dicks-sporting-goods", // Dick's Sporting Goods, Inc.
   "US:DLR": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust, Inc.
   "US:DLS": "wisdomtree", // WisdomTree International SmallCap Dividend Fun
   "US:DLTR": "dollar-tree", // Dollar Tree, Inc.
@@ -4331,6 +4622,7 @@ export const TV_SLUG = {
   "US:DRD": "drdgold", // DRDGOLD Ltd. Sponsored ADR
   "US:DRI": "darden", // Darden Restaurants, Inc.
   "US:DRS": "leonardo", // Leonardo DRS, Inc.
+  "US:DT": "dynatrace", // Dynatrace, Inc.
   "US:DTE": "dte-energy", // DTE Energy Company
   "US:DTM": "dt-midstream", // DT Midstream, Inc.
   "US:DUK": "duke-energy", // Duke Energy Corporation
@@ -4342,10 +4634,13 @@ export const TV_SLUG = {
   "US:DXCM": "dexcom", // DexCom, Inc.
   "US:DXJ": "wisdomtree", // WisdomTree Japan Hedged Equity Fund
   "US:DY": "dycom-industries", // Dycom Industries, Inc.
-  "US:EA": "electronic-arts", // Electronic Arts Inc.
+  "US:E": "eni", // Eni S.p.A. Sponsored ADR
+  "US:EA": "electronic-arts", // Electronic Arts Inc. [no longer listed]
   "US:EAT": "brinker-international", // Brinker International, Inc.
   "US:EBAY": "ebay", // eBay Inc.
   "US:EBND": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Emerging Markets L
+  "US:EC": "ecopetrol", // Ecopetrol SA Sponsored ADR
+  "US:ECHO": "echostar", // EchoStar Corporation Class A
   "US:ECL": "ecolab", // Ecolab Inc.
   "US:ED": "consolidated-edison", // Consolidated Edison, Inc.
   "US:EEM": "ishares", // iShares MSCI Emerging Markets ETF
@@ -4353,17 +4648,22 @@ export const TV_SLUG = {
   "US:EFX": "equifax", // Equifax Inc.
   "US:EG": "everest-re", // Everest Group, Ltd.
   "US:EGP": "eastgroup-properties", // EastGroup Properties, Inc.
+  "US:EHC": "encompass-health", // Encompass Health Corporation
   "US:EIX": "edison-international", // Edison International
   "US:EL": "estee-lauder", // Estee Lauder Companies Inc. Class A
+  "US:ELAN": "elanco-animal-health", // Elanco Animal Health, Inc.
   "US:ELF": "e-l-f-beauty", // e.l.f. Beauty, Inc.
   "US:ELS": "equity-lifestyle-properties", // Equity LifeStyle Properties, Inc.
   "US:ELV": "anthem", // Elevance Health, Inc.
+  "US:EMA": "emera", // Emera Incorporated
   "US:EMB": "ishares", // iShares JP Morgan USD Emerging Markets Bond ET
+  "US:EMBJ": "embraer", // Embraer S.A. Sponsored ADR
   "US:EME": "emcor", // EMCOR Group, Inc.
   "US:EMLC": "vaneck", // VanEck J. P. Morgan EM Local Currency Bond ETF
   "US:EMN": "eastman", // Eastman Chemical Company
   "US:EMR": "emerson", // Emerson Electric Co.
   "US:ENB": "enbridge", // Enbridge Inc.
+  "US:ENLT": "enlight-energy", // Enlight Renewable Energy Ltd
   "US:ENPH": "enphase-energy", // Enphase Energy, Inc.
   "US:ENR": "energizer-holdings", // Energizer Holdings, Inc.
   "US:ENSG": "ensign-group", // Ensign Group, Inc.
@@ -4374,12 +4674,16 @@ export const TV_SLUG = {
   "US:EPC": "edgewell-personal-care", // Edgewell Personal Care Co.
   "US:EPD": "enterprise-prods-partners", // Enterprise Products Partners L.P.
   "US:EPRT": "essential-properties-realty-trust", // Essential Properties Realty Trust, Inc.
+  "US:EQH": "axa-equitable-hldgs", // Equitable Holdings, Inc.
   "US:EQIX": "equinix", // Equinix, Inc.
-  "US:EQR": "equity-residential", // Equity Residential
+  "US:EQNR": "equinor", // Equinor ASA Sponsored ADR
+  "US:EQR": "equity-residential", // Equity Residential [no longer listed]
   "US:EQT": "eqt", // EQT Corporation
   "US:EQX": "equinox-gold", // Equinox Gold Corp.
+  "US:ERIC": "ericsson", // Telefonaktiebolaget LM Ericsson Sponsored ADR 
   "US:ERIE": "erie-indemnity", // Erie Indemnity Company Class A
   "US:ES": "eversource-energy", // Eversource Energy
+  "US:ESLT": "elbit-systems", // Elbit Systems Ltd
   "US:ESRT": "empire-state-realty-trust", // Empire State Realty Trust, Inc. Class A
   "US:ESS": "essex-property-trust", // Essex Property Trust, Inc.
   "US:ESTC": "elastic-n-v", // Elastic NV
@@ -4395,6 +4699,7 @@ export const TV_SLUG = {
   "US:EVRG": "evergy", // Evergy, Inc.
   "US:EW": "edwards", // Edwards Lifesciences Corporation
   "US:EWA": "ishares", // iShares MSCI Australia ETF
+  "US:EWBC": "east-west-bancorp", // East West Bancorp, Inc.
   "US:EWC": "ishares", // iShares MSCI Canada ETF
   "US:EWD": "ishares", // iShares MSCI Sweden ETF
   "US:EWG": "ishares", // iShares MSCI Germany ETF
@@ -4412,8 +4717,11 @@ export const TV_SLUG = {
   "US:EWY": "ishares", // iShares MSCI South Korea ETF
   "US:EWZ": "ishares", // iShares MSCI Brazil ETF
   "US:EXC": "exelon", // Exelon Corporation
+  "US:EXE": "chesapeake-energy", // Expand Energy Corporation
+  "US:EXEL": "exelixis", // Exelixis, Inc.
   "US:EXK": "endeavour-silver", // Endeavour Silver Corp.
   "US:EXP": "eagle-materials", // Eagle Materials Inc.
+  "US:EXPD": "expeditors", // Expeditors International of Washington, Inc.
   "US:EXPE": "expedia", // Expedia Group, Inc.
   "US:EXR": "extra-space-storage", // Extra Space Storage Inc.
   "US:F": "ford", // Ford Motor Company
@@ -4428,46 +4736,61 @@ export const TV_SLUG = {
   "US:FDN": "first-trust", // First Trust Dow Jones Internet Index Fund
   "US:FDS": "factset-research-systems", // FactSet Research Systems Inc.
   "US:FDX": "fedex", // FedEx Corporation
+  "US:FDXF": "fedex", // FedEx Freight Holding Company, Inc.
   "US:FE": "firstenergy", // FirstEnergy Corp.
   "US:FELE": "franklin-electric", // Franklin Electric Co., Inc.
+  "US:FER": "ferrovial", // Ferrovial N.V.
+  "US:FERG": "ferguson", // Ferguson Enterprises Inc.
   "US:FFIV": "f5-network", // F5, Inc.
   "US:FICO": "fair-isaac", // Fair Isaac Corporation
   "US:FIGS": "figs", // FIGS, Inc. Class A
   "US:FINX": "global-x", // Global X FinTech ETF
   "US:FIS": "fidelity-information-services", // Fidelity National Information Services, Inc.
+  "US:FISV": "fiserv", // Fiserv, Inc.
   "US:FITB": "fifth-third-bancorp", // Fifth Third Bancorp
   "US:FIVE": "five-below", // Five Below, Inc.
   "US:FIX": "comfort-systems-usa", // Comfort Systems USA, Inc.
+  "US:FLEX": "flex", // Flex Ltd
   "US:FLGT": "fulgent-genetics", // Fulgent Genetics, Inc.
   "US:FLIN": "franklin-templeton", // Franklin FTSE India ETF
   "US:FLO": "flowers-foods", // Flowers Foods, Inc.
   "US:FLRN": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Investment Grade F
   "US:FLS": "flowserve", // Flowserve Corporation
+  "US:FLUT": "flutter-entertainment", // Flutter Entertainment Plc
   "US:FMC": "fmc", // FMC Corporation
+  "US:FMS": "fresenius-medical-care", // Fresenius Medical Care AG Sponsored ADR
+  "US:FMX": "femsa", // Fomento Economico Mexicano SAB de CV Sponsored
+  "US:FN": "fabrinet", // Fabrinet
   "US:FNDA": "schwab", // Schwab Fundamental U.S. Small Company ETF
   "US:FNDB": "schwab", // Schwab Fundamental U.S. Broad Market ETF
   "US:FNDC": "schwab", // Schwab Fundamental International Small Equity 
   "US:FNDE": "schwab", // Schwab Fundamental Emerging Markets Equity ETF
   "US:FNDF": "schwab", // Schwab Fundamental International Equity ETF
   "US:FNDX": "schwab", // Schwab Fundamental U.S. Large Company ETF
+  "US:FNF": "fidelity", // Fidelity National Financial, Inc. - FNF Group
   "US:FNV": "franco-nevada", // Franco-Nevada Corporation
   "US:FORM": "formfactor", // FormFactor, Inc.
   "US:FOX": "fox-corporation", // Fox Corporation Class B
   "US:FOXA": "fox-corporation", // Fox Corporation Class A
   "US:FR": "first-industrial-realty-trust", // First Industrial Realty Trust, Inc.
+  "US:FRHC": "freedom-holding", // Freedom Holding Corp.
   "US:FROG": "jfrog", // JFrog Ltd.
   "US:FRPT": "freshpet", // Freshpet Inc
   "US:FRSH": "freshworks", // Freshworks, Inc. Class A
   "US:FRT": "federal-realty-investment-trust", // Federal Realty Investment Trust
   "US:FSLR": "first-solar", // First Solar, Inc.
+  "US:FTAI": "fortress-transn-and-infras-invs-llc", // FTAI Aviation Ltd.
   "US:FTGC": "first-trust", // First Trust Global Tactical Commodity Strategy
+  "US:FTI": "technipfmc", // TechnipFMC plc
   "US:FTNT": "fortinet", // Fortinet, Inc.
+  "US:FTS": "fortis", // Fortis Inc.
   "US:FTV": "fortive", // Fortive Corp.
   "US:FUBO": "fubotv-class-a", // FuboTV Inc. Class A
   "US:FUL": "fuller-h-b", // H.B. Fuller Company
   "US:FUN": "six-flags-entertainment", // Six Flags Entertainment Corporation
-  "US:FWONA": "liberty-media", // Liberty Media Corporation Class A
-  "US:FWONK": "liberty-media", // Liberty Media Corporation Series C Liberty For
+  "US:FUTU": "futu-holdings", // Futu Holdings Ltd. Sponsored ADR Class A
+  "US:FWONA": "liberty-media", // Liberty Media Corporation Series A
+  "US:FWONK": "liberty-media", // Liberty Media Corporation Series C
   "US:FXI": "ishares", // iShares China Large-Cap ETF
   "US:GBTC": "grayscale", // Grayscale Bitcoin Trust ETF
   "US:GBX": "greenbrier-companies", // Greenbrier Companies, Inc.
@@ -4481,22 +4804,31 @@ export const TV_SLUG = {
   "US:GEN": "nortonlifelock", // Gen Digital Inc.
   "US:GENI": "genius-sports", // Genius Sports Limited
   "US:GEV": "ge-verona", // GE Vernova Inc.
+  "US:GFI": "gold-fields", // Gold Fields Limited Sponsored ADR
+  "US:GFL": "gfl-environmental", // GFL Environmental Inc
   "US:GFS": "globalfoundries", // GlobalFoundries Inc.
   "US:GGB": "gerdau", // Gerdau S.A. Pfd Sponsored ADR Repr 1 Pfd Sh
   "US:GGG": "graco", // Graco Inc.
   "US:GH": "guardant-health", // Guardant Health, Inc.
+  "US:GIB": "cgi", // CGI Inc. Class A
   "US:GILD": "gilead", // Gilead Sciences, Inc.
   "US:GIS": "general-mills", // General Mills, Inc.
+  "US:GKOS": "glaukos-corporation", // Glaukos Corp
+  "US:GL": "globe-life", // Globe Life Inc.
   "US:GLBE": "global-e-online", // Global-e Online Ltd.
   "US:GLD": "spdr-sandp500-etf-tr", // SPDR Gold Shares
   "US:GLDM": "spdr-sandp500-etf-tr", // SPDR Gold Minishares Trust of beneficial inter
   "US:GLOB": "globant", // Globant SA
   "US:GLP": "global-partners-lp-global-partners-lp", // Global Partners LP
+  "US:GLPI": "gaming-and-leisure-properties", // Gaming and Leisure Properties, Inc.
   "US:GLTR": "abrdn", // abrdn Physical Precious Metals Basket Shares E
   "US:GLW": "corning", // Corning Inc
   "US:GLXY": "galaxy-digital", // Galaxy Digital Inc. Class A
   "US:GM": "general-motors", // General Motors Company
+  "US:GMAB": "genmab-a-s", // Genmab A/S Sponsored ADR
   "US:GME": "gamestop", // GameStop Corp. Class A
+  "US:GMED": "globus-med", // Globus Medical Inc Class A
+  "US:GNRC": "generac", // Generac Holdings Inc.
   "US:GOLD": "a-mark-precious-metals", // Gold.com, Inc.
   "US:GOLF": "acushnet", // Acushnet Holdings Corp.
   "US:GOOG": "alphabet", // Alphabet Inc. Class C
@@ -4508,14 +4840,18 @@ export const TV_SLUG = {
   "US:GRAB": "grab", // Grab Holdings Limited Class A
   "US:GRMN": "garmin-ltd", // Garmin Ltd.
   "US:GS": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc.
+  "US:GSAT": "globalstar", // Globalstar, Inc.
   "US:GSG": "ishares", // iShares S&P GSCI Commodity Indexed Trust
   "US:GSHD": "goosehead-insurance", // Goosehead Insurance, Inc. Class A
+  "US:GSK": "glaxosmithkline", // GSK plc Sponsored ADR
   "US:GSY": "invesco", // Invesco Ultra Short Duration ETF
   "US:GTLB": "gitlab", // Gitlab, Inc. Class A
   "US:GTY": "getty-realty", // Getty Realty Corp.
   "US:GVA": "granite-construction", // Granite Construction Incorporated
+  "US:GWRE": "guidewire-software", // Guidewire Software, Inc.
   "US:GWW": "grainger", // W.W. Grainger, Inc.
   "US:GWX": "spdr-sandp500-etf-tr", // State Street SPDR S&P International Small Cap 
+  "US:H": "hyatt-hotels", // Hyatt Hotels Corporation Class A
   "US:HACK": "amplify", // Amplify Cybersecurity ETF
   "US:HAIN": "hain-celestial", // Hain Celestial Group, Inc.
   "US:HAL": "halliburton", // Halliburton Company
@@ -4526,24 +4862,33 @@ export const TV_SLUG = {
   "US:HCA": "hca-healthcare", // HCA Healthcare Inc
   "US:HCC": "warrior-met-coal", // Warrior Met Coal, Inc.
   "US:HD": "home-depot", // Home Depot, Inc.
+  "US:HDB": "hdfc-bank", // HDFC Bank Limited Sponsored ADR
   "US:HEDJ": "wisdomtree", // WisdomTree Europe Hedged Equity Fund
   "US:HEI": "heico", // HEICO Corporation
+  "US:HEI-A": "heico", // HEICO Corporation Class A
   "US:HESM": "hess-midstream", // Hess Midstream LP Class A
+  "US:HIG": "hartford-financial-services-grp", // Hartford Insurance Group, Inc.
   "US:HII": "huntington-ingalls-industries", // Huntington Ingalls Industries, Inc.
   "US:HIMS": "hims-and-hers-health", // Hims & Hers Health, Inc. Class A
   "US:HIW": "highwoods-properties", // Highwoods Properties, Inc.
   "US:HL": "hecla-mining", // Hecla Mining Company
   "US:HLI": "houlihan-lokey", // Houlihan Lokey, Inc. Class A
+  "US:HLN": "haleon-plc", // Haleon PLC Sponsored ADR
   "US:HLT": "hilton-worldwide", // Hilton Worldwide Holdings Inc.
+  "US:HMC": "honda", // Honda Motor Co., Ltd. Sponsored ADR
   "US:HMY": "harmony-gold", // Harmony Gold Mining Co. Ltd. Sponsored ADR
+  "US:HON": "honeywell", // Honeywell International Inc.
   "US:HOOD": "robinhood", // Robinhood Markets, Inc. Class A
   "US:HP": "helmerich-payne", // Helmerich & Payne, Inc.
   "US:HPE": "hewlett-packard-enterprise", // Hewlett Packard Enterprise Co.
   "US:HPP": "hudson-pacific-properties", // Hudson Pacific Properties, Inc.
   "US:HPQ": "hp", // HP Inc.
   "US:HRL": "hormel-foods", // Hormel Foods Corporation
+  "US:HSBC": "hsbc", // HSBC Holdings PLC Sponsored ADR
   "US:HST": "host-hotels", // Host Hotels & Resorts, Inc.
   "US:HSY": "hershey", // Hershey Company
+  "US:HTHT": "huazhu", // H World Group Limited Sponsored ADR
+  "US:HUBB": "hubbell", // Hubbell Incorporated
   "US:HUBS": "hubspot", // HubSpot, Inc.
   "US:HUM": "humana", // Humana Inc.
   "US:HUN": "huntsman", // Huntsman Corporation
@@ -4552,6 +4897,7 @@ export const TV_SLUG = {
   "US:HXL": "hexcel", // Hexcel Corporation
   "US:HYG": "ishares", // iShares iBoxx $ High Yield Corporate Bond ETF
   "US:HYLB": "dws", // Xtrackers USD High Yield Corporate Bond ETF
+  "US:HZN": "black-hills", // Bright Horizon Energy Corporation
   "US:IAG": "iamgold", // IAMGOLD Corporation
   "US:IAI": "ishares", // iShares U.S. Broker-Dealers & Securities Excha
   "US:IAU": "ishares", // iShares Gold Trust
@@ -4561,11 +4907,14 @@ export const TV_SLUG = {
   "US:IBDS": "ishares", // iShares iBonds Dec 2027 Term Corporate ETF
   "US:IBDT": "ishares", // iShares iBonds Dec 2028 Term Corporate ETF
   "US:IBIT": "ishares", // iShares Bitcoin Trust ETF
+  "US:IBKR": "interactive-brokers-group", // Interactive Brokers Group, Inc. Class A
   "US:IBLC": "ishares", // iShares Blockchain and Tech ETF
   "US:IBM": "international-bus-mach", // International Business Machines Corporation
+  "US:IBN": "icici-bank", // ICICI Bank Limited Sponsored ADR
   "US:IBP": "installed-building-products", // Installed Building Products, Inc.
   "US:ICE": "intercontinental-exchange", // Intercontinental Exchange, Inc.
   "US:ICL": "icl", // ICL Group Ltd.
+  "US:ICLR": "icon", // ICON Plc
   "US:IDA": "idacorp", // IDACORP, Inc.
   "US:IDXX": "idexx-laboratories", // IDEXX Laboratories, Inc.
   "US:IEF": "ishares", // iShares 7-10 Year Treasury Bond ETF
@@ -4578,6 +4927,7 @@ export const TV_SLUG = {
   "US:IGLB": "ishares", // iShares 10+ Year Investment Grade Corporate Bo
   "US:IGOV": "ishares", // iShares International Treasury Bond ETF
   "US:IGSB": "ishares", // iShares 1-5 Year Investment Grade Corporate Bo
+  "US:IHG": "intercontinental-hotels", // InterContinental Hotels Group PLC Sponsored AD
   "US:IHI": "ishares", // iShares U.S. Medical Devices ETF
   "US:IJH": "ishares", // iShares Core S&P Mid-Cap ETF
   "US:IJJ": "ishares", // iShares S&P Mid-Cap 400 Value ETF
@@ -4585,10 +4935,14 @@ export const TV_SLUG = {
   "US:IJR": "ishares", // iShares Core S&P Small Cap ETF
   "US:IJS": "ishares", // iShares S&P Small-Cap 600 Value ETF
   "US:IJT": "ishares", // iShares S&P Small-Cap 600 Growth ETF
+  "US:ILMN": "illumina", // Illumina, Inc.
   "US:ILTB": "ishares", // iShares Core 10+ Year USD Bond ETF
+  "US:IMO": "imperial-oil", // Imperial Oil Limited
   "US:IMTB": "ishares", // ishares Core 5-10 Year USD Bond ETF
+  "US:INCY": "incyte", // Incyte Corporation
   "US:INDI": "indie-semiconductor", // indie Semiconductor, Inc. Class A
   "US:INFY": "infosys", // Infosys Limited Sponsored ADR
+  "US:ING": "ing", // ING Groep N.V. Sponsored ADR
   "US:INOD": "innodata", // Innodata Inc.
   "US:INSM": "insmed", // Insmed Incorporated
   "US:INSP": "inspire-medical-systems", // Inspire Medical Systems, Inc.
@@ -4597,6 +4951,8 @@ export const TV_SLUG = {
   "US:INTU": "intuit", // Intuit Inc.
   "US:INVH": "invitation-homes", // Invitation Homes, Inc.
   "US:IONQ": "ionq", // IonQ, Inc.
+  "US:IOT": "samsara", // Samsara, Inc. Class A
+  "US:IP": "international-paper", // International Paper Company
   "US:IPAC": "ishares", // iShares Core MSCI Pacific ETF
   "US:IPAY": "amplify", // Amplify Digital Payments ETF
   "US:IQ": "iqiyi", // iQIYI, Inc. Sponsored ADR Class A
@@ -4609,6 +4965,7 @@ export const TV_SLUG = {
   "US:IT": "gartner", // Gartner, Inc.
   "US:ITOT": "ishares", // iShares Core S&P Total U.S. Stock Market ETF
   "US:ITT": "itt", // ITT, Inc.
+  "US:ITUB": "itau-unibanco", // Itau Unibanco Holding S.A. Sponsored ADR Pfd
   "US:ITW": "illinois-tool-works", // Illinois Tool Works Inc.
   "US:IVV": "ishares", // iShares Core S&P 500 ETF
   "US:IVZ": "invesco", // Invesco Ltd.
@@ -4621,24 +4978,35 @@ export const TV_SLUG = {
   "US:IWP": "ishares", // iShares Russell Mid-Cap Growth ETF
   "US:IWS": "ishares", // iShares Russell Mid-Cap Value ETF
   "US:IWV": "ishares", // iShares Russell 3000 ETF
+  "US:IX": "orix", // ORIX Corporation Sponsored ADR
   "US:IXUS": "ishares", // iShares Core MSCI Total International Stock ET
   "US:IYR": "ishares", // iShares U.S. Real Estate ETF
   "US:J": "jacobs-engineering", // Jacobs Solutions Inc.
   "US:JACK": "jack-in-the-box", // Jack in the Box Inc.
+  "US:JAN": "janus-living-class-a", // Janus Living, Inc. Class A
+  "US:JAZZ": "jazz-pharmaceuticals", // Jazz Pharmaceuticals Public Limited Company
   "US:JBGS": "jbg-smith-properties", // JBG SMITH Properties
+  "US:JBHT": "j-b-hunt", // J.B. Hunt Transport Services, Inc.
+  "US:JBL": "jabil", // Jabil Inc.
+  "US:JBS": "jbs-nv-dr2", // JBS N.V. Class A
   "US:JCI": "johnson-controls", // Johnson Controls International plc
   "US:JD": "jd-com", // JD.com, Inc. Sponsored ADR Class A
   "US:JEF": "jefferies-financial", // Jefferies Financial Group Inc.
   "US:JEPI": "jpmorgan", // JPMorgan Equity Premium Income ETF
   "US:JEPQ": "jpmorgan", // JPMorgan NASDAQ Equity Premium Income ETF
   "US:JETS": "u-s-global-investors", // U.S. Global Jets ETF
+  "US:JHX": "james-hardie", // James Hardie Industries PLC
+  "US:JKHY": "henry-jack-and-associates", // Jack Henry & Associates, Inc.
+  "US:JLL": "jones-lang-lasalle", // Jones Lang LaSalle Incorporated
   "US:JNJ": "johnson-and-johnson", // Johnson & Johnson
   "US:JNK": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg High Yield Bond ET
   "US:JOBY": "joby-aviation", // Joby Aviation, Inc.
   "US:JPM": "jpmorgan-chase", // JPMorgan Chase & Co.
   "US:JPST": "jpmorgan", // JPMorgan Ultra-Short Income ETF
+  "US:KB": "kb-financial", // KB Financial Group Inc. Sponsored ADR
   "US:KBE": "spdr-sandp500-etf-tr", // State Street SPDR S&P Bank ETF
   "US:KDP": "keurig-dr-pepper", // Keurig Dr Pepper Inc.
+  "US:KEP": "korea-electric-power", // Korea Electric Power Corporation Sponsored ADR
   "US:KEY": "keycorp", // KeyCorp
   "US:KEYS": "keysight-technologies", // Keysight Technologies Inc
   "US:KGC": "kinross-gold", // Kinross Gold Corporation
@@ -4659,19 +5027,26 @@ export const TV_SLUG = {
   "US:KRC": "kilroy-realty", // Kilroy Realty Corporation
   "US:KRE": "spdr-sandp500-etf-tr", // State Street SPDR S&P Regional Banking ETF
   "US:KRO": "kronos-worldwide", // Kronos Worldwide, Inc.
+  "US:KRYS": "krystal-biotech", // Krystal Biotech, Inc.
+  "US:KSPI": "jsc-kaspikz-gdr-reg-s", // Kaspi.kz Joint Stock Company Sponsored ADR Reg
   "US:KSS": "kohls", // Kohl's Corporation
   "US:KTOS": "kratos-defense-and-security-solutions", // Kratos Defense & Security Solutions, Inc.
-  "US:KVUE": "kenvue", // Kenvue, Inc.
+  "US:KVUE": "kenvue", // Kenvue, Inc. [no longer listed]
   "US:KVYO": "klaviyo", // Klaviyo, Inc. Class A
   "US:KWEB": "kraneshares", // KraneShares CSI China Internet ETF
+  "US:KYMR": "kymera-therapeutics", // Kymera Therapeutics, Inc.
+  "US:L": "loews", // Loews Corporation
   "US:LAC": "lithium-americas", // Lithium Americas Corp
+  "US:LAMR": "lamar-advertising-company", // Lamar Advertising Company Class A
   "US:LASR": "nlight", // nLIGHT, Inc.
   "US:LAZ": "lazard", // Lazard Inc
   "US:LBRT": "liberty-oilfield-services", // Liberty Energy, Inc. Class A
   "US:LCID": "lucid-group", // Lucid Group, Inc.
   "US:LDOS": "leidos-holdings", // Leidos Holdings, Inc.
+  "US:LECO": "lincoln-electric", // Lincoln Electric Holdings, Inc.
   "US:LEMB": "ishares", // iShares J.P. Morgan EM Local Currency Bond ETF
   "US:LEN": "lennar", // Lennar Corporation Class A
+  "US:LEN-B": "lennar", // Lennar Corporation Class B
   "US:LEU": "centrus", // Centrus Energy Corp. Class A
   "US:LEVI": "levi-strauss-and-co", // Levi Strauss & Co. Class A
   "US:LH": "laboratory-amer", // Labcorp Holdings Inc.
@@ -4683,26 +5058,35 @@ export const TV_SLUG = {
   "US:LITE": "lumentum-hldgs", // Lumentum Holdings, Inc.
   "US:LKQ": "lkq", // LKQ Corporation
   "US:LLY": "eli-lilly", // Eli Lilly and Company
+  "US:LLYVA": "liberty-media", // Liberty Live Holdings, Inc. Registered Series 
+  "US:LLYVK": "liberty-media", // Liberty Live Holdings, Inc. Series -C-
   "US:LMND": "lemonade", // Lemonade Inc
   "US:LMT": "lockheed-martin", // Lockheed Martin Corporation
   "US:LNG": "cheniere-energy-partners", // Cheniere Energy, Inc.
   "US:LNT": "alliant-energy", // Alliant Energy Corporation
   "US:LNTH": "lantheus", // Lantheus Holdings Inc
+  "US:LOGI": "logitech-international", // Logitech International S.A.
   "US:LOW": "lowe-s", // Lowe's Companies, Inc.
+  "US:LPLA": "lpl-finl", // LPL Financial Holdings Inc.
   "US:LQD": "ishares", // iShares iBoxx $ Investment Grade Corporate Bon
   "US:LRCX": "lam-research", // Lam Research Corporation
   "US:LSCC": "lattice-semiconductor", // Lattice Semiconductor Corporation
   "US:LSTR": "landstar-systems", // Landstar System, Inc.
   "US:LTC": "ltc-properties", // LTC Properties, Inc.
+  "US:LTH": "life-time-group", // Life Time Group Holdings, Inc.
+  "US:LTM": "latam-airlines", // LATAM Airlines Group SA Sponsored ADR
   "US:LULU": "lululemon-athletica", // lululemon athletica inc.
   "US:LUNR": "intuitive-machines", // Intuitive Machines, Inc. Class A
   "US:LUV": "southwest", // Southwest Airlines Co.
   "US:LVS": "las-vegas-sands", // Las Vegas Sands Corp.
   "US:LYB": "lyondellbasell", // LyondellBasell Industries NV
+  "US:LYG": "lloyds", // Lloyds Banking Group plc Sponsored ADR
   "US:LYV": "live-nation", // Live Nation Entertainment, Inc.
   "US:M": "macy-s", // Macy's, Inc.
   "US:MA": "mastercard", // Mastercard Incorporated Class A
   "US:MAA": "mid-america-apartment-communities", // Mid-America Apartment Communities, Inc.
+  "US:MAIR": "madison-air-solutions", // Madison Air Solutions Corp. Class A
+  "US:MANH": "manhattan-associates", // Manhattan Associates, Inc.
   "US:MAR": "marriott", // Marriott International, Inc. Class A
   "US:MARA": "marathon-digital-holdings", // MARA Holdings, Inc.
   "US:MAS": "masco", // Masco Corporation
@@ -4717,27 +5101,39 @@ export const TV_SLUG = {
   "US:MCK": "mckesson", // McKesson Corporation
   "US:MCO": "moodys", // Moody's Corporation
   "US:MDB": "mongodb", // MongoDB, Inc. Class A
+  "US:MDGL": "madrigal-pharmaceuticals-inc", // Madrigal Pharmaceuticals, Inc.
+  "US:MDLN": "medline", // Medline, Inc. Class A
   "US:MDLZ": "mondelez", // Mondelez International, Inc. Class A
   "US:MDT": "medtronic", // Medtronic Plc
+  "US:MEDP": "medpace-holdings", // Medpace Holdings, Inc.
   "US:MELI": "mercadolibre", // MercadoLibre, Inc.
   "US:MET": "metlife", // MetLife, Inc.
   "US:META": "meta-platforms", // Meta Platforms Inc Class A
   "US:METC": "ramaco-resources", // Ramaco Resources, Inc. Class A
+  "US:MFC": "manulife", // Manulife Financial Corporation
+  "US:MFG": "mizuho", // Mizuho Financial Group Inc Sponsored ADR
+  "US:MGA": "magna-international", // Magna International Inc.
   "US:MGEE": "mge-energy", // MGE Energy, Inc.
-  "US:MGK": "vanguard", // Vanguard Mega Cap Growth ETF
+  "US:MGK": "vanguard", // Vanguard Morningstar Mega Cap Growth ETF
   "US:MGM": "mgm-resorts", // MGM Resorts International
-  "US:MGV": "vanguard", // Vanguard Mega Cap Value ETF
+  "US:MGV": "vanguard", // Vanguard Morningstar Mega Cap Value ETF
   "US:MGY": "magnolia-oil-and-gas-corporation", // Magnolia Oil & Gas Corp. Class A
+  "US:MICC": "the-magnum-ice-cream-company-nv", // Magnum Ice Cream Co. N.V.
   "US:MINT": "pimco", // PIMCO Enhanced Short Maturity Active Exchange-
   "US:MKC": "mccormick", // McCormick & Company, Incorporated
+  "US:MKC-V": "mccormick", // McCormick & Company, Incorporated
   "US:MKL": "markel", // Markel Group Inc.
+  "US:MKSI": "mks-instruments", // MKS Inc.
   "US:MKTX": "marketaxess", // MarketAxess Holdings Inc.
+  "US:MLI": "mueller-industries", // Mueller Industries, Inc.
   "US:MLM": "martin-marietta", // Martin Marietta Materials, Inc.
   "US:MMM": "3m", // 3M Company
   "US:MNDY": "monday-com", // monday.com Ltd.
   "US:MNST": "monster-beverage", // Monster Beverage Corporation
   "US:MO": "altria", // Altria Group, Inc.
+  "US:MOD": "modine-manufacturing", // Modexus Solutions, Inc.
   "US:MOG-A": "moog", // Moog Inc. Class A
+  "US:MOG-B": "moog", // Moog Inc. Class B
   "US:MOH": "molina-healthcare", // Molina Healthcare, Inc.
   "US:MORN": "morningstar", // Morningstar, Inc.
   "US:MOS": "mosaic", // Mosaic Company
@@ -4747,20 +5143,25 @@ export const TV_SLUG = {
   "US:MPWR": "monolithic-power-system", // Monolithic Power Systems, Inc.
   "US:MRK": "merck-and-co", // Merck & Co., Inc.
   "US:MRNA": "moderna", // Moderna, Inc.
+  "US:MRSH": "marsh-and-mclennan", // Marsh & McLennan Companies, Inc.
   "US:MRVL": "marvell-tech", // Marvell Technology, Inc.
   "US:MS": "morgan-stanley", // Morgan Stanley
   "US:MSCI": "msci", // MSCI Inc. Class A
   "US:MSEX": "middlesex-water-company", // Middlesex Water Company
   "US:MSFT": "microsoft", // Microsoft Corporation
   "US:MSGE": "madison-square-garden", // Madison Square Garden Entertainment Corp.
-  "US:MSGS": "madison-square-garden", // Madison Square Garden Sports Corp. Class A
+  "US:MSGS": "madison-square-garden", // Madison Square Garden Sports Corp. Class A [no longer listed]
+  "US:MSI": "motorola-solutions", // Motorola Solutions, Inc.
   "US:MSTR": "strategy-cad-hedged-cibc-cdr", // Strategy Inc Class A
+  "US:MT": "arcelormittal", // ArcelorMittal SA ADR
   "US:MTB": "m-and-t-bank", // M&T Bank Corporation
   "US:MTCH": "match-group-inc", // Match Group, Inc.
   "US:MTD": "mettler-toledo-international", // Mettler-Toledo International Inc.
+  "US:MTSI": "macom-technology-solutions", // MACOM Technology Solutions Holdings, Inc.
   "US:MTZ": "mastec", // MasTec, Inc.
   "US:MU": "micron-technology", // Micron Technology, Inc.
   "US:MUB": "ishares", // iShares National Muni Bond ETF
+  "US:MUFG": "mitsubishi-group", // Mitsubishi UFJ Financial Group, Inc. Sponsored
   "US:MUR": "murphy-oil", // Murphy Oil Corporation
   "US:NBIS": "nebius-group-nv", // Nebius Group N.V. Class A
   "US:NBIX": "neurocrine-biosciences", // Neurocrine Biosciences, Inc.
@@ -4774,6 +5175,7 @@ export const TV_SLUG = {
   "US:NET": "cloudflare-inc", // Cloudflare Inc Class A
   "US:NFG": "national-fuel-gas", // National Fuel Gas Company
   "US:NFLX": "netflix", // Netflix, Inc.
+  "US:NGG": "national-grid", // National Grid plc Sponsored ADR
   "US:NHI": "national-health-investors", // National Health Investors, Inc.
   "US:NI": "nisource", // NiSource Inc
   "US:NINE": "nine-energy-service", // Nine Energy Service, Inc.
@@ -4782,11 +5184,13 @@ export const TV_SLUG = {
   "US:NKE": "nike", // NIKE, Inc. Class B
   "US:NLR": "vaneck", // VanEck Uranium and Nuclear ETF
   "US:NLY": "annaly-capital-management", // Annaly Capital Management, Inc.
+  "US:NMR": "nomura", // Nomura Holdings, Inc. Sponsored ADR
   "US:NNE": "nano-nuclear-energy", // Nano Nuclear Energy Inc.
   "US:NNN": "national-retail-properties", // NNN REIT, Inc.
   "US:NNOX": "nano-x", // NANO-X IMAGING LTD
   "US:NOC": "northrop-grumman", // Northrop Grumman Corp.
   "US:NOG": "northern-oil-and-gas", // Northern Oil and Gas, Inc.
+  "US:NOK": "nokia", // Nokia Oyj Sponsored ADR
   "US:NOV": "national-oilwell-varco", // NOV Inc.
   "US:NOW": "servicenow", // ServiceNow, Inc.
   "US:NRG": "nrg-energy", // NRG Energy, Inc.
@@ -4798,17 +5202,23 @@ export const TV_SLUG = {
   "US:NTR": "nutrien", // Nutrien Ltd.
   "US:NTRA": "natera", // Natera, Inc.
   "US:NTRS": "northern-trust", // Northern Trust Corporation
+  "US:NTSK": "netskope", // Netskope, Inc. Class A
   "US:NU": "nu-holdings", // Nu Holdings Ltd. Class A
   "US:NUE": "nucor", // Nucor Corporation
   "US:NVCR": "novocure", // NovoCure Ltd.
   "US:NVDA": "nvidia", // NVIDIA Corporation
+  "US:NVO": "novo-nordisk", // Novo Nordisk A/S Sponsored ADR Class B
   "US:NVR": "nvr", // NVR, Inc.
-  "US:NWE": "northwestern", // NorthWestern Energy Group, Inc.
+  "US:NVS": "novartis", // Novartis AG Sponsored ADR
+  "US:NVT": "nvent-electric", // nVent Electric plc
+  "US:NWE": "northwestern", // NorthWestern Energy Group, Inc. [no longer listed]
+  "US:NWG": "natwest-group", // NatWest Group Plc Sponsored ADR
   "US:NWN": "northwest-natural", // Northwest Natural Holding Co.
   "US:NWS": "news-corporation", // News Corporation Class B
   "US:NWSA": "news-corporation", // News Corporation Class A
   "US:NXE": "nexgen-energy", // NexGen Energy Ltd.
   "US:NXPI": "nxp-semiconductors", // NXP Semiconductors NV
+  "US:NXT": "nextracker", // Nextpower Inc.
   "US:NYT": "new-york-times", // New York Times Company Class A
   "US:O": "realty-income", // Realty Income Corporation
   "US:OC": "owens-corning", // Owens Corning
@@ -4827,6 +5237,7 @@ export const TV_SLUG = {
   "US:OMC": "omnicom-group", // Omnicom Group Inc
   "US:OMCL": "omnicell", // Omnicell, Inc.
   "US:ON": "on-semiconductor", // ON Semiconductor Corporation
+  "US:ONC": "beigene-ltd", // BeOne Medicines Ltd. Sponsored ADR
   "US:ONON": "on-holding", // On Holding AG Class A
   "US:OPCH": "option-care", // Option Care Health Inc
   "US:OR": "osisko-gold-royalties", // OR Royalties Inc.
@@ -4840,16 +5251,23 @@ export const TV_SLUG = {
   "US:OVV": "ovintiv", // Ovintiv Inc
   "US:OWL": "blue-owl", // Blue Owl Capital, Inc. Class A
   "US:OXY": "occidental-petroleum", // Occidental Petroleum Corporation
+  "US:P": "pure-storage", // Everpure, Inc. Class A
   "US:PAA": "plains-all-american-pipeline-lp", // Plains All American Pipeline, L.P.
   "US:PAAS": "pan-american-silver", // Pan American Silver Corp.
+  "US:PAC": "gpo-aeroportuario-del-pacifico", // Grupo Aeroportuario del Pacifico SAB de CV Spo
+  "US:PAG": "penske-automotive-group", // Penske Automotive Group, Inc.
   "US:PALL": "abrdn", // abrdn Physical Palladium Shares ETF
   "US:PANW": "palo-alto-networks", // Palo Alto Networks, Inc.
+  "US:PARA": "banzai-international", // Parabolic Technologies, Inc. Class A
   "US:PATH": "uipath", // UiPath, Inc. Class A
   "US:PAYC": "paycom-software", // Paycom Software, Inc.
   "US:PAYX": "paychex", // Paychex, Inc.
   "US:PBA": "pembina-pipeline", // Pembina Pipeline Corporation
+  "US:PBR": "brasileiro-petrobras", // Petroleo Brasileiro SA Sponsored ADR
+  "US:PBR-A": "brasileiro-petrobras", // Petroleo Brasileiro SA Sponsored ADR Pfd
   "US:PCAR": "paccar", // PACCAR Inc
   "US:PCG": "pg-and-e", // PG&E Corporation
+  "US:PCOR": "procore", // Procore Technologies Inc
   "US:PCTY": "paylocity", // Paylocity Holding Corp.
   "US:PCY": "invesco", // Invesco Emerging Markets Sovereign Debt ETF
   "US:PD": "pagerduty", // PagerDuty, Inc.
@@ -4870,17 +5288,21 @@ export const TV_SLUG = {
   "US:PGR": "progressive-ohio", // Progressive Corporation
   "US:PGX": "invesco", // Invesco Preferred ETF
   "US:PH": "parker-hannifin", // Parker-Hannifin Corporation
+  "US:PHG": "philips", // Koninklijke Philips N.V. Sponsored ADR
   "US:PHM": "pulte-group", // PulteGroup, Inc.
   "US:PHR": "phreesia", // Phreesia, Inc.
   "US:PINE": "alpine-income-property-trust", // Alpine Income Property Trust, Inc.
   "US:PINS": "pinterest", // Pinterest, Inc. Class A
   "US:PJT": "pjt-partners", // PJT Partners, Inc. Class A
+  "US:PKG": "packaging-of-america", // Packaging Corporation of America
+  "US:PKX": "posco", // POSCO Holdings Inc. Sponsored ADR
   "US:PLAY": "dave-and-buster-s-entertainment", // Dave & Buster's Entertainment, Inc.
   "US:PLD": "prologis", // Prologis, Inc.
   "US:PLTR": "palantir", // Palantir Technologies Inc. Class A
   "US:PLUG": "plug-power", // Plug Power Inc.
   "US:PM": "philip-morris", // Philip Morris International Inc.
   "US:PNC": "pnc-financial", // PNC Financial Services Group, Inc.
+  "US:PNFP": "pinnacle-financial-partners", // Pinnacle Financial Partners, Inc.
   "US:PNR": "pentair", // Pentair plc
   "US:PNW": "pinnacle-west-capital", // Pinnacle West Capital Corp
   "US:PODD": "insulet", // Insulet Corporation
@@ -4894,36 +5316,51 @@ export const TV_SLUG = {
   "US:PPL": "ppl-units-15022029", // PPL Corporation
   "US:PPLT": "abrdn", // abrdn Physical Platinum Shares ETF
   "US:PR": "permian-resources", // Permian Resources Corporation Class A
+  "US:PRAX": "praxis-precision-medicines", // Praxis Precision Medicines, Inc.
   "US:PRIM": "primoris-services-corporation", // Primoris Services Corporation
   "US:PRU": "prudential", // Prudential Financial, Inc.
   "US:PRVA": "privia-health", // Privia Health Group, Inc.
+  "US:PS": "pershing-square-holding", // Pershing Square Inc.
   "US:PSA": "public-storage", // Public Storage
   "US:PSX": "phillips-66", // Phillips 66
   "US:PTC": "ptc", // PTC Inc.
   "US:PTEN": "patterson-uti-energy", // Patterson-UTI Energy, Inc.
+  "US:PUK": "prudential", // Prudential plc Sponsored ADR
   "US:PVH": "pvh", // PVH Corp.
   "US:PWR": "quanta-services", // Quanta Services, Inc.
   "US:PYPL": "paypal", // PayPal Holdings, Inc.
+  "US:Q": "qnity-electronics", // Qnity Electronics, Inc.
   "US:QBTS": "d-wave-quantum", // D-Wave Quantum Inc.
   "US:QCOM": "qualcomm", // QUALCOMM Incorporated
+  "US:QGEN": "qiagen-nv", // QIAGEN NV
+  "US:QNT": "quantinuum", // Quantinuum Inc. Class A
   "US:QQQ": "invesco", // Invesco QQQ Trust Series I
   "US:QQQM": "invesco", // Invesco NASDAQ 100 ETF
-  "US:QRVO": "qorvo", // Qorvo, Inc.
+  "US:QRVO": "qorvo", // Qorvo, Inc. [no longer listed]
   "US:QSR": "restaurant-brands-international", // Restaurant Brands International, Inc.
+  "US:QXO": "qxo", // QXO, Inc.
+  "US:R": "ryder-system", // Ryder System, Inc.
   "US:RACE": "ferrari", // Ferrari NV
   "US:RARE": "ultragenyx-pharmaceutical", // Ultragenyx Pharmaceutical, Inc.
+  "US:RBA": "ritchie-bros-auctioneers", // RB Global, Inc.
+  "US:RBC": "rbc-bearings", // RBC Bearings Incorporated
   "US:RBLX": "roblox", // Roblox Corp. Class A
   "US:RBRK": "rubrik", // Rubrik, Inc. Class A
+  "US:RCI": "rogers-communications", // Rogers Communications Inc. Class B
   "US:RCL": "royal-caribbean-cruises", // Royal Caribbean Group
   "US:RDDT": "reddit", // Reddit, Inc. Class A
   "US:RDW": "redwire", // Redwire Corp
+  "US:RDY": "dr-reddys", // Dr. Reddy's Laboratories Ltd. Sponsored ADR
   "US:REAL": "the-realreal", // RealReal, Inc.
   "US:REG": "regency-centers", // Regency Centers Corporation
   "US:REGN": "regeneron-pharmaceuticals", // Regeneron Pharmaceuticals, Inc.
+  "US:RELX": "relx", // RELX PLC Sponsored ADR
   "US:REMX": "vaneck", // VanEck Rare Earth and Strategic Metals ETF
   "US:RES": "rpc", // RPC, Inc.
   "US:REXR": "rexford-industrial-realty-5625-series-c-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Rexford Industrial Realty, Inc.
   "US:RF": "regions-financial", // Regions Financial Corporation
+  "US:RGA": "reinsurance-group-of-america", // Reinsurance Group of America, Incorporated
+  "US:RGEN": "repligen", // Repligen Corporation
   "US:RGLD": "royal-gold", // Royal Gold, Inc.
   "US:RGTI": "rigetti-computing-redeemable", // Rigetti Computing, Inc.
   "US:RIO": "rio-tinto", // Rio Tinto plc Sponsored ADR
@@ -4931,6 +5368,7 @@ export const TV_SLUG = {
   "US:RIVN": "rivian", // Rivian Automotive, Inc. Class A
   "US:RJF": "raymond-james", // Raymond James Financial, Inc.
   "US:RKLB": "rocket-lab", // Rocket Lab Corporation
+  "US:RKT": "rocket-companies", // Rocket Companies, Inc. Class A
   "US:RL": "ralph-lauren", // Ralph Lauren Corporation Class A
   "US:RLI": "rli", // RLI Corp.
   "US:RMBS": "rambus", // Rambus Inc.
@@ -4938,26 +5376,39 @@ export const TV_SLUG = {
   "US:RNG": "ringcentral", // RingCentral, Inc. Class A
   "US:RNR": "renaissancere", // RenaissanceRe Holdings Ltd.
   "US:ROAD": "construction-partners", // Construction Partners, Inc. Class A
+  "US:ROIV": "roivant-sciences", // Roivant Sciences Ltd.
   "US:ROK": "rockwell-automation", // Rockwell Automation, Inc.
-  "US:ROKU": "roku", // Roku, Inc. Class A
+  "US:ROKU": "roku", // Roku, Inc. Class A [no longer listed]
+  "US:ROL": "rollins", // Rollins, Inc.
   "US:ROOT": "root", // Root, Inc. Class A
   "US:ROP": "roper-technologies", // Roper Technologies, Inc.
   "US:ROST": "ross-stores", // Ross Stores, Inc.
   "US:RPM": "rpm-international", // RPM International Inc.
+  "US:RPRX": "royalty-pharma", // Royalty Pharma Plc Class A
   "US:RRC": "range-resources", // Range Resources Corporation
+  "US:RRX": "regal-beloit", // Regal Rexnord Corporation
   "US:RS": "reliance-steel-and-aluminium", // Reliance, Inc.
   "US:RSG": "republic-services", // Republic Services, Inc.
   "US:RSP": "invesco", // Invesco S&P 500 Equal Weight ETF
+  "US:RTO": "rentokil-initial", // Rentokil Initial plc Sponsored ADR
   "US:RTX": "raytheon", // RTX Corporation
   "US:RVLV": "revolve", // Revolve Group, Inc Class A
+  "US:RVMD": "revolution-medicines", // Revolution Medicines, Inc.
   "US:RVTY": "perkinelmer", // Revvity, Inc.
   "US:RXO": "rxo", // RXO, Inc.
   "US:RXRX": "recursion", // Recursion Pharmaceuticals, Inc. Class A
+  "US:RY": "royal-bank-of-canada", // Royal Bank of Canada
+  "US:RYAAY": "ryanair", // Ryanair Holdings PLC Sponsored ADR
+  "US:RYAN": "ryan-specialty-group", // Ryan Specialty Holdings, Inc. Class A
   "US:S": "sentinelone", // SentinelOne, Inc. Class A
   "US:SAIA": "saia", // Saia, Inc.
   "US:SAIC": "science-application-intl", // Science Applications International Corp.
+  "US:SAIL": "sailpoint", // SailPoint, Inc.
+  "US:SAN": "santander", // Banco Santander S.A. Sponsored ADR
+  "US:SAP": "sap", // SAP SE Sponsored ADR
   "US:SBAC": "sba-communications", // SBA Communications Corp. Class A
   "US:SBRA": "sabra-health-care-reit", // Sabra Health Care REIT, Inc.
+  "US:SBS": "sabesp", // Companhia de Saneamento Basico do Estado de Sa
   "US:SBSW": "sibanye-stillwater", // Sibanye Stillwater Limited Sponsored ADR
   "US:SBUX": "starbucks", // Starbucks Corporation
   "US:SCCO": "southern-copper", // Southern Copper Corporation
@@ -4980,12 +5431,16 @@ export const TV_SLUG = {
   "US:SDY": "spdr-sandp500-etf-tr", // State Street SPDR S&P Dividend ETF
   "US:SE": "sea-limited", // Sea Limited Sponsored ADR Class A
   "US:SEDG": "solaredge-technologies", // SolarEdge Technologies, Inc.
+  "US:SEIC": "sei-investment", // SEI Investments Company
   "US:SENS": "senseonics", // Senseonics Holdings, Inc.
   "US:SF": "stifel-financial", // Stifel Financial Corp
+  "US:SGI": "tempur-sealy-international", // Somnigroup International Inc.
   "US:SGML": "sigma-lithium", // Sigma Lithium Corporation
   "US:SGOL": "abrdn", // abrdn Physical Gold Shares ETF
   "US:SGOV": "ishares", // iShares 0-3 Month Treasury Bond ETF
   "US:SHAK": "shake-shack", // Shake Shack, Inc. Class A
+  "US:SHEL": "shell", // Shell Plc Sponsored ADR
+  "US:SHG": "shinhan-financial", // Shinhan Financial Group Co., Ltd. Sponsored AD
   "US:SHOP": "shopify", // Shopify, Inc. Class A
   "US:SHV": "ishares", // iShares Trust iShares 0-1 Year Treasury Bond E
   "US:SHW": "sherwin-williams", // Sherwin-Williams Company
@@ -4993,35 +5448,51 @@ export const TV_SLUG = {
   "US:SID": "companhia-siderurgica-nacional", // Companhia Siderurgica Nacional Sponsored ADR
   "US:SIL": "global-x", // Global X Silver Miners ETF
   "US:SILJ": "amplify", // Amplify Junior Silver Miners ETF
+  "US:SIRI": "sirius-xm", // SiriusXM Holdings Inc.
   "US:SITM": "sitime", // SiTime Corporation
   "US:SIVR": "abrdn", // abrdn Physical Silver Shares ETF
   "US:SJM": "smucker", // J.M. Smucker Company
   "US:SJNK": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Short Term High Yi
+  "US:SKHY": "sk-telecom", // SK hynix Inc. Sponsored ADR
+  "US:SKM": "sk-telecom", // SK Telecom Co., Ltd. Sponsored ADR
+  "US:SKYD": "viacomcbs", // Skydance Corporation Class B
   "US:SKYY": "first-trust", // First Trust Cloud Computing ETF
   "US:SLAB": "silicon-laboratories", // Silicon Laboratories Inc.
   "US:SLB": "schlumberger", // SLB Limited
+  "US:SLF": "sun-life", // Sun Life Financial Inc.
   "US:SLG": "sl-green-realty", // SL Green Realty Corp.
   "US:SLV": "ishares", // iShares Silver Trust
   "US:SLX": "vaneck", // VanEck Steel ETF
   "US:SM": "sm-energy-company", // SM Energy Company
   "US:SMCI": "super-micro-computer", // Super Micro Computer, Inc.
+  "US:SMFG": "sumitomo-mitsui", // Sumitomo Mitsui Financial Group Inc Sponsored 
   "US:SMG": "scotts-miracle-gro-company", // Scotts Miracle-Gro Company Class A
   "US:SMH": "vaneck", // VanEck Semiconductor ETF
+  "US:SMMT": "summit-therapeutics", // Summit Therapeutics Inc
   "US:SMPL": "simply-good-foods-company", // Simply Good Foods Co
   "US:SMR": "nuscale-power", // NuScale Power Corporation Class A
   "US:SN": "sharkninja", // SharkNinja, Inc.
+  "US:SNA": "snap-on", // Snap-on Incorporated
   "US:SNAP": "snap", // Snap, Inc. Class A
+  "US:SNDK": "sandisk", // Sandisk Corporation
+  "US:SNN": "smith-and-nephew", // Smith & Nephew plc Sponsored ADR
   "US:SNOW": "snowflake", // Snowflake, Inc.
   "US:SNPS": "synopsys", // Synopsys, Inc.
+  "US:SNX": "synnex", // TD SYNNEX Corporation
+  "US:SNY": "sanofi", // Sanofi SA Sponsored ADR
   "US:SO": "southern", // Southern Company
   "US:SOFI": "sofi", // SoFi Technologies Inc
+  "US:SOLS": "solstice-advanced-materials", // Solstice Advanced Materials, Inc.
+  "US:SOLV": "solventum", // Solventum Corporation
+  "US:SONY": "sony", // Sony Group Corporation Sponsored ADR
   "US:SOUN": "soundhound-ai", // SoundHound AI, Inc Class A
   "US:SOXX": "ishares", // iShares Semiconductor ETF
   "US:SOYB": "teucrium-agricultural", // Teucrium Soybean Fund
-  "US:SPBO": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Corporate Bond ETF
+  "US:SPBO": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Corporate Bond Ind
+  "US:SPCX": "spacex", // Space Exploration Technologies Corp
   "US:SPG": "simon-property", // Simon Property Group, Inc.
   "US:SPGI": "s-and-p-global", // S&P Global, Inc.
-  "US:SPHY": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio High Yield Bond ET
+  "US:SPHY": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio High Yield Bond In
   "US:SPIB": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Intermediate Term 
   "US:SPLV": "invesco", // Invesco S&P 500 Low Volatility ETF
   "US:SPMD": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio S&P 400 Mid Cap ET
@@ -5040,6 +5511,7 @@ export const TV_SLUG = {
   "US:SRE": "sempra-energy", // Sempra
   "US:SRLN": "spdr-sandp500-etf-tr", // State Street Blackstone Senior Loan ETF
   "US:SRPT": "sarepta-therapeutics", // Sarepta Therapeutics, Inc.
+  "US:SSNC": "ss-and-c", // SS&C Technologies Holdings, Inc.
   "US:SSRM": "ssr-mining", // SSR Mining Inc
   "US:STAG": "stag-industrial", // STAG Industrial, Inc.
   "US:STE": "steris", // STERIS plc
@@ -5052,61 +5524,83 @@ export const TV_SLUG = {
   "US:STWD": "starwood-property-trust", // Starwood Property Trust, Inc.
   "US:STX": "seagate", // Seagate Technology Holdings PLC
   "US:STZ": "constellation-brands", // Constellation Brands, Inc. Class A
+  "US:SU": "suncor-energy", // Suncor Energy Inc.
   "US:SUI": "sun-communities", // Sun Communities, Inc.
   "US:SUN": "sunoco", // Sunoco LP
+  "US:SUNB": "sunbelt-rentals", // Sunbelt Rentals Holdings Inc
   "US:SUSC": "ishares", // iShares ESG Aware USD Corporate Bond ETF
+  "US:SUZ": "suzano", // Suzano S.A. Sponsored ADR
+  "US:SW": "smurfit-kappa", // Smurfit Westrock PLC
   "US:SWK": "stanley-black-and-decker", // Stanley Black & Decker, Inc.
   "US:SWKS": "skyworks-solutions", // Skyworks Solutions, Inc.
   "US:SWX": "southwest-gas", // Southwest Gas Holdings, Inc.
   "US:SXT": "sensient-technologies", // Sensient Technologies Corporation
   "US:SYF": "synchrony", // Synchrony Financial
   "US:SYK": "stryker", // Stryker Corporation
+  "US:SYM": "symbotic", // Symbotic, Inc. Class A
   "US:SYY": "sysco", // Sysco Corporation
   "US:T": "at-and-t", // AT&T Inc
+  "US:TAK": "takeda", // Takeda Pharmaceutical Co. Ltd. Sponsored ADR
   "US:TAP": "molson-coors", // Molson Coors Beverage Company Class B
+  "US:TCOM": "ctrip-com-international", // Trip.com Group Ltd. Sponsored ADR
+  "US:TD": "toronto-dominion-bank", // Toronto-Dominion Bank
   "US:TDG": "transdigm-group", // TransDigm Group Incorporated
   "US:TDY": "teledyne-technologies", // Teledyne Technologies Incorporated
   "US:TEAM": "atlassian", // Atlassian Corp Class A
-  "US:TECH": "bio-techne", // Bio-Techne Corporation
+  "US:TECH": "bio-techne", // Bio-Techne Corporation [no longer listed]
   "US:TECK": "teck-resources", // Teck Resources Limited Class B
+  "US:TEL": "te-connectivity", // TE Connectivity plc
   "US:TEM": "tempus-ai", // Tempus AI, Inc. Class A
   "US:TENB": "tenable-holdings", // Tenable Holdings, Inc.
   "US:TER": "teradyne", // Teradyne, Inc.
+  "US:TEVA": "teva", // Teva Pharmaceutical Industries Limited
   "US:TFC": "truist-financial", // Truist Financial Corporation
   "US:TGT": "target", // Target Corporation
   "US:TGTX": "tg-therapeutics", // TG Therapeutics, Inc.
   "US:THC": "tenet-healthcare", // Tenet Healthcare Corporation
+  "US:TIGO": "millicom", // Millicom International Cellular SA
   "US:TIP": "ishares", // iShares TIPS Bond ETF
   "US:TJX": "tjx-cos", // TJX Companies Inc
+  "US:TKO": "tko", // TKO Group Holdings, Inc. Class A
   "US:TLH": "ishares", // iShares 10-20 Year Treasury Bond ETF
+  "US:TLK": "telekom-indonesia", // PT Telkom Indonesia (Persero) Tbk Sponsored AD
   "US:TLN": "talen-energy", // Talen Energy Corp
   "US:TLT": "ishares", // iShares 20+ Year Treasury Bond ETF
   "US:TM": "toyota", // Toyota Motor Corp. Sponsored ADR
   "US:TMC": "the-metals-company", // TMC the metals company Inc.
+  "US:TME": "tencent-music-entertainment", // Tencent Music Entertainment Group Sponsored AD
   "US:TMO": "thermo-fisher-scientific", // Thermo Fisher Scientific Inc.
   "US:TMUS": "t-mobile", // T-Mobile US, Inc.
   "US:TNDM": "tandem-diabetes-care", // Tandem Diabetes Care, Inc.
   "US:TOL": "toll-bros", // Toll Brothers, Inc.
   "US:TOST": "toast", // Toast, Inc. Class A
+  "US:TPG": "tpg-partners", // TPG Inc Class A
   "US:TPL": "texas-pacific-land-corporation", // Texas Pacific Land Corporation
   "US:TPR": "tapestry", // Tapestry, Inc.
   "US:TREE": "lendingtree", // LendingTree, Inc.
   "US:TREX": "trex-company", // Trex Company, Inc.
   "US:TRGP": "targa-resources", // Targa Resources Corp.
+  "US:TRI": "thomson-reuters", // Thomson Reuters Corporation
+  "US:TRMB": "trimble", // Trimble Inc.
   "US:TRN": "trinity-industries", // Trinity Industries, Inc.
   "US:TRNO": "terreno-realty", // Terreno Realty Corporation
   "US:TROW": "rowe-price", // T. Rowe Price Group, Inc.
   "US:TROX": "tronox", // Tronox Holdings Plc
   "US:TRP": "tc-energy", // TC Energy Corporation
+  "US:TRU": "transunion", // TransUnion
   "US:TRV": "travelers", // Travelers Companies, Inc.
+  "US:TS": "tenaris", // Tenaris S.A. Sponsored ADR
   "US:TSCO": "tractor-supply", // Tractor Supply Company
+  "US:TSEM": "tower-semiconductor", // Tower Semiconductor Ltd
   "US:TSLA": "tesla", // Tesla, Inc.
   "US:TSM": "taiwan-semiconductor", // Taiwan Semiconductor Manufacturing Co., Ltd. S
   "US:TSN": "tyson-foods", // Tyson Foods, Inc. Class A
   "US:TT": "trane-technologies", // Trane Technologies plc
   "US:TTD": "the-trade-desk", // Trade Desk, Inc. Class A
+  "US:TTE": "total", // TotalEnergies SE
   "US:TTEK": "tetra-tech", // Tetra Tech, Inc.
   "US:TTWO": "take-two-interactive-software", // Take-Two Interactive Software, Inc.
+  "US:TU": "telus", // TELUS Corporation
   "US:TW": "tradeweb", // Tradeweb Markets, Inc. Class A
   "US:TWLO": "twilio", // Twilio, Inc. Class A
   "US:TXN": "texas-instruments", // Texas Instruments Incorporated
@@ -5118,15 +5612,20 @@ export const TV_SLUG = {
   "US:UAA": "under-armour", // Under Armour, Inc. Class A
   "US:UAL": "united-airlines", // United Airlines Holdings, Inc.
   "US:UBER": "uber", // Uber Technologies, Inc.
+  "US:UBS": "ubs-group", // UBS Group AG
   "US:UCO": "proshares", // ProShares Ultra Bloomberg Crude Oil
   "US:UDR": "udr", // UDR, Inc.
   "US:UEC": "uranium-energy", // Uranium Energy Corp.
   "US:UGA": "uscf-fund", // United States Gasoline Fund LP
   "US:UHS": "universal-health-services", // Universal Health Services, Inc. Class B
+  "US:UI": "ubiquiti-networks", // Ubiquiti Inc.
+  "US:UL": "unilever", // Unilever PLC Sponsored ADR
+  "US:ULS": "ul-solutions", // UL Solutions Inc. Class A
   "US:ULTA": "ulta-beauty", // Ulta Beauty Inc.
   "US:UMC": "united-micro-electronics", // United Microelectronics Corp. Sponsored ADR
   "US:UNG": "uscf-fund", // United States Natural Gas Fund LP
   "US:UNH": "unitedhealth", // UnitedHealth Group Incorporated
+  "US:UNM": "unum-group", // Unum Group
   "US:UNP": "union-pacific", // Union Pacific Corporation
   "US:UPS": "united-parcel", // United Parcel Service, Inc. Class B
   "US:UPST": "upstart", // Upstart Holdings, Inc.
@@ -5141,24 +5640,27 @@ export const TV_SLUG = {
   "US:USL": "uscf-fund", // United States 12 Month Oil Fund LP
   "US:USLM": "united-states-lime-and-minerals", // United States Lime & Minerals, Inc.
   "US:USO": "uscf-fund", // United States Oil Fund LP
+  "US:UTHR": "united-therapeutics", // United Therapeutics Corporation
   "US:UTL": "unitil", // Unitil Corporation
-  "US:UTZ": "utz-brands", // UTZ Brands, Inc. Class A
+  "US:UTZ": "utz-brands", // UTZ Brands, Inc. Class A [no longer listed]
   "US:UUUU": "energy-fuels", // Energy Fuels Inc.
   "US:V": "visa", // Visa Inc. Class A
   "US:VALE": "vale", // Vale S.A. Sponsored ADR
   "US:VAW": "vanguard", // Vanguard Materials ETF
-  "US:VB": "vanguard", // Vanguard Small-Cap ETF
-  "US:VBK": "vanguard", // Vanguard Small-Cap Growth ETF
-  "US:VBR": "vanguard", // Vanguard Small Cap Value ETF
+  "US:VB": "vanguard", // Vanguard Morningstar Small-Cap ETF
+  "US:VBK": "vanguard", // Vanguard Morningstar Small-Cap Growth ETF
+  "US:VBR": "vanguard", // Vanguard Morningstar Small-Cap Value ETF
   "US:VCIT": "vanguard", // Vanguard Intermediate-Term Corporate Bond ETF
   "US:VCR": "vanguard", // Vanguard Consumer Discretionary ETF
   "US:VCSH": "vanguard", // Vanguard Short-Term Corporate Bond ETF
   "US:VDC": "vanguard", // Vanguard Consumer Staples ETF
   "US:VDE": "vanguard", // Vanguard Energy ETF
   "US:VEA": "vanguard", // Vanguard FTSE Developed Markets ETF
+  "US:VEEV": "veeva-systems", // Veeva Systems Inc. Class A
   "US:VEU": "vanguard", // Vanguard FTSE All-World ex-US Index Fund
   "US:VFC": "v-f", // V.F. Corporation
   "US:VFH": "vanguard", // Vanguard Financials ETF
+  "US:VG": "venture-global", // Venture Global, Inc. Class A
   "US:VGIT": "vanguard", // Vanguard Intermediate-Term Treasury ETF
   "US:VGK": "vanguard", // Vanguard FTSE Europe ETF
   "US:VGLT": "vanguard", // Vanguard Long-Term Treasury ETF
@@ -5167,23 +5669,28 @@ export const TV_SLUG = {
   "US:VHT": "vanguard", // Vanguard Health Care ETF
   "US:VICI": "vici-properties", // VICI Properties Inc
   "US:VIG": "vanguard", // Vanguard Dividend Appreciation ETF
+  "US:VIK": "viking-ltd", // Viking Holdings Ltd
   "US:VIRT": "virtu-financial", // Virtu Financial, Inc. Class A
   "US:VIS": "vanguard", // Vanguard Industrials ETF
   "US:VITL": "vital-farms", // Vital Farms, Inc.
+  "US:VIV": "telefonica", // Telefonica Brasil SA Sponsored ADR
   "US:VKTX": "viking-therapeutics", // Viking Therapeutics, Inc.
   "US:VLO": "valero-energy", // Valero Energy Corporation
+  "US:VLTO": "veralto", // Veralto Corporation
   "US:VMC": "vulcan-materials", // Vulcan Materials Company
   "US:VMI": "valmont-industries", // Valmont Industries, Inc.
+  "US:VMRK": "equity-residential", // Vivmark Residential
   "US:VNO": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust
   "US:VNOM": "viper-energy", // Viper Energy, Inc.
   "US:VNQ": "vanguard", // Vanguard Real Estate ETF
-  "US:VO": "vanguard", // Vanguard Mid-Cap ETF
-  "US:VOE": "vanguard", // Vanguard Mid-Cap Value ETF
+  "US:VO": "vanguard", // Vanguard Morningstar Mid-Cap ETF
+  "US:VOD": "vodafone", // Vodafone Group Public Limited Company Sponsore
+  "US:VOE": "vanguard", // Vanguard Morningstar Mid-Cap Value ETF
   "US:VONE": "vanguard", // Vanguard Russell 1000 ETF
   "US:VONG": "vanguard", // Vanguard Russell 1000 Growth ETF
   "US:VONV": "vanguard", // Vanguard Russell 1000 Value ETF
   "US:VOO": "vanguard", // Vanguard S&P 500 ETF
-  "US:VOT": "vanguard", // Vanguard Mid-Cap Growth ETF
+  "US:VOT": "vanguard", // Vanguard Morningstar Mid-Cap Growth ETF
   "US:VOX": "vanguard", // Vanguard Communication Services ETF
   "US:VOYA": "voya-financial", // Voya Financial, Inc.
   "US:VPL": "vanguard", // Vanguard FTSE Pacific ETF
@@ -5197,13 +5704,13 @@ export const TV_SLUG = {
   "US:VT": "vanguard", // Vanguard Total World Stock ETF
   "US:VTEB": "vanguard", // Vanguard Tax-Exempt Bond ETF
   "US:VTHR": "vanguard", // Vanguard Russell 3000 ETF
-  "US:VTI": "vanguard", // Vanguard Total Stock Market ETF
+  "US:VTI": "vanguard", // Vanguard Morningstar Total Stock Market ETF
   "US:VTIP": "vanguard", // Vanguard Short-Term Inflation-Protected Securi
   "US:VTR": "ventas", // Ventas, Inc.
   "US:VTRS": "viatris", // Viatris, Inc.
-  "US:VTV": "vanguard", // Vanguard Value ETF
+  "US:VTV": "vanguard", // Vanguard Morningstar Value ETF
   "US:VTWO": "vanguard", // Vanguard Russell 2000 ETF
-  "US:VUG": "vanguard", // Vanguard Growth ETF
+  "US:VUG": "vanguard", // Vanguard Morningstar Growth ETF
   "US:VUZI": "vuzix", // Vuzix Corporation
   "US:VWO": "vanguard", // Vanguard FTSE Emerging Markets ETF
   "US:VWOB": "vanguard", // Vanguard Emerging Markets Government Bond ETF
@@ -5213,22 +5720,25 @@ export const TV_SLUG = {
   "US:W": "wayfair", // Wayfair, Inc. Class A
   "US:WAB": "wabtec", // Westinghouse Air Brake Technologies Corporatio
   "US:WAT": "waters", // Waters Corporation
-  "US:WBD": "warner-bros-discovery", // Warner Bros. Discovery, Inc. Series A
-  "US:WBS": "webster-financial", // Webster Financial Corporation
+  "US:WBD": "warner-bros-discovery", // Warner Bros. Discovery, Inc. Series A [no longer listed]
+  "US:WBS": "webster-financial", // Webster Financial Corporation [no longer listed]
+  "US:WCC": "wesco-international", // WESCO International, Inc.
   "US:WCLD": "wisdomtree", // WisdomTree Cloud Computing Fund
   "US:WCN": "waste-connections-ca", // Waste Connections, Inc.
   "US:WD": "walker-and-dunlop", // Walker & Dunlop, Inc.
   "US:WDAY": "workday", // Workday, Inc. Class A
   "US:WDC": "webster-financial", // Western Digital Corporation
+  "US:WDS": "woodside-petroleum", // Woodside Energy Group Ltd Sponsored ADR
   "US:WEAT": "teucrium-agricultural", // Teucrium Wheat Fund
   "US:WEC": "wec-energy", // WEC Energy Group Inc
   "US:WELL": "welltower-indrn", // Welltower Inc.
   "US:WEN": "wendys-company", // Wendy's Company
   "US:WERN": "werner-enterprises", // Werner Enterprises, Inc.
   "US:WES": "western-midstream-partners", // Western Midstream Partners, LP
+  "US:WF": "woori-financial", // Woori Financial Group, Inc. Sponsored ADR
   "US:WFC": "wells-fargo", // Wells Fargo & Company
-  "US:WFRD": "weatherford", // Weatherford International plc
-  "US:WGMI": "coinshares", // CoinShares Bitcoin Mining ETF
+  "US:WFRD": "weatherford", // Weatherford International Corp
+  "US:WGMI": "coinshares", // CoinShares Bitcoin Mining and Digital Power ET
   "US:WING": "wingstop", // Wingstop, Inc.
   "US:WIP": "spdr-sandp500-etf-tr", // State Street SPDR FTSE International Governmen
   "US:WIT": "wipro", // Wipro Limited Sponsored ADR
@@ -5247,7 +5757,12 @@ export const TV_SLUG = {
   "US:WPM": "wheaton-precious-metals", // Wheaton Precious Metals Corp
   "US:WRB": "berkley-w-r-corp", // W. R. Berkley Corporation
   "US:WRBY": "warby-parker", // Warby Parker, Inc. Class A
+  "US:WSE": "wise", // Wise Group plc Class A
+  "US:WSM": "williams-sonoma", // Williams-Sonoma, Inc.
+  "US:WSO": "watsco", // Watsco, Inc.
+  "US:WSO-B": "watsco", // Watsco, Inc. Class B
   "US:WST": "west-pharmaceutical-services", // West Pharmaceutical Services, Inc.
+  "US:WTRG": "essential-utilities", // Essential Utilities, Inc.
   "US:WTS": "watts-water-technologies", // Watts Water Technologies, Inc. Class A
   "US:WTW": "willis-towers-watson", // Willis Towers Watson Public Limited Company
   "US:WULF": "terawulf", // TeraWulf Inc.
@@ -5255,20 +5770,21 @@ export const TV_SLUG = {
   "US:WY": "weyerhaeuserdrn", // Weyerhaeuser Company
   "US:WYNN": "wynn-resorts", // Wynn Resorts, Limited
   "US:XAR": "spdr-sandp500-etf-tr", // State Street SPDR S&P Aerospace & Defense ETF
-  "US:XBI": "sector/biotech-etf", // State Street SPDR S&P Biotech ETF
+  "US:XBI": "spdr-sandp500-etf-tr", // State Street SPDR S&P Biotech ETF
   "US:XEL": "xcel-energy", // Xcel Energy Inc.
-  "US:XLB": "sector/materials", // State Street Materials Select Sector SPDR ETF
-  "US:XLC": "communication-services", // State Street Communication Services Select Sec
-  "US:XLE": "sector/energy", // State Street Energy Select Sector SPDR ETF
-  "US:XLF": "sector/financial", // State Street Financial Select Sector SPDR ETF
+  "US:XLB": "spdr-sandp500-etf-tr", // State Street Materials Select Sector SPDR ETF
+  "US:XLC": "spdr-sandp500-etf-tr", // State Street Communication Services Select Sec
+  "US:XLE": "spdr-sandp500-etf-tr", // State Street Energy Select Sector SPDR ETF
+  "US:XLF": "spdr-sandp500-etf-tr", // State Street Financial Select Sector SPDR ETF
   "US:XLG": "invesco", // Invesco S&P 500 Top 50 ETF
-  "US:XLI": "sector/industrial", // State Street Industrial Select Sector SPDR ETF
-  "US:XLK": "sector/technology", // State Street Technology Select Sector SPDR ETF
-  "US:XLP": "sector/consumer-staples", // State Street Consumer Staples Select Sector SP
-  "US:XLRE": "sector/real-estate", // State Street Real Estate Select Sector SPDR ET
-  "US:XLU": "sector/utilities", // State Street Utilities Select Sector SPDR ETF
-  "US:XLV": "sector/health-care", // State Street Health Care Select Sector SPDR ET
-  "US:XLY": "sector/consumer-discretionary", // State Street Consumer Discretionary Select Sec
+  "US:XLI": "spdr-sandp500-etf-tr", // State Street Industrial Select Sector SPDR ETF
+  "US:XLK": "spdr-sandp500-etf-tr", // State Street Technology Select Sector SPDR ETF
+  "US:XLP": "spdr-sandp500-etf-tr", // State Street Consumer Staples Select Sector SP
+  "US:XLRE": "spdr-sandp500-etf-tr", // State Street Real Estate Select Sector SPDR ET
+  "US:XLU": "spdr-sandp500-etf-tr", // State Street Utilities Select Sector SPDR ETF
+  "US:XLV": "spdr-sandp500-etf-tr", // State Street Health Care Select Sector SPDR ET
+  "US:XLY": "spdr-sandp500-etf-tr", // State Street Consumer Discretionary Select Sec
+  "US:XOM": "exxon", // Exxonmobil Holdings Corporation
   "US:XOP": "spdr-sandp500-etf-tr", // State Street SPDR S&P Oil & Gas Exploration & 
   "US:XPEV": "xpeng", // XPeng, Inc. ADR Sponsored Class A
   "US:XPO": "xpo-logistics", // XPO, Inc.
@@ -5277,7 +5793,9 @@ export const TV_SLUG = {
   "US:XYZ": "block", // Block, Inc. Class A
   "US:YETI": "yeti", // YETI Holdings, Inc.
   "US:YORW": "the-york-water-company", // York Water Company
+  "US:YPF": "ypf", // YPF SA Sponsored ADR Class D
   "US:YUM": "yum-brands", // Yum! Brands, Inc.
+  "US:YUMC": "yum-china-holdings", // Yum China Holdings, Inc.
   "US:Z": "zillow-group", // Zillow Group, Inc. Class C
   "US:ZBH": "zimmer-biomet", // Zimmer Biomet Holdings, Inc.
   "US:ZBRA": "zebra", // Zebra Technologies Corporation Class A

@@ -25,12 +25,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, '.logo-cache');
 const NO_CACHE = process.argv.includes('--no-cache');
 
-const HEADERS = {
-  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36',
-  'content-type': 'text/plain;charset=UTF-8',
-  origin: 'https://www.tradingview.com',
-  referer: 'https://www.tradingview.com/',
-};
+// A plain request. The screener answers one with no browser user-agent and no
+// tradingview.com origin/referer (measured 2026-12-11), so the harvester does
+// not dress itself up as a browser.
+const HEADERS = { 'content-type': 'application/json' };
 
 // What an instrument IS, as the screener describes it: `type` plus the first
 // entry of `typespecs`. Scottish Mortgage is `fund/closedend`, Vodacom is
@@ -49,9 +47,28 @@ const kindOf = (row) => `${row.d[3]}/${(row.d[4] || [])[0] || ''}`;
 // reported as "missing a logo" for the same reason — nothing was wrong with the
 // pipeline, the instruments were simply never in the universe it built.
 const ALL_EQUITY = new Set(['stock/common', 'stock/preferred', 'dr/']);
+// Market cap is the 6th screener column (see scanPage). It is what ranks "the
+// companies people actually hold" on a board as big as the US one.
+const capOf = (row) => +(row.d && row.d[5]) || 0;
+// US: every common share and depositary receipt worth at least this much.
+// data.js's _US_SECTORS map (1412 rows) is a SECTOR map, not a size ranking, and
+// it left out large caps it had no sector row for — Novartis, Shell, HSBC, SAP,
+// Sony, BNY Mellon, Motorola Solutions — so any of them, held or searched,
+// rendered as a monogram. Preferred lines are excluded on purpose: the screener
+// reports the ISSUER's cap against every pref and note, which would let a
+// company's whole cap sweep in a dozen income securities nobody asked for.
+const US_COVER_MIN_CAP = 10e9;
+const US_COVER_KINDS = new Set(['stock/common', 'dr/']);
 const VENUES = [
-  // US breadth already comes from data.js's 1412-entry _US_SECTORS map.
-  { market: 'US', region: 'america', exchanges: ['NASDAQ', 'NYSE', 'AMEX'] },
+  // Breadth beyond data.js: the whole large-cap board (see US_COVER_MIN_CAP).
+  {
+    market: 'US',
+    region: 'america',
+    exchanges: ['NASDAQ', 'NYSE', 'AMEX'],
+    cover: r => US_COVER_KINDS.has(kindOf(r)) && capOf(r) >= US_COVER_MIN_CAP,
+    // Yahoo (and so the app) spells a share class with a dash: BRK-B, BF-B.
+    spell: t => t.replace(/\./g, '-'),
+  },
   // The whole JSE board: 244 shares, 216 SA ETFs, 3 prefs. It is small enough
   // that covering it completely is cheaper than fielding one gap at a time.
   { market: 'JSE', region: 'rsa', exchanges: ['JSE'], cover: () => true },
@@ -84,7 +101,7 @@ const PAGE = 2000;
 async function scanPage(region, exchange, from, to) {
   const body = JSON.stringify({
     filter: [{ left: 'exchange', operation: 'equal', right: exchange }],
-    columns: ['name', 'description', 'logoid', 'type', 'typespecs'],
+    columns: ['name', 'description', 'logoid', 'type', 'typespecs', 'market_cap_basic'],
     // A sort is NOT cosmetic here. Without one the screener's row order is not
     // stable between calls, so paging through it returns some rows twice and
     // others never — the first harvest silently missed QQQ, ARKK and GLEN while
@@ -146,6 +163,11 @@ for (const u of universe) {
 
 const out = new Map(); // key -> { slug, desc, type }
 const venueStats = [];
+// A venue that could not be scanned must stop the run. This file is regenerated
+// WHOLE, so a network failure used to write an empty map over a good one: with
+// no proxy configured every scan failed and it wrote "0 slugs" without a
+// non-zero exit. Partial is worse than stale here.
+const failures = [];
 
 for (const v of VENUES) {
   const want = wanted.get(v.market);
@@ -153,14 +175,14 @@ for (const v of VENUES) {
   let seen = 0, hit = 0;
   for (const ex of v.exchanges) {
     let rows;
-    try { rows = await scanAll(v.region, ex); } catch (e) { console.error(`  ${v.market} ${ex}: ${e.message}`); continue; }
+    try { rows = await scanAll(v.region, ex); } catch (e) { console.error(`  ${v.market} ${ex}: ${e.message}`); failures.push(`${v.market} ${ex}`); continue; }
     seen += rows.length;
     for (const row of rows) {
       const [name, desc, logoid] = row.d || [];
       if (!name || !logoid) continue;
       // A row earns a slug either because data.js names it, or because this
       // venue's listing policy covers it.
-      const listed = String(name).toUpperCase();
+      const listed = v.spell ? v.spell(String(name).toUpperCase()) : String(name).toUpperCase();
       const key = want.get(norm(name))
         || (v.cover && v.cover(row) && /^[A-Z0-9][A-Z0-9.\-]*$/.test(listed)
           ? `${v.market}:${listed}` : null);
@@ -191,7 +213,7 @@ for (const v of VENUES) {
       range: [0, 5000],
     });
     let rows = [];
-    try { rows = (await post('coin', body, 'coin-mcap-5000')).data || []; } catch (e) { console.error('  crypto:', e.message); }
+    try { rows = (await post('coin', body, 'coin-mcap-5000')).data || []; } catch (e) { console.error('  crypto:', e.message); failures.push('CRYPTO'); }
     let hit = 0;
     for (const row of rows) {
       const [sym, desc, slug] = row.d || [];
@@ -206,10 +228,41 @@ for (const v of VENUES) {
 }
 
 console.table(venueStats);
+if (failures.length) {
+  console.error(`\nNOT WRITTEN: ${failures.length} venue(s) failed (${failures.join(', ')}). ` +
+    'tools/logo-tv-ids.mjs is unchanged. (Node\'s fetch ignores HTTPS_PROXY unless ' +
+    'NODE_USE_ENV_PROXY=1 is set.)');
+  process.exit(1);
+}
+
+// ─── Carry forward what the screener stopped listing ────────────────────────
+// A row that drops off the screener has been delisted, suspended or taken over —
+// but the owner may still HOLD it, and its slug did not stop being right. This
+// file is regenerated whole, so without this every re-harvest silently shrank
+// the universe (14 JSE codes, 18 US names and 146 LSE lines on 2026-12-11), and
+// the next full build would have turned their marks back into monograms.
+//
+// Only an ABSENT key is carried. A key the screener still lists always takes the
+// fresh answer, so a ticker re-used by a new company gets the new company.
+// TV_SLUG_EXTRA remains the place for rows that were never harvested at all.
+{
+  const prevText = readFileSync(join(ROOT, 'tools', 'logo-tv-ids.mjs'), 'utf8');
+  let carried = 0;
+  for (const line of prevText.split('\n')) {
+    const m = line.match(/^  ("[^"]+"): ("[^"]+"),(?: \/\/ (.*))?$/);
+    if (!m) continue;
+    const key = JSON.parse(m[1]);
+    if (out.has(key)) continue;
+    const desc = String(m[3] || '').replace(/ \[no longer listed\]$/, '');
+    out.set(key, { slug: JSON.parse(m[2]), desc, carried: true });
+    carried++;
+  }
+  console.log(`carried forward ${carried} rows the screener no longer lists`);
+}
 
 const lines = [...out.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
   .map(([k, v]) => {
-    const desc = v.desc.replace(/\*\//g, '').slice(0, 46);
+    const desc = v.desc.replace(/\*\//g, '').slice(0, 46) + (v.carried ? ' [no longer listed]' : '');
     return `  ${JSON.stringify(k)}: ${JSON.stringify(v.slug)},${desc ? ` // ${desc}` : ''}`;
   });
 

@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (55)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (57)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v127`), or installed PWAs serve stale assets offline.
+`playbook-shell-v128`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -573,7 +573,9 @@ reached its floor (38 members)** as of **inc-35**, and inc-36 **verified that fl
 (the previous three increments each corrected an unverified "floor reached" claim; this one enumerated all
 38 and counted real callers — it holds). **It is 37 since 2026-09-08**: removing the Thesis tab took
 `THESIS_SNAPSHOT` (OverviewView's only reader) with it. That is a tab removal, not a floor correction —
-the other 37 are unchanged and still at their audited floor. The living roadmap a fresh chat should read is
+the other 37 are unchanged and still at their audited floor. **38 again since 2026-12-11**: `useStockSearch`
+(the watchlist's search-any-stock, an impure `DATA`+network reader) joined it — a product
+addition, not a floor correction. The living roadmap a fresh chat should read is
 **[docs/superpowers/REFACTOR_STATUS.md](docs/superpowers/REFACTOR_STATUS.md)**. `pb-views.js` holds the
 **7** tab views (11 until the New picks / Hedges / Rules / Thesis tabs were removed 2026-09-08) + the
 Heatmap cluster + the growth-chart cluster; `pb-modals.js` holds all 11 modals (incl. the

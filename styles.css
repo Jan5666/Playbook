@@ -2303,10 +2303,9 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .wl-inline-form { display: flex; gap: 8px; align-items: center; }
 .wl-inline-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; font-size: 14px; }
 .wl-danger { color: var(--rose) !important; }
-/* Action row: collapsed search/sort icon buttons + Add, all on one line. The
-   search field expands inline (iOS-style) and the sort opens a popover menu. */
+/* Action row: collapsed search/sort icon buttons, all on one line. The search
+   field expands inline (iOS-style) and the sort opens a popover menu. */
 .wl-toolbar { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
-.wl-add-btn { flex: 0 0 auto; margin-left: auto; height: 28px; min-height: 28px; padding: 0 10px; font-size: 11px; border-radius: 9px; }
 .wl-iconbtn {
   flex: 0 0 auto; width: 28px; height: 28px; border-radius: 9px; position: relative;
   display: inline-flex; align-items: center; justify-content: center;
@@ -2394,9 +2393,6 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .wl-fchip.active { background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, var(--border)); }
 .wl-filter-clear { color: var(--text-dim); margin-top: 2px; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
 .wl-filter-clear:hover { color: var(--text); }
-.wl-add-hint { display: flex; gap: 8px; align-items: flex-start; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--text-dim); margin-bottom: 12px; }
-.wl-add-hint > svg { color: var(--blue); flex-shrink: 0; margin-top: 2px; }
-.wl-add-hint b { color: var(--text); font-weight: 600; }
 .wl-card-list {
   font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; font-family: var(--mono);
   padding: 2px 7px; border-radius: 6px; white-space: nowrap;
@@ -2405,9 +2401,43 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .wl-empty-sm { padding: 36px 16px; }
 .wl-empty-sm p { margin-top: 8px; max-width: 280px; }
 
-/* Watchlist add card — market on top, search row below */
-.watchlist-add .form-label { margin-bottom: 4px; }
-.watchlist-add .form-label + .form-label { margin-top: 4px; }
+/* Watchlist search results: every stock matching the query that is not
+   already showing as a card above, in any market. Same 34px LogoMark as the
+   cards; a tap opens the stock card, which is where it gets added. */
+.wl-results { margin-bottom: 24px; }
+/* Under the matching cards the heading needs its own air: the card list has
+   no bottom margin of its own (its "mb-6" class has no rule behind it). */
+.watchlist-list + .wl-results { margin-top: 22px; }
+.wl-results-head { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.wl-results-count {
+  letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px;
+  background: var(--bg-elev); color: var(--text-muted);
+}
+.wl-results-list {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px;
+}
+.wl-result {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 56px;
+  padding: 10px 12px; margin: 0; text-align: left; font: inherit; color: var(--text);
+  background: transparent; border: none; border-top: 1px solid var(--border); border-radius: 0;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s;
+}
+.wl-result:first-child { border-top: none; }
+.wl-result:hover { background: var(--bg-elev); }
+.wl-result:active { background: color-mix(in srgb, var(--blue) 10%, var(--bg-raised)); }
+.wl-result-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.wl-result-tkr { font-family: var(--mono); font-weight: 600; font-size: 14px; }
+.wl-result-name { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-result-watching {
+  flex: 0 0 auto; font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 6px;
+  background: color-mix(in srgb, var(--emerald) 16%, transparent); color: var(--emerald);
+}
+.wl-result .market-badge { flex: 0 0 auto; }
+.wl-result-go { flex: 0 0 auto; color: var(--text-dim); }
+.wl-result-exact .wl-result-name { color: var(--blue); }
+.wl-results-note { font-family: var(--mono); font-size: 12px; color: var(--text-dim); padding: 12px 2px; }
 .watchlist-search-row {
   display: flex; gap: 8px; align-items: stretch;
 }
