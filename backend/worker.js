@@ -39,7 +39,12 @@ async function handleFetch(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (path === '/' || path === '/health') return json({ ok: true, service: 'playbook-push' });
+  if (path === '/' || path === '/health') return json({ ok: true, service: 'playbook-push', edge: true });
+
+  if (path === '/proxy') {
+    if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
+    return edgeFetch(url.searchParams.get('url'));
+  }
 
   if (path === '/vapid-public-key' && request.method === 'GET') {
     if (!env.VAPID_PUBLIC) return json({ error: 'VAPID not configured' }, 500);
@@ -127,6 +132,90 @@ async function handleFetch(request, env) {
   return json({ error: 'not found' }, 404);
 }
 
+// ─── First-party fetch edge: GET /proxy?url=<upstream> ──────────────────────
+// The app's prices used to reach Yahoo ONLY through six free public CORS proxies,
+// and by December 2026 that ladder had collapsed: corsmirror's API answers its own
+// 404 page for every URL, cors.lol and corsproxy.io now refuse keyless calls
+// (401 api_key_required / 403 keyless_legacy_url), codetabs is down (Cloudflare
+// 521), and allorigins times out on most requests. Every symbol walked that ladder
+// and waited out the timeouts -- the "prices take forever" report. This route is
+// the first step of SECURITY_ROADMAP 1.1: the app asks its OWN Worker, which
+// fetches the upstream directly. The client puts it first in its ladder and keeps
+// the public proxies as a fallback, so an undeployed or unreachable Worker costs
+// one fast failure, never a blank screen.
+//
+// It is NOT an open proxy: only the hosts the app actually reads are allowed,
+// https only, GET only, and redirects are followed by hand so an allowlisted host
+// can never bounce the Worker somewhere else.
+//
+// Response contract (same as allorigins-get's, which the client already copes
+// with): when the upstream ANSWERED, the Worker answers 200 with the upstream body
+// verbatim and the upstream status in X-Upstream-Status. A Yahoo "no such symbol"
+// envelope is an answer about the symbol, and the client's looksLikeProxyError
+// already tells it apart from a refusal (429 / Unauthorized), which it treats as
+// this edge failing. Passing the 404 through instead would make the client walk
+// the entire public ladder for every unknown ticker. 502/504 = the upstream never
+// answered.
+const EDGE_HOSTS = new Set([
+  'query1.finance.yahoo.com', 'query2.finance.yahoo.com', 'feeds.finance.yahoo.com',
+  'stooq.com', 'lt.morningstar.com', 'fred.stlouisfed.org', 'stockanalysis.com'
+]);
+const EDGE_TIMEOUT_MS = 8000;
+const EDGE_MAX_REDIRECTS = 3;
+const EDGE_HEADERS = {
+  ...CORS,
+  'Cache-Control': 'no-store',
+  'Access-Control-Expose-Headers': 'X-Upstream-Status'
+};
+function edgeTarget(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 2048) return null;
+  let u;
+  try { u = new URL(raw); } catch (_e) { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  return EDGE_HOSTS.has(u.hostname.toLowerCase()) ? u : null;
+}
+async function edgeFetch(raw, timeoutMs = EDGE_TIMEOUT_MS) {
+  let target = edgeTarget(raw);
+  if (!target) return json({ error: 'url not allowed' }, 403);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    for (let hop = 0; hop <= EDGE_MAX_REDIRECTS; hop++) {
+      // A browser User-Agent is load-bearing: Yahoo answers 429 to a request
+      // without one (measured 2026-12-11), which the client would read as this
+      // edge being rate-limited.
+      const res = await fetch(target.href, {
+        redirect: 'manual', signal: ctrl.signal,
+        headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': '*/*' }
+      });
+      if (res.status >= 300 && res.status < 400 && res.headers.get('Location')) {
+        const next = edgeTarget(new URL(res.headers.get('Location'), target).href);
+        if (!next) return json({ error: 'redirect not allowed' }, 502);
+        target = next;
+        continue;
+      }
+      // One deadline covers the body too: fetch() resolves on headers, and a
+      // stalled body must not hold the request open (the client's fetchWithDeadline
+      // lesson, applied here).
+      const body = await res.arrayBuffer();
+      return new Response(body, {
+        status: 200,
+        headers: {
+          ...EDGE_HEADERS,
+          'Content-Type': res.headers.get('Content-Type') || 'text/plain; charset=utf-8',
+          'X-Upstream-Status': String(res.status)
+        }
+      });
+    }
+    return json({ error: 'too many redirects' }, 502);
+  } catch (e) {
+    return json({ error: e && e.name === 'AbortError' ? 'upstream timeout' : 'upstream unreachable' },
+      e && e.name === 'AbortError' ? 504 : 502);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function sanitizeAlerts(list) {
   if (!Array.isArray(list)) return [];
   return list.slice(0, 200).map(a => ({
@@ -151,15 +240,22 @@ async function kvPut(env, key, val) {
   try { await env.PB.put(key, JSON.stringify(val)); return true; } catch (_e) { return false; }
 }
 
-// ─── Quote fetching (server-side: direct, with proxy fallback) ───────────────
+// ─── Quote fetching (server-side: direct to Yahoo) ───────────────────────────
 // yahooSymbol + centDivisor are imported from pb-core.js (destructured above) —
 // the worker no longer keeps its own drifted copies.
-const PROXIES = [
-  u => u,
-  u => `https://corsmirror.com/v1?url=${encodeURIComponent(u)}`,
-  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
-];
+//
+// Direct only. The public proxies this used to fall back to were all dead or
+// key-gated when measured on 2026-12-11 (see edgeFetch below), so they added only
+// timeouts, and the Worker reaches Yahoo directly in ~0.3 s.
+//
+// NEVER pass `cache:` in a fetch init here. At this Worker's compatibility_date
+// (2024-11-01) workerd THROWS on it ("The 'cache' field on 'RequestInitializerDict'
+// is not implemented" -- measured in workerd via Miniflare, 2026-12-11). It used to
+// be `{ cache: 'no-store', ... }`: every attempt threw, the catch swallowed it, and
+// this function returned null for every symbol, so the cron could never fire an
+// alert. Node's fetch accepts the field, which is why no test saw it;
+// worker-edge.test.mjs carries a source guard.
+const PROXIES = [u => u];
 async function fetchQuote(ticker, market) {
   const sym = yahooSymbol(ticker, market);
   for (const host of ['query1', 'query2']) {
@@ -173,7 +269,7 @@ async function fetchQuote(ticker, market) {
         const t = setTimeout(() => ctrl.abort(), 6000);
         let payload;
         try {
-          const res = await fetch(build(base), { cache: 'no-store', signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0' } });
+          const res = await fetch(build(base), { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0' } });
           if (!res.ok) continue;
           payload = await res.json();
         } finally { clearTimeout(t); }
@@ -269,4 +365,4 @@ export default {
 };
 
 // Exported for unit tests (Cloudflare only invokes the default export).
-export { evaluate, marketOpen, yahooSymbol, centDivisor, sanitizeAlerts, SESSIONS };
+export { evaluate, marketOpen, yahooSymbol, centDivisor, sanitizeAlerts, SESSIONS, edgeFetch, EDGE_HOSTS };

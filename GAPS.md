@@ -101,6 +101,26 @@ plan (several items below are officially "owned" by that roadmap).*
 - **Fix**: not a small task — this is SECURITY_ROADMAP Phase 1 (first-party
   Cloudflare quote-proxy Worker with edge caching/batching, then delete the proxy
   ladder). Don't attempt piecemeal; the roadmap doc has the design.
+- **Status 2026-12-11 — reliability half forced early, privacy half open.** The
+  ladder collapsed. Measured from the cloud container: corsmirror answers its own
+  404 page for every URL, cors.lol wants an API key (401), corsproxy.io refuses
+  "keyless legacy" URLs (403), codetabs answers 521, allorigins-raw timed out 3/3,
+  and allorigins-get times out on ~4 calls in 5 (2.3–7 s when it does answer).
+  Stooq answers a JavaScript browser check to every CSV URL. Modelled on the real
+  `pb-data.js` (40 symbols, those measured behaviours), the old ladder priced 29/40 in
+  ~348 s using 815 requests. So: `backend/worker.js` gained `GET /proxy` (an
+  allowlisted pass-through, no cache or rate limit yet), `pb-data.js` asks it
+  **first** when a Worker URL is set (Settings → Connections → Price server, or the
+  push server URL), and the public ladder shrank to allorigins ×2 + codetabs as the
+  fallback. The same model through the edge priced 40/40 in ~9 s with 80 requests.
+  A Stooq miss on 3 different symbols in a row now skips Stooq for 30 min.
+  **Still open:** the Worker has to be deployed (Jan, `cd backend && npx wrangler
+  deploy` — see backend/README.md); `sw.js`'s background ladder doesn't use the edge
+  yet (it has no Worker URL, because the page doesn't post one to it); `FX_PROXIES`
+  still lists corsmirror (FX is direct-first and money-gate pinned, so it was left
+  alone); and everything in roadmap 1.1 beyond the pass-through (batching, edge
+  cache, CORS pinned to the Pages origin, rate limit) — until then `/proxy` is as
+  world-open as the rest of the Worker (#6).
 
 ## 5. No CSP, and React comes from unpkg without integrity hashes
 

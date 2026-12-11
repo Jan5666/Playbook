@@ -188,6 +188,21 @@ Design:
   batched endpoint every 45s ≈ 1.9k req/day. Dozens of devices fit free; paid tier
   ($5/mo) removes thought entirely.
 
+**Progress (2026-12-11) — the "client change" step, ahead of the rest.** The public
+ladder collapsed (GAPS.md #4 has the measurements), so the smallest useful slice
+shipped first. That slice is `GET /proxy?url=` on the existing Worker: an allowlisted
+pass-through (`EDGE_HOSTS`, mirrored in `pb-data.js` and pinned equal by
+`data-edge.test.mjs`) that relays the upstream body with its status in
+`X-Upstream-Status`. `fetchViaProxies` tries it first, and the trimmed public ladder
+(allorigins ×2, codetabs) is the degraded fallback. The client cools an edge that
+doesn't answer, but an edge that answered with an upstream refusal is not cooled.
+The Worker's own cron now fetches Yahoo directly. Its proxy ladder was dead, and
+its `cache: 'no-store'` init throws in workerd at the pinned `compatibility_date`, so
+the cron as written could never have fetched a quote (`worker-edge.test.mjs` pins it).
+**Not done:** batching (`/quote?symbols=`), edge caching, the in-Worker
+upstream ladder + circuit breaker, CORS pinning, rate limiting, the F2
+corroboration guard, `sw.js` switching over, and deleting the public ladder.
+
 **Acceptance:** a full app session (cold start, poll sweeps, detail views, alert
 cron) makes **zero** requests to corsmirror/cors.lol/allorigins/corsproxy.io/codetabs;
 Yahoo sees only the Worker's IPs; pulling the edge's network cable (kill the Worker)

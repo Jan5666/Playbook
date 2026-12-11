@@ -901,9 +901,11 @@ function MarketRotationView(_refMR) {
         // Before the bell — including all of US pre-market — the snapshot is the
         // previous session's, so the chip names that session's date instead of
         // the market's phase.
-        RE('span', { className: 'rot-phase-chip' + (session.phase !== 'closed' && !stale && !priorSession ? ' live' : ''),
+        // US overnight (21:00-04:00 ET) trades, but these are regular-session
+        // figures -- it reads like 'closed', never as a live dot.
+        RE('span', { className: 'rot-phase-chip' + (session.phase !== 'closed' && session.phase !== 'overnight' && !stale && !priorSession ? ' live' : ''),
                      title: snapDay ? 'Figures are for the ' + rotDay(snapDay) + ' session' : undefined },
-          session.phase !== 'closed' && !stale && !priorSession ? RE('span', { className: 'rot-phase-dot' }) : null,
+          session.phase !== 'closed' && session.phase !== 'overnight' && !stale && !priorSession ? RE('span', { className: 'rot-phase-dot' }) : null,
           (stale || priorSession)
             ? (snapDay ? 'Session ' + rotDay(snapDay) : 'Previous session')
             : (copy.phase[session.phase] || 'Market'))),
@@ -2917,7 +2919,9 @@ function CurrentView(_ref7) {
       // just pressed, so silence would read as "it didn't work".
       const msg = !PBCore.hasExtendedSession(market)
         ? 'No pre-market trading on ' + tabLabel(market)
-        : 'No pre-market or after-hours trades yet';
+        : (PBCore.marketSession(market).phase === 'overnight'
+            ? 'No overnight trades yet'
+            : 'No pre-market or after-hours trades yet');
       return React.createElement("div", { className: "hsum-ext empty" },
         React.createElement("div", { className: "hsum-ext-line" }, tag('Pre-market'),
           React.createElement("span", { className: "hsum-ext-note" }, msg)));
@@ -2925,8 +2929,12 @@ function CurrentView(_ref7) {
     const up = est.change >= 0;
     const label = est.kind === 'pre' ? 'Pre-market'
       : est.kind === 'post' ? (est.final ? 'After close' : 'After-hours')
+      : est.kind === 'overnight' ? 'Overnight'
       : 'Extended hrs';
+    // Overnight is measured, like pre-market, against the last REGULAR close
+    // (deriveOvernightExt), so it reads the same way: where the open would be.
     const caption = est.kind === 'pre' ? 'Rough estimate if pre-market prices hold at the open'
+      : est.kind === 'overnight' ? 'Rough estimate if overnight prices hold at the open'
       : est.kind === 'post' ? (est.final ? 'Rough estimate of the move since the last close'
                                          : "Rough estimate of the move since today's close")
       : "Rough estimate vs each holding's last close";
@@ -2957,7 +2965,7 @@ function CurrentView(_ref7) {
     count > 0 ? React.createElement("button", {
       className: "wl-iconbtn" + (showExt ? " on" : ""),
       "aria-label": "Show pre-market moves", "aria-pressed": showExt,
-      title: "Pre-market / after-hours moves",
+      title: "Pre-market / after-hours / overnight moves",
       onClick: () => setExtMarket(m => m === market ? null : market)
     }, React.createElement(Icon, { name: "moon", size: 13 }),
        showExt ? React.createElement("span", { className: "wl-iconbtn-dot" }) : null) : null,
@@ -3743,7 +3751,8 @@ function WatchlistView(_ref8) {
         // Final (session-over) readings label as "After close" — the overnight
         // move stays on the card, but never masquerades as a live tape.
         const extFinal = hasExt && q.extLive === false;
-        const extLabel = q && q.extKind === 'pre' ? 'Pre-market' : q && q.extKind === 'post' ? (extFinal ? 'After close' : 'After-hours') : '';
+        const extLabel = q && q.extKind === 'pre' ? 'Pre-market' : q && q.extKind === 'post' ? (extFinal ? 'After close' : 'After-hours')
+          : q && q.extKind === 'overnight' ? 'Overnight' : '';
         const extSym = (MARKET_CURRENCY[w.market] || MARKET_CURRENCY.US).sym;
         return React.createElement("div", {
           key: w.id,

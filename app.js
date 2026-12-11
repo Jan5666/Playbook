@@ -1889,9 +1889,13 @@ function usePriceFeed(order, fetchKey) {
         // has to stay strictly more powerful than the poll, or "I pressed refresh and
         // nothing happened" just moves somewhere new.
         const nowMs = Date.now();
+        // Since 6 Dec 2026 the US also trades OVERNIGHT (21:00-04:00 ET = 04:00-11:00
+        // SAST in winter), so those names are no longer settled in the SA morning --
+        // but the poll takes each at most every 5 minutes (quoteOvernightFresh), and
+        // prioritizeSweep still puts the trading JSE book ahead of them.
         const due = force ? orderRef.current : orderRef.current.filter(it => {
           const q = PBStore.getPrices()[priceKey(it.market, it.ticker)];
-          return !PBCore.quoteSettled(q, it.market, nowMs);
+          return !PBCore.quoteSettled(q, it.market, nowMs) && !PBCore.quoteOvernightFresh(q, it.market, nowMs);
         });
         // What the user is waiting on goes first: symbols with nothing (or the wrong
         // session) to show, then markets trading right now, then the rest. In the SA
@@ -2893,6 +2897,14 @@ function describeOutcome(o) {
     case 'push-test-failed':       return 'Test failed (' + (d.status || '?') + ')';
     case 'push-test-error':        return 'Test failed — is the server reachable?';
     case 'push-disconnected':      return 'Background push disconnected';
+    // price server (Settings -> Connections; PBData.probeEdge + App's connect/remove)
+    case 'price-server-no-url':     return 'Paste your Worker URL first';
+    case 'price-server-not-https':  return 'Price server must be an https:// URL';
+    case 'price-server-unreachable': return "Couldn't reach a Playbook Worker at that URL";
+    case 'price-server-old-worker': return 'That Worker predates the price route. Redeploy it, then connect again';
+    case 'price-server-no-quotes':  return "Worker reached, but Yahoo didn't answer. Try again in a minute";
+    case 'price-server-connected':  return 'Price server connected' + (typeof d.ms === 'number' && isFinite(d.ms) ? ` (test quote ${Math.round(d.ms)} ms)` : '');
+    case 'price-server-removed':    return 'Price server removed';
     // price feed (rationalized to one message)
     case 'feed-unreachable':       return 'Price feed unreachable — showing last known prices';
     // backup
@@ -2988,6 +3000,7 @@ const SETTINGS_SCHEMA = [
   { name: 'iconTheme',       key: 'pb.iconTheme.v1',       default: (typeof window !== 'undefined' && window.__pbIconTheme) || 'dark' },
   { name: 'perplexityKey',   key: 'pb.perplexityKey.v1',   default: '' },
   { name: 'pushBackend',     key: 'pb.pushBackend.v1',     default: '' },
+  { name: 'priceServer',     key: 'pb.priceServer.v1',     default: '' },
   { name: 'displayCurrency', key: 'pb.displayCurrency.v1', default: 'USD' },
   { name: 'donutPalette',    key: 'pb.donutPalette.v1',    default: 'spectrum' },
   { name: 'donutTopN',       key: 'pb.donutTopN.v1',       default: 10 },
@@ -3124,6 +3137,13 @@ function App() {
   }, [iconTheme]);
   const perplexityKey = PBStore.useSetting('perplexityKey');
   const pushBackend = PBStore.useSetting('pushBackend');
+  // Prices go through the user's own Worker when one is known (Settings ->
+  // Connections -> Price server, else the push server URL -- it is the same
+  // Worker). Configured during render, not in an effect: it is an idempotent
+  // assignment, and the first price sweep starts in an effect below, which must
+  // already see it.
+  const priceServer = PBStore.useSetting('priceServer');
+  PBData.configure({ edgeBase: normalizeBackend(priceServer || pushBackend) || '' });
   const setPushBackend = useCallback((v) => PBStore.setSetting('pushBackend', v), []);
   const displayCurrency = PBStore.useSetting('displayCurrency');
   const setDisplayCurrency = useCallback((v) => PBStore.setSetting('displayCurrency', v), []);
@@ -3507,9 +3527,22 @@ function App() {
   // Optional server-push backend for always-on, app-closed alerts (premium tier).
   const { pushStatus, connectPush: _connectPush, testPush: _testPush, disconnectPush: _disconnectPush } =
     usePushBackend(pushBackend, setPushBackend, alerts, notifPerm);
-  const { connectPush, testPush, disconnectPush, saveBackup, exportHoldings } = useToastEvents({
+  // Price server (Settings -> Connections). Only a URL that passed the probe -- a
+  // Worker with the /proxy route that returned a real quote -- is saved, so a typo
+  // can never quietly route every price at a dead host.
+  const _connectPriceServer = useCallback(async (raw) => {
+    const out = await PBData.probeEdge(raw);
+    if (out && out.ok) PBStore.setSetting('priceServer', normalizeBackend(String(raw)));
+    return out;
+  }, []);
+  const _disconnectPriceServer = useCallback(() => {
+    PBStore.setSetting('priceServer', '');
+    return { ok: true, code: 'price-server-removed' };
+  }, []);
+  const { connectPush, testPush, disconnectPush, saveBackup, exportHoldings, connectPriceServer, disconnectPriceServer } = useToastEvents({
     connectPush: _connectPush, testPush: _testPush, disconnectPush: _disconnectPush,
     saveBackup: saveBackupFile, exportHoldings: saveHoldingsCsv,
+    connectPriceServer: _connectPriceServer, disconnectPriceServer: _disconnectPriceServer,
   }, toast);
   const cloudBackup = useCloudBackup(pushBackend, toast);
   const requestNotifPerm = useCallback(async () => {
@@ -3839,6 +3872,8 @@ function App() {
     onConnectPush: connectPush,
     onTestPush: testPush,
     onDisconnectPush: disconnectPush,
+    onConnectPriceServer: connectPriceServer,
+    onDisconnectPriceServer: disconnectPriceServer,
     onClose: () => setShowSettings(false)
   }), showAlerts && React.createElement(AlertsModal, {
     alerts: shownAlerts,
@@ -4190,6 +4225,9 @@ const SessionBadge = React.memo(function SessionBadge({ market, quote }) {
   const label = phase === 'pre' ? 'Pre-market'
     : phase === 'post' ? 'After-hours'
     : phase === 'open' ? 'Open'
+    // US overnight session (21:00-04:00 ET since 6 Dec 2026): trading, but not the
+    // regular session -- the day move above it is still the last close's.
+    : phase === 'overnight' ? 'Overnight'
     : (nextOpen ? `Closed · opens ${nextOpen}` : 'Closed');
   return React.createElement("div", { className: `session-badge session-${phase}` },
     React.createElement("span", { className: "session-dot" }),
@@ -4225,7 +4263,8 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
   // overnight "move after the close"); label it "After close" so it never
   // masquerades as a live after-hours tape.
   const extFinal = hasExt && quote.extLive === false;
-  const extLabel = quote.extKind === 'pre' ? 'Pre-market' : quote.extKind === 'post' ? (extFinal ? 'After close' : 'After-hours') : '';
+  const extLabel = quote.extKind === 'pre' ? 'Pre-market' : quote.extKind === 'post' ? (extFinal ? 'After close' : 'After-hours')
+    : quote.extKind === 'overnight' ? 'Overnight' : '';
   // Is the day move a live figure, or the last completed session's? Drives the
   // "Today" / "At close" label below. CRYPTO never closes, so it is always live.
   const dayAtClose = !!market && market !== 'CRYPTO' && marketSession(market).phase !== 'open';

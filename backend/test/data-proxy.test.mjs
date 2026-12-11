@@ -86,13 +86,19 @@ PBData._setLastGoodProxy(null);
 PBData._resetProxyHealth();
 const GOOD = '{"chart":{"result":[{"meta":{"regularMarketPrice":1}}],"error":null}}';
 let refusedCalls = [];
+// The ladder's first entry refuses (whichever proxy that is -- the list changed
+// on 2026-12-11 when three dead/key-gated proxies were removed).
+const FIRST = PBData.orderedProxies()[0];
+const FIRST_URL = FIRST.build('https://x.test/');
+const firstHost = new URL(FIRST_URL).host + new URL(FIRST_URL).pathname;
 globalThis.fetch = async (u) => {
   refusedCalls.push(u);
-  return { ok: true, text: async () => (u.includes('corsmirror.com') ? YAHOO_401 : GOOD) };
+  const h = new URL(u).host + new URL(u).pathname;
+  return { ok: true, text: async () => (h === firstHost ? YAHOO_401 : GOOD) };
 };
 const viaNext = await PBData.fetchViaProxies('https://query1.finance.yahoo.com/v8/finance/chart/REFUSED');
 ok('refusal: the next proxy is asked and its body returned', viaNext === GOOD && refusedCalls.length === 2, `tried ${refusedCalls.length}`);
-ok('refusal: the refused proxy is not floated as lastGoodProxy', PBData._lastGoodProxy !== 'corsmirror');
+ok('refusal: the refused proxy is not floated as lastGoodProxy', PBData._lastGoodProxy !== FIRST.name);
 PBData._resetProxyHealth();
 
 // ── The price sweep rides the gate's PRIORITY lane ──────────────────────────
@@ -214,7 +220,7 @@ let stalled = await Promise.race([
   new Promise(r => setTimeout(() => r('HUNG'), 4000))
 ]);
 ok('stalled body: settles instead of hanging forever', stalled !== 'HUNG');
-ok('stalled body: all proxies tried, returns null', stalled === null && stalls === 6);
+ok('stalled body: all proxies tried, returns null', stalled === null && stalls === PBData.orderedProxies().length, `tried ${stalls}`);
 ok('stalled body: honours the deadline (not the 4s guard)', Date.now() - t0 < 3000);
 
 // …and the in-flight entry must be freed, or that url is dead for the session.
