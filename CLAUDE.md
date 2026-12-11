@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v125`), or installed PWAs serve stale assets offline.
+`playbook-shell-v126`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -507,7 +507,15 @@ Adding a **new runtime file** additionally requires ALL of:
   "prices take a long time": modelled on the real `pb-data.js`, 40 symbols took ~348 s
   and 815 requests and still left 11 unpriced. `backend/worker.js` `GET /proxy?url=` is
   now the first rung whenever a Worker URL is known (Settings -> Connections -> Price
-  server, else the push server URL); the public ladder is allorigins x2 + codetabs.
+  server, else the push server URL). **The public ladder was replaced wholesale on
+  2026-12-12**: allorigins.win went to 500/timeouts and codetabs stayed 521, so 15 other
+  keyless proxies were probed with the Pages origin. Only four returned a Yahoo chart
+  WITH `Access-Control-Allow-Origin`: allorigins.hexlet.app (`/raw`, `/get`), the
+  `cors-get-proxy.sirjosh.workers.dev` Worker and `r.jina.ai`. All four went 96/96 at
+  8-way concurrency. The ladder is hexlet-raw > sirjosh > hexlet-get > jina. jina wraps
+  the body in a `Markdown Content:` header, which its `unwrap` strips. sirjosh is one
+  person's free Worker with a daily cap. **Re-probe before trusting any free proxy for
+  long**: this list has died twice in two days. FX and sw.js use only the two raw-body ones.
   Three things are load-bearing. (1) `EDGE_HOSTS` exists twice (worker allowlist,
   client routing) and `data-edge.test.mjs` pins them equal. (2) An edge that ANSWERED
   is healthy even when the upstream refused: Yahoo's 429 envelope or Stooq's bot wall
