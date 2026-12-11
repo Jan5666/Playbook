@@ -213,6 +213,11 @@ try {
   console.log('  conn cards:', JSON.stringify(connCards));
   ok('Connections: AI news card', connCards.some(t => /AI news/i.test(t)));
   ok('Connections: push server card', connCards.some(t => /push server/i.test(t)));
+  // 2026-12-11: the user's own Worker as the price route (GET /proxy). No URL saved
+  // and no push server in this seed, so it must say prices use the public proxies.
+  const psCard = await evals(ws, `const c=[...document.querySelectorAll('.conn-card')].find(c=>/Price server/i.test(c.textContent)); return c ? c.innerText : null;`);
+  ok('Connections: price server card, unconnected', !!psCard && /Public proxies/i.test(psCard) && /backend\/README\.md/.test(psCard), psCard);
+  ok('Connections: price server is the first card (it is what makes prices fast)', /Price server/i.test(connCards[0] || ''), connCards[0]);
   await shot(ws, 'settings-connections');
 
   // ── Diagnostics: the viewport/safe-area readout ──

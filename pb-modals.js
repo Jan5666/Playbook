@@ -1117,7 +1117,8 @@ function diagnosticsRows(d, cacheName) {
 function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                         positions, contributions, onExport, onExportHoldings, onImport, cloudBackup, onDeleteHoldings,
                         tabOrder, hiddenTabs,
-                        pushStatus, onConnectPush, onTestPush, onDisconnectPush, onClose }) {
+                        pushStatus, onConnectPush, onTestPush, onDisconnectPush,
+                        onConnectPriceServer, onDisconnectPriceServer, onClose }) {
   const { Icon, fmt, fmtCcy, useBodyScrollLock, computeFxSnapshot, formatCode, normalizeCode, positionDisplayName, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE } = window.PBApp;
   const prices = PBStore.usePricesMap();
   // Settings edited here are read/written directly on the store (no prop-drilling).
@@ -1126,6 +1127,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const ribbonMode = PBStore.useSetting('ribbonMode');
   const perplexityKey = PBStore.useSetting('perplexityKey');
   const pushBackend = PBStore.useSetting('pushBackend');
+  const priceServer = PBStore.useSetting('priceServer');
   const iconTheme = PBStore.useSetting('iconTheme');
   const theme = PBStore.useSetting('theme');
   const donutPalette = PBStore.useSetting('donutPalette');
@@ -1138,6 +1140,8 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const [pkDraft, setPkDraft] = useState(perplexityKey || '');
   const [pkReveal, setPkReveal] = useState(false);
   const [pushDraft, setPushDraft] = useState(pushBackend || '');
+  const [psDraft, setPsDraft] = useState(priceServer || '');
+  const [psCheck, setPsCheck] = useState(null); // null | { pending: true } | the probe's outcome
   const [restoreCode, setRestoreCode] = useState('');
   const [restoreBusy, setRestoreBusy] = useState(false);
   const [restoreErr, setRestoreErr] = useState('');
@@ -1155,6 +1159,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   useBodyScrollLock();
   useEffect(() => { setPkDraft(perplexityKey || ''); }, [perplexityKey]);
   useEffect(() => { setPushDraft(pushBackend || ''); }, [pushBackend]);
+  useEffect(() => { setPsDraft(priceServer || ''); }, [priceServer]);
   // Measured on entry to the section, not on mount: the probes touch the DOM, so
   // they should only run when someone is actually looking at the readout.
   useEffect(() => {
@@ -1213,6 +1218,20 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const pkConfigured = !!perplexityKey;
   const savePk = () => PBStore.setSetting('perplexityKey', pkDraft.trim());
   const clearPk = () => { setPkDraft(''); PBStore.setSetting('perplexityKey', ''); };
+  // Price server: App probes the URL and saves it only if a real quote came back
+  // (a typo would otherwise route every price at a dead host); the toast saying
+  // why it failed is App's too (useToastEvents). This keeps only the card's state.
+  const connectPriceServer = async () => {
+    if (!onConnectPriceServer) return;
+    setPsCheck({ pending: true });
+    let out = null;
+    try { out = await onConnectPriceServer(psDraft); } catch (_e) { out = null; }
+    setPsCheck(out || { ok: false });
+  };
+  const clearPriceServer = () => {
+    setPsDraft(''); setPsCheck(null);
+    if (onDisconnectPriceServer) onDisconnectPriceServer();
+  };
   // Cloud backup handlers
   const cb = cloudBackup || {};
   const cbStatusLabel = {
@@ -1722,7 +1741,50 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
         ),
         activeSection === 'connections' && React.createElement("div", { className: "settings-section" },
           React.createElement("div", { className: "settings-row-desc mb-3" },
-            "Optional integrations that power AI news and always-on alerts. Keys and URLs are stored locally in this browser only."),
+            "Optional integrations that power faster prices, AI news and always-on alerts. Keys and URLs are stored locally in this browser only."),
+          // ── Price server (the user's own Worker, GET /proxy) ──
+          (() => {
+            const checking = !!(psCheck && psCheck.pending);
+            const failed = psCheck && !psCheck.ok && !checking;
+            const viaPush = !priceServer && !!pushBackend;
+            const on = !!priceServer;
+            const meta = checking ? { cls: '', label: 'Checking…' }
+              : failed ? { cls: 'err', label: 'Not connected' }
+              : on ? { cls: 'ok', label: 'Connected' }
+              : viaPush ? { cls: 'ok', label: 'Via push server' }
+              : { cls: 'warn', label: 'Public proxies' };
+            const body = checking ? 'Checking the Worker and fetching a test quote…'
+              : failed ? 'Not saved. Check the URL, and that the Worker is deployed and up to date (backend/README.md: cd backend && npx wrangler deploy).'
+              : on ? 'Prices load through your own Worker, straight from Yahoo. The free public proxies are only a fallback.'
+              : viaPush ? 'Prices load through your push server (the same Worker). Paste a URL here only to use a different one.'
+              : 'Prices currently come through free public proxies, and most of those have stopped working, which is why loading is slow. Deploy the free Worker in the backend/ folder (backend/README.md), then paste its URL here to fetch prices straight from Yahoo.';
+            return React.createElement("div", { className: "conn-card " + meta.cls },
+              React.createElement("div", { className: "conn-card-head" },
+                React.createElement("div", { className: "conn-card-icon" }, React.createElement(Icon, { name: "refresh", size: 16 })),
+                React.createElement("div", { className: "conn-card-titles" },
+                  React.createElement("div", { className: "conn-card-title" }, "Price server"),
+                  React.createElement("div", { className: "conn-card-sub" }, "Your Cloudflare Worker")),
+                React.createElement("span", { className: "conn-status" + ((on || viaPush) && !failed ? " on" : "") }, meta.label)),
+              React.createElement("div", { className: "conn-card-body" }, body),
+              React.createElement("div", { className: "pk-row" },
+                React.createElement("input", {
+                  type: "url", inputMode: "url", autoComplete: "off",
+                  autoCapitalize: "none", spellCheck: false,
+                  placeholder: "https://playbook-push.<you>.workers.dev",
+                  value: psDraft,
+                  onChange: e => setPsDraft(e.target.value),
+                  className: "pk-input", "aria-label": "Price server URL"
+                }),
+                React.createElement("button", {
+                  className: "btn btn-primary btn-xs", type: "button",
+                  disabled: checking || (on && psDraft.trim().replace(/\/+$/, '') === priceServer && !failed),
+                  onClick: connectPriceServer
+                }, checking ? "…" : "Connect")),
+              on && React.createElement("div", { className: "pk-actions" },
+                React.createElement("button", {
+                  className: "btn btn-ghost btn-xs", type: "button", onClick: clearPriceServer
+                }, "Remove")));
+          })(),
           // ── AI news (Perplexity) ──
           React.createElement("div", { className: "conn-card" + (pkConfigured ? " ok" : "") },
             React.createElement("div", { className: "conn-card-head" },
@@ -2060,7 +2122,10 @@ function PriceChart(_refChart) {
     // after-hours / pre-market readout sits instead of snapping back down to the
     // regular close and drawing a phantom drop at the end.
     const liveP = (quote.extPrice != null && quote.extKind) ? quote.extPrice : quote.price;
-    const liveSession = quote.extKind === 'post' ? 'post'
+    // An overnight print (US, 21:00-04:00 ET) carries on from the evening's
+    // after-hours tape -- Yahoo's 1m chart has no overnight bars -- so it is drawn
+    // in the post-session style, never as a regular-hours point.
+    const liveSession = (quote.extKind === 'post' || quote.extKind === 'overnight') ? 'post'
       : quote.extKind === 'pre' ? 'pre'
       : (rawPoints[rawPoints.length - 1].session || 'regular');
     const lastP = rawPoints[rawPoints.length - 1].p;

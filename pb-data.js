@@ -17,7 +17,7 @@
   // the destructure is established once. (priceKey is the only one the proxy
   // ladder itself could need; the rest are forward-looking.)
   const { yahooSymbol, centDivisor, parseYahooQuote, buildDailyBars,
-          deriveDayMove, deriveIntradayExt, plausiblePriceMove, marketSession,
+          deriveDayMove, deriveIntradayExt, deriveOvernightExt, plausiblePriceMove, marketSession,
           marketDayKey, regularTickAfterBars, hasExtendedSession, resolveTradingWindows,
           MARKET_CURRENCY, priceKey, pLimit } = PBCore;
 
@@ -34,22 +34,50 @@
   // (allorigins /get → {contents:"..."}) can still be parsed by callers that
   // expect raw upstream text.
   //
-  // The list is intentionally diverse: corsmirror is fastest and most stable in
-  // production; cors.lol is fast but rate-limits aggressively; allorigins is
-  // reliable when its edge isn't 5xx-flapping; corsproxy.io blocks deployed
-  // origins on its free tier (still useful for localhost dev). `lastGoodProxy`
-  // floats the most-recently-successful proxy to the front of the next call so
-  // we don't waste the user's latency budget on a known-failing edge.
+  // `lastGoodProxy` floats the most-recently-successful proxy to the front of the
+  // next call so we don't waste the user's latency budget on a known-failing edge.
+  //
+  // MEASURED 2026-12-11 (real Yahoo URLs, every proxy, from a datacenter IP): the
+  // free ladder had collapsed, and that -- not the sweep -- was "prices take a long
+  // time to load". corsmirror answered its own 404 page for EVERY url (example.com
+  // included: the API is gone), cors.lol now answers 401 api_key_required,
+  // corsproxy.io 403 keyless_legacy_url ("Anonymous legacy proxy URLs are no longer
+  // supported"), codetabs Cloudflare 521, and allorigins timed out on 4 of 5 calls
+  // (the 5th took 2-7 s). The three that are gone for good are removed rather than
+  // left to fail: a key-gated proxy never recovers keyless, and corsmirror's 404
+  // was invisible to the health tracker (a 404 is normally the upstream's verdict on
+  // the symbol). allorigins and codetabs stay as the degraded fallback.
+  //
+  // The real fix is the EDGE below: the user's own Cloudflare Worker
+  // (backend/worker.js, GET /proxy?url=) answered the same Yahoo URLs in ~0.3 s.
   const CORS_PROXIES = [
-    { name: 'corsmirror',     build: url => `https://corsmirror.com/v1?url=${encodeURIComponent(url)}`,     unwrap: t => t },
-    { name: 'cors.lol',       build: url => `https://api.cors.lol/?url=${encodeURIComponent(url)}`,         unwrap: t => t },
     { name: 'allorigins-get', build: url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, unwrap: t => {
         try { const d = JSON.parse(t); return typeof d.contents === 'string' ? d.contents : t; } catch { return t; }
       } },
     { name: 'allorigins-raw', build: url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, unwrap: t => t },
-    { name: 'corsproxy.io',   build: url => `https://corsproxy.io/?${encodeURIComponent(url)}`,             unwrap: t => t },
     { name: 'codetabs',       build: url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`, unwrap: t => t }
   ];
+  // ─── The first-party edge (SECURITY_ROADMAP 1.1, first step) ────────────────
+  // When the app knows the user's Worker URL (cfg.edgeBase, injected by app.js via
+  // PBData.configure), every allowlisted upstream is asked through it FIRST, ahead
+  // of lastGoodProxy, and the public ladder is the fallback. It mirrors the
+  // Worker's EDGE_HOSTS: asking the edge for a host it refuses would be a 403 that
+  // reads as the edge failing and cools it for everything else.
+  const EDGE_NAME = 'edge';
+  const EDGE_HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com', 'feeds.finance.yahoo.com',
+    'stooq.com', 'lt.morningstar.com', 'fred.stlouisfed.org', 'stockanalysis.com'];
+  function edgeBase() {
+    const b = typeof cfg.edgeBase === 'string' ? cfg.edgeBase.trim().replace(/\/+$/, '') : '';
+    return /^https:\/\/[^\s/?#]+/i.test(b) ? b : '';
+  }
+  function edgeFor(url) {
+    const base = edgeBase();
+    if (!base) return null;
+    let host = '';
+    try { host = new URL(url).hostname.toLowerCase(); } catch (_e) { return null; }
+    if (EDGE_HOSTS.indexOf(host) < 0) return null;
+    return { name: EDGE_NAME, edge: true, build: u => `${base}/proxy?url=${encodeURIComponent(u)}`, unwrap: t => t };
+  }
   let lastGoodProxy = null;
   // Per-proxy health. Floating the last success to the front was the only memory
   // the ladder had, so a proxy that had DIED stayed in its slot and every URL that
@@ -73,7 +101,11 @@
     const h = proxyHealth[name] || (proxyHealth[name] = { fails: 0, at: 0 });
     h.fails++; h.at = Date.now();
   }
-  function orderedProxies() {
+  // `url` (optional) lets the edge join the ladder: FIRST, ahead of lastGoodProxy,
+  // unless it is cooling -- then LAST, so an unreachable Worker costs one quick
+  // failure per cooldown instead of one per symbol. Without a url (or with no
+  // edge configured, or a host the edge does not serve) this is the public ladder.
+  function orderedProxies(url) {
     let base = CORS_PROXIES;
     if (lastGoodProxy) {
       const idx = CORS_PROXIES.findIndex(p => p.name === lastGoodProxy);
@@ -81,7 +113,10 @@
     }
     const now = Date.now();
     const cooling = base.filter(p => proxyCooling(p.name, now));
-    return cooling.length ? base.filter(p => !proxyCooling(p.name, now)).concat(cooling) : base;
+    const pub = cooling.length ? base.filter(p => !proxyCooling(p.name, now)).concat(cooling) : base;
+    const edge = url ? edgeFor(url) : null;
+    if (!edge) return pub;
+    return proxyCooling(EDGE_NAME, now) ? pub.concat(edge) : [edge].concat(pub);
   }
   // Detect proxy responses that returned 200 but contain an upstream error or
   // rate-limit message. Treating these as success would silently propagate
@@ -90,6 +125,7 @@
   // exist / is malformed), as opposed to a verdict on whoever sent it. Asking
   // another proxy cannot change these, so they end the ladder.
   const UPSTREAM_ANSWER_CODES = /^(not found|bad request|unprocessable entity)$/i;
+  const UPSTREAM_ENVELOPE = /^\s*\{\s*"(chart|quoteSummary|finance)"\s*:/;
   function looksLikeProxyError(body) {
     if (!body || body.length < 20) return true;
     const head = body.slice(0, 200);
@@ -115,7 +151,7 @@
     // refusing kept first place and kept costing symbols their quotes, while the
     // five edges behind it were never asked. A refusal now falls through to the
     // next proxy (a different egress IP) and counts against this one's health.
-    if (/^\s*\{\s*"(chart|quoteSummary|finance)"\s*:/.test(head)) {
+    if (UPSTREAM_ENVELOPE.test(head)) {
       if (!/"result"\s*:\s*null/.test(head)) return false;
       const code = (/"code"\s*:\s*"([^"]*)"/.exec(head) || [])[1];
       return !!code && !UPSTREAM_ANSWER_CODES.test(code);
@@ -158,7 +194,10 @@
       const t = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
       try {
         const res = await fetch(url, ctrl ? Object.assign({}, init, { signal: ctrl.signal }) : init);
-        if (!res.ok) return { ok: false, status: res.status, value: null };
+        // A 404's body is read too (same deadline): a pass-through proxy relays
+        // Yahoo's "no such symbol" envelope with Yahoo's own 404, and that is an
+        // answer the ladder should stop on, not a reason to ask every other proxy.
+        if (!res.ok) return { ok: false, status: res.status, value: res.status === 404 ? await read(res) : null };
         return { ok: true, status: res.status, value: await read(res) };
       } finally { if (t) clearTimeout(t); }
     }, { priority: !!priority });
@@ -167,11 +206,29 @@
     const existing = _inflight.get(url);
     if (existing) return existing;
     const run = (async () => {
-      for (const px of orderedProxies()) {
+      for (const px of orderedProxies(url)) {
         try {
           const out = await fetchWithDeadline(px.build(url), { cache: 'no-store' }, timeoutMs, r => r.text(), priority);
-          if (!out.ok) { if (out.status !== 404) noteProxy(px.name, false); continue; }
+          if (!out.ok) {
+            // The upstream's own not-found envelope, relayed with its 404: an answer.
+            if (out.status === 404 && typeof out.value === 'string' && UPSTREAM_ENVELOPE.test(out.value.slice(0, 200))
+                && !looksLikeProxyError(out.value)) {
+              return out.value;
+            }
+            if (out.status !== 404 || px.edge) noteProxy(px.name, false);
+            continue;
+          }
           const body = px.unwrap(out.value);
+          if (px.edge) {
+            // The edge ANSWERED, so it is healthy whatever the upstream said: it
+            // relays every upstream reply as a 200 (see worker.js edgeFetch). A body
+            // that is a refusal (Yahoo throttling the Worker's IP, Stooq's browser
+            // check) falls through to the public ladder WITHOUT cooling the edge --
+            // cooling it would send every other symbol down the slow ladder too.
+            noteProxy(px.name, true);
+            if (looksLikeProxyError(body)) continue;
+            return body;
+          }
           if (looksLikeProxyError(body)) { noteProxy(px.name, false); continue; }
           lastGoodProxy = px.name;
           noteProxy(px.name, true);
@@ -183,6 +240,31 @@
     _inflight.set(url, run);
     run.finally(() => _inflight.delete(url));
     return run;
+  }
+
+  // Settings -> Connections -> Price server: is this URL a Worker that can serve
+  // prices? Two round-trips, both bounded: /health must report the edge route
+  // (a Worker deployed before it existed answers {ok:true} without `edge`), then
+  // one real quote must come back through /proxy. Returns an outcome, never throws;
+  // its copy lives in app.js (the App edge toasts it, like every outcome).
+  async function probeEdge(rawBase) {
+    const b = typeof rawBase === 'string' ? rawBase.trim().replace(/\/+$/, '') : '';
+    if (!b) return { ok: false, code: 'price-server-no-url' };
+    if (!/^https:\/\/[^\s/?#]+/i.test(b)) return { ok: false, code: 'price-server-not-https' };
+    try {
+      const h = await fetchWithDeadline(b + '/health', { cache: 'no-store' }, 8000, r => r.text(), true);
+      let health = null;
+      try { health = h.ok ? JSON.parse(h.value) : null; } catch (_e) {}
+      if (!health || health.ok !== true) return { ok: false, code: 'price-server-unreachable', status: h.status };
+      if (health.edge !== true) return { ok: false, code: 'price-server-old-worker' };
+      const t0 = Date.now();
+      const probe = 'https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d&range=1d';
+      const q = await fetchWithDeadline(`${b}/proxy?url=${encodeURIComponent(probe)}`, { cache: 'no-store' }, 8000, r => r.text(), true);
+      if (!q.ok || !/"regularMarketPrice"\s*:/.test(q.value || '')) return { ok: false, code: 'price-server-no-quotes' };
+      return { ok: true, code: 'price-server-connected', ms: Date.now() - t0 };
+    } catch (_e) {
+      return { ok: false, code: 'price-server-unreachable' };
+    }
   }
 
   // Test seams (Node only; harmless in browser).
@@ -668,11 +750,12 @@
     const prio = { priority: !!opts.priority };
     const dailyText = await fetchViaProxies(dailyUrl, prio);
     let quote = null;
+    let dailyMeta = null;
     if (dailyText) {
       try {
         const data = JSON.parse(dailyText);
         const result = data?.chart?.result?.[0];
-        if (result) quote = parseYahooQuote(result, market);
+        if (result) { quote = parseYahooQuote(result, market); dailyMeta = result.meta || null; }
       } catch (_e) {}
     }
     // If the regular-session price is older than ~30 minutes, ask Yahoo for the
@@ -717,7 +800,18 @@
     const intradayRedundant = market !== 'CRYPTO' && !hasExtendedSession(market)
       && phase === 'open' && !!quote
       && quote.sessionDay != null && quote.sessionDay === marketDayKey(Date.now(), market);
-    if ((looksStale || inExtHours) && !intradayRedundant) {
+    // OVERNIGHT (US, 21:00-04:00 ET): the daily response already holds the whole
+    // answer -- meta.fulldayPrice is the overnight price and quote.price the last
+    // regular close it is measured from (see PBCore.deriveOvernightExt). The 1m
+    // chart has no overnight bars, so the second request could only add the
+    // after-close reading this one supersedes. Skipping it halves an overnight
+    // sweep, which matters: the whole US book is due every 5 minutes through the
+    // SA morning, beside the JSE open. With no reading (no fulldayPrice, no move
+    // yet) the intraday call runs as before and the after-close chip stays.
+    const overnight = (quote && phase === 'overnight')
+      ? deriveOvernightExt(dailyMeta, market, quote.price, Date.now()) : null;
+    if (overnight) quote = { ...quote, ...overnight, source: 'yahoo+overnight' };
+    if ((looksStale || inExtHours) && !intradayRedundant && !overnight) {
       const intraUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1m&range=1d&includePrePost=true${cb}`;
       const intraText = await fetchViaProxies(intraUrl, prio);
       if (intraText) {
@@ -811,15 +905,41 @@
       console.warn(`Price fetch failed for ${ticker} (${market})`);
       return null;
     }
+    // Stooq sits behind a JavaScript browser check now (measured 2026-12-11: every
+    // CSV url answers an HTML "This site requires JavaScript to verify your
+    // browser" page), which no proxy can pass. Each Yahoo miss used to walk the
+    // WHOLE ladder again for Stooq -- twice per sweep, with the retry pass -- and
+    // get nothing. When no route yields a body for STOOQ_TRIP_SYMBOLS DIFFERENT
+    // symbols in a row, Stooq is skipped for STOOQ_BACKOFF_MS. Distinct symbols,
+    // because one ticker Stooq doesn't know (its bare "No data" reply is under
+    // looksLikeProxyError's 20-char floor, so it reads as a miss) -- missed again
+    // by the retry pass -- must not switch the fallback off for the whole book.
+    // Any Stooq answer clears the count; a CSV that merely has no rows is about the
+    // symbol and counts as an answer.
+    if (Date.now() < stooqBackoffUntil) {
+      console.warn(`Price fetch failed for ${ticker} (${market})`);
+      return null;
+    }
     const stooqUrl = `https://stooq.com/q/d/l/?s=${stooqSymbol(ticker, market)}&i=d`;
     const stooqText = await fetchViaProxies(stooqUrl, prio);
     if (stooqText) {
+      stooqMisses.clear();
       const stooqQuote = parseStooqCsv(stooqText, market);
       if (stooqQuote) return stooqQuote;
+    } else {
+      stooqMisses.add(stooqUrl);
+      if (stooqMisses.size >= STOOQ_TRIP_SYMBOLS) {
+        stooqBackoffUntil = Date.now() + STOOQ_BACKOFF_MS;
+        stooqMisses.clear();
+      }
     }
     console.warn(`Price fetch failed for ${ticker} (${market})`);
     return null;
   }
+  const STOOQ_BACKOFF_MS = 30 * 60 * 1000;
+  const STOOQ_TRIP_SYMBOLS = 3;
+  let stooqBackoffUntil = 0;
+  const stooqMisses = new Set();
   // At most SWEEP_WORKERS symbols are in flight at once (below), so the sweep never
   // bursts the shared CORS proxies into their rate limits, and its reads ride the
   // gate's priority lane. Per-symbol failures are kept out of `results` so callers
@@ -1358,7 +1478,7 @@
 
   const PBData = {
     configure,
-    fetchViaProxies, looksLikeProxyError, orderedProxies,
+    fetchViaProxies, looksLikeProxyError, orderedProxies, EDGE_HOSTS, probeEdge,
     fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory,
     parseIntradayResult, fetchIntradayBars,
     fetchTrendingSymbols, fetchScreenerSymbols, fetchHotStocks,
@@ -1369,6 +1489,7 @@
     fetchFxRates, fetchHistoricalFx,
     _setLastGoodProxy,
     _resetProxyHealth,
+    _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },
     // Test hook: the FX cache + in-flight maps are module-private, so the
     // characterization suite needs a way to start each scenario cold.
     _resetFxCache() {
