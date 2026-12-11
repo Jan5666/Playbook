@@ -2610,6 +2610,31 @@ function usePortfolio(fxRates) {
     }]);
     return { ok: true, code: 'sale-recorded' };
   };
+  // Apply the trades the user ticked in the Luno screenshot review. The money step
+  // is PBCore.applyCryptoTrades (pure, tested): coins net of Luno's coin fee, cost
+  // per coin = the trade price in rand, sells off the holding. This only fetches
+  // each trade day's USD/ZAR rate first (FX-at-cost, and the conversion into a
+  // holding whose cost is booked in dollars), then stores the result.
+  const importCryptoTrades = async (trades) => {
+    const list = (trades || []).filter(t => t && t.coins > 0);
+    const today = PBCore.localDateKey();
+    const fxOn = {};
+    const days = Array.from(new Set(list.map(t => t.date).filter(d => d && d !== today)));
+    for (const d of days) {
+      const h = await fetchHistoricalFx(d, 'ZAR');
+      if (h != null) fxOn[d] = h;
+    }
+    const names = {};
+    (DATA.CRYPTO_SUGGESTIONS || []).forEach(c => { names[c.ticker] = c.name; });
+    // Read the live store, not the render-time `positions` closure: the FX awaits
+    // above can span other writes.
+    const res = PBCore.applyCryptoTrades(PBStore.getCollection('positions') || [], list, {
+      rates: fxRates?.rates || null, fxOn, today, nowIso: new Date().toISOString(), uid, names,
+    });
+    setPositions(res.positions);
+    if (res.transactions.length) setTransactions(prev => [...prev, ...res.transactions]);
+    return { ok: true, code: 'crypto-trades-applied', ...res.counts };
+  };
   const updatePosition = async (id, updates) => {
     const existing = positions.find(p => p.id === id);
     const today = PBCore.localDateKey();
@@ -2830,6 +2855,7 @@ function usePortfolio(fxRates) {
     addPosition: guardPreview(addPosition), updatePosition: guardPreview(updatePosition),
     removePosition: guardPreview(removePosition), removePositions: guardPreview(removePositions),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
+    importCryptoTrades: guardPreview(importCryptoTrades),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
     importContributions: guardPreview(importContributions),
     addTfsaDeposit: guardPreview(addTfsaDeposit), updateTfsaDeposit: guardPreview(updateTfsaDeposit),
@@ -2860,6 +2886,11 @@ function describeOutcome(o) {
     case 'shares-added':           return 'Shares added to existing position';
     case 'positions-imported':     return `Imported ${d.added} position${d.added !== 1 ? 's' : ''}` + (d.merged ? `, merged ${d.merged}` : '');
     case 'sale-recorded':          return 'Sale recorded';
+    case 'crypto-trades-applied':  return 'Luno: ' + ([
+        d.buys ? `${d.buys} buy${d.buys !== 1 ? 's' : ''}` : '',
+        d.sells ? `${d.sells} sell${d.sells !== 1 ? 's' : ''}` : '',
+        d.fees ? `${d.fees} fee${d.fees !== 1 ? 's' : ''}` : '',
+      ].filter(Boolean).join(', ') || 'nothing') + ' recorded' + (d.skipped ? ` (${d.skipped} skipped)` : '');
     case 'position-updated':       return 'Position updated';
     case 'position-removed':       return 'Position removed';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
@@ -3234,6 +3265,7 @@ function App() {
     setPositions, setWatchlist, setWatchlistGroups, setContributions, setTransactions,
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
     addPosition, updatePosition, removePosition, removePositions, sellPosition, importPositions,
+    importCryptoTrades,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
     addWatchGroup, renameWatchGroup, removeWatchGroup, addAlert, removeAlert, reorderWatchlist,
@@ -3246,6 +3278,7 @@ function App() {
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
     removePosition: _p.removePosition, removePositions: _p.removePositions,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
+    importCryptoTrades: _p.importCryptoTrades,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
     importContributions: _p.importContributions, addTfsaDeposit: _p.addTfsaDeposit,
     updateTfsaDeposit: _p.updateTfsaDeposit, removeTfsaDeposit: _p.removeTfsaDeposit,
@@ -3929,11 +3962,18 @@ function App() {
     onError: () => { setShowImport(false); toast('Import hit a snag and was closed safely — your portfolio is unchanged. Please try again.'); }
   }, React.createElement(ImportModal, {
     defaultMarket: importMarket,
+    positions: positions,
+    transactions: transactions,
     onClose: () => setShowImport(false),
     onImport: async (holdings) => {
       await importPositions(holdings);
       // Seed the imported symbols so the dashboard reflects them immediately.
       holdings.forEach(h => seedQuote(h.ticker, h.market));
+    },
+    onImportCrypto: async (trades) => {
+      const out = await importCryptoTrades(trades);
+      Array.from(new Set(trades.map(t => t.coin))).forEach(c => seedQuote(c, 'CRYPTO'));
+      return out;
     }
   })), sellModalPos && React.createElement(SellModal, {
     position: sellModalPos,
@@ -4710,19 +4750,51 @@ async function _eeHeaderCanvas(file) {
   x.putImageData(im, 0, 0);
   return c;
 }
+// Luno's "My trades" table says buy or sell ONLY with a green/red bar at each
+// row's left edge, which OCR reads as "|" either way. Hand the bars found in the
+// image's left strip to the parser (PBImport.lunoSideMarks), in image pixels --
+// the same space as Tesseract's line boxes, which is how a bar finds its row.
+async function _lunoMarks(file) {
+  if (typeof document === 'undefined') return [];
+  const bmp = await _eeLoadBitmap(file).catch(() => null);
+  if (!bmp) return [];
+  const w = bmp.width || bmp.naturalWidth || 0;
+  const h = bmp.height || bmp.naturalHeight || 0;
+  if (!w || !h) return [];
+  const sw = Math.max(1, Math.round(w * 0.08));
+  const c = document.createElement('canvas');
+  c.width = sw; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0, sw, h, 0, 0, sw, h);
+  return PBImport.lunoSideMarks(x.getImageData(0, 0, sw, h).data, sw, h, w);
+}
 // Returns { text, headerText }: the full-page OCR (body fields, code, fallback
 // name) plus a dedicated, cleaner read of just the title bar for the name.
+// A Luno screen skips the title-bar pass (it has no purple bar) and returns
+// { text, headerText: '', luno, lines, marks } instead.
 async function ocrImageFile(file, onProgress) {
   const worker = await getOcrWorker();
   _eeOcrProgress = onProgress || null;
   try {
     const full = await worker.recognize(file);
+    const fullText = (full.data && full.data.text) || '';
+    const luno = PBImport.lunoScreenKind(fullText);
+    if (luno) {
+      let lines = [], marks = [];
+      if (luno === 'trades') {
+        lines = ((full.data && full.data.lines) || []).map(l => ({
+          text: String(l.text || '').trim(), y0: l.bbox ? l.bbox.y0 : 0, y1: l.bbox ? l.bbox.y1 : 0,
+        }));
+        try { marks = await _lunoMarks(file); } catch (_) { marks = []; }
+      }
+      return { text: fullText, headerText: '', luno, lines, marks };
+    }
     let headerText = '';
     try {
       const headerCanvas = await _eeHeaderCanvas(file);
       if (headerCanvas) { const hr = await worker.recognize(headerCanvas); headerText = (hr.data && hr.data.text) || ''; }
     } catch (_) {}
-    return { text: (full.data && full.data.text) || '', headerText };
+    return { text: fullText, headerText };
   } finally {
     _eeOcrProgress = null;
   }
