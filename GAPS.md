@@ -112,7 +112,11 @@ plan (several items below are officially "owned" by that roadmap).*
   allowlisted pass-through, no cache or rate limit yet), `pb-data.js` asks it
   **first** when a Worker URL is set (Settings → Connections → Price server, or the
   push server URL), and the public ladder shrank to allorigins ×2 + codetabs as the
-  fallback. The same model through the edge priced 40/40 in ~9 s with 80 requests.
+  fallback. **2026-12-12:** those died too (allorigins.win 500/timeouts, codetabs 521).
+  The ladder is now allorigins.hexlet.app ×2, `cors-get-proxy.sirjosh.workers.dev` and
+  `r.jina.ai`: the only 4 of 15 newly probed keyless proxies that returned a Yahoo chart
+  with CORS. Each went 96/96 under load. Expect this list to keep decaying; the Worker
+  is the durable fix. The same model through the edge priced 40/40 in ~9 s with 80 requests.
   A Stooq miss on 3 different symbols in a row now skips Stooq for 30 min.
   **Still open:** the Worker has to be deployed (Jan, `cd backend && npx wrangler
   deploy` — see backend/README.md); `sw.js`'s background ladder doesn't use the edge

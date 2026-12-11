@@ -46,16 +46,41 @@
   // (the 5th took 2-7 s). The three that are gone for good are removed rather than
   // left to fail: a key-gated proxy never recovers keyless, and corsmirror's 404
   // was invisible to the health tracker (a 404 is normally the upstream's verdict on
-  // the symbol). allorigins and codetabs stay as the degraded fallback.
+  // the symbol).
   //
-  // The real fix is the EDGE below: the user's own Cloudflare Worker
+  // RE-MEASURED 2026-12-12: allorigins now answers 500 or times out on every call
+  // and codetabs is still 521, so that whole ladder was dead. 15 other keyless
+  // proxies were probed with the Pages origin; four returned a real Yahoo chart WITH
+  // an Access-Control-Allow-Origin header, and each then passed 96/96 mixed requests
+  // (US/JSE/LSE, daily + 1m) at 8-way concurrency with no rate limiting:
+  //   hexlet-raw  median 331 ms  allorigins' own code, hosted by Hexlet
+  //   sirjosh     median 113 ms  one person's public Cloudflare Worker -- fastest,
+  //                              but a free Worker has a daily cap (another public
+  //                              Worker probed the same day answered 1027 = over it)
+  //   hexlet-get  median 346 ms  same host as hexlet-raw, {contents} envelope
+  //   jina        median 328 ms  r.jina.ai's reader; wraps the body in a text header
+  //                              and rate-limits keyless use, so it is last
+  // Rejected: test.cors.workers.dev (1027), cors.eu.org / cors.redoc.ly (403),
+  // whateverorigin (500), everyorigin (429), corsproxy.org (redirects elsewhere),
+  // corsfix (domain_not_registered), thingproxy / jsonp.afeld.me / yacdn (no answer),
+  // cors-proxy.htmldriven (404), cors.x2u.in (mangles the URL).
+  // Order is a starting point only: lastGoodProxy floats the one that answers and
+  // the health tracker sends a failing one to the back for PROXY_COOL_MS.
+  //
+  // The durable fix is the EDGE below: the user's own Cloudflare Worker
   // (backend/worker.js, GET /proxy?url=) answered the same Yahoo URLs in ~0.3 s.
   const CORS_PROXIES = [
-    { name: 'allorigins-get', build: url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, unwrap: t => {
+    { name: 'hexlet-raw', build: url => `https://allorigins.hexlet.app/raw?url=${encodeURIComponent(url)}`, unwrap: t => t },
+    { name: 'sirjosh',    build: url => `https://cors-get-proxy.sirjosh.workers.dev/?url=${encodeURIComponent(url)}`, unwrap: t => t },
+    { name: 'hexlet-get', build: url => `https://allorigins.hexlet.app/get?url=${encodeURIComponent(url)}`, unwrap: t => {
         try { const d = JSON.parse(t); return typeof d.contents === 'string' ? d.contents : t; } catch { return t; }
       } },
-    { name: 'allorigins-raw', build: url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, unwrap: t => t },
-    { name: 'codetabs',       build: url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`, unwrap: t => t }
+    // "Title: ...\nURL Source: ...\nMarkdown Content:\n<the upstream body>". No
+    // marker means jina answered with its own error, so hand back '' (a proxy failure).
+    { name: 'jina',       build: url => `https://r.jina.ai/${url}`, unwrap: t => {
+        const i = typeof t === 'string' ? t.indexOf('Markdown Content:') : -1;
+        return i < 0 ? '' : t.slice(i + 17).trim();
+      } }
   ];
   // ─── The first-party edge (SECURITY_ROADMAP 1.1, first step) ────────────────
   // When the app knows the user's Worker URL (cfg.edgeBase, injected by app.js via
@@ -1381,9 +1406,10 @@
   // FX endpoints often allow direct CORS; fall back to proxies only on failure.
   const FX_PROXIES = [
     url => url,
-    url => `https://corsmirror.com/v1?url=${encodeURIComponent(url)}`,
-    url => `https://api.cors.lol/?url=${encodeURIComponent(url)}`,
-    url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
+    // Fallbacks only (every FX source answers browsers directly). The previous three
+    // -- corsmirror, cors.lol, allorigins.win -- were all measured dead 2026-12-12.
+    url => `https://allorigins.hexlet.app/raw?url=${encodeURIComponent(url)}`,
+    url => `https://cors-get-proxy.sirjosh.workers.dev/?url=${encodeURIComponent(url)}`
   ];
   // Every FX request goes through the same pLimit(8) gate as the quote providers,
   // so a portfolio import's historical lookups can't stack on top of a price sweep

@@ -1,5 +1,5 @@
 // ─── Playbook Service Worker ─────────────────────────────────────────────────
-const CACHE_NAME   = 'playbook-shell-v124';
+const CACHE_NAME   = 'playbook-shell-v125';
 const CDN_CACHE    = 'playbook-cdn-v1';
 // Instrument logos: immutable per filename, so cache-first. Filenames are STABLE
 // across rebuilds, so without a bump an installed PWA keeps serving the old art
@@ -243,11 +243,13 @@ function swIdbSet(key, val) {
 // cors.lol and corsproxy.io were removed 2026-12-11: measured dead (corsmirror's
 // API answers its own 404 page for every url) or key-gated (401 api_key_required /
 // 403 keyless_legacy_url), so they only cost each background check a round-trip.
+// allorigins.win and codetabs followed on 2026-12-12 (500/timeouts and 521); see
+// pb-data.js CORS_PROXIES for the probe that picked these two.
 // The app's first-party edge (the user's Worker) is not wired in here yet: the SW
 // cannot read the setting, and it would mean changing what the alert check stores.
 const SW_PROXIES = [
-  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-  url => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+  url => `https://allorigins.hexlet.app/raw?url=${encodeURIComponent(url)}`,
+  url => `https://cors-get-proxy.sirjosh.workers.dev/?url=${encodeURIComponent(url)}`,
 ];
 function swLooksLikeError(body) {
   if (!body || body.length < 20) return true;
