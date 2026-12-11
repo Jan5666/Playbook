@@ -1100,12 +1100,647 @@ function parseEasyEquitiesScreenshot(text, defaultMarket, opts) {
   return parseEEListScreenshot(lines, market);
 }
 
+// ── Luno crypto screenshots ─────────────────────────────────────────────────
+// Three Luno screens carry trades, and the import reads all of them:
+//   * a COIN page (Home -> a coin): "Balance SOL 0.41250000", then one card per
+//     event under month headers. Each card is a head line ("SOL 0.2500  08 Oct 26")
+//     over a description: "Bought 0.2500 SOL/ZAR @ 2,400.00" (an exchange order),
+//     "Bought SOL 0.02083333 for R 50.00" (an instant buy), "Sold BTC 0.0000009 for
+//     R 1.00" (an instant sell) or "Trading fee" -- the exchange's fee, which Luno
+//     takes IN COINS, so the wallet holds less than was bought.
+//   * the EXCHANGE "My trades" table: "BTC/ZAR" at the top, month headers, then
+//     "28, 09:15:02  653  1,250,000  0.000523" = day + time, value (R), price (R),
+//     amount (coins). Its buy/sell is a green/red BAR at the row's left edge and
+//     nothing else -- OCR reads both colours as "|" -- so the side comes from the
+//     image's pixels (lunoSideMarks), matched onto each row through Tesseract's
+//     line boxes.
+//   * an ORDER's details (Exchange -> tap an order): "Bought ETH 0.012000 for
+//     R 41,500 / ETH", then its fields. OCR keeps only their VALUES -- the grey
+//     labels (ORDER TYPE, FILLED AMOUNT, FEE...) on that navy background drop out
+//     altogether -- so the fields are told apart by shape and by order:
+//       Limit                          order type
+//       Completed                      status
+//       3 December 2026 at 09:12       date created
+//       R 41,500                       limit price (limit orders only)
+//       Good till cancelled            time in force
+//       ETH 0.012000                   buy (or sell) amount
+//       ETH 0.012000                   FILLED amount -- what actually traded
+//       3 December 2026 at 11:40       date completed -- the trade's date
+//       R 498                          value
+//       ETH 0.000048                   fee (in coins on a buy)
+//     Note the title's "for R 41,500 / ETH" is a price PER COIN, where the coin
+//     page's "for R 50.00" is a total: the "/ ETH" is the only difference.
+// Everything here is Luno's ZAR pairs: quantities are coins, prices rand per coin.
+// Real OCR of these screens drops or mangles one figure now and then ("1,390,000"
+// came back as "geicloNele]o]", "0.1111" as "0.111", the day "11" as a trademark
+// sign), so every row keeps its flags and the review shows them.
+const LUNO_MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const LUNO_MONTH_HEAD = /^\W*(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})\b/i;
+// A coin-page card's head line: coin, signed amount, then its date. The day can be
+// unreadable ("XRP-0.031 ™ Feb 26") -- the month and year still are.
+const LUNO_CARD_HEAD = /(?:^|[^A-Za-z])([A-Z]{2,6})\s*(-?)\s*(\d[\d,]*(?:\.\d+)?)\s+(\S{0,4}?)\s*\b([A-Za-z]{3})[a-z]*\.?\s+'?(\d{4}|\d{2})\b(.*)$/;
+const LUNO_TABLE_ROW = /(?:^|\D)(\d{1,2})\s*[,.]\s*(\d{1,2}):(\d{2}):(\d{2})\s+(.+)$/;
+const LUNO_EXCHANGE_DESC = /\b(Bought|Sold)\s+(\d[\d.,]*)\s*([A-Z]{2,6})\s*\/\s*ZAR\b\s*[@©®]?\s*(\d[\d.,]*)?/i;
+const LUNO_INSTANT_DESC = /\b(Bought|Sold)\s+([A-Z]{2,6})\s*(\d[\d.,]*)\s+for\s+R\s*(\d[\d.,]*)(?!\s*[\d.,]*\s*\/\s*[A-Z])/i;
+// An order's title, flattened onto one line: side, coin, amount, "for R <n>", and
+// "/ COIN" when <n> is a price per coin rather than a total.
+const LUNO_ORDER_TITLE = /\b([Bb]ought|[Ss]old)\s+([A-Z]{2,6})\s*(\d[\d.,]*)\s+for\s+R\s*(\d[\d.,]*)(?:\s*\/\s*([A-Z]{2,6})\b)?/;
+const LUNO_ORDER_DATE = /\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b(?:\s*(?:at|,)?\s*(\d{1,2})[:.](\d{2})\b)?/;
+const LUNO_ORDER_STATUS = /^\W*(completed?|filled|partially\s+filled|cancell?ed|pending|open|expired|rejected|failed)\b/i;
+const LUNO_ORDER_TIF = /\b(good\s+till|fill\s+or\s+kill|immediate\s+or\s+cancel|post[\s-]*only)\b/i;
+let _lunoShotSeq = 0;
+
+function _lunoPad(n) { return String(n).padStart(2, '0'); }
+function _lunoYmd(y, m, d) {
+  if (!(y >= 2009 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  if (d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return null;
+  return y + '-' + _lunoPad(m) + '-' + _lunoPad(d);
+}
+function _lunoMonthOf(word) {
+  const m = LUNO_MON[String(word || '').slice(0, 3).toLowerCase()];
+  return m || null;
+}
+// Luno prints "1,250,000" and "2,400.00": comma thousands, dot decimals. A lone
+// comma with no dot is OCR misreading the decimal point.
+function lunoNum(raw) {
+  if (raw == null) return null;
+  let s = String(raw).replace(/\s+/g, '').replace(/^R/i, '');
+  if (!/^-?\d[\d.,]*$/.test(s)) return null;
+  if (s.indexOf('.') >= 0) s = s.replace(/,/g, '');
+  else if (/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+  else if ((s.match(/,/g) || []).length === 1) s = s.replace(',', '.');
+  else if (s.indexOf(',') >= 0) return null;
+  if ((s.match(/\./g) || []).length > 1) return null;
+  const n = parseFloat(s);
+  return isFinite(n) ? n : null;
+}
+// Decimals as printed ("0.1200" -> 4). Luno pads each coin's amounts to a fixed
+// number of decimals, which is what exposes a dropped digit.
+function _lunoDp(raw) {
+  const s = String(raw == null ? '' : raw).replace(/[^\d.]/g, '');
+  const i = s.indexOf('.');
+  return i < 0 ? 0 : s.length - i - 1;
+}
+function _lunoRound(x, dp) {
+  const f = Math.pow(10, Math.max(0, Math.min(10, dp)));
+  return Math.round(x * f) / f;
+}
+
+// Which Luno screen is this, if any? 'trades' (Exchange -> My trades), 'order'
+// (an order's details), 'coin' (Home -> a coin) or null. Deliberately strict: the
+// "/ZAR" pair and Luno's own wording, so an Easy Equities page ("Bought Naspers
+// Limited 1.5289 @ 64,999.00") can never be read as one. 'order' is checked BEFORE
+// 'coin': its title "Bought BTC 0.012 for R 41,500 / BTC" would otherwise read as an
+// instant buy of 0.012 BTC for R41,500 in total.
+function lunoScreenKind(text) {
+  const t = String(text || '');
+  if (/\b[A-Z]{2,6}\s*\/\s*ZAR\b/.test(t) && /\b(my\s*trades|market\s*trades|order\s*book)\b/i.test(t)) return 'trades';
+  const flat = t.replace(/\s+/g, ' ');
+  const title = flat.match(LUNO_ORDER_TITLE);
+  if (title && title[5]) return 'order';
+  const longDate = /\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}\s+at\s+\d{1,2}:\d{2}\b/i.test(t);
+  const orderish = /^\W*(limit|market|stop[\s-]*limit)\W*$/im.test(t) || LUNO_ORDER_TIF.test(t);
+  if (title && longDate && (orderish || t.split('\n').some(l => LUNO_ORDER_STATUS.test(l.trim())))) return 'order';
+  const exch = /\b(Bought|Sold)\s+\d[\d.,]*\s*[A-Z]{2,6}\s*\/\s*ZAR\b/.test(t);
+  const inst = /\b(Bought|Sold)\s+[A-Z]{2,6}\s*\d[\d.,]*\s+for\s+R\b/.test(t);
+  const fee = /\btrading\s*fee\b/i.test(t) && /\b[Bb]alance\s+[A-Z]{2,6}\s*-?\d/.test(t);
+  return (exch || inst || fee) ? 'coin' : null;
+}
+
+// Find the green (buy) / red (sell) bars at the left edge of a "My trades" table.
+// `data` is RGBA for a strip `stripW` px wide starting at x=0 of an image
+// `fullW` px wide. The bar sits at ~3% of the width and is ~0.75% wide; the scan
+// window stops at 6%, so the green BUY button (from ~7.8%) is never in it, and a
+// colour run wider than 2.5% is rejected anyway in case another layout puts one
+// there. Returns [{ y0, y1, side }] in image pixels, top to bottom.
+function lunoSideMarks(data, stripW, height, fullW) {
+  const W = fullW || stripW;
+  if (!data || !(stripW > 0) || !(height > 0)) return [];
+  const xa = Math.max(0, Math.round(W * 0.015));
+  const xb = Math.min(stripW, Math.round(W * 0.06));
+  const maxRun = Math.max(3, Math.round(W * 0.025));
+  const minH = Math.max(6, Math.round(height * 0.006));
+  const maxH = Math.round(height * 0.06);
+  const rowSide = (y) => {
+    let g = 0, r = 0, first = -1, last = -1;
+    for (let x = xa; x < xb; x++) {
+      const i = (y * stripW + x) * 4;
+      const R = data[i], G = data[i + 1], B = data[i + 2];
+      let hit = 0;
+      if (G > R + 50 && G > B + 15) { g++; hit = 1; }
+      else if (R > G + 80 && R > B + 80) { r++; hit = 1; }
+      if (hit) { if (first < 0) first = x; last = x; }
+    }
+    if (g + r < 2 || last - first + 1 > maxRun) return null;
+    return g >= r ? 'buy' : 'sell';
+  };
+  const out = [];
+  let cur = null, gap = 0;
+  const close = () => {
+    if (cur && cur.y1 - cur.y0 + 1 >= minH && cur.y1 - cur.y0 + 1 <= maxH) out.push(cur);
+    cur = null; gap = 0;
+  };
+  for (let y = 0; y < height; y++) {
+    const s = rowSide(y);
+    if (s && cur && s === cur.side) { cur.y1 = y; gap = 0; continue; }
+    if (s) { close(); cur = { y0: y, y1: y, side: s }; continue; }
+    if (cur && ++gap > 2) close();
+  }
+  close();
+  return out;
+}
+
+function _lunoCoinCard(card, out) {
+  const h = card.head;
+  const desc = (h.rest + ' ' + card.text.join(' ')).replace(/\s+/g, ' ').trim();
+  const day = /^\d{1,2}$/.test(h.day) ? +h.day : null;
+  const date = day ? _lunoYmd(h.year, h.mon, day) : null;
+  const month = h.year + '-' + _lunoPad(h.mon);
+  const headQty = Math.abs(lunoNum(h.amount) || 0);
+  const headDp = _lunoDp(h.amount);
+  const flags = date ? [] : ['no-day'];
+  if (/\btrading\s*fee\b/i.test(desc)) {
+    if (headQty > 0) out.fees.push({ coin: h.coin, date, month, qty: headQty, qtyDp: headDp, shot: out.shot, flags });
+    else out.skipped++;
+    return;
+  }
+  let m, kind, qtyRaw, price = null, value = null, valueDp = 2, side, coin;
+  if ((m = desc.match(LUNO_EXCHANGE_DESC))) {
+    kind = 'exchange'; side = /^b/i.test(m[1]) ? 'buy' : 'sell'; qtyRaw = m[2]; coin = m[3].toUpperCase();
+    price = lunoNum(m[4]);
+  } else if ((m = desc.match(LUNO_INSTANT_DESC))) {
+    kind = 'instant'; side = /^b/i.test(m[1]) ? 'buy' : 'sell'; coin = m[2].toUpperCase(); qtyRaw = m[3];
+    value = lunoNum(m[4]); valueDp = _lunoDp(m[4]);
+  } else { out.skipped++; return; }   // Sent / Received / staking: not a trade
+  let qty = lunoNum(qtyRaw), qtyDp = _lunoDp(qtyRaw);
+  if (!(qty > 0)) { qty = headQty; qtyDp = headDp; }
+  // The head line TRUNCATES ("0.02083333" heads as "0.020833"), so allow a whole
+  // unit in its last place, not half of one.
+  else if (headQty > 0 && Math.abs(qty - headQty) > Math.pow(10, -headDp) + 1e-6 * qty + 1e-12) flags.push('check');
+  if (!(qty > 0)) { out.skipped++; return; }
+  if (kind === 'instant' && value > 0) price = value / qty;
+  if (kind === 'exchange' && price > 0) { value = qty * price; valueDp = 2; }
+  if (!(price > 0)) flags.push('no-price');
+  out.trades.push({ coin: coin || h.coin, side, kind, date, month, time: null, qty, qtyDp,
+    price: price > 0 ? price : null, value: value > 0 ? value : null, valueDp, flags, src: 'coin', shot: out.shot });
+}
+
+function _lunoParseCoinPage(lines, shot) {
+  const out = { kind: 'coin', coin: null, balance: null, trades: [], fees: [], skipped: 0, shot };
+  for (const l of lines) {
+    const m = l.match(/\b[Bb]alance\s+([A-Z]{2,6})\s*(-?\d[\d.,]*)/);
+    if (m) { out.coin = m[1]; out.balance = lunoNum(m[2]); break; }
+  }
+  let card = null;
+  const flush = () => { if (card) _lunoCoinCard(card, out); card = null; };
+  for (const l of lines) {
+    if (LUNO_MONTH_HEAD.test(l)) { flush(); continue; }
+    // The nav bar and the Buy/Sell/Stake buttons end any card above them.
+    if (/\bhome\b.*\b(exchange|discover|pay)\b/i.test(l) || /^\W*buy\s+sell\b/i.test(l) || /\bbalance\b/i.test(l)) { flush(); continue; }
+    const h = l.match(LUNO_CARD_HEAD);
+    const mon = h ? _lunoMonthOf(h[5]) : null;
+    if (h && mon) {
+      flush();
+      const yy = +h[6];
+      card = { head: { coin: h[1], amount: (h[2] ? '-' : '') + h[3], day: h[4], mon, year: yy < 100 ? 2000 + yy : yy, rest: h[7] || '' }, text: [] };
+      continue;
+    }
+    if (card) card.text.push(l);
+  }
+  flush();
+  if (!out.coin) out.coin = (out.trades[0] && out.trades[0].coin) || (out.fees[0] && out.fees[0].coin) || null;
+  return out;
+}
+
+// value ~= price x amount, allowing for how each figure is printed. Luno CUTS
+// figures off rather than rounding them (0.000476 x 1,050,000 = 499.80 prints as
+// "499"), so each one may be short by a whole unit in its last place.
+function _lunoConsistent(value, price, amount, valueDp, amountDp) {
+  return Math.abs(price * amount - value) <=
+    Math.pow(10, -valueDp) + price * Math.pow(10, -amountDp) + value * 0.001 + 1e-9;
+}
+
+function _lunoParseTradesPage(lines, shot, o) {
+  const out = { kind: 'trades', coin: null, balance: null, trades: [], fees: [], skipped: 0, shot };
+  for (const l of lines) { const m = l.match(/\b([A-Z]{2,6})\s*\/\s*ZAR\b/); if (m) { out.coin = m[1]; break; } }
+  let sec = null;
+  const rows = [];
+  for (const l of lines) {
+    const mh = l.match(LUNO_MONTH_HEAD);
+    if (mh) { sec = { y: +mh[2], m: _lunoMonthOf(mh[1]) }; continue; }
+    const mr = l.match(LUNO_TABLE_ROW);
+    if (!mr) continue;
+    const toks = mr[5].trim().split(/\s+/);
+    const first = toks[0], last = toks.length > 1 ? toks[toks.length - 1] : null;
+    const mid = toks.slice(1, -1);
+    const value = lunoNum(first), amount = last != null ? lunoNum(last) : null;
+    const price = mid.length === 1 ? lunoNum(mid[0]) : null;
+    rows.push({
+      line: l.replace(/\s+/g, ' ').trim(), day: +mr[1], sec,
+      time: _lunoPad(+mr[2]) + ':' + mr[3] + ':' + mr[4],
+      value, valueDp: _lunoDp(first), price, amount, amountDp: last != null ? _lunoDp(last) : 0,
+    });
+  }
+  // The column's usual decimals: a row printed with fewer has lost a digit.
+  const dpCount = {};
+  rows.forEach(r => { if (r.amount > 0) dpCount[r.amountDp] = (dpCount[r.amountDp] || 0) + 1; });
+  const modeDp = Object.keys(dpCount).length
+    ? +Object.keys(dpCount).sort((a, b) => dpCount[b] - dpCount[a] || b - a)[0] : null;
+  // Side per row: the bar overlapping the row's own OCR line box; failing that,
+  // the bars in order when there is exactly one per row.
+  const marks = Array.isArray(o.marks) ? o.marks : [];
+  const boxes = (Array.isArray(o.lines) ? o.lines : [])
+    .map(b => ({ text: String((b && b.text) || '').replace(/\s+/g, ' ').trim(), y0: b && b.y0, y1: b && b.y1 }));
+  const used = new Set();
+  const sideOf = (r, i) => {
+    if (!marks.length) return null;
+    const bi = boxes.findIndex((b, k) => !used.has(k) && b.text === r.line);
+    if (bi >= 0) {
+      used.add(bi);
+      const b = boxes[bi];
+      let best = null, bestOv = 0;
+      for (const mk of marks) {
+        const ov = Math.min(b.y1, mk.y1) - Math.max(b.y0, mk.y0);
+        if (ov > bestOv) { best = mk; bestOv = ov; }
+      }
+      if (best && bestOv >= 0.3 * Math.min(b.y1 - b.y0, best.y1 - best.y0)) return best.side;
+    }
+    return marks.length === rows.length ? marks[i].side : null;
+  };
+  rows.forEach((r, i) => {
+    const flags = [];
+    const date = r.sec ? _lunoYmd(r.sec.y, r.sec.m, r.day) : null;
+    if (!date) flags.push('no-day');
+    let { value, price, amount } = r;
+    let amountDp = r.amountDp;
+    const missing = [value, price, amount].filter(x => !(x > 0)).length;
+    if (missing >= 2) { out.skipped++; return; }
+    if (!(amount > 0)) { amountDp = modeDp != null ? modeDp : 8; amount = _lunoRound(value / price, amountDp); flags.push('estimated'); }
+    else if (!(price > 0)) { price = _lunoRound(value / amount, 2); flags.push('estimated'); }
+    else if (!(value > 0)) { value = price * amount; }
+    else if (modeDp != null && amountDp < modeDp) {
+      const fixed = _lunoRound(value / price, modeDp);
+      if (_lunoConsistent(value, price, fixed, r.valueDp, modeDp)) { amount = fixed; amountDp = modeDp; flags.push('repaired'); }
+      else flags.push('check');
+    } else if (!_lunoConsistent(value, price, amount, r.valueDp, amountDp)) flags.push('check');
+    const side = sideOf(r, i);
+    if (!side) flags.push('side-unknown');
+    out.trades.push({ coin: out.coin, side: side || 'buy', kind: 'exchange', date, month: r.sec ? r.sec.y + '-' + _lunoPad(r.sec.m) : null,
+      time: r.time, qty: amount, qtyDp: amountDp, price, value, valueDp: r.valueDp, flags, src: 'trades', shot });
+  });
+  if (!out.coin) out.trades = [];
+  return out;
+}
+
+// An order's details -> one trade (see the layout at the top of this section).
+// The FILLED amount is what traded, the completion date is the trade's date, and
+// the fee is the order's own -- in coins on a buy (the wallet gets less), in rand
+// on a sell (the proceeds are less; the coins sold are unchanged). The price is the
+// title's per-coin figure or the limit price, whichever agrees with the value; if
+// neither does (a limit order that filled at better prices), value / filled.
+function _lunoParseOrderPage(lines, shot) {
+  const out = { kind: 'order', coin: null, balance: null, trades: [], fees: [], skipped: 0, shot };
+  const ti = lines.findIndex(l => /\b(?:[Bb]ought|[Ss]old)\b/.test(l));
+  let m = null, te = ti;
+  // The title wraps ("Bought BTC 0.012000 for" / "R 41,500 / BTC").
+  for (let k = ti; ti >= 0 && k < Math.min(lines.length, ti + 3) && !m; k++) {
+    m = lines.slice(ti, k + 1).join(' ').match(LUNO_ORDER_TITLE);
+    te = k;
+  }
+  if (!m) { out.skipped++; return out; }
+  const side = /^b/i.test(m[1]) ? 'buy' : 'sell';
+  const coin = m[2];
+  out.coin = coin;
+  let perCoin = !!m[5];
+  if (!perCoin && te + 1 < lines.length && /^\W{0,2}\/\s*[A-Z]{2,6}\b/.test(lines[te + 1])) { perCoin = true; te++; }
+  const titleR = lunoNum(m[4]);
+  // The fields below the title, in screen order.
+  const coinRe = new RegExp('^\\W{0,3}' + coin + '\\s*(\\d[\\d.,]*)\\W{0,3}$');
+  const fields = [];
+  let status = null, orderType = null, tif = false, x;
+  for (let k = te + 1; k < lines.length; k++) {
+    const l = lines[k];
+    if ((x = l.match(LUNO_ORDER_DATE)) && _lunoMonthOf(x[2])) {
+      fields.push({ t: 'date', date: _lunoYmd(+x[3], _lunoMonthOf(x[2]), +x[1]),
+        time: x[4] != null ? _lunoPad(+x[4]) + ':' + x[5] : null });
+      continue;
+    }
+    if ((x = l.match(coinRe))) { fields.push({ t: 'coin', n: lunoNum(x[1]), dp: _lunoDp(x[1]) }); continue; }
+    if ((x = l.match(/^\W{0,3}R\s*(\d[\d.,]*)\W{0,3}$/))) { fields.push({ t: 'rand', n: lunoNum(x[1]), dp: _lunoDp(x[1]) }); continue; }
+    if (!orderType && (x = l.match(/^\W*(limit|market|stop[\s-]*limit|stop)\b/i))) { orderType = x[1].toLowerCase(); continue; }
+    if (LUNO_ORDER_TIF.test(l)) { tif = true; continue; }
+    if (!status && (x = l.match(LUNO_ORDER_STATUS))) status = x[1].toLowerCase();
+  }
+  const dates = fields.filter(f => f.t === 'date');
+  const doneAt = dates.length >= 2 ? fields.lastIndexOf(dates[dates.length - 1]) : -1;
+  const firstCoin = fields.findIndex(f => f.t === 'coin');
+  const head = fields.slice(0, firstCoin < 0 ? (doneAt < 0 ? fields.length : doneAt) : firstCoin);
+  let amounts, tail;
+  if (doneAt >= 0) {
+    amounts = fields.slice(0, doneAt).filter(f => f.t === 'coin');
+    tail = fields.slice(doneAt + 1);
+  } else {
+    const coins = fields.filter(f => f.t === 'coin');
+    amounts = coins.slice(0, 2);
+    tail = coins.slice(2).concat(firstCoin < 0 ? [] : fields.slice(firstCoin).filter(f => f.t === 'rand'));
+  }
+  const limitF = head.find(f => f.t === 'rand');
+  const valueF = tail.filter(f => f.t === 'rand')[0] || null;
+  const feeRandF = tail.filter(f => f.t === 'rand')[1] || null;
+  const feeCoinF = tail.find(f => f.t === 'coin') || null;
+  const flags = [];
+  const done = !!status && /^(complete|filled)/.test(status);
+  const ordered = amounts[0] || null, filled = amounts[1] || null;
+  let qtyF;
+  if (filled && filled.n > 0) qtyF = filled;
+  else if (filled && filled.n === 0) { out.skipped++; return out; }   // nothing traded
+  else if (!done && status && /^(cancel|pending|open|expired|rejected|failed)/.test(status)) { out.skipped++; return out; }
+  else {
+    qtyF = ordered && ordered.n > 0 ? ordered : { n: lunoNum(m[3]), dp: _lunoDp(m[3]) };
+    if (!done) flags.push('check');
+  }
+  const qty = qtyF.n, qtyDp = qtyF.dp;
+  if (!(qty > 0)) { out.skipped++; return out; }
+  if (ordered && filled && filled.n > 0 && filled.n < ordered.n * (1 - 1e-9)) flags.push('partial');
+  const cands = [];
+  if (perCoin && titleR > 0) cands.push(titleR);
+  if (limitF && limitF.n > 0 && cands.indexOf(limitF.n) < 0) cands.push(limitF.n);
+  const v = valueF && valueF.n > 0 ? valueF : (!perCoin && titleR > 0 ? { n: titleR, dp: _lunoDp(m[4]) } : null);
+  let price = null, value = null, valueDp = 2;
+  if (v) {
+    price = cands.find(p => _lunoConsistent(v.n, p, qty, v.dp, qtyDp)) || null;
+    if (price) value = qty * price;
+    else { price = _lunoRound(v.n / qty, 2); value = v.n; valueDp = v.dp; flags.push('estimated'); }
+  } else if (cands.length) { price = cands[0]; value = qty * price; }
+  else flags.push('no-price');
+  let orderFee = null, orderFeeDp = null, feeCash = null;
+  if (feeCoinF && feeCoinF.n >= 0) {
+    // Luno's fee is a fraction of a percent; a "fee" of 5% or more is a misread.
+    if (feeCoinF.n <= qty * 0.05) { orderFee = feeCoinF.n; orderFeeDp = feeCoinF.dp; }
+    else flags.push('check');
+  }
+  if (feeRandF && feeRandF.n > 0 && (!(value > 0) || feeRandF.n <= value * 0.05)) feeCash = feeRandF.n;
+  const when = dates.length ? dates[dates.length - 1] : null;
+  const date = when ? when.date : null;
+  if (!date) flags.push('no-day');
+  out.trades.push({ coin, side, kind: (perCoin || orderType || tif) ? 'exchange' : 'instant', date,
+    month: date ? date.slice(0, 7) : null, time: when ? when.time : null, qty, qtyDp,
+    price: price > 0 ? price : null, value: value > 0 ? value : null, valueDp, flags, src: 'order', shot,
+    orderFee, orderFeeDp, feeCash });
+  return out;
+}
+
+// One Luno screenshot -> { kind, coin, balance, trades, fees, skipped, shot }, or
+// null when the text isn't a Luno screen at all. opts.lines = Tesseract's line
+// boxes [{ text, y0, y1 }] and opts.marks = lunoSideMarks(...) for the same image
+// (both only matter on the trades table). Each call gets its own `shot` so the
+// merge can tell two identical trades on ONE screen (two trades) from one trade
+// seen on two screens (one trade).
+function parseLunoScreenshot(text, opts) {
+  const kind = lunoScreenKind(text);
+  if (!kind) return null;
+  const o = opts || {};
+  const lines = String(text || '').replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  const shot = o.shot != null ? o.shot : ++_lunoShotSeq;
+  if (kind === 'trades') return _lunoParseTradesPage(lines, shot, o);
+  if (kind === 'order') return _lunoParseOrderPage(lines, shot);
+  return _lunoParseCoinPage(lines, shot);
+}
+
+function _lunoMonthKey(t) { return t.date ? t.date.slice(0, 7) : t.month; }
+function _lunoSameDay(a, b) {
+  if (a.date && b.date) return a.date === b.date;
+  return !!_lunoMonthKey(a) && _lunoMonthKey(a) === _lunoMonthKey(b);
+}
+function _lunoSameQty(a, b, adp, bdp) {
+  return Math.abs(a - b) <= Math.pow(10, -Math.min(adp || 0, bdp || 0)) * 1.0001 + 1e-6 * Math.max(a, b) + 1e-12;
+}
+const LUNO_SOFT_FLAGS = ['estimated', 'repaired', 'check', 'no-price'];
+function _lunoClean(t) { return !t.flags.some(f => LUNO_SOFT_FLAGS.indexOf(f) >= 0); }
+function _lunoAddTrade(list, t) {
+  const hit = list.find(x => x.coin === t.coin && x.kind === t.kind && !x.shots.has(t.shot)
+    && (x.side === t.side || x.flags.indexOf('side-unknown') >= 0 || t.flags.indexOf('side-unknown') >= 0)
+    && _lunoSameDay(x, t) && _lunoSameQty(x.qty, t.qty, x.qtyDp, t.qtyDp));
+  if (!hit) { list.push({ ...t, flags: t.flags.slice(), shots: new Set([t.shot]), srcs: new Set([t.src]) }); return; }
+  hit.shots.add(t.shot); hit.srcs.add(t.src);
+  if (!hit.date && t.date) hit.date = t.date;
+  if (!hit.month) hit.month = t.month;
+  if (t.time && (!hit.time || t.time.length > hit.time.length)) hit.time = t.time;   // the table has seconds
+  if (t.orderFee != null && hit.orderFee == null) { hit.orderFee = t.orderFee; hit.orderFeeDp = t.orderFeeDp; }
+  if (t.feeCash != null && hit.feeCash == null) hit.feeCash = t.feeCash;
+  if (hit.flags.indexOf('side-unknown') >= 0 && t.flags.indexOf('side-unknown') < 0) hit.side = t.side;
+  // Take each figure from the cleaner reading; the coin page prints the order
+  // price verbatim, the table prints the actual rand value.
+  const tClean = _lunoClean(t), hClean = _lunoClean(hit);
+  if (t.price > 0 && (!(hit.price > 0) || (tClean && !hClean) || (tClean && t.src === 'coin'))) hit.price = t.price;
+  if (t.qty > 0 && ((tClean && !hClean) || (tClean === hClean && t.qtyDp > hit.qtyDp))) { hit.qty = t.qty; hit.qtyDp = t.qtyDp; }
+  if (t.src === 'trades' && t.value > 0) { hit.value = t.value; hit.valueDp = t.valueDp; }
+  // A flag survives only when BOTH readings carry it.
+  hit.flags = hit.flags.filter(f => t.flags.indexOf(f) >= 0);
+}
+function _lunoAddFee(list, f) {
+  const hit = list.find(x => x.coin === f.coin && !x.shots.has(f.shot) && _lunoSameDay(x, f) && _lunoSameQty(x.qty, f.qty, x.qtyDp, f.qtyDp));
+  if (!hit) { list.push({ ...f, flags: f.flags.slice(), shots: new Set([f.shot]) }); return; }
+  hit.shots.add(f.shot);
+  if (!hit.date && f.date) { hit.date = f.date; hit.flags = hit.flags.filter(x => x !== 'no-day'); }
+}
+function _lunoChrono(a, b) {
+  const ka = (a.date || (_lunoMonthKey(a) || '') + '-00') + ' ' + (a.time || '');
+  const kb = (b.date || (_lunoMonthKey(b) || '') + '-00') + ' ' + (b.time || '');
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
+}
+function _lunoQtyStr(n) { return (+n).toFixed(8).replace(/\.?0+$/, ''); }   // never "8e-7"
+
+// An order that filled in parts is ONE screen of details but several rows in the
+// table (and several cards on the coin page). Each order that matched no single
+// row is checked against the same-day, same-side fills from OTHER screenshots: if
+// some of them add up to its filled amount, those fills are that order -- they keep
+// their own times and prices, take the order's fee pro rata, and the order row goes.
+// Small subset search: a day rarely holds more than a handful of fills.
+function _lunoAbsorbOrders(trades) {
+  for (let i = trades.length - 1; i >= 0; i--) {
+    const o = trades[i];
+    if (!(o.srcs.size === 1 && o.srcs.has('order')) || !o.date) continue;
+    const pool = trades.filter(x => x !== o && !x.srcs.has('order') && x.coin === o.coin && x.kind === o.kind
+      && x.date === o.date && (x.side === o.side || x.flags.indexOf('side-unknown') >= 0)
+      && !Array.from(x.shots).some(sh => o.shots.has(sh))).slice(0, 14);
+    if (pool.length < 2) continue;
+    let pick = null;
+    for (let mask = 1; mask < (1 << pool.length) && !pick; mask++) {
+      const set = pool.filter((_, k) => mask & (1 << k));
+      if (set.length < 2) continue;
+      const sum = set.reduce((a, x) => a + x.qty, 0);
+      const dp = Math.min(o.qtyDp, ...set.map(x => x.qtyDp));
+      if (Math.abs(sum - o.qty) <= set.length * Math.pow(10, -dp) * 1.0001 + 1e-6 * o.qty + 1e-12) pick = set;
+    }
+    if (!pick) continue;
+    const sum = pick.reduce((a, x) => a + x.qty, 0);
+    pick.forEach(x => {
+      x.side = o.side;
+      x.flags = x.flags.filter(f => f !== 'side-unknown');
+      if (o.orderFee != null && x.orderFee == null) { x.orderFee = o.orderFee * x.qty / sum; x.orderFeeDp = o.orderFeeDp; }
+      if (o.feeCash != null && x.feeCash == null) x.feeCash = o.feeCash * x.qty / sum;
+      x.srcs.add('order');
+      o.shots.forEach(sh => x.shots.add(sh));
+    });
+    trades.splice(i, 1);
+  }
+}
+
+// Merge the parsed screenshots into one list of trades:
+//   * a trade seen on more than one screenshot (its coin page AND the table, or
+//     two overlapping scrolls) is counted once; two identical trades on the same
+//     screenshot stay two;
+//   * an order's details give its TOTAL fill, where the table and the coin page
+//     list each fill; when same-day fills from other screenshots add up to an
+//     order that matched no single row, they ARE that order (see _lunoAbsorbOrders);
+//   * an order's details also carry its own fee, which the coin page shows again
+//     as "Trading fee" cards -- those cards are used up against it, not added;
+//   * each other coin-page "Trading fee" is attached to that day's exchange
+//     trade(s) (pro rata by size if there are several) -- instant buys carry no
+//     separate fee. A fee whose trade wasn't scanned becomes its own 'fee' row;
+//   * `coins` is the net change in the wallet: bought minus fee, or sold plus fee.
+// Returns { trades, balances: { SOL: 0.41250000 }, skipped }.
+function mergeLunoScans(scans) {
+  const list = (scans || []).filter(Boolean);
+  const balances = {};
+  const trades = [], fees = [];
+  let skipped = 0;
+  for (const s of list) {
+    if (s.coin && s.balance != null && balances[s.coin] == null) balances[s.coin] = s.balance;
+    skipped += s.skipped || 0;
+    (s.trades || []).forEach(t => _lunoAddTrade(trades, t));
+    (s.fees || []).forEach(f => _lunoAddFee(fees, f));
+  }
+  _lunoAbsorbOrders(trades);
+  trades.forEach(t => { t.fee = t.orderFee != null ? t.orderFee : 0; t.feeLeft = t.fee; });
+  const loose = [];
+  for (const f of fees) {
+    // The fee card of a trade whose own fee is already known: used up, not added.
+    const tol = 2 * Math.pow(10, -(f.qtyDp || 8)) + 0.01 * f.qty;
+    const own = trades.filter(t => t.coin === f.coin && t.orderFee != null && t.date && t.date === f.date && f.qty <= t.feeLeft + tol)
+      .sort((a, b) => Math.abs(a.feeLeft - f.qty) - Math.abs(b.feeLeft - f.qty))[0];
+    if (own) { own.feeLeft = Math.max(0, own.feeLeft - f.qty); continue; }
+    const day = trades.filter(t => t.coin === f.coin && t.kind === 'exchange' && t.orderFee == null && (f.date ? t.date === f.date : _lunoMonthKey(t) === f.month));
+    let pool = day.filter(t => t.side === 'buy');
+    if (!pool.length) pool = day.filter(t => t.side === 'sell');
+    if (!f.date && pool.length !== 1) pool = [];
+    if (!pool.length) { loose.push(f); continue; }
+    const total = pool.reduce((s, t) => s + t.qty, 0);
+    pool.forEach(t => { t.fee += f.qty * (t.qty / total); });
+  }
+  const rows = trades.map(t => ({
+    coin: t.coin, side: t.side, kind: t.kind, date: t.date || null, month: _lunoMonthKey(t) || null, time: t.time || null,
+    qty: t.qty, fee: t.fee, coins: t.side === 'buy' ? t.qty - t.fee : t.qty + t.fee,
+    feeCash: t.feeCash > 0 ? t.feeCash : null,
+    price: t.price > 0 ? t.price : null,
+    value: t.value > 0 ? t.value : (t.price > 0 ? t.qty * t.price : null),
+    flags: t.flags.slice(), sources: Array.from(t.srcs),
+  })).concat(loose.map(f => ({
+    coin: f.coin, side: 'fee', kind: 'fee', date: f.date || null, month: f.month || null, time: null,
+    qty: f.qty, fee: 0, coins: f.qty, feeCash: null, price: null, value: null, flags: f.flags.slice(), sources: ['coin'],
+  })));
+  rows.sort(_lunoChrono);
+  const seen = {};
+  rows.forEach(r => {
+    const base = 'luno:' + r.coin + ':' + r.side + ':' + (r.date || r.month) + ':' + _lunoQtyStr(r.qty);
+    seen[base] = (seen[base] || 0) + 1;
+    r.id = seen[base] > 1 ? base + '#' + seen[base] : base;
+  });
+  return { trades: rows, balances, skipped };
+}
+
+function _lunoNear(a, b) { return a > 0 && b > 0 && Math.abs(a - b) <= 1e-6 * Math.max(a, b) + 1e-10; }
+// The newest point Playbook already accounts for a coin by hand: the latest
+// transaction the Luno import did NOT write, or the moment the holding was added
+// -- unless the Luno import created that holding itself (it is then fully
+// explained by its own Luno trades, which say nothing about older ones).
+function _lunoCutoff(pos, coinTx) {
+  let cut = null;
+  coinTx.forEach(x => {
+    if (x.source === 'luno' || !x.date) return;
+    if (!cut || x.date > cut.date) cut = { date: x.date, ms: null };
+  });
+  if (pos && pos.addedAt) {
+    const ms = Date.parse(pos.addedAt);
+    const firstLuno = coinTx.reduce((m, x) => x.source === 'luno' ? Math.min(m, Date.parse(x.createdAt) || Infinity) : m, Infinity);
+    if (isFinite(ms) && !(ms >= firstLuno - 60000)) {
+      const day = PBCore.localDateKey(ms);
+      if (!cut || day >= cut.date) cut = { date: day, ms };
+    }
+  }
+  return cut;
+}
+function _lunoOnOrBefore(t, cut) {
+  if (!t.date) return !!t.month && t.month <= cut.date.slice(0, 7);
+  if (t.date !== cut.date) return t.date < cut.date;
+  if (cut.ms == null || !t.time) return true;
+  const ms = new Date(t.date + 'T' + t.time).getTime();
+  return !isFinite(ms) || ms <= cut.ms;
+}
+
+// Running check over the ticked rows, oldest first, starting from what Playbook
+// holds now: a sell (or stray fee) that takes more coins than are held at that
+// point is marked `exceeds` (and unticked with opts.autoUntick). Returns
+// { rows, coins: [{ coin, held, after }] }.
+function checkCryptoRunning(positions, rows, opts) {
+  const autoUntick = !!(opts && opts.autoUntick);
+  const held = {};
+  (positions || []).forEach(p => {
+    if (p && p.market === 'CRYPTO') { const k = String(p.ticker).toUpperCase(); held[k] = (held[k] || 0) + (+p.shares || 0); }
+  });
+  const run = { ...held };
+  const next = (rows || []).map(r => ({ ...r, exceeds: false }));
+  const order = next.map((r, i) => i).sort((a, b) => _lunoChrono(next[a], next[b]) || a - b);
+  for (const i of order) {
+    const r = next[i];
+    if (!r.include || !(r.coins > 0)) continue;
+    const bal = run[r.coin] || 0;
+    if (r.side === 'buy') { run[r.coin] = bal + r.coins; continue; }
+    if (r.coins > bal * (1 + 1e-6) + 1e-12) {
+      r.exceeds = true;
+      if (autoUntick) { r.include = false; r.reasons = (r.reasons || []).concat('exceeds'); }
+      continue;
+    }
+    run[r.coin] = Math.max(0, bal - r.coins);
+  }
+  const coins = [];
+  next.forEach(r => { if (coins.indexOf(r.coin) < 0) coins.push(r.coin); });
+  return { rows: next, coins: coins.map(c => ({ coin: c, held: held[c] || 0, after: run[c] || 0 })) };
+}
+
+// Default selection for the review ("tick only new trades"). A row starts
+// unticked when it is already in Playbook -- a transaction the Luno import wrote
+// for this exact trade (ref), or a hand-logged one with the same side, day and
+// coin count -- or when it is dated on/before the point Playbook already accounts
+// for that coin by hand (see _lunoCutoff). Then sells that would take more than
+// is held are unticked too. Rows carry include + reasons.
+function planCryptoImport(positions, transactions, trades) {
+  const pos = (positions || []).filter(p => p && p.market === 'CRYPTO');
+  const txs = (transactions || []).filter(t => t && t.market === 'CRYPTO');
+  const rows = (trades || []).map(t => {
+    const reasons = [];
+    const p = pos.find(x => String(x.ticker).toUpperCase() === t.coin);
+    const coinTx = txs.filter(x => String(x.ticker).toUpperCase() === t.coin);
+    if (coinTx.some(x => x.ref && x.ref === t.id)) reasons.push('recorded');
+    else if (coinTx.some(x => x.type === t.side && t.date && x.date === t.date && (_lunoNear(+x.shares, t.coins) || _lunoNear(+x.shares, t.qty)))) reasons.push('recorded');
+    else {
+      const cut = _lunoCutoff(p, coinTx);
+      if (cut && _lunoOnOrBefore(t, cut)) reasons.push('before-holding');
+    }
+    return { ...t, include: reasons.length === 0, reasons };
+  });
+  return checkCryptoRunning(positions, rows, { autoUntick: true });
+}
+
   const api = { configure, YAHOO_EXCHANGE_MAP, parseYahooSymbol, normaliseCompanyName,
     diceSimilarity, companyNameScore, bestNameScore, looksLikeTickerToken,
     rankImportCandidates, buildImportAttempts, IMPORT_SYNONYMS, CURRENCY_TO_MARKET, SUFFIX_TO_MARKET,
     splitTickerMarket, inferMarket, splitLine, splitCsvLine,
     looksLikeHeader, matchColumn, rowsToHoldings, parseImportDate, stripListMarker,
-    parseHoldingsFromText, parseEasyEquitiesScreenshot, dedupeEeHoldings };
+    parseHoldingsFromText, parseEasyEquitiesScreenshot, dedupeEeHoldings,
+    lunoNum, lunoScreenKind, lunoSideMarks, parseLunoScreenshot, mergeLunoScans,
+    checkCryptoRunning, planCryptoImport };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof globalThis !== 'undefined') globalThis.PBImport = api;
 })();

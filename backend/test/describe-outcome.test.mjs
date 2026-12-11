@@ -114,7 +114,7 @@ test('returns null for an unrecognised code rather than throwing', () => {
 });
 
 test('every case yields a non-empty string for a plausible payload', () => {
-  // Blanket coverage over all 45 codes, so a case returning undefined (a missing
+  // Blanket coverage over all 46 codes, so a case returning undefined (a missing
   // `return`, say) cannot hide behind the targeted assertions below.
   const payload = { added: 2, merged: 1, count: 2, ticker: 'NVDA', name: 'Core',
                     list: 'default', isIOS: false, detail: 'boom', status: 500 };
@@ -123,7 +123,7 @@ test('every case yields a non-empty string for a plausible payload', () => {
     assert.strictEqual(typeof msg, 'string', `${code} returns a string`);
     assert.ok(msg.length > 0, `${code} returns a non-empty string`);
   }
-  assert.strictEqual(CASES.length, 45, 'case count is 45 (update this if copy is added)');
+  assert.strictEqual(CASES.length, 46, 'case count is 46 (update this if copy is added)');
 });
 
 test('price-server-connected: names the test-quote latency only when it is a number', () => {
@@ -155,6 +155,17 @@ test('positions-imported: pluralizes added, and appends merged only when truthy'
   // merged is gated on truthiness, so 0 and undefined both omit the clause.
   assert.strictEqual(describeOutcome({ code: 'positions-imported', added: 3, merged: 0 }),
     'Imported 3 positions', 'merged 0 omits the clause');
+});
+
+test('crypto-trades-applied: lists only the non-zero kinds, each pluralized', () => {
+  // The Luno screenshot import (2026-12-11). Buys, sells and fees are counted
+  // separately; a skipped trade (a sell larger than the holding) is called out.
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied', buys: 1 }), 'Luno: 1 buy recorded');
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied', buys: 3, sells: 1 }), 'Luno: 3 buys, 1 sell recorded');
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied', buys: 2, sells: 2, fees: 2 }), 'Luno: 2 buys, 2 sells, 2 fees recorded');
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied', fees: 1 }), 'Luno: 1 fee recorded');
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied', buys: 2, skipped: 1 }), 'Luno: 2 buys recorded (1 skipped)');
+  assert.strictEqual(describeOutcome({ code: 'crypto-trades-applied' }), 'Luno: nothing recorded', 'all zero still says something');
 });
 
 test('holdings-deleted: singular has no count, plural does', () => {

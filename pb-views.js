@@ -2443,20 +2443,26 @@ function DashboardView(_ref6) {
                 ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions recorded yet.")
                 : sorted.map(tx => {
                   const isBuy = tx.type === 'buy';
+                  // 'fee' = a coin fee taken by a crypto exchange (Luno import): it
+                  // removes coins and costs nothing, so it is neither a buy nor a sale.
+                  const isFee = tx.type === 'fee';
                   const total = tx.shares * tx.price;
-                  const ccy = (MARKET_CURRENCY[tx.market] || MARKET_CURRENCY.US).sym;
+                  // A trade logged with its own currency (Luno: rand) prints in it;
+                  // older entries carry none and keep the market's symbol.
+                  const ccy = tx.currency ? (CURRENCY_SYMBOLS[tx.currency] || tx.currency + ' ') : (MARKET_CURRENCY[tx.market] || MARKET_CURRENCY.US).sym;
+                  const unit = tx.market === 'CRYPTO' ? ' coins @ ' : ' shares @ ';
                   return React.createElement("div", { key: tx.id, className: "transaction-row" },
                     React.createElement("div", { className: "transaction-info" },
                       React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-                        React.createElement("span", { className: `tx-type-badge ${isBuy ? 'buy' : 'sell'}` }, isBuy ? 'BUY' : 'SELL'),
+                        React.createElement("span", { className: `tx-type-badge ${isFee ? 'fee' : isBuy ? 'buy' : 'sell'}` }, isFee ? 'FEE' : isBuy ? 'BUY' : 'SELL'),
                         React.createElement("span", { style: { fontWeight: 600, fontSize: 13 } }, tx.ticker),
                         React.createElement("span", { className: "market-badge" }, tx.market)),
                       React.createElement("div", { className: "text-xs text-dim" },
-                        tx.shares, " shares @ ", ccy, fmtNum(tx.price),
+                        isFee ? [tx.shares, ' ', tx.ticker, ' taken as a fee'] : [tx.shares, unit, ccy, fmtNum(tx.price)],
                         tx.notes ? ' \xB7 ' + tx.notes : '')),
                     React.createElement("div", { style: { textAlign: 'right' } },
-                      React.createElement("div", { className: `transaction-amount ${isBuy ? '' : 'up'}` },
-                        (isBuy ? '-' : '+') + ccy + fmtNum(total)),
+                      React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` },
+                        isFee ? '-' + tx.shares + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
                       React.createElement("div", { className: "text-xs text-dim" },
                         new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))));
                 }))));
