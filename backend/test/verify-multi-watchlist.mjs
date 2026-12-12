@@ -2,7 +2,9 @@
 //  - a stock can belong to several lists at once (listIds array)
 //  - topline holds only the watchlist pills (no Add button)
 //  - search + sort are interactive icon buttons (search expands; sort popover)
-//  - Add lives on the action row beside search/sort
+//  - there is no Add button: search is always on the action row and finds ANY
+//    stock -- tracked matches as cards, every other match as an "All stocks"
+//    row with its logo, which opens the stock card (where it gets added)
 // Run: node backend/test/verify-multi-watchlist.mjs
 import http from 'node:http';
 import { readFileSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -132,7 +134,7 @@ try {
   await sleep(600);
   await shot(ws, 'toolbar');
 
-  // 1. Topline = pills only; Add lives on the action row.
+  // 1. Topline = pills only. The Add button is gone: search replaced it.
   const toolbar = await evals(ws, `
     return JSON.stringify({
       addInTabbar: !!document.querySelector('.wl-tabbar .wl-add-btn'),
@@ -146,7 +148,7 @@ try {
   console.log('  toolbar:', toolbar);
   const T = JSON.parse(toolbar);
   ok('Add button NOT on the topline (pills only)', T.addInTabbar === false);
-  ok('Add button on the action row', T.addInToolbar === true);
+  ok('no Add button on the action row (search replaced it)', T.addInToolbar === false);
   ok('search + sort render as icon buttons', T.iconBtns >= 2 && T.hasSearchPill && T.hasSortBtn);
   ok('All tab counts every tracked stock (3)', /^All.*3$/.test(T.tabs.find(x => x.startsWith('All')) || ''));
   ok('Watchlist (default) shows 2 (GOOGL + TSLA)', /Watchlist.*2$/.test(T.tabs.find(x => x.startsWith('Watchlist')) || ''));
@@ -158,8 +160,85 @@ try {
   const searchOpen = await evals(ws, `return !!document.querySelector('.wl-search2.open') && document.activeElement === document.querySelector('.wl-search2-input');`);
   ok('tapping search expands the field and focuses it', searchOpen === true);
   await shot(ws, 'search-open');
+
+  // 2b. Typing searches EVERY stock, not just the list. The harness is offline
+  // (every http fetch rejects), so this is the local universe only -- which is
+  // also what a user gets when the proxies are down.
+  const noResultsBeforeTyping = await evals(ws, `return !document.querySelector('.wl-results');`);
+  ok('no results section before anything is typed', noResultsBeforeTyping === true);
+  await cdp(ws, 'Input.insertText', { text: 'ap' });
+  await sleep(700);
+  const typed = await evals(ws, `
+    const heads=[...document.querySelectorAll('.wl-results-head')].map(h=>h.textContent.replace(/\\s+/g,' ').trim());
+    const rows=[...document.querySelectorAll('.wl-results .wl-result')];
+    return JSON.stringify({
+      heads,
+      cards: Array.from(document.querySelectorAll('.watchlist-list .tkr')).map(e=>e.textContent.trim()),
+      rows: rows.map(r=>r.querySelector('.wl-result-tkr').textContent.trim()),
+      logos: rows.filter(r=>r.querySelector('.pb-logo')).length,
+      suggestionsHidden: !document.querySelector('.suggestions-head'),
+    });
+  `);
+  console.log('  typed "ap":', typed);
+  const TY = JSON.parse(typed);
+  ok('tracked match shows as a card under "In your watchlist"', TY.cards.includes('AAPL') && TY.heads.some(h => /^In your watchlist/.test(h)));
+  ok('untracked matches list under "All stocks"', TY.heads.some(h => /^All stocks/.test(h)) && TY.rows.length > 0);
+  ok('a card already shown is not repeated in All stocks', !TY.rows.includes('AAPL'));
+  ok('every result row carries a logo mark', TY.rows.length > 0 && TY.logos === TY.rows.length);
+  ok('suggestions are hidden while searching', TY.suggestionsHidden === true);
+  await shot(ws, 'search-results');
+
+  // A stock tracked in ANOTHER list is not a card here but is badged Watching.
+  await evals(ws, `const i=document.querySelector('.wl-search2-input'); i.focus(); i.select(); return true;`);
+  await cdp(ws, 'Input.insertText', { text: 'tsla' });
+  await sleep(700);
+  const tsla = await evals(ws, `
+    const rows=[...document.querySelectorAll('.wl-results .wl-result')];
+    return JSON.stringify({ cards: Array.from(document.querySelectorAll('.watchlist-list .tkr')).map(e=>e.textContent.trim()), rows: rows.map(r=>r.querySelector('.wl-result-tkr').textContent.trim()) });
+  `);
+  console.log('  typed "tsla":', tsla);
+  ok('a tracked stock still shows as its card when it matches', JSON.parse(tsla).cards.includes('TSLA'));
+
+  // Nothing matches -> the typed text is offered as a symbol (the way through
+  // when live search is down). When something DID match it is not offered:
+  // "ap" must not suggest a stock called AP.
+  const apExact = JSON.parse(typed).rows.includes('AP');
+  ok('no exact-symbol row when real matches exist', apExact === false);
+  await evals(ws, `const i=document.querySelector('.wl-search2-input'); i.focus(); i.select(); return true;`);
+  await cdp(ws, 'Input.insertText', { text: 'qzqzq' });
+  await sleep(700);
+  const exact = await evals(ws, `
+    const r=document.querySelector('.wl-results .wl-result-exact');
+    return JSON.stringify({ exact: r ? r.querySelector('.wl-result-tkr').textContent.trim() : null });
+  `);
+  console.log('  typed "qzqzq":', exact);
+  ok('an unmatched symbol is offered as typed', JSON.parse(exact).exact === 'QZQZQ');
+
+  // Tapping a result opens that stock's card, which offers the watchlist control.
+  await evals(ws, `const i=document.querySelector('.wl-search2-input'); i.focus(); i.select(); return true;`);
+  await cdp(ws, 'Input.insertText', { text: 'msft' });
+  await sleep(700);
+  const picked = await evals(ws, `
+    const r=[...document.querySelectorAll('.wl-results .wl-result')].find(x=>x.querySelector('.wl-result-tkr').textContent.trim()==='MSFT');
+    if(!r) return JSON.stringify({ found:false });
+    r.click();
+    await new Promise(res=>setTimeout(res,700));
+    const hist=JSON.parse(localStorage.getItem('pb.searchHist.v1')||'[]');
+    return JSON.stringify({ found:true, modal: !!document.querySelector('.stock-detail-panel'), control: !!document.querySelector('.wl-control'), recorded: hist.length>0 && hist[0].t==='MSFT' });
+  `);
+  console.log('  picked MSFT:', picked);
+  const PK = JSON.parse(picked);
+  ok('MSFT found by the global search', PK.found === true);
+  ok('tapping a result opens its stock card with the watchlist control', PK.modal === true && PK.control === true);
+  ok('the pick is recorded in the search history', PK.recorded === true);
+  await shot(ws, 'search-picked');
+  await evals(ws, `const c=document.querySelector('.modal-close'); if(c) c.click(); return true;`);
+  await sleep(500);
+
   await evals(ws, `document.querySelector('.wl-search2 .wl-iconbtn').click(); return true;`); // collapse
   await sleep(300);
+  const cleared = await evals(ws, `return !document.querySelector('.wl-results') && !!document.querySelector('.suggestions-head');`);
+  ok('closing search clears the results and brings suggestions back', cleared === true);
 
   // 3. Sort icon opens a popover menu; picking an option flags the button active.
   await evals(ws, `document.querySelector('.wl-sortwrap .wl-iconbtn').click(); return true;`);
@@ -185,14 +264,16 @@ try {
   const manage = await evals(ws, `
     return JSON.stringify({
       oldManageBarGone: !document.querySelector('.wl-manage'),
-      editBtns: document.querySelectorAll('.wl-toolbar .wl-iconbtn').length, // search + sort + edit
+      editBtns: document.querySelectorAll('.wl-toolbar .wl-iconbtn').length, // search + sort + filter + edit
       hasEdit: document.querySelectorAll('.wl-toolbar .wl-sortwrap').length >= 2,
     });
   `);
   console.log('  manage:', manage);
   const M = JSON.parse(manage);
   ok('old management bar removed', M.oldManageBarGone === true);
-  ok('edit icon present on the action row (3 icon buttons)', M.editBtns === 3 && M.hasEdit === true);
+  // 4, not 3: the filter popover joined the row after this check was written,
+  // and the old count had been failing since.
+  ok('edit icon present on the action row (4 icon buttons)', M.editBtns === 4 && M.hasEdit === true);
   // Open the edit popover (the last .wl-sortwrap holds the edit/manage button).
   await evals(ws, `const wraps=[...document.querySelectorAll('.wl-toolbar .wl-sortwrap')]; wraps[wraps.length-1].querySelector('.wl-iconbtn').click(); return true;`);
   await sleep(350);

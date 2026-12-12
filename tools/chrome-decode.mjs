@@ -19,7 +19,9 @@ import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+// $CHROME_PATH first, the same override the browser smokes honour (a cloud
+// container has Chromium at /opt/pw-browsers/chromium).
+const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 // A vector with no intrinsic size renders at whatever box we give it; raster art
 // is never upscaled here (that would only invent detail), so MAX is a ceiling.

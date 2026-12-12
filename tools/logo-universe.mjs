@@ -65,6 +65,25 @@ export const SUPPLEMENTAL = [
   { market: 'CRYPTO', ticker: 'BLUR' },
   { market: 'CRYPTO', ticker: 'AERO' },  // Aerodrome
   { market: 'CRYPTO', ticker: 'MOVE' },  // Movement
+  // Listed on the JSE board but with no TradingView mark, so the harvest (which
+  // only records rows that HAVE a slug) never put them in the universe. Each
+  // reuses a mark the pack already ships: the fund house's via issuerFor (and
+  // its TFSA twin follows automatically), OEL via CANONICAL_ART.
+  // Not listed: ADXWWE, AWWHC, ORBT30, PWMEXI — independent Prescient-hosted
+  // managers with no mark anywhere the pipeline can reach.
+  { market: 'JSE', ticker: '91GEQ' },    // Ninety One Global Strategic Equity AMETF
+  { market: 'JSE', ticker: '91SAEQ' },   // Ninety One Top Choice SA Equity AMETF
+  { market: 'JSE', ticker: 'AFXBAL' },   // Alexander Forbes Balanced Growth (Satrix)
+  { market: 'JSE', ticker: 'AFXFLX' },   // Alexander Forbes Worldwide Flexible
+  { market: 'JSE', ticker: 'AFXGLP' },   // Alexander Forbes Global Passive Growth
+  { market: 'JSE', ticker: 'BEST' },     // EasyETFs SA Equity Best Ideas
+  { market: 'JSE', ticker: 'BGFMAI' },   // Benguela EasyETFs Global AI Revolution
+  { market: 'JSE', ticker: 'MITONC' },   // MitonOptimal EasyETFs SA Protected Equity
+  { market: 'JSE', ticker: 'SQRL' },     // Squirrel Away EasyETFs Balanced
+  { market: 'JSE', ticker: 'OEL' },      // Origin Enterprises (secondary listing)
+  // A >$50B US listing with no TradingView mark yet (a 2026 spin-off); it takes
+  // Honeywell's tile via CANONICAL_ART.
+  { market: 'US', ticker: 'HONA' },      // Honeywell Aerospace
 ];
 
 export function loadData() {

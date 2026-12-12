@@ -1,5 +1,59 @@
 # Instrument logos — status and where to improve next
 
+> **Rev 5, 2026-12-11 — big US names by size, the rest of the JSE board, add-only.**
+> Jan's report: some stocks still had no icon. Two gaps, both in *what gets looked up*:
+> the US universe was still `data.js` `_US_SECTORS`, so large US-listed companies that no
+> suggestion row named (Novartis, Shell, HSBC, SAP, Sony, BNY Mellon...) were never even
+> attempted; and 14 JSE codes had no TradingView mark.
+>
+> - **US cover by market cap.** `tv-harvest.mjs` now asks the screener for
+>   `market_cap_basic` and covers every US `stock/common` and `dr/` row of **>= $10B**,
+>   spelled the app's way (`BRK.B` -> `BRK-B`). 310 US slugs added.
+> - **JSE completeness.** 10 of the 14 artless JSE codes now ship through fund-house art
+>   (`ISSUERS.ninetyone`, `ISSUERS.alexforbes`, a wider easyETFs prefix) or an alias
+>   (`CANONICAL_ART` `JSE:OEL` -> `LSE:OGN`). **Four Prescient-hosted funds (`ADXWWE`,
+>   `AWWHC`, `ORBT30`, `PWMEXI`) have no source anywhere** and stay monograms. The 20 old
+>   delisted codes `data.js` still names (PSG, MCG, RBP, TWR, KGD...) also stay monograms:
+>   16 guessed slugs were probed and every one was a 403.
+> - **Add-only build** (`build-logos.mjs --add --plain-ua`). A full or `--only` run
+>   rewrites the whole manifest and deletes files it did not list, which would have put
+>   every mark Jan already likes at risk. `--add` builds only keys with no shipped tile
+>   (chips are retried), merges into the shipped manifest without touching an existing
+>   tile, refuses to overwrite an existing file with different bytes, and deletes nothing.
+>   **Measured: all 4309 pre-existing files byte-identical, 0 manifest rows changed or
+>   removed.** `LOGO_CACHE` is deliberately NOT bumped: `/logos/` is cache-first per
+>   request with no precache, `cacheFirst` stores only `ok` responses, and no existing URL
+>   changed, so new filenames are simply fetched on first use. `--plain-ua` sends Node's
+>   own request headers: Parqet answers a plain request, and the spoofed browser headers
+>   the harvester used to send are gone too.
+> - **Per-key overrides, each one reviewed by eye** (pinned by `logo-overrides.test.mjs`):
+>   `PARQET_WRONG` (13 US keys where Parqet's tile is another company or blank composed:
+>   SPCX, VG, JAN, B, EQH, SONY, NXT, CCEP, MGA, MLI, PAG, STE, ALLY) skips Parqet;
+>   `LOCKUP_OK` admits a named source's art past the lockup gate for 10 marks that ARE the
+>   brand (SBUX, UAL, TENB, CSWI, PSX, STE, ALLY, PM, CHD, MGY). The `MAX_RUNS` threshold
+>   itself is unchanged, so this closes the SBUX false reject below without admitting
+>   Morningstar. `DENY` gained 22 keys whose only art is a former or different company.
+> - **Harvester safety.** A venue that fails now aborts the write (exit 1) instead of
+>   writing an empty slug map, which is what the first run here did when Node's fetch
+>   ignored the proxy (`NODE_USE_ENV_PROXY=1` is needed in a cloud container). Slugs that
+>   drop off a listing are carried forward and marked `[no longer listed]`, so a delisting
+>   cannot silently strip a held instrument's mark (185 carried).
+>
+> | Market | rev 4 tiles | **rev 5 tiles** |
+> |---|---|---|
+> | US | 1366 (32 chips) | **1678** (24 chips) |
+> | LSE | 3006 | **3205** |
+> | JSE | 501 | **518** |
+> | TFSA | 231 | **243** |
+>
+> US-listed common stock + ADRs, by size (Nasdaq screener data, via a public GitHub mirror): **> $200B 59 -> 69 of 70;
+> $50-200B 190 -> 244 of 247; $10-50B 334 -> 558 of 591; S&P 500 444 -> 492 of 503.**
+> 448 new files, +1.7 MB. Still chips: MORN, SEAS, HBI, GLBE and the rest are genuine
+> wordmarks.
+>
+> Noticed, deliberately left alone (Jan likes the shipped marks): `JSE:COGEM` ships a
+> **Prescient** tile while its Coronation siblings carry the Coronation crown.
+
 > **Rev 4, 2026-07-28 — the universe, not the pipeline.** Rev 3 fixed how marks are
 > found. It did not fix *what gets looked up*, and two follow-up reports (Bittensor, then
 > Scottish Mortgage) had the same root cause: **`data.js` is a suggestions catalogue, not
@@ -216,6 +270,8 @@ waves — and the failure mode of forgetting is a wrong company's logo on screen
   art identifies the company, and a monogram beats a mark nobody can vouch for.
 
 ### 1. The 18 US instruments still without a mark
+> *Rev 5:* SBUX, PM, UAL, CHD and PSX now ship, through reviewed per-key `LOCKUP_OK`
+> overrides rather than a looser threshold; Morningstar and the abrdn ETFs stay chips.
 - **18 US**, dominated by companies whose logo genuinely *is* a wordmark (Philip Morris,
   United, Church & Dwight, Morningstar, Phillips 66, the abrdn physical-metal ETFs). The
   gate is doing its job; a monogram is more legible at 34px than "abrdn" is.
