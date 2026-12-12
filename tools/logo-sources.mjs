@@ -210,7 +210,11 @@ export const ISSUER_BY_PREFIX = [
   // CoreShares was absorbed by 10X, so its CS*/CTOP/DIVTRX range and 10X's own
   // funds are one house today and must not render as two different marks.
   { test: /^CS[PENT]|^CTOP|^DIVTRX|^GLODIV|^GLPROP|^GLOBAL$|^INCOME$|^APACXJ|^WNXT40|^WTOP20/, issuer: 'tenx' },
-  { test: /^AAG|^AAS|^EASY|^CARTBL/, issuer: 'easyetfs' },
+  // EasyETFs also hosts co-branded actively managed funds whose codes carry no
+  // EasyETFs prefix (Benguela, MitonOptimal, Squirrel Away, its own Best Ideas).
+  { test: /^AAG|^AAS|^EASY|^CARTBL|^BEST$|^BGFMAI|^MITONC|^SQRL/, issuer: 'easyetfs' },
+  { test: /^91/, issuer: 'ninetyone' },          // 91DINC, 91GEQ, 91SAEQ...
+  { test: /^AFX/, issuer: 'alexforbes' },        // Alexander Forbes' Satrix-run AMETFs
   { test: /^RW(DVF|GPR|INC)/, issuer: 'reitway' },
   { test: /^PCWGE/, issuer: 'portfoliometrix' },
   { test: /^VUNGLE/, issuer: 'vunani' },
@@ -229,7 +233,20 @@ export const ISSUERS = {
   reitway: { name: 'Reitway Global', domain: 'reitwayglobal.com' },
   portfoliometrix: { name: 'PortfolioMetrix', domain: 'portfoliometrix.com' },
   vunani: { name: 'Vunani', domain: 'vunanifm.co.za' },
+  // `art` = the key whose shipped tile every fund of this house reuses. Used
+  // where the house's mark comes from its listed PARENT's slug, so a favicon
+  // fetched for the fund could only ever produce a second, different tile.
+  ninetyone: { name: 'Ninety One', domain: 'ninetyone.com', art: 'JSE:N91' },
+  alexforbes: { name: 'Alexander Forbes', domain: 'alexforbes.com', art: 'JSE:AFH' },
 };
+
+// The key whose art a JSE/TFSA fund must reuse, or null. Scoped like domainFor:
+// the issuer prefixes describe SA-listed funds only.
+export function issuerArtFor(market, ticker) {
+  if (market !== 'JSE' && market !== 'TFSA') return null;
+  const iss = issuerFor(ticker);
+  return (iss && ISSUERS[iss] && ISSUERS[iss].art) || null;
+}
 
 export const CRYPTO_ID = {
   BTC: 'btc', ETH: 'eth', XRP: 'xrp', SOL: 'sol', ADA: 'ada', DOGE: 'doge',
@@ -275,6 +292,77 @@ export const DENY = new Set([
   // tile clears the blank-tile floor on measurement but not by eye, and this
   // pack's rule is that a legible monogram beats an illegible mark.
   'JSE:PCWGE', 'TFSA:PCWGE',
+  // Found reviewing the 2026-12-11 large-cap sweep by eye. Each mark is real art,
+  // just not this listing's: a monogram beats it.
+  // Parqet answers FNF (Fidelity National Financial) and FETH (Fidelity's Ether
+  // fund) with the SAME tile. Two different firms cannot share one mark, and
+  // nothing on it says which of them it belongs to.
+  'US:FNF', 'US:FETH',
+  // Renamed or merged, and the only art carries the OLD company's name.
+  'US:SKYD',   // Skydance Corp. — both sources draw a "ViacomCBS" wordmark
+  'US:EXE',    // Expand Energy — "Chesapeake Energy" wordmark
+  'US:HZN',    // Bright Horizon Energy — Parqet's HZN tile predates it (Horizon
+               // Therapeutics held the ticker); TradingView's is Black Hills'
+  'JSE:C4A',   // Cables 4 Africa — a "South Ocean" wordmark (JSE:SOH keeps it)
+  // LSE lines the screener now lists under a NEW name while its slug still draws
+  // the OLD company's name (renames, reverse takeovers), and nothing else has
+  // art for them. Found reviewing the 2026-12-11 re-harvest by eye.
+  'LSE:SPDE',  // Spode Group — "Portmeirion"
+  'LSE:STAR',  // Star Energy — "IGas Energy"
+  'LSE:TKO',   // Trekor Metals — "Taseko"
+  'LSE:QHE',   // Quantum Helium — "mosman"
+  'LSE:STS',   // STS Global Income & Growth — "Secured Income Fund"
+  'LSE:CAS',   // Candessa AI — "insig.ai"
+  'LSE:OKP',   // Okopa — "KERAS"
+  'LSE:CHP',   // Caledonian Holdings — Vela Technologies' "VT"
+  'LSE:CIQ',   // CIQ — Gfinity's "G"
+  'LSE:SVNS',  // Solvonis Therapeutics — Graft Polymer's "G"
+  'LSE:AGI',   // Potentially AI — Tiger Royalties' mark
+  'LSE:0QCR',  // ER Capital — "TIE Kinetix"
+  'LSE:0V9B',  // Pinnacle Silver and Gold — Newrange Gold's mark
+  'LSE:0M8W',  // Agility Capital — "Thunderbird"
+  'LSE:0GTU',  // Nyorda — Tradedoubler's "TD"
+  'LSE:0G2O',  // Wetteri — Soprano's script mark
+]);
+
+// The legibility gate's false rejects, accepted BY EYE: key -> the one source
+// whose art is let past the wordmark/type-lockup checks. Those checks measure
+// stroke density, and a detailed SYMBOL scores like a line of type — the
+// Starbucks siren's hair and crown read as 6 runs/row, the United globe's
+// meridians and the Phillips 66 shield's lettering likewise. Size, emptiness and
+// the blank-tile output gate still apply. Each was compared at tile size against
+// both sources' art on 2026-12-11; Morningstar, SeaWorld, Hanes and Global-e
+// were looked at too and stay chips — those really are words.
+export const LOCKUP_OK = {
+  'US:SBUX': 'parqet',       // siren
+  'US:UAL': 'parqet',        // globe
+  'US:TENB': 'parqet',       // hexagon outline
+  'US:CSWI': 'parqet',       // interlocked diamond
+  'US:PSX': 'tradingview',   // shield
+  'US:STE': 'tradingview',   // waves (Parqet's is cropped)
+  'US:ALLY': 'tradingview',  // "ally" — four letters, reads at 34px
+  'US:PM': 'tradingview',    // crest
+  'US:CHD': 'tradingview',   // Arm & Hammer roundel
+  'US:MGY': 'tradingview',   // magnolia tree (Parqet's is white-on-white)
+};
+
+// US keys where Parqet's TICKER-keyed tile is wrong, so the curated slug is used
+// first instead. Parqet keys on the bare ticker, and a ticker is recycled when a
+// company is delisted: it then answers with the PREVIOUS holder's mark. Others
+// came back as a near-blank white card that still clears the gate. Each was
+// compared side by side with the slug's art, 2026-12-11.
+export const PARQET_WRONG = new Set([
+  'US:SPCX',  // an AXS ETF held SPCX before SpaceX
+  'US:VG',    // Vonage held VG before Venture Global
+  'US:JAN',   // JanOne held JAN before Janus Living
+  'US:B',     // an unrelated network mark, not Barrick's
+  'US:EQH',   // AXA's mark (Equitable's former parent); the slug has Equitable's
+  'US:SONY',  // an unrelated round emblem
+  'US:NXT',   // a plain black X; the slug carries Nextracker's own mark
+  'US:CCEP', 'US:MGA', 'US:MLI', 'US:PAG',  // blank white cards
+  // Cropped art that clears the input gate, then composes to a blank tile — and
+  // because it cleared round 1, the slug never got a turn.
+  'US:STE', 'US:ALLY',
 ]);
 
 // Tickers that must reuse another key's art, so one issuer is never rendered as
@@ -289,6 +377,16 @@ export const CANONICAL_ART = {
   'US:XLE': 'US:SPY', 'US:XLF': 'US:SPY', 'US:XBI': 'US:SPY',
   'US:XLI': 'US:SPY', 'US:XLK': 'US:SPY', 'US:XLP': 'US:SPY', 'US:XLRE': 'US:SPY',
   'US:XLU': 'US:SPY', 'US:XLV': 'US:SPY', 'US:XLY': 'US:SPY',
+  // One company, two listings: these lines have no legible mark of their own
+  // (US:ING and US:UL are "type lockup" at both providers; JSE:OEL has no slug),
+  // while the home listing ships a good one.
+  'US:ING': 'AMS:INGA',   // ING Groep ADR -> Amsterdam
+  'US:UL': 'LSE:ULVR',    // Unilever ADR -> London
+  'JSE:OEL': 'LSE:OGN',   // Origin Enterprises -> its London line
+  'US:NGG': 'LSE:NG',     // National Grid ADR (Parqet's tile is not National Grid's)
+  'US:VOD': 'LSE:VOD',    // Vodafone ADR (Parqet's tile is a blank card)
+  // Spun off from Honeywell and trades under its name; no source has art of its own.
+  'US:HONA': 'US:HON',
 };
 
 // Google's favicon service, keyed by domain. It 404s on an unknown host rather
@@ -436,6 +534,11 @@ export function chainFor(market, ticker) {
     return out;
   }
   if (market === 'US') {
+    // A recycled or blank Parqet tile: the slug is the only source, in round 1.
+    if (PARQET_WRONG.has(key)) {
+      if (tv) out.push(tv);
+      return out;
+    }
     // FMP removed: it is the source of the rejected art (three iShares variants,
     // a bare cropped "i", blank-white QQQ/ARKK). Parqet at size=256 returns
     // high-quality pre-composed brand tiles.

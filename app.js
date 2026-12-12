@@ -5011,6 +5011,77 @@ function recordSearchPick(s) {
   LS.set(SEARCH_HIST_KEY, [{ t: s.ticker, m: s.market, n: s.name || null, at: Date.now() }, ...rest].slice(0, SEARCH_HIST_MAX));
 }
 
+// The curated-universe match TickerSearch has always run: ticker prefix or name
+// substring, ticker-prefix hits first. Shared with useStockSearch below.
+function searchLocalTickers(q, limit) {
+  const lower = String(q || '').toLowerCase();
+  if (!lower) return [];
+  return ALL_TICKERS.filter(t =>
+    t.ticker.toLowerCase().startsWith(lower) || t.name.toLowerCase().includes(lower)
+  ).sort((a, b) => {
+    const aT = a.ticker.toLowerCase().startsWith(lower) ? 0 : 1;
+    const bT = b.ticker.toLowerCase().startsWith(lower) ? 0 : 1;
+    return aT - bT;
+  }).slice(0, limit || 8);
+}
+
+// Search every stock, for a view that lists the results inline instead of in
+// TickerSearch's dropdown (the watchlist search). Local matches answer on the
+// first keystroke; live Yahoo listings merge in after the same 280 ms pause
+// TickerSearch uses, and a reply for an older query is dropped, never shown.
+// `exact` offers the typed text as a symbol when nothing matched, or when it
+// names its exchange ("SOL.JO"): the way through when the proxies are down and
+// live search finds nothing. Not on every keystroke that happens to look like
+// a ticker -- "apple" is a word, and offering a stock called APPLE is noise.
+// `pick` records the choice in the search history the suggestions read.
+// A JSE share is offered once even though the curated lists carry it as both a
+// JSE and a TFSA listing: it is one share, and the first one seen is kept.
+function useStockSearch(query) {
+  const q = String(query || '').trim();
+  const local = useMemo(() => searchLocalTickers(q, 8), [q]);
+  const [remote, setRemote] = useState({ q: '', rows: [] });
+  const [loading, setLoading] = useState(false);
+  const reqId = useRef(0);
+  useEffect(() => {
+    const id = ++reqId.current;
+    if (q.length < 2) { setLoading(false); return undefined; }
+    setLoading(true);
+    const handle = setTimeout(async () => {
+      let rows = [];
+      try { rows = await fetchYahooSearch(q); } catch (_e) { rows = []; }
+      if (id !== reqId.current) return;
+      setRemote({ q, rows: Array.isArray(rows) ? rows : [] });
+      setLoading(false);
+    }, 280);
+    return () => clearTimeout(handle);
+  }, [q]);
+  const results = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    const add = (s) => {
+      if (!s || !s.ticker || !s.market) return;
+      const key = priceKey(sameUnderlyingExchange(s.market, 'JSE') ? 'JSE' : s.market, s.ticker);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(s);
+    };
+    local.forEach(add);
+    if (remote.q === q) remote.rows.forEach(add);
+    return out.slice(0, 14);
+  }, [local, remote, q]);
+  const busy = loading && q.length >= 2;
+  const exact = useMemo(() => {
+    if (busy || !q || !looksLikeTickerToken(q)) return null;
+    const sp = splitTickerMarket(q);
+    if (results.length > 0 && !sp.market) return null;
+    const tk = (sp.ticker || q).toUpperCase();
+    const mk = sp.market || 'US';
+    if (results.some(s => s.ticker.toUpperCase() === tk && sameUnderlyingExchange(s.market, mk))) return null;
+    return { ticker: tk, market: mk, name: null };
+  }, [q, results, busy]);
+  return { results, loading: busy, exact, pick: recordSearchPick };
+}
+
 function TickerSearch({ value, onChange, market, onMarketChange, onSelect, onEnter, disabled }) {
   const [query, setQuery] = useState(value || '');
   const [suggestions, setSuggestions] = useState([]);
@@ -5028,16 +5099,7 @@ function TickerSearch({ value, onChange, market, onMarketChange, onSelect, onEnt
 
   useEffect(() => { setQuery(value || ''); }, [value]);
 
-  const localSearch = (q) => {
-    const lower = q.toLowerCase();
-    return ALL_TICKERS.filter(t =>
-      t.ticker.toLowerCase().startsWith(lower) || t.name.toLowerCase().includes(lower)
-    ).sort((a, b) => {
-      const aT = a.ticker.toLowerCase().startsWith(lower) ? 0 : 1;
-      const bT = b.ticker.toLowerCase().startsWith(lower) ? 0 : 1;
-      return aT - bT;
-    }).slice(0, 8);
-  };
+  const localSearch = (q) => searchLocalTickers(q, 8);
 
   const search = (q) => {
     if (!q || q.length < 1) { setSuggestions([]); setOpen(false); return; }
@@ -5620,7 +5682,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 // App-runtime bridge: shared primitives that extracted view/modal scripts read at render.
-window.PBApp = { Icon, timeAgo, hotToDate, hotDayDiff, prettyName, PriceBlock, fmt, useBodyScrollLock, sanitizeDecimalInput, uid, parseCashFlowsFromText, parseCashFlowFile, fmtCcy, fmtCcySigned, fmtIndicator, resolveTickerName, indicatorFor, watchListIds, computeFxSnapshot, formatCode, normalizeCode, positionDisplayName, resolvePositionSector, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE, TAB_LABELS, usePersistedState, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti, MarketPicker, fmtNum, SessionBadge, useHotStocks, buildSuggestions };
+window.PBApp = { Icon, timeAgo, hotToDate, hotDayDiff, prettyName, PriceBlock, fmt, useBodyScrollLock, sanitizeDecimalInput, uid, parseCashFlowsFromText, parseCashFlowFile, fmtCcy, fmtCcySigned, fmtIndicator, resolveTickerName, indicatorFor, watchListIds, computeFxSnapshot, formatCode, normalizeCode, positionDisplayName, resolvePositionSector, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE, TAB_LABELS, usePersistedState, TickerSearch, useStockSearch, parseImportFile, ocrImageFile, searchListingsMulti, MarketPicker, fmtNum, SessionBadge, useHotStocks, buildSuggestions };
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(React.createElement(ErrorBoundary, null, React.createElement(ToastProvider, null, React.createElement(App, null))));
 // SW registration handled in index.html with auto-update logic

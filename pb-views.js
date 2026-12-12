@@ -3046,6 +3046,58 @@ function CurrentView(_ref7) {
     renderMarket(activeMarket));
 }
 
+// One key per share, whichever account it is listed under: a TFSA row and a
+// JSE row for the same ticker are the same JSE share (PBCore's own rule).
+function listingKey(market, ticker) {
+  return priceKey(PBCore.sameUnderlyingExchange(market, 'JSE') ? 'JSE' : market, ticker);
+}
+
+// The watchlist search's second half: every stock that matches the query, in
+// any market, below the matches already in the list. Tapping a row opens the
+// stock card, which is where it gets added to a watchlist (Jan's call: one
+// search that finds anything, rather than an Add form that makes you pick a
+// market first). Rows carry the same LogoMark as the cards above them.
+function WatchlistSearchResults(_refWS) {
+  const { query, shownKeys, watchedKeys, onOpen } = _refWS;
+  const { Icon, prettyName, useStockSearch } = window.PBApp;
+  const { results, loading, exact, pick } = useStockSearch(query);
+  const rows = results.filter(s => !shownKeys.has(listingKey(s.market, s.ticker)));
+  const open = (s) => {
+    // Drop the keyboard first: an iOS input left focused under a sheet keeps
+    // the viewport scrolled and the sheet opens half off-screen.
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
+    pick(s);
+    onOpen(s);
+  };
+  const row = (s, opts) => {
+    const key = priceKey(s.market, s.ticker);
+    const watching = watchedKeys.has(listingKey(s.market, s.ticker));
+    const name = opts && opts.exact ? "Open this exact symbol" : (s.name ? prettyName(s.name) : '');
+    return React.createElement("button", {
+      key: (opts && opts.exact ? 'exact:' : '') + key, type: "button",
+      className: "wl-result" + (opts && opts.exact ? " wl-result-exact" : ""),
+      onClick: () => open(s)
+    },
+      React.createElement(LogoMark, { ticker: s.ticker, market: s.market }),
+      React.createElement("span", { className: "wl-result-text" },
+        React.createElement("span", { className: "wl-result-tkr" }, s.ticker),
+        name ? React.createElement("span", { className: "wl-result-name" }, name) : null),
+      watching ? React.createElement("span", { className: "wl-result-watching" }, "Watching") : null,
+      React.createElement("span", { className: "market-badge" }, s.market),
+      React.createElement(Icon, { name: "chevron", size: 14, className: "wl-result-go" }));
+  };
+  const nothing = !loading && rows.length === 0 && !exact;
+  return React.createElement("div", { className: "wl-results mb-6" },
+    React.createElement("div", { className: "eyebrow wl-results-head" },
+      "All stocks", rows.length > 0 ? React.createElement("span", { className: "wl-results-count" }, rows.length) : null),
+    rows.length > 0 || exact ? React.createElement("div", { className: "wl-results-list" },
+      rows.map(s => row(s)),
+      exact ? row(exact, { exact: true }) : null) : null,
+    loading ? React.createElement("div", { className: "wl-results-note" }, "Searching global exchanges…") : null,
+    nothing ? React.createElement("div", { className: "wl-results-note" },
+      results.length > 0 ? "Everything that matches is already in your watchlist above." : "No stocks found. Try the company name, or the exact symbol.") : null);
+}
+
 function WatchlistView(_ref8) {
   let {
     watchlist,
@@ -3064,11 +3116,8 @@ function WatchlistView(_ref8) {
     onRemoveAlert,
     childSwipeLockRef
   } = _ref8;
-  const { SessionBadge, MarketPicker, TickerSearch, PriceBlock, Icon, fmt, fmtNum, sanitizeDecimalInput, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
+  const { SessionBadge, PriceBlock, Icon, fmt, fmtNum, sanitizeDecimalInput, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
   const prices = PBStore.usePricesMap();
-  const [newTicker, setNewTicker] = useState('');
-  const [newMarket, setNewMarket] = useState('US');
-  const [showAddForm, setShowAddForm] = useState(false);
   const [showSuggestions, setShowSuggestions] = usePersistedState('pb.watchlist.showSuggestions.v1', true);
   // Multiple named watchlists + per-list filtering. activeList 'all' shows every
   // tracked stock; 'default' is the built-in list; anything else is a custom list
@@ -3469,6 +3518,7 @@ function WatchlistView(_ref8) {
     setTimeout(() => onRemove(id), 220);
   };
 
+  const searching = !!search.trim();
   const hotStocks = useHotStocks();
   const suggestions = useMemo(() => buildSuggestions(watchlist, positions, hotStocks), [watchlist, positions, hotStocks]);
   const addSuggestion = (s) => {
@@ -3532,6 +3582,10 @@ function WatchlistView(_ref8) {
     });
     return arr;
   }, [watchlist, activeList, search, filterMarket, filterTag, sortMode, prices, alerts]);
+  // For the search results under the list: the cards already showing are left
+  // out of "All stocks", and a stock tracked in any list is badged "Watching".
+  const visibleKeys = useMemo(() => new Set(visible.map(w => listingKey(w.market, w.ticker))), [visible]);
+  const watchedKeys = useMemo(() => new Set(watchlist.map(w => listingKey(w.market, w.ticker))), [watchlist]);
   // Switching lists clears the in-list filters so you never land on a list that
   // looks empty because of a stale search / market filter.
   useEffect(() => { setSearch(''); setFilterMarket('all'); setFilterTag('all'); setManagingList(false); setSearchOpen(false); setSortOpen(false); setManageOpen(false); setFilterOpen(false); }, [activeList]);
@@ -3578,10 +3632,12 @@ function WatchlistView(_ref8) {
         }, React.createElement(Icon, { name: "plus", size: 13 })) : null
       )
     ),
-    // Action row — interactive search/sort icons (iOS-style expand) + Add. Search
-    // and sort only appear when there's something to act on; Add is always here.
+    // Action row — interactive search/sort icons (iOS-style expand). Search is
+    // always here: it is how a stock gets found AND added (it searches every
+    // stock, not just this list — see WatchlistSearchResults). Sort/filter only
+    // appear when there's something to act on.
     React.createElement("div", { className: "wl-toolbar" + (searchOpen ? " searching" : "") },
-      activeCount > 0 ? React.createElement("div", { className: "wl-search2" + (searchOpen ? " open" : "") },
+      React.createElement("div", { className: "wl-search2" + (searchOpen ? " open" : "") },
         React.createElement("button", {
           className: "wl-iconbtn wl-search2-btn" + (searchOpen ? " active" : ""),
           "aria-label": searchOpen ? "Close search" : "Search",
@@ -3592,12 +3648,17 @@ function WatchlistView(_ref8) {
         }, React.createElement(Icon, { name: searchOpen ? "x" : "search", size: 14 })),
         React.createElement("input", {
           ref: searchInputRef,
-          className: "wl-search2-input", type: "text", placeholder: "Filter by ticker or name",
+          className: "wl-search2-input", type: "text", placeholder: "Search any stock",
+          "aria-label": "Search any stock",
           value: search, onChange: e => setSearch(e.target.value), tabIndex: searchOpen ? 0 : -1,
-          autoComplete: "off", autoCorrect: "off", spellCheck: false,
-          onKeyDown: e => { if (e.key === 'Escape') { setSearch(''); setSearchOpen(false); } }
+          autoComplete: "off", autoCorrect: "off", autoCapitalize: "off", spellCheck: false, enterKeyHint: "search",
+          onKeyDown: e => {
+            if (e.key === 'Escape') { setSearch(''); setSearchOpen(false); }
+            // Enter drops the keyboard so the results underneath are visible.
+            else if (e.key === 'Enter') { try { e.currentTarget.blur(); } catch (_) {} }
+          }
         })
-      ) : null,
+      ),
       activeCount > 0 ? React.createElement("div", { className: "wl-sortwrap" },
         React.createElement("button", {
           className: "wl-iconbtn" + (sortOpen ? " active" : "") + (sortMode !== 'manual' ? " on" : ""),
@@ -3679,9 +3740,7 @@ function WatchlistView(_ref8) {
                     className: "wl-sortmenu-row wl-danger", onClick: deleteList
                   }, React.createElement(Icon, { name: "trash", size: 14 }), React.createElement("span", { className: "wl-sortmenu-label" }, "Delete list"))))
         ) : null
-      ) : null,
-      React.createElement("button", { className: "btn btn-primary btn-sm wl-add-btn", onClick: () => setShowAddForm(true) },
-        React.createElement(Icon, { name: "plus", size: 12 }), " Add")
+      ) : null
     ),
     creatingList ? React.createElement("div", { className: "wl-inline-form mb-4" },
       React.createElement("input", {
@@ -3693,41 +3752,21 @@ function WatchlistView(_ref8) {
       React.createElement("button", { className: "btn btn-primary btn-sm", onClick: createList, disabled: !newListName.trim(), style: { flex: '0 0 auto' } }, "Create"),
       React.createElement("button", { className: "btn btn-ghost btn-sm", onClick: () => { setCreatingList(false); setNewListName(''); }, style: { flex: '0 0 auto' } }, "Cancel")
     ) : null,
-    showAddForm && React.createElement("div", { className: "card mb-4 watchlist-add" },
-      React.createElement("div", { className: "wl-add-hint" },
-        React.createElement(Icon, { name: "search", size: 13 }),
-        React.createElement("span", null, " Search a stock and tap a result to open its card — add it to a watchlist from there.")),
-      React.createElement("div", { className: "form-label" }, "Market"),
-      React.createElement(MarketPicker, {
-        value: newMarket,
-        onChange: v => setNewMarket(v),
-        style: { width: '100%', marginBottom: 10 }
-      }),
-      React.createElement("div", { className: "form-label" }, "Search"),
-      React.createElement(TickerSearch, {
-        value: newTicker,
-        onChange: v => setNewTicker(v),
-        market: newMarket,
-        onMarketChange: v => setNewMarket(v),
-        onSelect: (s) => { setShowAddForm(false); setNewTicker(''); onOpenDetail(s.ticker, s.market); },
-        onEnter: () => { const t = newTicker.trim(); if (!t) return; setShowAddForm(false); setNewTicker(''); onOpenDetail(t.toUpperCase(), newMarket); }
-      }),
-      React.createElement("button", {
-        className: "btn btn-ghost btn-sm",
-        style: { marginTop: 12, width: '100%' },
-        onClick: () => { setShowAddForm(false); setNewTicker(''); }
-      }, "Close")
-    ),
-    watchlist.length === 0 ? React.createElement("div", { className: "empty" },
+    // While searching, this list shows only the matches already tracked, under
+    // their own heading; every other stock is listed below it by
+    // WatchlistSearchResults. An empty match here is not an empty state then.
+    searching && visible.length > 0 ? React.createElement("div", { className: "eyebrow wl-results-head" },
+      "In your watchlist", React.createElement("span", { className: "wl-results-count" }, visible.length)) : null,
+    watchlist.length === 0 && !searching ? React.createElement("div", { className: "empty" },
       React.createElement(Icon, { name: "eye", size: 40 }),
       React.createElement("h3", null, "Empty watchlist"),
-      React.createElement("p", null, "Tap Add to track your first ticker, or open any stock and tap “Add to watchlist”."))
-    : visible.length === 0 ? React.createElement("div", { className: "empty wl-empty-sm" },
+      React.createElement("p", null, "Tap the search icon above to find any stock, then add it from its card."))
+    : visible.length === 0 ? (searching ? null : React.createElement("div", { className: "empty wl-empty-sm" },
       React.createElement(Icon, { name: "eye", size: 32 }),
       React.createElement("p", null,
         (search.trim() || filterMarket !== 'all' || filterTag !== 'all')
           ? "No stocks match this filter."
-          : (activeList === 'all' ? "Your watchlist is empty." : "This list is empty. Add a stock here, or open a stock and move it into this list.")))
+          : (activeList === 'all' ? "Your watchlist is empty." : "This list is empty. Add a stock here, or open a stock and move it into this list."))))
     : React.createElement("div", { className: "watchlist-list mb-6" },
       visible.map((w) => {
         const q = prices[priceKey(w.market, w.ticker)];
@@ -3841,6 +3880,13 @@ function WatchlistView(_ref8) {
                 ac > 0 && React.createElement("span", { className: "card-alert-count" }, ac)))));
       })),
 
+    searching ? React.createElement(WatchlistSearchResults, {
+      query: search,
+      shownKeys: visibleKeys,
+      watchedKeys,
+      onOpen: (s) => onOpenDetail(s.ticker, s.market)
+    }) : null,
+
     alertPopup && React.createElement("div", { className: "alert-popup-overlay" },
       React.createElement("div", { className: "alert-popup-backdrop", onClick: () => setAlertPopup(null) }),
       React.createElement("div", { className: "alert-popup-panel" },
@@ -3899,14 +3945,14 @@ function WatchlistView(_ref8) {
             " Alert when ", alertDir === 'above' ? 'above ' : 'below ',
             alertTarget && isFinite(parseDecimal(alertTarget)) ? popupSym + fmtNum(parseDecimal(alertTarget)) : 'target')))),
 
-    React.createElement("div", { className: "eyebrow suggestions-head" },
+    searching ? null : React.createElement("div", { className: "eyebrow suggestions-head" },
       React.createElement("span", null, "Suggested for you"),
       React.createElement("button", {
         className: "btn btn-ghost btn-xs",
         onClick: () => setShowSuggestions(v => !v),
         'aria-label': showSuggestions ? "Hide suggestions" : "Show suggestions"
       }, showSuggestions ? "Hide" : "Show")),
-    showSuggestions && (suggestions.hot.length === 0 && suggestions.more.length === 0 && justAdded.length === 0
+    !searching && showSuggestions && (suggestions.hot.length === 0 && suggestions.more.length === 0 && justAdded.length === 0
       ? React.createElement("div", { className: "text-sm text-dim" }, "No more suggestions — you're tracking the popular names already.")
       : React.createElement(React.Fragment, null,
           justAdded.length > 0 && React.createElement("div", { className: "chip-row" },

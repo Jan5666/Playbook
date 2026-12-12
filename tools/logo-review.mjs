@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const [out, ...patterns] = process.argv.slice(2);
 if (!out || !patterns.length) {
   console.error('usage: node tools/logo-review.mjs <out.png> <KEY|MARKET:*> ...');
@@ -71,7 +71,7 @@ writeFileSync(page, html);
 const rows = Math.ceil(wanted.length / COLS);
 const height = 40 + rows * 106;
 const res = spawnSync(CHROME, [
-  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
+  '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
   `--screenshot=${out}`, `--window-size=1000,${height}`, '--default-background-color=09090b',
   `file:///${page.replace(/\\/g, '/')}`,
 ], { encoding: 'utf8', timeout: 90000 });
