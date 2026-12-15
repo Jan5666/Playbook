@@ -476,6 +476,45 @@ for (const [label, txt] of Object.entries(NASPERS_VARIANTS)) {
 const badDay = parse(`31 Feb 2026\nBought Naspers Limited 1.2308 @ -R800.00\n64,999.00`, 'JSE')[0] || {};
 check('an impossible date books no date ("31 Feb")', badDay.purchaseDate === '' && approx(badDay.costBasis, 649.99, 1e-9), `got ${badDay.purchaseDate}`);
 
+// NEW_PAN is REAL Tesseract.js 5.1.1 output (eng 4.0.0_best_int, what the app
+// loads) for the user's own JSE screenshot (2026-12-15). The bold minus of
+// "-R200.00" came back as "_", and the amount landed between the quantity and
+// "@". Lifting the amount out left the "_" behind in that gap, so the
+// "<qty> @ <price>" match failed and the card imported NOTHING.
+console.log('\nTransaction history — minus read as "_" (real OCR)');
+const NEW_PAN = `15 Dec 2026\nBought Pan African Resource PLC 9.2166 _R200.00\n@ 2,170.00\n15 Dec 2026\n`;
+const pan = parse(NEW_PAN, 'JSE');
+check('one holding parsed', pan.length === 1, `got ${pan.length}: ${JSON.stringify(pan.map(h => h.query))}`);
+const p0 = pan[0] || {};
+check('name = Pan African Resource PLC', p0.query === 'Pan African Resource PLC', `got "${p0.query}"`);
+check('shares = 9.2166', approx(p0.shares, 9.2166, 1e-9), `got ${p0.shares}`);
+check('@ 2,170.00 cents → R21.70 (debit 200.00 ÷ 9.2166 ≈ 21.70)', approx(p0.costBasis, 21.70, 1e-9), `got ${p0.costBasis}`);
+check('date "15 Dec 2026" → 2026-12-15', p0.purchaseDate === '2026-12-15', `got ${p0.purchaseDate}`);
+check('market = JSE', p0.marketHint === 'JSE', `got ${p0.marketHint}`);
+const panTF = parse(NEW_PAN, 'TFSA')[0] || {};
+check('started from the TFSA tab → TFSA, still R21.70', panTF.marketHint === 'TFSA' && approx(panTF.costBasis, 21.70, 1e-9), `got ${panTF.marketHint} ${panTF.costBasis}`);
+// Whatever glyph the minus turns into, wherever the amount lands.
+const PAN_VARIANTS = {
+  '"_" minus, amount before the quantity': `15 Dec 2026\nBought Pan African Resource PLC _R200.00\n9.2166 @ 2,170.00`,
+  '"_" minus, amount beside the date': `15 Dec 2026 _R200.00\nBought Pan African Resource PLC 9.2166\n@ 2,170.00`,
+  'curly quote for a minus, between quantity and "@"': `15 Dec 2026\nBought Pan African Resource PLC 9.2166 “R200.00\n@ 2,170.00`,
+  'minus dropped, a stray glyph left before "@"': `15 Dec 2026\nBought Pan African Resource PLC 9.2166 R200.00 ’\n@ 2,170.00`,
+  'plain hyphen minus, between quantity and "@"': `15 Dec 2026\nBought Pan African Resource PLC 9.2166 -R200.00\n@ 2,170.00`,
+};
+for (const [label, txt] of Object.entries(PAN_VARIANTS)) {
+  const r = parse(txt, 'JSE');
+  const h = r[0] || {};
+  check(label, r.length === 1 && h.query === 'Pan African Resource PLC' && approx(h.shares, 9.2166, 1e-9)
+    && approx(h.costBasis, 21.70, 1e-9) && h.purchaseDate === '2026-12-15' && h.marketHint === 'JSE',
+    JSON.stringify(r.map(x => [x.query, x.shares, x.costBasis, x.purchaseDate, x.marketHint])));
+}
+// The history DETECTOR allows the same gap: a sells-only card with a stray
+// glyph before "@" fell through to the list parser and offered the date
+// ("15 Dec 2026") as a holding.
+const panSold = parse(`15 Dec 2026\nSold Pan African Resource PLC 9.2166 R200.00 ’\n@ 2,170.00`, 'JSE');
+check('a sold card with a glyph before "@" imports nothing (no "15 Dec 2026" junk row)', panSold.length === 0,
+  JSON.stringify(panSold.map(h => h.query)));
+
 // A scrolled list: many cards per screenshot. NEW_LIST is real Tesseract output
 // for a rendered list in that style — noisy on purpose (dropped minus signs, a
 // stray ":" and "’", a curly quote before a fee). It also carries the separate

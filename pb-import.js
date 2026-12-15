@@ -595,9 +595,11 @@ function isEEEmailScreenshot(text) {
 // redesign dropped the DATE / COMMENT / DEBIT/CREDIT labels the original table
 // carried, so no label can be required. A screen of only sells is still history
 // (it imports nothing, rather than falling through to the list parser and
-// offering "24 Nov 2026" as a holding). See parseEEHistoryScreenshot.
+// offering "24 Nov 2026" as a holding). A stray OCR glyph or two may sit
+// between the quantity and "@" -- the same gap EE_BOUGHT_RE allows.
+// See parseEEHistoryScreenshot.
 function isEEHistoryScreenshot(text) {
-  return /\b(?:bought|sold)\b[\s\S]{1,240}?\d\s*@/i.test(String(text || ''));
+  return /\b(?:bought|sold)\b[\s\S]{1,240}?\d\s*(?:[^\sA-Za-z0-9@]{1,3}\s*){0,2}@/i.test(String(text || ''));
 }
 // Chrome / label text that must never be mistaken for an instrument name.
 const EE_CHROME_RE = /(profit\s*\/?\s*loss|exchange|^open$|^closed$|^sell$|buy more|my holding|current value|purchase value|purchase price|previous close|dividend rewards|tap here|^pricing$|last updated|selling at|buying at|last price|delayed|biz news|own the market|asset management|portfolio|watchlist|notify|my funds|\btotal\b|my investments|available|net value|account value|view all|all holdings|^(?:jse|jnb|nasdaq|nsdq|nyse|nyq|nms|arca|amex|bats|lse|lon|asx|fra|fwb|etr|par|epa|ams|xetra)$)/i;
@@ -926,14 +928,19 @@ function parseEEEmailScreenshot(lines, market) {
 // "-$300.00"); the "@" price never does. OCR drops or mangles the minus
 // ("R50.01", "“R2.00"), so the sign is optional and only used to prefer a debit.
 // Thousands groups may not cross a line break, or an amount would swallow the
-// start of the next line.
-const EE_CASH_RE = /(^|[^A-Za-z0-9])([-−–—~]?)[  ]?([R$£€])[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d.,]?\d)/g;
+// start of the next line. "_" is a minus too: real OCR of a card read
+// "-R200.00" as "_R200.00" (2026-12-15). The sign is lifted out WITH the amount,
+// or it is left behind as a glyph between the quantity and "@".
+const EE_CASH_RE = /(^|[^A-Za-z0-9])([-−–—~_]?)[  ]?([R$£€])[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d.,]?\d)/g;
 // Thousands groups must be exactly 3 digits: with a free-form [\d,\s]* a name
 // ending in a number ("Satrix 40 12.5000") had that number glued onto the
 // quantity (4012.5). Quantity always carries a decimal, which separates it from
 // any number inside the name. Up to 8 stray glyphs may sit between "@" and the
-// price ("@ ’\n59.00" is real OCR).
-const EE_BOUGHT_RE = /\bbought\s+([\s\S]+?)\s+(\d{1,3}(?:[,  ]\d{3})+\.\d+|\d+\.\d+)\s*@[^A-Za-z0-9]{0,8}?[R$£€]?[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d.,]?\d)/i;
+// price ("@ ’\n59.00" is real OCR), and up to two short clusters of them
+// between the quantity and "@": the amount is often OCR'd right there, and a
+// mangled minus it leaves behind ("9.2166 _R200.00\n@ 2,170.00" is real OCR)
+// used to break the whole row, so the card imported nothing.
+const EE_BOUGHT_RE = /\bbought\s+([\s\S]+?)\s+(\d{1,3}(?:[,  ]\d{3})+\.\d+|\d+\.\d+)\s*(?:[^\sA-Za-z0-9@]{1,3}\s*){0,2}@[^A-Za-z0-9]{0,8}?[R$£€]?[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d.,]?\d)/i;
 function _eeHistoryRow(seg, ymd, resolveMarket) {
   const cash = [];
   EE_CASH_RE.lastIndex = 0;

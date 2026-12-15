@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v128`), or installed PWAs serve stale assets offline.
+`playbook-shell-v129`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -186,6 +186,10 @@ Adding a **new runtime file** additionally requires ALL of:
   trades (`eeShot`), while the same card on two overlapping screenshots collapses to one.
   The "@" price is still in **cents** on the JSE and the debit cross-check still picks the
   reading; a TFSA row with no readable debit is now divided too (only `'JSE'` used to be).
+  Real OCR also reads the bold minus as **`_`** (`9.2166 _R200.00\n@ 2,170.00`, 2026-12-15):
+  lifting the amount out left the `_` stranded between the quantity and `@`, and the card
+  imported nothing. `_` is now a minus in `EE_CASH_RE`, and both `EE_BOUGHT_RE` and the
+  history detector tolerate a stray glyph or two before `@`.
 - `marketOpen` **fails open** (returns true) if Intl throws; CRYPTO is always open.
 - The live Worker runs an older bundle until Jan redeploys (GAPS.md #3) — don't
   chase "server fired a weird alert" bugs in repo code first.
