@@ -3449,7 +3449,16 @@ function App() {
   useEffect(() => {
     if (failStreak > 0) setPendingAck(false);
   }, [failStreak]);
-  const chipState = refreshChipState({ loading, lastUpdateMs, failStreak, pendingAck, lastManual, justSucceeded, nowMs: nowTick });
+  // Until a sweep reports a network read, the chip shows how old the newest quote
+  // on screen is (PBCore.newestFetchedAt). Opened with every market shut, the
+  // sweep has nothing due and never sets lastUpdate, and the chip used to read
+  // "Loading..." indefinitely over current prices. ONLY the chip falls back:
+  // lastUpdate stays network-only, because the success flash above and the splash
+  // gate below both mean "the network just delivered" -- seeded from the cache,
+  // every launch would flash "Updated" for a fetch that never happened, and the
+  // splash would drop before a cold open's holdings were priced.
+  const chipUpdateMs = lastUpdateMs != null ? lastUpdateMs : PBCore.newestFetchedAt(PBStore.getPrices(), nowTick);
+  const chipState = refreshChipState({ loading, lastUpdateMs: chipUpdateMs, failStreak, pendingAck, lastManual, justSucceeded, nowMs: nowTick });
   // Startup splash gate. Keep the branded loader up until the first quotes land
   // (lastUpdate set), the feed gives up (failStreak), or there's simply nothing
   // to fetch — so the dashboard never flashes empty/placeholder numbers on a cold

@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v129`), or installed PWAs serve stale assets offline.
+`playbook-shell-v130`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -304,6 +304,16 @@ Adding a **new runtime file** additionally requires ALL of:
   while the control was behaving perfectly. It now records every label with a
   MutationObserver installed before the tap and asserts the FIRST change; passes on both
   old and new code. A one-shot read of a transient UI state is a race, not a check.
+- **`lastUpdate` means "the network just delivered"; only the CHIP falls back to the cache
+  (2026-12-15).** Opened with every market shut and settled quotes cached (a weekend), the
+  unforced sweep has nothing due, rightly never calls `setLastUpdate`, and the chip read
+  **"Loading…" indefinitely** over current prices (reproduced in the browser: 0 quote
+  requests, chip stuck). The chip now shows `PBCore.newestFetchedAt(PBStore.getPrices())`
+  until a sweep reports ("Updated 3h ago"). Do **not** fix it by seeding `lastUpdate` from
+  the cache, which is what the closed PR #71 did: two other readers treat it as a network
+  event. The success-flash effect then said **"Updated ✓" on every launch** with zero
+  requests, and the splash gate dropped the loader at **2.5 s** instead of waiting **4.1 s**
+  for a cold open's late holdings (both measured). `refresh-chip.test.mjs` guards all three.
 - **A merge must never step a symbol BACKWARDS in time.** `guardBatch` used to accept any
   plausible quote, and old ones arrive constantly: a proxy replaying its cached pre-open
   response, Stooq's EOD row (yesterday by construction), a superseded sweep's last batch. Each
