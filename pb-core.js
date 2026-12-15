@@ -420,6 +420,28 @@
     return { phase: 'loading', text: 'Loading…', dot: 'loading' };
   }
 
+  // The newest fetchedAt among the quotes the app is showing, or null. It is the
+  // chip's fallback while no sweep has reported a network read this session. An
+  // app opened while every market is shut, holding settled quotes, has nothing
+  // due: the sweep never fetches, so it rightly never sets lastUpdate, and the
+  // chip used to sit on "Loading..." indefinitely over perfectly current prices.
+  // A quote's fetchedAt is exactly when that data WAS fetched, so "Updated 3h ago"
+  // is the true statement. Every writer of the price store merges a real network
+  // quote, so the value is never invented. A fetchedAt more than a minute in the
+  // future (a device clock that moved back) is not trusted.
+  function newestFetchedAt(prices, nowMs = Date.now()) {
+    if (!prices || typeof prices !== 'object') return null;
+    let newest = null;
+    for (const k in prices) {
+      const q = prices[k];
+      if (!q || typeof q.price !== 'number') continue;
+      const at = q.fetchedAt;
+      if (typeof at !== 'number' || !isFinite(at) || at > nowMs + 60 * 1000) continue;
+      if (newest == null || at > newest) newest = at;
+    }
+    return newest == null ? null : Math.min(newest, nowMs);
+  }
+
   // market:ticker price-map key — shared so app.js and pb-data.js can't drift.
   function priceKey(market, ticker) { return market + ':' + ticker; }
 
@@ -2697,6 +2719,7 @@ function holdingsTableText(table, delim) {
     regularSessionStartedToday,
     fmtAgo,
     refreshChipState,
+    newestFetchedAt,
     priceKey,
     buildFetchPlan,
     evaluateAlerts,
