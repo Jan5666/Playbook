@@ -83,5 +83,47 @@ ok('no bare .quote-only guard call survives',
 // whole chain is dead code.
 ok('App destructures feedHealth from the feed', /mergePrices,\s*feedHealth\s*\}\s*=\s*usePriceFeed\(/.test(appSrc));
 ok('SettingsModal receives feedHealth', /feedHealth:\s*feedHealth,/.test(appSrc));
+
+// ── "Loading..." indefinitely over current prices (weekend open) ────────────
+// Opened while every market is shut, holding settled quotes, the unforced sweep
+// has nothing due: it hits `continue` without a network read and rightly never
+// calls setLastUpdate. lastUpdate stayed null and the chip fell through to its
+// last branch, "Loading...", for as long as the app stayed open. Reproduced in
+// the browser on 2026-12-15 (clock frozen on a Saturday, second open: 0 quote
+// requests, chip on "Loading..." throughout).
+const { newestFetchedAt } = PBCore;
+const NOW = Date.UTC(2026, 11, 12, 10, 0);
+ok('exports newestFetchedAt', typeof newestFetchedAt === 'function');
+ok('a null lastUpdate is what produced the endless "Loading..."',
+  refreshChipState({ lastUpdateMs: null, nowMs: NOW }).text === 'Loading…');
+ok('newestFetchedAt picks the newest quote',
+  newestFetchedAt({ a: { price: 1, fetchedAt: NOW - 3 * 3600e3 }, b: { price: 2, fetchedAt: NOW - 60e3 } }, NOW) === NOW - 60e3);
+ok('newestFetchedAt: empty / missing store -> null',
+  newestFetchedAt({}, NOW) === null && newestFetchedAt(null, NOW) === null && newestFetchedAt(undefined, NOW) === null);
+ok('newestFetchedAt skips a quote with no price or no usable fetchedAt',
+  newestFetchedAt({ a: { fetchedAt: NOW - 1000 }, b: { price: 2 }, c: { price: 3, fetchedAt: NaN }, d: null, e: { price: 4, fetchedAt: NOW - 5000 } }, NOW) === NOW - 5000);
+ok('newestFetchedAt distrusts a fetchedAt well in the future (clock moved back)',
+  newestFetchedAt({ a: { price: 1, fetchedAt: NOW + 3600e3 }, b: { price: 2, fetchedAt: NOW - 7200e3 } }, NOW) === NOW - 7200e3);
+ok('...but caps a few seconds of skew at now rather than dropping it',
+  newestFetchedAt({ a: { price: 1, fetchedAt: NOW + 3000 } }, NOW) === NOW);
+const fallback = refreshChipState({ lastUpdateMs: newestFetchedAt({ a: { price: 1, fetchedAt: NOW - 3 * 3600e3 } }, NOW), nowMs: NOW });
+ok('fed the fallback, the chip reads "Updated 3h ago" with a live dot',
+  fallback.phase === 'idle' && fallback.text === 'Updated 3h ago' && fallback.dot === 'live', JSON.stringify(fallback));
+
+// Wiring. ONLY the chip falls back; lastUpdate keeps meaning "the network just
+// delivered". Two things read it that way and would break if it were seeded from
+// the cache instead (the closed PR #71 did exactly that): the success flash would
+// say "Updated ✓" on every launch for a fetch that never happened, and the splash
+// gate would drop the loader before a cold open's holdings were priced (measured:
+// it waits 4.1 s for late holdings; a seeded lastUpdate lets it go at 2.5 s).
+ok('the chip is fed the network time, else the newest quote on screen',
+  /const chipUpdateMs = lastUpdateMs != null \? lastUpdateMs : PBCore\.newestFetchedAt\(PBStore\.getPrices\(\), nowTick\);/.test(appSrc)
+  && /refreshChipState\(\{ loading, lastUpdateMs: chipUpdateMs,/.test(appSrc));
+ok('lastUpdate itself is still network-only (starts null)', /const \[lastUpdate, setLastUpdate\] = useState\(null\);/.test(feed));
+ok('the success flash still keys on the network time',
+  /if \(lastUpdateMs == null\) return;\s*\n\s*setJustSucceeded\(true\);[\s\S]{0,300}?\}, \[lastUpdateMs\]\);/.test(appSrc));
+ok('the splash gate still waits on the network time',
+  /const ready = warmStart \|\| lastUpdate \|\|/.test(appSrc) && !/const ready = [^;]*chipUpdateMs/.test(appSrc));
+ok('an empty sweep still claims nothing', /if \(!due\.length\) continue;/.test(feed));
 console.log(failures ? `\n${failures} test(s) failed` : '\nAll refresh-chip tests passed');
 process.exit(failures ? 1 : 0);
