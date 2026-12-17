@@ -4289,7 +4289,11 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     showDailyRow = false,
     hideChange = false,
     hideExt = false,
-    market
+    market,
+    // Optional display-currency override (the crypto card's USD/ZAR switch hands
+    // in an already-converted quote plus 'ZAR'). market still drives the session
+    // labels; this only decides the symbol.
+    currency
   } = _ref5;
   if (!quote) return React.createElement("span", {
     className: "mono text-dim"
@@ -4302,7 +4306,9 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
   // Prefer the position's market for the symbol (authoritative \u2014 the user chose
   // it) so a US holding never shows \u00a3/\u20ac; only fall back to the quote's own
   // currency when no market context is available.
-  const sym = market && MARKET_CURRENCY[market]
+  const sym = currency && CURRENCY_SYMBOLS[currency]
+    ? CURRENCY_SYMBOLS[currency]
+    : market && MARKET_CURRENCY[market]
     ? MARKET_CURRENCY[market].sym
     : ({ ZAR: 'R', GBP: '\u00a3', AUD: 'A$', EUR: '\u20ac' })[quote.currency] || '$';
   const klass = size === 'xl' ? 'price price-xl' : size === 'lg' ? 'price price-lg' : 'price';
