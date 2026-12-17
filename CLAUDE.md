@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (58)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (59)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
@@ -89,7 +89,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v131`), or installed PWAs serve stale assets offline.
+`playbook-shell-v132`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -196,6 +196,10 @@ Adding a **new runtime file** additionally requires ALL of:
   rate, so no dollar figure is ever printed behind an "R"). A rand alert target is converted back and
   **stored in dollars**, because the Worker cron and the alert eval watch the native price. "Your
   position" deliberately does not switch. `quote-ccy.test.mjs` pins the field list against the real parser.
+- **The Holdings tab's `$ | R` pill is the same idea for a whole market (2026-12-17).** It re-expresses
+  the summary card and every row at ONE spot rate (rand for a foreign tab, dollars for SA/TFSA), resets
+  on a tab switch, and never touches `computeMarketSummary`. A rand-bought coin already shows rand, so
+  `HoldingRow`'s `viewCcy` converts from the row's OWN currency, never from the market's. `holdings-flip.test.mjs`.
 - The live Worker runs an older bundle until Jan redeploys (GAPS.md #3) — don't
   chase "server fired a weird alert" bugs in repo code first.
 - Git history was **rewritten 2026-06-28** (secret purge) — pre-rewrite SHAs in old
