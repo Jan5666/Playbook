@@ -710,6 +710,31 @@
     const gainPct = (value != null && cost > 0) ? (value - cost) / cost * 100 : null;
     return { ccy, native, cost, value, gain, gainPct };
   }
+  // Every field of a quote that is an AMOUNT in the quote's currency (as opposed
+  // to a percentage, a count, a time or a label). Keep this list in step with the
+  // quote objects pb-data builds; quote-ccy.test.mjs pins it against them.
+  const QUOTE_PRICE_FIELDS = ['price', 'prevClose', 'change', 'yearHigh', 'yearLow',
+    'dayHigh', 'dayLow', 'extPrice', 'extChange', 'regPrice'];
+  // Re-express a quote in another currency at ONE rate (the live table's), for the
+  // stock card's USD/ZAR switch on crypto. Percentages are left alone on purpose:
+  // at a single rate price and prevClose scale together, so the % move is the same
+  // in either currency and recomputing it would only add float noise. Returns the
+  // SAME object when no conversion is needed (keeps React.memo happy) and null
+  // when the rate is missing, so a caller can never print a dollar figure behind
+  // an "R". Non-numeric fields (null ext prices, a unit trust's null yearHigh) pass
+  // through untouched.
+  function convertQuoteCcy(quote, from, to, rates) {
+    if (!quote) return quote;
+    if (!from || !to || from === to) return quote;
+    const factor = convertCcy(1, from, to, rates);
+    if (factor == null || !isFinite(factor) || factor <= 0) return null;
+    const out = { ...quote, currency: to };
+    for (const k of QUOTE_PRICE_FIELDS) {
+      const v = quote[k];
+      if (typeof v === 'number' && isFinite(v)) out[k] = v * factor;
+    }
+    return out;
+  }
   // Sum per-position daily value series into one portfolio series, carrying
   // each position's last known value across calendar dates where it has no bar.
   // Mixed-exchange portfolios (US/JSE/LSE holiday calendars differ) otherwise
@@ -2700,6 +2725,8 @@ function holdingsTableText(table, delim) {
 }
 
   const PBCore = {
+    QUOTE_PRICE_FIELDS,
+    convertQuoteCcy,
     TRIGGER_COOLDOWN_MS,
     SESSIONS,
     marketOpen,
