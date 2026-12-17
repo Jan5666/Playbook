@@ -2458,7 +2458,12 @@ function sectorForwardPE(sector) {
 const baseCurrency = PBCore.baseCurrencyCode;
 function FundamentalsBlock(_refFB) {
   const { fmt } = window.PBApp;
-  let { fundamentals, quote, market, fxRates, onRetry } = _refFB;
+  // priceView: optional currency code the card is being VIEWED in (the crypto
+  // card's USD/ZAR switch). It re-expresses the PRICED figures -- day range,
+  // 52-week range, dividend per share, market cap -- at the live rate. Reported
+  // figures keep their statement currency, and `cur` stays in the listing
+  // currency because it is compared against listing-currency values below.
+  let { fundamentals, quote, market, fxRates, onRetry, priceView } = _refFB;
   const loading = fundamentals && fundamentals.loading && !fundamentals.data;
   const f = fundamentals?.data || {};
   const cur = quote?.price && quote.price > 0 ? quote.price : null;
@@ -2468,8 +2473,12 @@ function FundamentalsBlock(_refFB) {
   // cash flow, EPS, NAV) is in the currency the company files its statements in.
   // Naspers and Datatec trade in rand and report in dollars; printing a dollar
   // revenue behind an "R" is how a card lies without a single wrong number.
-  const ccySym = (MARKET_CURRENCY[market] || MARKET_CURRENCY.US).sym;
   const listingCode = (MARKET_CURRENCY[market] || MARKET_CURRENCY.US).code;
+  const pxFactor = (priceView && priceView !== listingCode && CURRENCY_SYMBOLS[priceView])
+    ? PBCore.convertCcy(1, listingCode, priceView, fxRates?.rates || null) : null;
+  const inView = pxFactor != null && isFinite(pxFactor) && pxFactor > 0;
+  const px = (n) => inView ? n * pxFactor : n;
+  const ccySym = inView ? CURRENCY_SYMBOLS[priceView] : (MARKET_CURRENCY[market] || MARKET_CURRENCY.US).sym;
   const money = PBCore.fundamentalsMoney(f, market, fxRates?.rates);
   const stCode = money.statementCcy;
   // Say the code whenever the statements are filed elsewhere - or whenever there
@@ -2498,7 +2507,11 @@ function FundamentalsBlock(_refFB) {
   // currency field belonged to the cap, so a rand cap on a dollar-reporting
   // JSE listing was printed unconverted: Naspers as "$600B" rather than ~$32B.
   // A missing FX rate now shows the native figure instead of hiding the row.
-  if (money.capUsd != null) {
+  const capInView = (inView && money.capUsd != null)
+    ? PBCore.convertCcy(money.capUsd, 'USD', priceView, fxRates?.rates || null) : null;
+  if (capInView != null && fmtLarge(capInView)) {
+    hpush('Market cap', ccySym + fmtLarge(capInView), { sub: '$' + fmtLarge(money.capUsd) });
+  } else if (money.capUsd != null) {
     const m = fmtLarge(money.capUsd);
     const native = money.capCcy !== 'USD' ? fmtLarge(money.capNative) : null;
     if (m) hpush('Market cap', '$' + m, { sub: native ? capMoney(native) : null });
@@ -2525,7 +2538,7 @@ function FundamentalsBlock(_refFB) {
   if (f.dividendYield != null) {
     // Dividends are paid per share in the LISTING currency, not the reporting one.
     push('Dividend yield', f.dividendYield.toFixed(2) + '%',
-      f.dividendRate != null ? ccySym + f.dividendRate.toFixed(2) + ' / share (TTM)' : null);
+      f.dividendRate != null ? ccySym + px(f.dividendRate).toFixed(2) + ' / share (TTM)' : null);
   }
   if (f.bookValue != null) push('NAV / share', stSym + f.bookValue.toFixed(2), stTag);
   // Comparing price to book value only means anything when both are in the same
@@ -2549,10 +2562,10 @@ function FundamentalsBlock(_refFB) {
   if (f.currentRatio != null) push('Current ratio', f.currentRatio.toFixed(2));
   if (f.ebitda != null) { const e = fmtLarge(f.ebitda); if (e) push('EBITDA', stSym + e, stTag); }
   if (quote?.dayHigh != null && quote?.dayLow != null) {
-    push("Day range", ccySym + quote.dayLow.toFixed(2) + ' – ' + ccySym + quote.dayHigh.toFixed(2));
+    push("Day range", ccySym + px(quote.dayLow).toFixed(2) + ' – ' + ccySym + px(quote.dayHigh).toFixed(2));
   }
   if (yearHigh != null && yearLow != null) {
-    push("52W range", ccySym + yearLow.toFixed(2) + ' – ' + ccySym + yearHigh.toFixed(2));
+    push("52W range", ccySym + px(yearLow).toFixed(2) + ' – ' + ccySym + px(yearHigh).toFixed(2));
   }
   if (quote?.volume != null) { const v = fmtLarge(quote.volume); if (v) push('Volume', v); }
   if (f.avgVolume != null) { const v = fmtLarge(f.avgVolume); if (v) push('Avg volume', v); }
@@ -2875,10 +2888,36 @@ function DetailModal(_ref10) {
   const headTitle = isIndicator ? indicator.short : (isUnitTrust && displayName ? displayName : ticker);
   const subName = isUnitTrust ? null : displayName;
   const ccy = marketCurrency(market);
+  // Crypto cards get a USD/ZAR switch (Jan, 2026-12-17) that re-prices the whole
+  // card -- headline price, day move, prev close, 52W high, chart, key stats and
+  // price-alert targets -- at the LIVE USD/ZAR rate (the same table "Your
+  // position" already converts rand-bought coins with). It opens in dollars every
+  // time: plain component state, deliberately never persisted. "Your position" is
+  // not switched -- it is already in the currency the coins were paid for, the
+  // only one whose cost and P/L are real figures rather than today's re-statement.
+  const isCryptoCard = !isIndicator && market === 'CRYPTO';
+  const fxTable = fxRates?.rates || null;
+  const zarRate = isCryptoCard ? convertCcy(1, ccy, 'ZAR', fxTable) : null;
+  const canZar = zarRate != null && isFinite(zarRate) && zarRate > 0;
+  const [viewCcy, setViewCcy] = useState(ccy);
+  useEffect(() => { setViewCcy(ccy); }, [ticker, market]);
+  // convertQuoteCcy returns null without a rate, so a dollar figure can never be
+  // printed behind an "R": no converted quote means the card stays in dollars.
+  const zarQuote = useMemo(
+    () => (canZar && viewCcy === 'ZAR' && quote) ? PBCore.convertQuoteCcy(quote, ccy, 'ZAR', fxTable) : null,
+    [quote, canZar, viewCcy, zarRate]);
+  const showZar = !!zarQuote;
+  const shownQuote = zarQuote || quote;
+  const shownCcy = showZar ? 'ZAR' : ccy;
+  const fmtPx = (v) => showZar ? fmtCcy(v, 'ZAR') : fmt(v, market);
   // Price-trigger formatting: indicators show their own unit (e.g. "4.45%",
-  // "F&G 20", "$18.05T") instead of a currency symbol.
-  const alertPrefix = isIndicator ? (indicator.unit === 'usd_t' ? '$' : '') : (CURRENCY_SYMBOLS[ccy] || '$');
-  const fmtAlertTarget = (v) => isIndicator ? fmtIndicator(indicator, v) : ((CURRENCY_SYMBOLS[ccy] || '$') + v.toFixed(2));
+  // "F&G 20", "$18.05T") instead of a currency symbol. Alerts are STORED and
+  // evaluated in the native currency (the Worker cron watches the dollar price);
+  // in rand view a target is typed in rand and converted once, on save.
+  const alertPrefix = isIndicator ? (indicator.unit === 'usd_t' ? '$' : '') : (CURRENCY_SYMBOLS[shownCcy] || '$');
+  const fmtAlertTarget = (v) => isIndicator ? fmtIndicator(indicator, v) : ((CURRENCY_SYMBOLS[shownCcy] || '$') + v.toFixed(2));
+  const fmtStoredTarget = (v) => showZar ? fmtCcy(convertCcy(v, ccy, 'ZAR', fxTable), 'ZAR') : fmt(v, market);
+  const targetToNative = (t) => showZar ? convertCcy(t, 'ZAR', ccy, fxTable) : t;
   const [dir, setDir] = useState('above');
   const [target, setTarget] = useState(defaultTarget(quote));
   const [note, setNote] = useState('');
@@ -2888,6 +2927,17 @@ function DetailModal(_ref10) {
   useSwipeDownToClose(panelRef, onClose);
   useBodyScrollLock();
   const history = historyByTicker ? historyByTicker[priceKey(market, ticker) + ':' + range] : null;
+  // The chart in rand: every bar at the same live rate as the headline price, so
+  // the line's shape and % moves are the dollar chart's, only the levels change.
+  const shownHistory = useMemo(() => {
+    if (!showZar || !history || !history.data || !Array.isArray(history.data.points)) return history;
+    const sc = (v) => (typeof v === 'number' && isFinite(v)) ? v * zarRate : v;
+    return { ...history, data: { ...history.data,
+      prevClose: sc(history.data.prevClose),
+      points: history.data.points.map(pt => ({ ...pt, p: sc(pt.p) })) } };
+  }, [history, showZar, zarRate]);
+  // A target typed in one currency is meaningless in the other: re-prefill on a flip.
+  useEffect(() => { if (shownQuote) setTarget(defaultTarget(shownQuote)); }, [shownCcy]);
   useEffect(() => {
     if (quote && !target) setTarget(defaultTarget(quote));
   }, [quote]);
@@ -2898,7 +2948,9 @@ function DetailModal(_ref10) {
     const t = parseDecimal(target);
     if (!isFinite(t)) return;
     if (!isIndicator && t <= 0) return; // prices are positive; indicator targets can be 0+
-    onAddAlert(ticker, market, dir, t, note);
+    const tn = targetToNative(t);
+    if (tn == null || !isFinite(tn) || (!isIndicator && tn <= 0)) return;
+    onAddAlert(ticker, market, dir, tn, note);
     setNote('');
   };
   return React.createElement("div", {
@@ -2934,7 +2986,7 @@ function DetailModal(_ref10) {
     React.createElement("div", { style: { position: 'relative' } },
       isIndicator
         ? React.createElement(IndicatorValueBlock, { indicator: indicator, quote: quote })
-        : React.createElement(PriceBlock, { quote: quote, size: "xl", showDailyRow: true, market: market }),
+        : React.createElement(PriceBlock, { quote: shownQuote, size: "xl", showDailyRow: true, market: market, currency: showZar ? 'ZAR' : undefined }),
       React.createElement("button", {
         className: "detail-alert-bell",
         onClick: () => {
@@ -2942,7 +2994,7 @@ function DetailModal(_ref10) {
           // watchlist bell (openAlertPopup): default to "above" and pre-fill
           // the current price so it's consistent across the app.
           setDir('above');
-          setTarget(defaultTarget(quote));
+          setTarget(defaultTarget(shownQuote));
           setNote('');
           setShowAlertForm(true);
         },
@@ -2950,6 +3002,21 @@ function DetailModal(_ref10) {
       }, React.createElement(Icon, { name: "bell", size: 16 }),
         alerts.length > 0 && React.createElement("span", { className: "detail-alert-count" }, alerts.length))
     ),
+
+    // USD/ZAR switch (crypto cards only) -- directly under the price it flips.
+    isCryptoCard ? React.createElement("div", { className: "detail-ccy-row" },
+      React.createElement("button", {
+        type: "button", className: "ccy-toggle detail-ccy-toggle", role: "switch",
+        "aria-checked": showZar, "aria-label": "Show prices in rand",
+        disabled: !canZar,
+        onClick: () => setViewCcy(v => v === 'ZAR' ? ccy : 'ZAR')
+      },
+        React.createElement("span", { className: "ccy-toggle-label" + (showZar ? "" : " active") }, "USD"),
+        React.createElement("span", { className: "ccy-toggle-track" + (showZar ? " on" : "") },
+          React.createElement("span", { className: "ccy-toggle-thumb" })),
+        React.createElement("span", { className: "ccy-toggle-label" + (showZar ? " active" : "") }, "ZAR")),
+      React.createElement("span", { className: "detail-ccy-rate mono" },
+        canZar ? "$1 = R" + zarRate.toFixed(2) : "No USD/ZAR rate yet")) : null,
 
     // Plain-English explanation — the "deep dive" that helps a retail investor
     // understand what this indicator means and how to read it.
@@ -3009,21 +3076,21 @@ function DetailModal(_ref10) {
     !isIndicator && quote && quote.yearHigh ? React.createElement("div", {
       className: "ath-strip"
     }, React.createElement("span", { className: "eyebrow" }, "52W High"),
-      React.createElement("span", { className: "mono" }, fmt(quote.yearHigh, market)),
+      React.createElement("span", { className: "mono" }, fmtPx(shownQuote.yearHigh)),
       React.createElement("span", {
         className: `mono ${quote.price >= quote.yearHigh * 0.995 ? 'text-up' : 'text-muted'}`
       }, quote.price >= quote.yearHigh * 0.995 ? 'At high' : ((quote.price - quote.yearHigh) / quote.yearHigh * 100).toFixed(2) + '%')) : null,
     !isIndicator && React.createElement(EarningsBadge, { fundamentals: fundamentals }),
     React.createElement(PriceChart, {
-      history: history, loading: history?.loading,
+      history: shownHistory, loading: history?.loading,
       range: range, onRangeChange: setRange,
-      currency: quote?.currency || ccy,
-      quote: quote,
+      currency: showZar ? 'ZAR' : (quote?.currency || ccy),
+      quote: shownQuote,
       indicator: indicator,
       rangeKeys: isIndicator ? indicator.chartRanges : null,
       onRetry: () => { if (onLoadHistory) onLoadHistory(range); }
     }),
-    !isIndicator && React.createElement(FundamentalsBlock, { fundamentals: fundamentals, quote: quote, market: market, fxRates: fxRates, onRetry: onRetryFundamentals }),
+    !isIndicator && React.createElement(FundamentalsBlock, { fundamentals: fundamentals, quote: quote, market: market, fxRates: fxRates, onRetry: onRetryFundamentals, priceView: showZar ? 'ZAR' : null }),
 
     // Price alerts open as a centered popup — the same dialog the watchlist
     // bell shows — for a consistent experience across the app. Rendered through
@@ -3045,12 +3112,18 @@ function DetailModal(_ref10) {
             key: a.id, className: "alert-item"
           }, React.createElement("div", null,
             React.createElement("div", { className: "mono text-sm" },
-              a.direction === 'above' ? '↑ above ' : '↓ below ', isIndicator ? fmtAlertTarget(a.targetPrice) : fmt(a.targetPrice, market)),
+              a.direction === 'above' ? '↑ above ' : '↓ below ', isIndicator ? fmtAlertTarget(a.targetPrice) : fmtStoredTarget(a.targetPrice)),
             a.note && React.createElement("div", { className: "text-xs text-dim mt-1" }, a.note)),
             React.createElement("button", {
               className: "btn btn-ghost btn-xs",
               onClick: () => onRemoveAlert(a.id), "aria-label": "Remove"
             }, React.createElement(Icon, { name: "x", size: 12 }))))),
+          showZar && React.createElement("div", { className: "text-xs text-dim alert-ccy-note" }, (() => {
+            const t = parseDecimal(target);
+            const tn = isFinite(t) && t > 0 ? targetToNative(t) : null;
+            return (tn != null ? "Saved as " + fmt(tn, market) + ". " : "")
+              + "Alerts watch the dollar price; a rand target is converted at $1 = R" + zarRate.toFixed(2) + ".";
+          })()),
           React.createElement("div", { className: "alert-form" },
             React.createElement("div", { className: "alert-dir-group", role: "radiogroup", "aria-label": "Trigger direction" },
               React.createElement("button", {
