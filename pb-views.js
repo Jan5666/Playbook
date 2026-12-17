@@ -2560,7 +2560,10 @@ function LogoMark(_refLM) {
 }
 const HoldingRow = React.memo(function HoldingRow(_refHR) {
   const { positionDisplayName, fmtCcy, Icon } = window.PBApp;
-  let { position: p, market, quote: q, rates, showExt, onOpenDetail, onBuyPosition, onSellPosition, onEditPosition } = _refHR;
+  // viewCcy: optional currency to SHOW the row's money in (the Holdings tab's
+  // spot-rate flip). The row still values itself in its cost currency below;
+  // only the printed value and gain are re-expressed, at today's rate.
+  let { position: p, market, quote: q, rates, showExt, viewCcy, onOpenDetail, onBuyPosition, onSellPosition, onEditPosition } = _refHR;
   // Buy/Sell/Edit are collapsed behind the trailing chevron. Row-local state: the
   // rows are React.memo'd on props, so this neither leaks nor defeats the memo.
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -2587,6 +2590,12 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
   const gain = val.gain;
   const gainUp = gain != null && gain >= 0;
   const growthPct = val.gainPct;
+  // Spot-rate flip. One rate for value and gain, so the % beside them is
+  // unchanged. No rate -> stay in the row's own currency rather than print a
+  // figure behind the wrong symbol. convertCcy is only touched when asked to flip.
+  const flipK = (viewCcy && viewCcy !== rowCcy) ? convertCcy(1, rowCcy, viewCcy, rates) : null;
+  const showCcy = (flipK != null && isFinite(flipK) && flipK > 0) ? viewCcy : rowCcy;
+  const inShow = (v) => (v == null || showCcy === rowCcy) ? v : v * flipK;
   // Which session does this quote's day move actually describe? The row used to
   // print q.changePct unconditionally and caption itself from the WALL CLOCK,
   // while the two "Today" aggregates gated on the quote's own sessionDay. So a
@@ -2656,12 +2665,12 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
     // .holding-gl-amt) so the row has one primary figure, not two competing ones —
     // the colours are what keep the P/L readable at a glance.
     React.createElement("div", { className: "row-right" },
-      React.createElement("div", { className: "holding-value mono" }, marketValue != null ? fmtCcy(marketValue, rowCcy) : "—"),
+      React.createElement("div", { className: "holding-value mono" }, marketValue != null ? fmtCcy(inShow(marketValue), showCcy) : "—"),
       React.createElement("div", { className: "holding-gl" },
         gain != null
           ? React.createElement(React.Fragment, null,
               React.createElement("div", { className: `holding-gl-amt mono ${gainUp ? 'text-up' : 'text-down'}` },
-                (gainUp ? '+' : '−') + fmtCcy(gain, rowCcy)),
+                (gainUp ? '+' : '−') + fmtCcy(inShow(gain), showCcy)),
               growthPct != null ? React.createElement("div", { className: `holding-gl-pct mono ${gainUp ? 'text-up' : 'text-down'}` },
                 (gainUp ? '+' : '') + growthPct.toFixed(2) + '%') : null)
           : React.createElement("div", { className: "holding-gl-amt mono text-dim" }, "—"))),
@@ -2746,6 +2755,33 @@ function CurrentView(_ref7) {
   const [extMarket, setExtMarket] = useState(null);
   if (extMarket !== null && extMarket !== activeMarket) setExtMarket(null);
   const showExt = extMarket !== null && extMarket === activeMarket;
+  // Spot-rate currency flip (Jan, 2026-12-17). A pill beside the market value
+  // re-expresses the WHOLE tab -- summary card and every row -- in the other
+  // currency at today's spot rate: rand for a foreign tab, dollars for a rand one
+  // (SA/TFSA). Display only: nothing is recomputed or stored, every figure is the
+  // native one times a single rate, so every % on the tab is unchanged. Same
+  // lifetime as the pre-market toggle: it belongs to ONE tab, clears the moment
+  // you switch tabs, and starts off again on every launch.
+  const [flipMarket, setFlipMarket] = useState(null);
+  if (flipMarket !== null && flipMarket !== activeMarket) setFlipMarket(null);
+  const flipTarget = (market) => marketCurrency(market) === 'ZAR' ? 'USD' : 'ZAR';
+  const flipRate = (market) => {
+    const k = convertCcy(1, marketCurrency(market), flipTarget(market), rates);
+    return (k != null && isFinite(k) && k > 0) ? k : null;
+  };
+  const isFlipped = (market) => flipMarket === market && flipRate(market) != null;
+  // The currency a tab's money is SHOWN in, and the factor from its native one.
+  const shownCcyFor = (market) => isFlipped(market) ? flipTarget(market) : marketCurrency(market);
+  const shownK = (market) => isFlipped(market) ? flipRate(market) : 1;
+  // "$1 = R18.25" -- always quoted as one unit of the non-rand side, whichever
+  // way the tab is flipped, so a rand tab never reads "R1 = $0.05".
+  const rateCaption = (market) => {
+    const native = marketCurrency(market);
+    const foreign = native === 'ZAR' ? 'USD' : native;
+    const r = convertCcy(1, foreign, 'ZAR', rates);
+    if (r == null || !isFinite(r) || r <= 0) return null;
+    return (CURRENCY_SYMBOLS[foreign] || foreign + ' ') + '1 = R' + r.toFixed(2);
+  };
   // Turning the column back off must not strand a sort the menu no longer offers.
   useEffect(() => {
     if (!showExt && sortMode === 'premarket') setSortMode('value');
@@ -2870,7 +2906,17 @@ function CurrentView(_ref7) {
     const s = computeMarketSummary(rows, market);
     if (!s.anyPrice) return null;
     const up = (s.gain ?? 0) >= 0;
-    const ccy = s.native;
+    // Shown currency + spot factor (1 when not flipped). Every money figure on
+    // the card goes through m(); the bar and the percentages are ratios and
+    // need nothing.
+    const ccy = shownCcyFor(market);
+    const flipped = isFlipped(market);
+    const kk = shownK(market);
+    const m = (v) => v == null ? v : v * kk;
+    const canFlip = flipRate(market) != null;
+    const nativeSym = CURRENCY_SYMBOLS[s.native] || s.native;
+    const otherSym = CURRENCY_SYMBOLS[flipTarget(market)] || flipTarget(market);
+    const caption = flipped ? rateCaption(market) : null;
     // Stacked progress bar. Profit: [invested | profit] spans the current value.
     // Loss: [value | shortfall] spans the original cost, so the red tail is the
     // slice of cost that's been given back.
@@ -2881,10 +2927,22 @@ function CurrentView(_ref7) {
     return React.createElement("div", { className: "holdings-summary" },
       React.createElement("div", { className: "hsum-top" },
         React.createElement("div", { className: "hsum-main" },
-          React.createElement("div", { className: "hsum-label" }, "Market value · " + ccy),
-          React.createElement("div", { className: "hsum-value mono" + (valueHidden ? " val-blur" : "") }, fmtCcy(s.value, ccy))),
+          React.createElement("div", { className: "hsum-label" }, "Market value · " + ccy + (caption ? " · " + caption : "")),
+          React.createElement("div", { className: "hsum-value-row" },
+            React.createElement("div", { className: "hsum-value mono" + (valueHidden ? " val-blur" : "") }, fmtCcy(m(s.value), ccy)),
+            // The flip pill: both currencies, the one on screen highlighted. One
+            // tap flips the whole tab; disabled until there is a rate to use.
+            React.createElement("button", {
+              type: "button", className: "hsum-ccy" + (flipped ? " flipped" : ""),
+              "aria-pressed": flipped, disabled: !canFlip,
+              "aria-label": flipped ? "Show in " + s.native : "Show in " + flipTarget(market) + " at today's rate",
+              title: canFlip ? (flipped ? "Back to " + s.native : "Show in " + flipTarget(market) + " at today's rate") : "No exchange rate yet",
+              onClick: () => setFlipMarket(v => v === market ? null : market)
+            },
+              React.createElement("span", { className: "hsum-ccy-opt" + (flipped ? "" : " on") }, nativeSym),
+              React.createElement("span", { className: "hsum-ccy-opt" + (flipped ? " on" : "") }, otherSym)))),
         React.createElement("div", { className: `hsum-pl ${up ? 'up' : 'down'}` },
-          React.createElement("div", { className: "hsum-pl-amt mono" + (valueHidden ? " val-blur" : "") }, fmtCcySigned(s.gain, ccy)),
+          React.createElement("div", { className: "hsum-pl-amt mono" + (valueHidden ? " val-blur" : "") }, fmtCcySigned(m(s.gain), ccy)),
           s.gainPct != null ? React.createElement("div", { className: "hsum-pl-pct mono" },
             (up ? '+' : '') + s.gainPct.toFixed(2) + '%') : null)),
       React.createElement("div", { className: "hsum-bar" },
@@ -2894,11 +2952,11 @@ function CurrentView(_ref7) {
         React.createElement("div", { className: "hsum-foot-legend" },
           React.createElement("span", { className: "hsum-dot invested" }),
           React.createElement("span", null, "Invested ",
-            React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcy(s.cost, ccy)))),
+            React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcy(m(s.cost), ccy)))),
         s.dayPct != null ? React.createElement("div", { className: `hsum-today ${dayUp ? 'up' : 'down'}` },
           React.createElement("span", { className: "hsum-today-arrow" }, dayUp ? '▲' : '▼'),
           React.createElement("span", { className: "mono" }, "Today ",
-            React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcySigned(s.dayChange, ccy)),
+            React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcySigned(m(s.dayChange), ccy)),
             " · ", (dayUp ? '+' : '') + s.dayPct.toFixed(2) + '%'),
           // Say so when the figure only speaks for part of the market. This is the
           // visible half of the denominator fix: previously a partial sweep just
@@ -2917,7 +2975,7 @@ function CurrentView(_ref7) {
   // and it is never added into Today.
   const renderExtEstimate = (rows, market) => {
     const est = PBCore.extMoveEstimate(rows.map(p => ({ shares: p.shares, quote: prices[priceKey(market, p.ticker)] })));
-    const ccy = marketCurrency(market);
+    const ccy = shownCcyFor(market);
     const tag = (label) => React.createElement("span", { className: "hsum-ext-tag" },
       React.createElement(Icon, { name: "moon", size: 11 }), label);
     if (est.change == null) {
@@ -2952,7 +3010,7 @@ function CurrentView(_ref7) {
         tag(label + ' \u00b7 est.'),
         React.createElement("span", { className: "hsum-ext-val mono" },
           '\u2248 ',
-          React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcySigned(est.change, ccy)),
+          React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcySigned(est.change * shownK(market), ccy)),
           ' \u00b7 ' + (up ? '+' : '') + est.pct.toFixed(2) + '%',
           est.counted < est.priced ? React.createElement("span", { className: "hsum-today-partial" },
             ' ' + est.counted + ' of ' + est.priced) : null)),
@@ -3022,6 +3080,7 @@ function CurrentView(_ref7) {
       quote: prices[priceKey(market, p.ticker)],
       rates: fxRates?.rates || null,
       showExt: showExt,
+      viewCcy: isFlipped(market) ? flipTarget(market) : null,
       onOpenDetail: onOpenDetail,
       onBuyPosition: onBuyPosition,
       onSellPosition: onSellPosition,

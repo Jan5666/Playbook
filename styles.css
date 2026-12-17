@@ -691,6 +691,21 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   color: var(--text-dim); font-family: var(--mono); margin-bottom: 4px;
 }
 .hsum-value { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+/* Spot-rate currency flip: a two-option pill beside the market value. */
+.hsum-value-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hsum-ccy {
+  display: inline-flex; flex-shrink: 0; gap: 1px; padding: 2px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev);
+  cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.hsum-ccy:disabled { cursor: default; opacity: 0.45; }
+.hsum-ccy:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.hsum-ccy-opt {
+  min-width: 22px; padding: 3px 6px; border-radius: 999px; text-align: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1;
+  color: var(--text-dim); transition: background 0.15s, color 0.15s;
+}
+.hsum-ccy-opt.on { background: var(--blue); color: #fff; }
 .hsum-pl { text-align: right; flex-shrink: 0; }
 .hsum-pl-amt { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
 .hsum-pl-pct { font-size: 11px; font-weight: 600; margin-top: 2px; opacity: 0.85; }
