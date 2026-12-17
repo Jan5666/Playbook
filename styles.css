@@ -3484,6 +3484,19 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 }
 .ccy-toggle-track.on .ccy-toggle-thumb { transform: translateX(12px); }
 
+/* Crypto stock card: USD/ZAR switch under the headline price */
+.detail-ccy-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.detail-ccy-toggle {
+  background: none; border: none; padding: 6px 0; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.detail-ccy-toggle:disabled { cursor: default; opacity: 0.45; }
+.detail-ccy-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+.detail-ccy-rate { font-size: 11px; color: var(--text-dim); }
+.alert-ccy-note { margin-bottom: 10px; line-height: 1.4; }
+
 /* ── Holdings import ── */
 .import-drop {
   border: 1.5px dashed color-mix(in srgb, var(--text-dim) 45%, var(--border));
