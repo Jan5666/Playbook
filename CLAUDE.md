@@ -18,14 +18,22 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (59)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (60)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
 
 # Browser smoke (spawns local Chrome + HTTP server, mocks Yahoo). THE mount gate:
 node backend/test/verify-refresh-behavior.mjs
-# Reliable smokes: verify-refresh-behavior, verify-watchlist, verify-settings.
+# Reliable smokes: verify-refresh-behavior, verify-watchlist, verify-settings,
+# verify-calculator (the Calculator tab, fed real fixtures; honours PB_REACT_DIR and
+# adds --no-sandbox itself when run as root, so it needs no patching here).
+# The patcher recipe below must also match `let p = decodeURIComponent(...)`
+# (verify-indicators spells it with let; miss it and React is never served, and the
+# harness dies on "fetchQuote is not defined" - which looks like an app bug and is not).
+# verify-chart-axes is RED on main as of 2026-12-18 ("all 9 icon tiles render -
+# tiles=11", "mobile chips show tiles"): pre-existing, identical on an untouched
+# checkout of main, unrelated to the Calculator.
 #
 # IN A CLOUD CONTAINER the gate CAN be run — the last few increments said it could
 # not and fell back to node stubs, which is weaker than it needed to be. Three
@@ -89,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v132`), or installed PWAs serve stale assets offline.
+`playbook-shell-v133`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -574,6 +582,30 @@ Adding a **new runtime file** additionally requires ALL of:
   everywhere else. On a night with no session, `fulldayPrice` sits at the after-hours
   print and the chip shows the after-hours move labelled "Overnight".
   `overnight-session.test.mjs` pins all of it.
+- **The Calculator tab's history is Yahoo's, and Yahoo's history has traps (2026-12-18).**
+  All of them were measured on real payloads and are pinned in `backtest.test.mjs`
+  against trimmed copies in `backend/test/fixtures/backtest/`; the engine is the
+  "Investment calculator" section of `pb-core.js`. (1) Closes AND dividends arrive
+  **split-adjusted** (AAPL's 2019 dividend reads 0.1925 = 0.77/4), so share counts come
+  out in today's shares and a split needs no arithmetic; only a split Yahoo did NOT
+  adjust (a raw jump matching the ratio at the split date) is rescaled. (2) **Bogus
+  split records** exist: NPN.JO has a "5000:1" on 2023-09-13 its prices never
+  reflected; ratios outside 1/50..50 are ignored. (3) **One-bar unit glitches**:
+  SBK.JO and STX40.JO each have a 2025-04-25 bar in rand, not cents (x0.01, back the
+  next day); a short off-level run that comes straight back is dropped. (4) **Duplicated
+  dividends**: STX40.JO lists most 2014-2024 distributions 2-3 times (105 raw entries
+  in 15 years for a quarterly payer); isolated equal-amount clusters spanning <= 35 days
+  collapse to their earliest date, and O's genuine equal monthly payments are not
+  touched. (5) **`adjclose` is WRONG for JSE listings**: SBK 2023-26 reads 1.675x vs a
+  1.671x price ratio, i.e. almost no dividends, against a true total return of 2.20x
+  (it is right to 0.001% for NVDA). Total return is rebuilt from close + dividends;
+  never read `adjclose`. (6) JSE dividends are in **cents** like JSE prices (one
+  `centDivisor` for both). (7) **Calendar-year dividend sums invent cuts**: O's ex-dates
+  drifted from month-end to month-start in 2024 (11 payments in 2024, 13 in 2025), so
+  the dividend record uses a run rate (the last N payments before each year end, N
+  inferred from the median gap). The engine refuses a bad plan with `{ ok: false,
+  reason }`, never `code`: `describe-outcome.test.mjs` holds every `code:` in a runtime
+  file to having toast copy, and these are inline messages, not toasts.
 
 ## Current state (2026-07-26)
 

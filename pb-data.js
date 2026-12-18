@@ -1309,6 +1309,46 @@
   // US region feed, so plain symbols book as US; crypto pairs (BTC-USD) book on
   // CRYPTO under the bare base symbol (same rule as the ticker search); indices,
   // futures/FX and exchange-suffixed listings are dropped.
+  // ─── Investment calculator history (the Calculator tab) ─────────────────────
+  // ONE daily chart with dividends and splits, from `fromDay` to now, parsed and
+  // cleaned by PBCore.parseBacktestChart (which owns every data trap - see its
+  // header). Its own url, like fetchDividendEventsYahoo: interval=1d and NO
+  // includePrePost (a pre/post print folded into a daily bar stops it being a
+  // close - see CLAUDE.md), and period1/period2 rather than a range, so the span
+  // is exactly what the plan plus the 10-year record need. Kept for the session
+  // (30 min) so flipping the dividend mode, tax or costs re-runs the maths with
+  // no network at all; never persisted - a 10-year daily chart is ~250 KB.
+  // Unit trusts (Morningstar ids) and macro indicators are not shares: null.
+  const BACKTEST_TTL_MS = 30 * 60 * 1000;
+  const _backtestCache = new Map();
+  function backtestUrls(sym, fromDay, nowMs) {
+    const p1 = Math.floor(Date.parse(fromDay + 'T00:00:00Z') / 1000);
+    // Rounded up to the next 10 minutes so repeat runs share a url: the in-flight
+    // de-dupe and any proxy cache both key on it.
+    const p2 = Math.ceil(nowMs / 600000) * 600;
+    return ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'].map(h =>
+      `https://${h}/v8/finance/chart/${sym}?period1=${p1}&period2=${p2}&interval=1d&events=div,split`);
+  }
+  async function fetchBacktestSeries(ticker, market, fromDay) {
+    if (!ticker || isUnitTrustId(ticker)) return null;
+    if (cfg.indicatorCatalog && cfg.indicatorCatalog[priceKey(market, ticker)]) return null;
+    if (typeof fromDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fromDay)) return null;
+    const sym = yahooSymbol(ticker, market);
+    const key = sym + '|' + fromDay;
+    const hit = _backtestCache.get(key);
+    if (hit && Date.now() - hit.at < BACKTEST_TTL_MS) return hit.data;
+    const urls = backtestUrls(sym, fromDay, Date.now());
+    // Race both hosts; a whole sweep coming back empty gets one more, exactly
+    // like fetchHistory. User-initiated, so it rides the gate's priority lane.
+    const sweep = () => firstNonNull(urls.map(async (u) => {
+      const text = await fetchViaProxies(u, { timeoutMs: 15000, priority: true });
+      if (!text) return null;
+      try { return PBCore.parseBacktestChart(JSON.parse(text), market); } catch (_e) { return null; }
+    }));
+    const data = (await sweep()) || (await sweep());
+    if (data) _backtestCache.set(key, { at: Date.now(), data });
+    return data;
+  }
   function hotSymbolToItem(symbol, name) {
     const sym = String(symbol || '').trim().toUpperCase();
     if (!sym || /[\^=\/]/.test(sym)) return null;                 // ^GSPC, ES=F, EURUSD=X
@@ -1507,6 +1547,7 @@
     fetchViaProxies, looksLikeProxyError, orderedProxies, EDGE_HOSTS, probeEdge,
     fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory,
     parseIntradayResult, fetchIntradayBars,
+    fetchBacktestSeries, backtestUrls,
     fetchTrendingSymbols, fetchScreenerSymbols, fetchHotStocks,
     parseStooqCsv, stooqSymbol,
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
@@ -1516,6 +1557,7 @@
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },
+    _resetBacktestCache() { _backtestCache.clear(); },
     // Test hook: the FX cache + in-flight maps are module-private, so the
     // characterization suite needs a way to start each scenario cold.
     _resetFxCache() {
