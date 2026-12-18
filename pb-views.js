@@ -5047,6 +5047,646 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
   );
 }
 
+
+// ═══ Calculator tab ══════════════════════════════════════════════════════════
+// "If I had invested R1,000 a month in this share through 2023, what would it
+// be worth now?" Search any share, set a monthly plan, and see the result with
+// dividends reinvested (after dividends tax), taken as scrip (tax-free shares)
+// or paid out, net of optional costs, beside the same money put in on day one
+// and the same plan in the market's index fund. Below it, the share's own
+// long-run record: returns over 1/3/5/10 years, how often a hold made money,
+// the worst fall, volatility, and the dividend record.
+//
+// All maths lives in PBCore (parseBacktestChart / simulateBacktest /
+// analyzeBacktestSeries - see the data traps in its header) and all network in
+// PBData.fetchBacktestSeries; this view only formats. Money is in the share's
+// OWN currency (Jan's call): a dollar share is planned in dollars.
+//
+// Saved calculations are durable user data, so they live in PORTFOLIO_SCHEMA
+// ('backtests' -> pb.backtests.v1) and ride the cloud backup. The draft form
+// and the loaded charts are session memory only (CALC_MEMORY): the tab view
+// unmounts on every tab switch, and coming back should not lose the work.
+const CALC_MEMORY = { stock: null, form: null, data: null, activeId: null };
+const CALC_SAVED_MAX = 60;
+// How far back every fetch reaches: the plan's start year, or 11 full calendar
+// years back, whichever is earlier - enough for the 10-year return and 10
+// years of dividend growth. Rounded to a 1 January so moving the start month
+// within a year (or anywhere after it) never refetches.
+function calcFetchFrom(startMonth, nowMs) {
+  const floor = (new Date(nowMs).getFullYear() - 11) + '-01-01';
+  const y = /^\d{4}-\d{2}$/.test(startMonth || '') ? startMonth.slice(0, 4) + '-01-01' : floor;
+  return y < floor ? y : floor;
+}
+function calcDefaultForm(nowMs) {
+  const y = new Date(nowMs).getFullYear() - 3;
+  return { amount: '1000', initial: '', startMonth: y + '-01', endMonth: y + '-12', untilNow: false,
+           buyDay: 1, divMode: 'reinvest', taxPct: '', feePct: '' };
+}
+function calcFormFromPlan(p) {
+  const blank = v => (v ? String(v) : '');
+  return { amount: blank(p.amount), initial: blank(p.initial), startMonth: p.startMonth || '',
+           endMonth: p.endMonth || '', untilNow: !p.endMonth, buyDay: p.buyDay || 1,
+           divMode: p.divMode || 'reinvest', taxPct: String(p.taxPct != null ? p.taxPct : ''), feePct: blank(p.feePct) };
+}
+function calcPlanFromForm(f, market) {
+  return PBCore.normalizeBacktestPlan({
+    amount: f.amount, initial: f.initial, startMonth: f.startMonth,
+    endMonth: f.untilNow ? '' : f.endMonth, buyDay: f.buyDay, divMode: f.divMode,
+    taxPct: f.taxPct === '' ? undefined : f.taxPct, feePct: f.feePct === '' ? 0 : f.feePct
+  }, market);
+}
+// One saved calculation per (share, plan): saving the same thing again updates
+// it instead of stacking a duplicate.
+function calcSig(ticker, market, plan) {
+  const p = plan || {};
+  return [String(ticker || '').toUpperCase(), market, p.amount, p.initial, p.startMonth, p.endMonth || '',
+          p.buyDay, p.divMode, p.taxPct, p.feePct].join('|');
+}
+function calcSummary(r) {
+  const round2 = n => Math.round(n * 100) / 100;
+  return { total: round2(r.total), invested: round2(r.invested), gainPct: r.gainPct, currency: r.currency, asOf: r.lastDay };
+}
+function calcSym(ccy) { return CURRENCY_SYMBOLS[ccy] || (ccy ? ccy + ' ' : ''); }
+// Whole units from 1,000 up (R12,750) and for whole amounts (R500), cents
+// otherwise (R294.46). U+2212 minus.
+function calcMoney(n, ccy, dp) {
+  if (n == null || !isFinite(n)) return '\u2014';
+  const d = dp != null ? dp : (Math.abs(n) >= 1000 || Math.round(n * 100) % 100 === 0 ? 0 : 2);
+  const r = Math.abs(n) < 0.5 * Math.pow(10, -d) ? 0 : n;
+  return (r < 0 ? '\u2212' : '') + calcSym(ccy) + Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function calcSigned(n, ccy, dp) {
+  if (n == null || !isFinite(n)) return '\u2014';
+  const s = calcMoney(n, ccy, dp);
+  return s.charAt(0) === '\u2212' || s.replace(/[^0-9]/g, '').replace(/^0+$/, '') === '' ? s : '+' + s;
+}
+function calcPct(x, dp, signed) {
+  if (x == null || !isFinite(x)) return '\u2014';
+  const d = dp != null ? dp : 1;
+  const v = x * 100;
+  const r = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v;
+  return (r < 0 ? '\u2212' : (signed && r > 0 ? '+' : '')) + Math.abs(r).toFixed(d) + '%';
+}
+function calcTone(x) { return x > 0 ? 'up' : x < 0 ? 'down' : ''; }
+function calcMonthLabel(ym) { return ym ? CHART_MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4) : ''; }
+function calcDayLabel(day) { return day ? (+day.slice(8, 10)) + ' ' + CHART_MONTHS[+day.slice(5, 7) - 1] + ' ' + day.slice(0, 4) : ''; }
+function calcShares(n) {
+  if (n == null || !isFinite(n)) return '\u2014';
+  return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: n >= 100 ? 2 : 4 });
+}
+function calcSplitLabel(s) {
+  const n = s.num, d = s.den;
+  if (Number.isInteger(n) && Number.isInteger(d) && n <= 100 && d <= 100) {
+    return n >= d ? n + '-for-' + d + ' split' : n + '-for-' + d + ' consolidation';
+  }
+  return 'share adjustment (' + n + ':' + d + ')';
+}
+function calcModeLabel(m) { return m === 'payout' ? 'Paid out' : m === 'scrip' ? 'Scrip' : 'Reinvested'; }
+// "2023" for a whole calendar year, "2021 \u2013 2023" for whole years, else months.
+function calcPeriodLabel(start, end) {
+  if (!start) return '';
+  if (!end) return calcMonthLabel(start) + ' \u2013 now';
+  if (start.slice(5) === '01' && end.slice(5) === '12') {
+    return start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) : start.slice(0, 4) + ' \u2013 ' + end.slice(0, 4);
+  }
+  return calcMonthLabel(start) + ' \u2013 ' + calcMonthLabel(end);
+}
+const CALC_ERRORS = {
+  'bad-amount': 'Enter how much to invest each month.',
+  'bad-start': 'Pick a start month.',
+  'end-before-start': 'The end month is before the start month.',
+  'future-start': 'That start month has not happened yet.',
+  'no-buys': 'There are no trading days in that range.',
+  'no-data': 'There is no price history for this share.'
+};
+function calcErrorText(r, name) {
+  if (r.reason === 'before-data') return (name || 'This share') + ' only has prices from ' + calcDayLabel(r.firstDay) + '. Pick a later start month.';
+  return CALC_ERRORS[r.reason] || 'Could not run this calculation.';
+}
+// Round a chart axis step to 1/2/2.5/5 x 10^n.
+function calcNiceStep(raw) {
+  if (!(raw > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function calcAxisMoney(v, ccy) {
+  const a = Math.abs(v);
+  const s = a >= 1e9 ? +(a / 1e9).toFixed(1) + 'bn' : a >= 1e6 ? +(a / 1e6).toFixed(1) + 'm' : a >= 1e3 ? +(a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k' : String(Math.round(a));
+  return calcSym(ccy).trim() + s;
+}
+
+// Value vs money put in, month by month, with the index fund's same plan
+// dashed behind it. Touch or hover to read any month.
+function CalcGrowthChart({ timeline, bench, ccy, benchLabel }) {
+  const [ref, width] = useContainerWidth();
+  const [hover, setHover] = useState(null);
+  const benchBy = useMemo(() => {
+    const m = new Map();
+    (bench || []).forEach(b => m.set(b.day.slice(0, 7), b.value));
+    return m;
+  }, [bench]);
+  const rows = useMemo(() => (timeline || []).map(p => ({
+    day: p.day, value: p.value, invested: p.invested,
+    bench: benchBy.has(p.day.slice(0, 7)) ? benchBy.get(p.day.slice(0, 7)) : null
+  })), [timeline, benchBy]);
+  // The width observer attaches once, at mount, so the element carrying `ref`
+  // must exist even while there is nothing to draw yet.
+  if (rows.length < 2) return React.createElement("div", { ref, className: "calc-chart calc-chart-empty" });
+  const W = Math.max(260, width || 320), H = 190, PL = 44, PR = 8, PT = 10, PB = 22;
+  const maxV = rows.reduce((m, r) => Math.max(m, r.value, r.invested, r.bench || 0), 0) || 1;
+  const step = calcNiceStep(maxV / 3);
+  const top = Math.ceil(maxV / step) * step;
+  const x = i => PL + i * (W - PL - PR) / (rows.length - 1);
+  const y = v => PT + (1 - v / top) * (H - PT - PB);
+  const line = key => rows.map((r, i) => (r[key] == null ? null : [x(i), y(r[key])]))
+    .reduce((acc, p) => { if (!p) return acc; acc.push((acc.length ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)); return acc; }, []).join(' ');
+  const valuePath = line('value');
+  const area = valuePath + ' L' + x(rows.length - 1).toFixed(1) + ' ' + y(0).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(0).toFixed(1) + ' Z';
+  // Money in only changes on buy days: draw it as steps, not a ramp.
+  const inv = rows.map((r, i) => (i === 0 ? 'M' + x(0).toFixed(1) + ' ' + y(r.invested).toFixed(1)
+    : 'L' + x(i).toFixed(1) + ' ' + y(rows[i - 1].invested).toFixed(1) + ' L' + x(i).toFixed(1) + ' ' + y(r.invested).toFixed(1))).join(' ');
+  const benchPath = rows.some(r => r.bench != null) ? line('bench') : '';
+  const ticks = [];
+  for (let v = 0; v <= top + step / 2; v += step) ticks.push(v);
+  // One label per January, thinned so labels never touch (~38px apart).
+  const years = rows.map((r, i) => ({ i, m: r.day.slice(5, 7), yr: r.day.slice(0, 4) })).filter((r, k) => k === 0 || r.m === '01');
+  const every = Math.max(1, Math.ceil(years.length / Math.max(1, Math.floor((W - PL - PR) / 38))));
+  const labels = years.filter((r, k) => k % every === 0);
+  const pick = (clientX) => {
+    const el = ref.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const px = (clientX - box.left) * (W / Math.max(1, box.width));
+    const i = Math.round((px - PL) / ((W - PL - PR) / (rows.length - 1)));
+    setHover(Math.max(0, Math.min(rows.length - 1, i)));
+  };
+  const h = hover != null ? rows[hover] : rows[rows.length - 1];
+  return React.createElement("div", { ref, className: "calc-chart" },
+    React.createElement("div", { className: "calc-chart-read mono" },
+      React.createElement("span", { className: "calc-chart-when" }, hover != null ? calcMonthLabel(h.day.slice(0, 7)) : 'Now'),
+      React.createElement("span", { className: "calc-key calc-key-value" }, calcMoney(h.value, ccy)),
+      React.createElement("span", { className: "calc-key calc-key-in" }, calcMoney(h.invested, ccy)),
+      h.bench != null ? React.createElement("span", { className: "calc-key calc-key-bench" }, calcMoney(h.bench, ccy)) : null),
+    React.createElement("div", { className: "calc-chart-box" },
+      React.createElement("svg", {
+        width: "100%", height: H, viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none",
+        role: "img", "aria-label": "Value of the plan over time against the money put in",
+        onPointerMove: e => pick(e.clientX), onPointerDown: e => pick(e.clientX), onPointerLeave: () => setHover(null)
+      },
+        ticks.map(v => React.createElement("g", { key: 'g' + v },
+          React.createElement("line", { className: "calc-grid", x1: PL, x2: W - PR, y1: y(v), y2: y(v) }),
+          React.createElement("text", { className: "calc-axis", x: PL - 6, y: y(v) + 3, textAnchor: "end" }, calcAxisMoney(v, ccy)))),
+        labels.map(l => React.createElement("text", { key: 'x' + l.i, className: "calc-axis", x: x(l.i), y: H - 6, textAnchor: l.i === 0 ? "start" : "middle" }, l.yr)),
+        React.createElement("path", { className: "calc-area", d: area }),
+        benchPath ? React.createElement("path", { className: "calc-line-bench", d: benchPath }) : null,
+        React.createElement("path", { className: "calc-line-in", d: inv }),
+        React.createElement("path", { className: "calc-line-value", d: valuePath }),
+        hover != null ? React.createElement("line", { className: "calc-cursor", x1: x(hover), x2: x(hover), y1: PT, y2: H - PB }) : null)),
+    React.createElement("div", { className: "calc-legend" },
+      React.createElement("span", { className: "calc-key calc-key-value" }, "Value"),
+      React.createElement("span", { className: "calc-key calc-key-in" }, "Money put in"),
+      benchPath ? React.createElement("span", { className: "calc-key calc-key-bench" }, benchLabel + ", same plan") : null));
+}
+
+function CalcStat({ label, value, sub, tone }) {
+  return React.createElement("div", { className: "calc-stat" },
+    React.createElement("div", { className: "kv-label" }, label),
+    React.createElement("div", { className: "calc-stat-val mono" + (tone ? " text-" + tone : "") }, value),
+    sub ? React.createElement("div", { className: "calc-stat-sub" }, sub) : null);
+}
+
+// The share's long-run record, independent of the plan.
+function CalcRecord({ analysis, benchAnalysis, benchLabel, ccy }) {
+  if (!analysis) return null;
+  const a = analysis, dv = a.dividends, dd = a.drawdown;
+  const periods = [1, 3, 5, 10].filter(y => a.trailing[y]);
+  const idx = y => (benchAnalysis && benchAnalysis.trailing[y]) ? benchAnalysis.trailing[y].tr : null;
+  const holds = (r, label) => r ? React.createElement("div", { className: "calc-hold" },
+    React.createElement("div", { className: "calc-hold-pct mono text-" + (r.pctPositive >= 0.5 ? 'up' : 'down') }, Math.round(r.pctPositive * 100) + '%'),
+    React.createElement("div", { className: "calc-hold-lbl" }, "of " + label + " holds made money"),
+    React.createElement("div", { className: "calc-hold-range mono" }, "worst " + calcPct(r.worstAnnual, 0, true) + (r.months > 12 ? ' a yr' : '') + " \u00b7 best " + calcPct(r.bestAnnual, 0, true) + (r.months > 12 ? ' a yr' : ''))) : null;
+  const ddText = dd.troughDay
+    ? (dd.recoveredDay ? 'Back at that high ' + Math.max(1, Math.round(dd.recoveryMonths)) + ' months after the low (' + calcMonthLabel(dd.recoveredDay.slice(0, 7)) + ')'
+      : 'Not back at that high yet')
+    : 'Never fell below a previous high';
+  const divRows = [];
+  if (dv.pays) {
+    divRows.push(React.createElement(CalcStat, { key: 'y', label: "Dividend yield", value: calcPct(dv.yield, 2), sub: calcMoney(dv.annual, ccy, 2) + " a share a year" }));
+    const g = dv.growth10 != null ? { v: dv.growth10, n: 10 } : dv.growth5 != null ? { v: dv.growth5, n: 5 } : null;
+    divRows.push(React.createElement(CalcStat, { key: 'g', label: "Dividend growth", value: g ? calcPct(g.v, 1, true) : '\u2014', tone: g ? calcTone(g.v) : '',
+      sub: g ? 'a year, over ' + g.n + ' years' + (g.n === 10 && dv.growth5 != null ? ' (5 yrs: ' + calcPct(dv.growth5, 1, true) + ')' : '') : 'not enough years to tell' }));
+    const span = dv.years.length > 1 ? dv.years.length - 1 : 0;
+    divRows.push(React.createElement(CalcStat, { key: 'r', label: "Raised / cut", value: dv.raises + ' / ' + dv.cuts,
+      tone: dv.cuts === 0 && dv.raises > 0 ? 'up' : dv.cuts > dv.raises ? 'down' : '',
+      sub: span ? 'of the last ' + span + ' years' + (dv.streak > 1 ? ' \u00b7 raised ' + dv.streak + ' years running' : '') : 'not enough years to tell' }));
+    divRows.push(React.createElement(CalcStat, { key: 'p', label: "Paid", value: dv.freq === 12 ? 'Monthly' : dv.freq === 4 ? 'Quarterly' : dv.freq === 2 ? 'Twice a year' : dv.freq === 1 ? 'Yearly' : dv.freq + 'x a year',
+      sub: 'last went ex ' + calcDayLabel(dv.lastPaid) }));
+  }
+  return React.createElement("div", { className: "card mb-4 calc-record" },
+    React.createElement("div", { className: "calc-card-head" },
+      React.createElement("div", { className: "eyebrow" }, "Long-term check"),
+      React.createElement("div", { className: "calc-card-sub" }, "Prices since " + calcDayLabel(a.from) + ", dividends reinvested before tax")),
+    React.createElement("div", { className: "calc-section-title" }, "Returns a year" + (benchAnalysis ? " vs " + benchLabel : "")),
+    periods.length ? React.createElement("table", { className: "calc-table mono" },
+      React.createElement("thead", null, React.createElement("tr", null,
+        React.createElement("th", null, ""), React.createElement("th", null, "This share"),
+        benchAnalysis ? React.createElement("th", null, benchLabel) : null,
+        React.createElement("th", null, "Price only"))),
+      React.createElement("tbody", null, periods.map(y => {
+        const t = a.trailing[y], b = idx(y);
+        return React.createElement("tr", { key: y },
+          React.createElement("td", null, y + (y === 1 ? ' year' : ' years')),
+          React.createElement("td", { className: "text-" + calcTone(t.tr) + (b != null && t.tr > b ? " calc-win" : "") }, calcPct(t.tr, 1, true)),
+          benchAnalysis ? React.createElement("td", { className: "text-" + calcTone(b) }, calcPct(b, 1, true)) : null,
+          React.createElement("td", { className: "text-dim" }, calcPct(t.price, 1, true)));
+      }))) : React.createElement("div", { className: "calc-note" }, "Less than a year of prices so far."),
+    (a.rolling.y1 || a.rolling.y5) ? React.createElement("div", { className: "calc-holds" }, holds(a.rolling.y1, '1-year'), holds(a.rolling.y5, '5-year')) : null,
+    React.createElement("div", { className: "calc-section-title" }, "Risk"),
+    React.createElement("div", { className: "calc-stats" },
+      React.createElement(CalcStat, { label: "Worst fall", value: dd.troughDay ? calcPct(dd.maxPct, 1) : '0%', tone: dd.troughDay ? 'down' : '',
+        sub: dd.troughDay ? calcMonthLabel(dd.peakDay.slice(0, 7)) + ' \u2192 ' + calcMonthLabel(dd.troughDay.slice(0, 7)) + '. ' + ddText : ddText }),
+      React.createElement(CalcStat, { label: "Below its high now", value: calcPct(dd.currentPct, 1), tone: dd.currentPct < 0 ? 'down' : '',
+        sub: dd.currentPct < 0 ? 'high was ' + calcDayLabel(dd.highDay) : 'at its high' }),
+      React.createElement(CalcStat, { label: "Volatility", value: a.volatility != null ? calcPct(a.volatility, 0) : '\u2014',
+        sub: a.volatility == null ? 'not enough months' : a.volatility < 0.15 ? 'a year \u00b7 calm' : a.volatility < 0.3 ? 'a year \u00b7 typical for a share' : 'a year \u00b7 a bumpy ride' }),
+      React.createElement(CalcStat, { label: "Best / worst year",
+        value: a.bestYear ? calcPct(a.bestYear.tr, 0, true) + ' / ' + calcPct(a.worstYear.tr, 0, true) : '\u2014',
+        sub: a.bestYear ? a.bestYear.year + ' / ' + a.worstYear.year : 'no complete year yet' })),
+    React.createElement("div", { className: "calc-section-title" }, "Dividends"),
+    dv.pays ? React.createElement("div", { className: "calc-stats" }, divRows)
+      : React.createElement("div", { className: "calc-note" }, "No dividends in the price history - the whole return is price growth."));
+}
+
+function CalcLog({ log, ccy, mode }) {
+  const [open, setOpen] = useState(false);
+  const { Icon } = window.PBApp;
+  return React.createElement("div", { className: "calc-log" },
+    React.createElement("button", { type: "button", className: "calc-log-toggle", onClick: () => setOpen(o => !o), "aria-expanded": open },
+      "Every buy and dividend (" + log.length + ")",
+      React.createElement(Icon, { name: "chevron", size: 14, className: "collapse-chevron" + (open ? " open" : "") })),
+    open ? React.createElement("div", { className: "calc-log-list mono" }, log.map((e, i) => e.type === 'buy'
+      ? React.createElement("div", { key: i, className: "calc-log-row" },
+          React.createElement("span", { className: "calc-log-day" }, calcDayLabel(e.day)),
+          React.createElement("span", { className: "calc-log-what" }, "Buy " + calcMoney(e.amount, ccy) + " at " + calcMoney(e.price, ccy, 2)),
+          React.createElement("span", { className: "calc-log-sh" }, "+" + calcShares(e.shares)))
+      : React.createElement("div", { key: i, className: "calc-log-row calc-log-div" },
+          React.createElement("span", { className: "calc-log-day" }, calcDayLabel(e.day)),
+          React.createElement("span", { className: "calc-log-what" }, "Dividend " + calcMoney(e.perShare, ccy, 2) + " \u00d7 " + calcShares(e.shares) + " = " + calcMoney(e.gross, ccy, 2)
+            + (e.tax > 0 ? ", tax " + calcMoney(e.tax, ccy, 2) : '') + (mode === 'payout' ? ' (cash)' : '')),
+          React.createElement("span", { className: "calc-log-sh" }, e.added > 0 ? "+" + calcShares(e.added) : "")))) : null);
+}
+
+function CalcSaved({ saved, activeId, onLoad, onRemove }) {
+  const { Icon } = window.PBApp;
+  const [confirm, setConfirm] = useState(null);
+  useEffect(() => {
+    if (!confirm) return undefined;
+    const t = setTimeout(() => setConfirm(null), 3500);
+    return () => clearTimeout(t);
+  }, [confirm]);
+  if (!saved.length) return null;
+  return React.createElement("div", { className: "card mb-4 calc-saved" },
+    React.createElement("div", { className: "eyebrow" }, "Saved calculations"),
+    React.createElement("div", { className: "calc-saved-list" }, saved.map(e => {
+      const p = e.plan || {}, s = e.summary || {};
+      const ccy = s.currency || PBCore.marketCurrency(e.market);
+      return React.createElement("div", { key: e.id, className: "calc-saved-row" + (e.id === activeId ? " active" : "") },
+        React.createElement("button", { type: "button", className: "calc-saved-main", onClick: () => onLoad(e) },
+          React.createElement(LogoMark, { ticker: e.ticker, market: e.market }),
+          React.createElement("span", { className: "calc-saved-text" },
+            React.createElement("span", { className: "calc-saved-tkr" }, e.ticker, React.createElement("span", { className: "market-badge" }, e.market)),
+            React.createElement("span", { className: "calc-saved-plan" },
+              calcMoney(p.amount, ccy) + "/mo \u00b7 " + calcPeriodLabel(p.startMonth, p.endMonth)
+              + (p.divMode !== 'reinvest' ? " \u00b7 " + calcModeLabel(p.divMode) : ''))),
+          s.total != null ? React.createElement("span", { className: "calc-saved-fig mono" },
+            React.createElement("span", null, calcMoney(s.total, ccy)),
+            React.createElement("span", { className: "calc-saved-pct text-" + calcTone(s.gainPct) }, calcPct(s.gainPct, 0, true))) : null),
+        confirm === e.id
+          ? React.createElement("button", { type: "button", className: "btn btn-danger btn-xs calc-saved-del", onClick: () => { setConfirm(null); onRemove(e.id); } }, "Delete")
+          : React.createElement("button", { type: "button", className: "calc-saved-x", "aria-label": "Delete saved calculation", onClick: () => setConfirm(e.id) },
+              React.createElement(Icon, { name: "trash", size: 14 })));
+    })));
+}
+
+function CalculatorView({ onOpenDetail }) {
+  const { Icon, prettyName, useStockSearch, sanitizeDecimalInput, uid } = window.PBApp;
+  const nowMs = Date.now();
+  const thisYear = new Date(nowMs).getFullYear();
+  const nowYm = thisYear + '-' + String(new Date(nowMs).getMonth() + 1).padStart(2, '0');
+  const [stock, setStockRaw] = useState(CALC_MEMORY.stock);
+  const [form, setFormRaw] = useState(CALC_MEMORY.form || calcDefaultForm(nowMs));
+  const [query, setQuery] = useState('');
+  const [picking, setPicking] = useState(!CALC_MEMORY.stock);
+  const [data, setDataRaw] = useState(CALC_MEMORY.data);
+  const [reload, setReload] = useState(0);
+  const [more, setMore] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [activeId, setActiveIdRaw] = useState(CALC_MEMORY.activeId);
+  const setStock = v => { CALC_MEMORY.stock = v; setStockRaw(v); };
+  const setForm = fn => setFormRaw(prev => { const next = typeof fn === 'function' ? fn(prev) : fn; CALC_MEMORY.form = next; return next; });
+  const setData = fn => setDataRaw(prev => { const next = typeof fn === 'function' ? fn(prev) : fn; CALC_MEMORY.data = next; return next; });
+  const setActiveId = v => { CALC_MEMORY.activeId = v; setActiveIdRaw(v); };
+  // Saved list: the durable collection, or session-only scratch in Preview mode
+  // (Preview must never show or touch the real list - TFSABalancer's pattern).
+  const previewMode = PBStore.useSetting('previewMode');
+  const stored = PBStore.useCollection('backtests');
+  const [demoSaved, setDemoSaved] = useState([]);
+  const saved = previewMode ? demoSaved : (Array.isArray(stored) ? stored : []);
+  const setSaved = fn => (previewMode ? setDemoSaved(fn) : PBStore.setCollection('backtests', fn));
+
+  const search = useStockSearch(picking ? query : '');
+  const fromDay = calcFetchFrom(form.startMonth, nowMs);
+  const key = stock ? stock.market + ':' + stock.ticker + '|' + fromDay : null;
+  useEffect(() => {
+    if (!stock) return undefined;
+    if (data && data.key === key && data.series && (data.bench || !data.benchInfo || data.benchDone) && !reload) return undefined;
+    let live = true;
+    const benchInfo = PBCore.backtestBenchmark(stock.ticker, stock.market);
+    setData(prev => (prev && prev.key === key && prev.series ? Object.assign({}, prev, { loading: false })
+      : { key, series: null, bench: null, benchInfo, loading: true, error: false, benchDone: !benchInfo }));
+    PBData.fetchBacktestSeries(stock.ticker, stock.market, fromDay).then(series => {
+      if (!live) return;
+      setData(prev => (prev && prev.key === key ? Object.assign({}, prev, { series, loading: false, error: !series }) : prev));
+    }, () => { if (live) setData(prev => (prev && prev.key === key ? Object.assign({}, prev, { loading: false, error: true }) : prev)); });
+    if (benchInfo) {
+      PBData.fetchBacktestSeries(benchInfo.ticker, benchInfo.market, fromDay).then(bench => {
+        if (!live) return;
+        setData(prev => (prev && prev.key === key ? Object.assign({}, prev, { bench, benchDone: true }) : prev));
+      }, () => { if (live) setData(prev => (prev && prev.key === key ? Object.assign({}, prev, { benchDone: true }) : prev)); });
+    }
+    return () => { live = false; };
+  }, [key, reload]);
+
+  const cur = data && data.key === key ? data : null;
+  const series = cur && cur.series;
+  const bench = cur && cur.bench;
+  const benchInfo = cur ? cur.benchInfo : null;
+  const plan = useMemo(() => (stock ? calcPlanFromForm(form, stock.market) : null), [form, stock && stock.market]);
+  const planKey = plan ? JSON.stringify(plan) : '';
+  const result = useMemo(() => (series && plan ? PBCore.simulateBacktest(series, plan, { market: stock.market }) : null), [series, planKey]);
+  // The index fund gets the same money in the same months, valued on the same
+  // day. It pays cash distributions, so a scrip plan compares against reinvest.
+  const benchUsable = !!(bench && series && bench.currency === series.currency);
+  const benchResult = useMemo(() => {
+    if (!result || !result.ok || !benchUsable) return null;
+    const bp = Object.assign({}, plan, { divMode: plan.divMode === 'scrip' ? 'reinvest' : plan.divMode });
+    const r = PBCore.simulateBacktest(bench, bp, { market: stock.market, onlyMonths: new Set(result.buyMonths), endDay: result.lastDay });
+    return r && r.ok ? r : null;
+  }, [result, bench, benchUsable]);
+  const analysis = useMemo(() => (series ? PBCore.analyzeBacktestSeries(series) : null), [series]);
+  const benchAnalysis = useMemo(() => (benchUsable ? PBCore.analyzeBacktestSeries(bench) : null), [bench, benchUsable]);
+
+  // A loaded saved calculation keeps its summary current; editing the inputs
+  // away from it simply detaches it.
+  useEffect(() => {
+    if (!activeId || !result || !result.ok || !stock) return;
+    const e = saved.find(x => x.id === activeId);
+    if (!e) return;
+    if (calcSig(e.ticker, e.market, e.plan) !== calcSig(stock.ticker, stock.market, result.plan)) { setActiveId(null); return; }
+    const s = calcSummary(result);
+    if (e.summary && e.summary.asOf === s.asOf && Math.abs((e.summary.total || 0) - s.total) < 0.01) return;
+    setSaved(prev => (Array.isArray(prev) ? prev : []).map(x => (x.id === e.id ? Object.assign({}, x, { summary: s }) : x)));
+  }, [result, activeId]);
+  useEffect(() => {
+    if (!flash) return undefined;
+    const t = setTimeout(() => setFlash(null), 2200);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  const pickStock = s => {
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_e) {}
+    if (search.pick) search.pick(s);
+    const next = { ticker: s.ticker, market: s.market, name: s.name || null };
+    setStock(next);
+    setPicking(false);
+    setQuery('');
+    setActiveId(null);
+    setForm(f => Object.assign({}, f, { taxPct: String(PBCore.backtestDefaultTaxPct(s.market)) }));
+  };
+  const loadSaved = e => {
+    setStock({ ticker: e.ticker, market: e.market, name: e.name || null });
+    setForm(calcFormFromPlan(e.plan || {}));
+    setPicking(false);
+    setQuery('');
+    setActiveId(e.id);
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_e) {}
+  };
+  const removeSaved = id => {
+    setSaved(prev => (Array.isArray(prev) ? prev : []).filter(x => x.id !== id));
+    if (id === activeId) setActiveId(null);
+  };
+  const save = () => {
+    if (!stock || !result || !result.ok) return;
+    const sig = calcSig(stock.ticker, stock.market, result.plan);
+    const existing = saved.find(x => calcSig(x.ticker, x.market, x.plan) === sig);
+    const entry = {
+      id: existing ? existing.id : (typeof uid === 'function' ? uid() : 'bt' + Date.now().toString(36)),
+      ticker: stock.ticker, market: stock.market, name: stock.name || (series && series.name) || null,
+      plan: result.plan, savedAt: new Date().toISOString(), summary: calcSummary(result)
+    };
+    setSaved(prev => [entry].concat((Array.isArray(prev) ? prev : []).filter(x => x.id !== entry.id)).slice(0, CALC_SAVED_MAX));
+    setActiveId(entry.id);
+    setFlash(existing ? 'Updated' : 'Saved');
+  };
+  const set = (k, v) => setForm(f => Object.assign({}, f, { [k]: v }));
+  const savedNow = !!(stock && result && result.ok
+    && saved.some(x => calcSig(x.ticker, x.market, x.plan) === calcSig(stock.ticker, stock.market, result.plan)));
+  const ccy = (series && series.currency) || (stock ? PBCore.marketCurrency(stock.market) : 'ZAR');
+  const sym = calcSym(ccy);
+  const name = stock ? (stock.name || (series && series.name) || '') : '';
+
+  // ── pieces ──
+  const years = [];
+  for (let y = thisYear; y >= 1985; y--) years.push(y);
+  const monthPicker = (label, value, onChange, disabled) => React.createElement("div", { className: "calc-field" },
+    React.createElement("label", { className: "kv-label" }, label),
+    React.createElement("div", { className: "calc-month" },
+      React.createElement("select", { value: value ? +value.slice(5, 7) : 1, disabled, "aria-label": label + " month",
+        onChange: e => onChange((value ? value.slice(0, 4) : String(thisYear)) + '-' + String(e.target.value).padStart(2, '0')) },
+        CHART_MONTHS.map((m, i) => React.createElement("option", { key: m, value: i + 1 }, m))),
+      React.createElement("select", { value: value ? +value.slice(0, 4) : thisYear, disabled, "aria-label": label + " year",
+        onChange: e => onChange(e.target.value + '-' + (value ? value.slice(5, 7) : '01')) },
+        years.map(y => React.createElement("option", { key: y, value: y }, y)))));
+  const money = (label, k, placeholder) => React.createElement("div", { className: "calc-field" },
+    React.createElement("label", { className: "kv-label" }, label),
+    React.createElement("div", { className: "calc-input-wrap" },
+      React.createElement("span", { className: "calc-input-pre mono" }, sym.trim()),
+      React.createElement("input", { type: "text", inputMode: "decimal", value: form[k], placeholder: placeholder || '0',
+        "aria-label": label, onChange: e => set(k, sanitizeDecimalInput(e.target.value)) })));
+  const pctField = (label, k, disabled, hint) => React.createElement("div", { className: "calc-field" },
+    React.createElement("label", { className: "kv-label" }, label),
+    React.createElement("div", { className: "calc-input-wrap" + (disabled ? " disabled" : "") },
+      React.createElement("input", { type: "text", inputMode: "decimal", value: disabled ? '0' : form[k], disabled, placeholder: '0',
+        "aria-label": label, onChange: e => set(k, sanitizeDecimalInput(e.target.value)) }),
+      React.createElement("span", { className: "calc-input-post mono" }, "%")),
+    hint ? React.createElement("div", { className: "calc-hint" }, hint) : null);
+
+  const searchBlock = React.createElement("div", { className: "calc-search" },
+    React.createElement("div", { className: "calc-input-wrap" },
+      React.createElement("span", { className: "calc-input-pre" }, React.createElement(Icon, { name: "search", size: 15 })),
+      React.createElement("input", { type: "search", value: query, placeholder: "Search any share, e.g. Naspers or AAPL", autoFocus: !!stock,
+        "aria-label": "Search for a share", onChange: e => setQuery(e.target.value),
+        onKeyDown: e => { if (e.key === 'Enter') { const first = search.results[0] || search.exact; if (first) pickStock(first); } } }),
+      stock ? React.createElement("button", { type: "button", className: "calc-input-post calc-cancel", onClick: () => { setPicking(false); setQuery(''); } }, "Cancel") : null),
+    query.trim().length > 0 ? React.createElement("div", { className: "wl-results-list calc-results" },
+      search.results.map(s => React.createElement("button", { key: s.market + ':' + s.ticker, type: "button", className: "wl-result", onClick: () => pickStock(s) },
+        React.createElement(LogoMark, { ticker: s.ticker, market: s.market }),
+        React.createElement("span", { className: "wl-result-text" },
+          React.createElement("span", { className: "wl-result-tkr" }, s.ticker),
+          s.name ? React.createElement("span", { className: "wl-result-name" }, prettyName(s.name)) : null),
+        React.createElement("span", { className: "market-badge" }, s.market),
+        React.createElement(Icon, { name: "chevron", size: 14, className: "wl-result-go" }))),
+      search.exact ? React.createElement("button", { key: 'exact', type: "button", className: "wl-result wl-result-exact", onClick: () => pickStock(search.exact) },
+        React.createElement(LogoMark, { ticker: search.exact.ticker, market: search.exact.market }),
+        React.createElement("span", { className: "wl-result-text" },
+          React.createElement("span", { className: "wl-result-tkr" }, search.exact.ticker),
+          React.createElement("span", { className: "wl-result-name" }, "Use this exact symbol")),
+        React.createElement("span", { className: "market-badge" }, search.exact.market)) : null,
+      search.loading ? React.createElement("div", { className: "wl-results-note calc-results-note" }, "Searching\u2026") : null,
+      !search.loading && !search.results.length && !search.exact ? React.createElement("div", { className: "wl-results-note calc-results-note" }, "No shares found. Try the company name or the exact symbol.") : null) : null);
+
+  const stockHead = stock ? React.createElement("div", { className: "calc-stock" },
+    React.createElement(LogoMark, { ticker: stock.ticker, market: stock.market }),
+    React.createElement("button", { type: "button", className: "calc-stock-text", onClick: () => onOpenDetail && onOpenDetail(stock.ticker, stock.market), title: "Open the stock card" },
+      React.createElement("span", { className: "calc-stock-tkr" }, stock.ticker, React.createElement("span", { className: "market-badge" }, stock.market)),
+      name ? React.createElement("span", { className: "calc-stock-name" }, prettyName(name)) : null),
+    React.createElement("button", { type: "button", className: "btn btn-secondary btn-sm", onClick: () => { setPicking(true); setQuery(''); } }, "Change")) : null;
+
+  const scrip = form.divMode === 'scrip';
+  const planCard = React.createElement("div", { className: "card mb-4 calc-plan" },
+    React.createElement("div", { className: "eyebrow" }, "Investment calculator"),
+    picking || !stock ? searchBlock : stockHead,
+    stock && !picking ? React.createElement("div", { className: "calc-form" },
+      money("Each month", 'amount', '1000'),
+      React.createElement("div", { className: "calc-row2" },
+        monthPicker("From", form.startMonth, v => set('startMonth', v)),
+        monthPicker("To", form.untilNow ? nowYm : form.endMonth, v => set('endMonth', v), form.untilNow)),
+      React.createElement("label", { className: "calc-check" + (form.untilNow ? " on" : "") },
+        React.createElement("input", { type: "checkbox", className: "calc-check-input", checked: !!form.untilNow, onChange: e => {
+          const on = e.target.checked;
+          setForm(f => Object.assign({}, f, { untilNow: on, endMonth: f.endMonth || nowYm }));
+        } }),
+        React.createElement("span", { className: "calc-check-track", "aria-hidden": "true" }, React.createElement("span", { className: "calc-check-thumb" })),
+        React.createElement("span", null, "Keep investing until now")),
+      React.createElement("div", { className: "calc-field" },
+        React.createElement("label", { className: "kv-label" }, "Dividends"),
+        React.createElement("div", { className: "toggle-group calc-modes", role: "group", "aria-label": "Dividends" },
+          [['reinvest', 'Reinvest'], ['scrip', 'Scrip'], ['payout', 'Pay out']].map(([k, l]) => React.createElement("button", {
+            key: k, type: "button", className: "toggle-opt" + (form.divMode === k ? " active" : ""), "aria-pressed": form.divMode === k, onClick: () => set('divMode', k) }, l))),
+        React.createElement("div", { className: "calc-hint" }, form.divMode === 'reinvest' ? 'Each dividend, after tax, buys more shares.'
+          : scrip ? 'Shares instead of cash (a scrip / capitalisation issue): the full dividend, no dividends tax.'
+          : 'Dividends are kept as cash, after tax.')),
+      pctField("Dividend tax", 'taxPct', scrip, scrip ? 'Scrip shares carry no dividends tax.' : 'Defaults: JSE 20%, US 15% (W-8BEN), TFSA 0%.'),
+      React.createElement("button", { type: "button", className: "calc-more-toggle", onClick: () => setMore(m => !m), "aria-expanded": more },
+        more ? "Fewer options" : "More options",
+        React.createElement(Icon, { name: "chevron", size: 14, className: "collapse-chevron" + (more ? " open" : "") })),
+      more ? React.createElement("div", { className: "calc-more" },
+        money("Starting amount", 'initial', '0'),
+        React.createElement("div", { className: "calc-row2" },
+          React.createElement("div", { className: "calc-field" },
+            React.createElement("label", { className: "kv-label" }, "Buy on day"),
+            React.createElement("select", { value: form.buyDay, "aria-label": "Buy on day of the month", onChange: e => set('buyDay', +e.target.value) },
+              Array.from({ length: 28 }, (_, i) => React.createElement("option", { key: i + 1, value: i + 1 }, i + 1)))),
+          pctField("Costs per buy", 'feePct', false, null)),
+        React.createElement("div", { className: "calc-hint" }, "A buy day on a weekend or holiday buys on the next trading day. Costs come off every buy and reinvestment.")) : null) : null);
+
+  // ── results ──
+  let body = null;
+  if (stock && !picking) {
+    if (!cur || (cur.loading && !series)) {
+      body = React.createElement("div", { className: "card mb-4 calc-loading" },
+        React.createElement("span", { className: "calc-spinner", "aria-hidden": "true" }),
+        "Loading " + stock.ticker + "'s price and dividend history\u2026");
+    } else if (cur.error || !series) {
+      body = React.createElement("div", { className: "card mb-4 calc-error" },
+        React.createElement("div", null, "Couldn't load " + stock.ticker + "'s price history. Check the connection, or the symbol, and try again."),
+        React.createElement("button", { type: "button", className: "btn btn-secondary btn-sm", onClick: () => setReload(n => n + 1) }, "Try again"));
+    } else if (result && !result.ok) {
+      body = React.createElement("div", { className: "card mb-4 calc-error" }, calcErrorText(result, prettyName(name) || stock.ticker));
+    } else if (result && result.ok) {
+      const r = result;
+      const q = series.quality || {};
+      const cleaned = [];
+      if (q.droppedBars) cleaned.push(q.droppedBars + ' bad price' + (q.droppedBars > 1 ? 's' : ''));
+      if (q.duplicateDividends) cleaned.push(q.duplicateDividends + ' duplicate dividend' + (q.duplicateDividends > 1 ? 's' : ''));
+      if (q.suspectDividends) cleaned.push(q.suspectDividends + ' impossible dividend' + (q.suspectDividends > 1 ? 's' : ''));
+      if (q.repairedSplits) cleaned.push(q.repairedSplits + ' unadjusted split' + (q.repairedSplits > 1 ? 's' : ''));
+      const gainTone = calcTone(r.gain);
+      const yrs = r.years;
+      const benchDiff = benchResult ? r.total - benchResult.total : null;
+      const lumpDiff = r.lumpSum.total - r.total;
+      const span = calcMonthLabel(r.buyMonths[0]) + (r.buys > 1 ? ' \u2013 ' + calcMonthLabel(r.buyMonths[r.buyMonths.length - 1]) : '');
+      body = React.createElement(React.Fragment, null,
+        React.createElement("div", { className: "card mb-4 calc-result" },
+          React.createElement("div", { className: "calc-card-head" },
+            React.createElement("div", { className: "eyebrow" }, "If you had invested"),
+            React.createElement("div", { className: "calc-card-sub" }, calcMoney(r.plan.amount, ccy) + " a month, " + span + " (" + r.buys + " buy" + (r.buys > 1 ? "s" : "") + ")"
+              + (r.plan.initial > 0 ? ", plus " + calcMoney(r.plan.initial, ccy) + " to start" : ""))),
+          React.createElement("div", { className: "calc-headline" },
+            React.createElement("div", { className: "calc-hl-col" },
+              React.createElement("div", { className: "kv-label" }, "Put in"),
+              React.createElement("div", { className: "calc-hl-in mono" }, calcMoney(r.invested, ccy))),
+            React.createElement("div", { className: "calc-hl-arrow", "aria-hidden": "true" }, "\u2192"),
+            React.createElement("div", { className: "calc-hl-col" },
+              React.createElement("div", { className: "kv-label" }, "Worth on " + calcDayLabel(r.lastDay)),
+              React.createElement("div", { className: "calc-hl-total mono" }, calcMoney(r.total, ccy)))),
+          React.createElement("div", { className: "calc-gain" },
+            React.createElement("span", { className: "calc-gain-amt mono text-" + gainTone }, calcSigned(r.gain, ccy)),
+            React.createElement("span", { className: "calc-gain-pct mono " + gainTone }, calcPct(r.gainPct, 1, true)),
+            r.annualReturn != null && yrs >= 1 ? React.createElement("span", { className: "calc-gain-ann" },
+              React.createElement("span", { className: "mono text-" + calcTone(r.annualReturn) }, calcPct(r.annualReturn, 1, true)), " a year") : null),
+          React.createElement(CalcGrowthChart, { timeline: r.timeline, bench: benchResult ? benchResult.timeline : null, ccy, benchLabel: benchInfo ? benchInfo.label : '' }),
+          React.createElement("div", { className: "calc-stats" },
+            React.createElement(CalcStat, { label: "Shares held", value: calcShares(r.shares), sub: "at " + calcMoney(r.lastClose, ccy, 2) + " each" }),
+            React.createElement(CalcStat, { label: "Average buy price", value: calcMoney(r.avgPrice, ccy, 2),
+              sub: 'across your ' + r.buys + ' buy' + (r.buys > 1 ? 's' : '') + (r.costs > 0 ? ' \u00b7 costs ' + calcMoney(r.costs, ccy, 2) : '') }),
+            React.createElement(CalcStat, { label: "Dividends received", value: calcMoney(r.dividends.gross, ccy, 2),
+              sub: r.dividends.count ? (r.dividends.count + ' payment' + (r.dividends.count > 1 ? 's' : '') + (r.plan.divMode === 'payout' ? ' \u00b7 ' + calcMoney(r.dividends.paidOut, ccy, 2) + ' cash after tax' : ' \u00b7 ' + calcMoney(r.dividends.reinvested, ccy, 2) + ' reinvested')) : 'none in this period' }),
+            React.createElement(CalcStat, { label: "Dividend tax", value: calcMoney(r.dividends.tax, ccy, 2), sub: scrip ? 'scrip: none' : r.plan.taxPct + '% of each dividend' }),
+            React.createElement(CalcStat, { label: "Dividends a year now", value: calcMoney(r.income.annual, ccy, 2), sub: r.income.yieldOnCost != null && r.income.annual > 0 ? calcPct(r.income.yieldOnCost, 1) + ' of what you put in' : 'no dividend' }),
+            r.plan.divMode === 'payout' ? React.createElement(CalcStat, { label: "Cash from dividends", value: calcMoney(r.cash, ccy, 2), sub: 'included in the total' }) : null),
+          React.createElement("div", { className: "calc-section-title" }, "Compared with"),
+          React.createElement("div", { className: "calc-compare" },
+            React.createElement("div", { className: "calc-cmp-row" },
+              React.createElement("div", { className: "calc-cmp-text" },
+                React.createElement("div", { className: "calc-cmp-title" }, "All " + calcMoney(r.invested, ccy) + " on day one"),
+                React.createElement("div", { className: "calc-cmp-sub" }, "Lump sum on " + calcDayLabel(r.lumpSum.day))),
+              React.createElement("div", { className: "calc-cmp-fig mono" },
+                React.createElement("div", null, calcMoney(r.lumpSum.total, ccy)),
+                React.createElement("div", { className: "calc-cmp-diff text-" + calcTone(lumpDiff) }, calcSigned(lumpDiff, ccy)))),
+            benchResult ? React.createElement("div", { className: "calc-cmp-row" },
+              React.createElement("div", { className: "calc-cmp-text" },
+                React.createElement("div", { className: "calc-cmp-title" }, benchInfo.label + ", same plan"),
+                React.createElement("div", { className: "calc-cmp-sub" }, benchDiff >= 0 ? "This share beat the index by " + calcMoney(benchDiff, ccy) : "The index beat this share by " + calcMoney(-benchDiff, ccy))),
+              React.createElement("div", { className: "calc-cmp-fig mono" },
+                React.createElement("div", null, calcMoney(benchResult.total, ccy)),
+                React.createElement("div", { className: "calc-cmp-diff text-" + calcTone(benchResult.total - r.total) }, calcSigned(benchResult.total - r.total, ccy))))
+              : React.createElement("div", { className: "calc-cmp-row calc-cmp-none" },
+                  React.createElement("div", { className: "calc-cmp-sub" }, !benchInfo ? "This is the index fund itself." : (cur && !cur.benchDone) ? "Loading the " + benchInfo.label + " comparison\u2026" : "No index comparison available for this share."))),
+          React.createElement("div", { className: "calc-notes" },
+            r.splits.map(s => React.createElement("div", { key: s.day, className: "calc-note" }, "Includes the " + calcSplitLabel(s) + " on " + calcDayLabel(s.day) + ": share counts are in today's shares.")),
+            r.skipped ? React.createElement("div", { className: "calc-note" }, r.skipped + " month" + (r.skipped > 1 ? "s" : "") + " skipped: no prices before " + calcDayLabel(series.bars[0].day) + ".") : null,
+            cleaned.length ? React.createElement("div", { className: "calc-note" }, "Yahoo data cleaned: removed " + cleaned.join(', ') + ".") : null,
+            React.createElement("div", { className: "calc-note" }, "Buys at the close on the first trading day on or after day " + r.plan.buyDay
+              + "; dividends count only for shares held before the ex-date" + (r.plan.divMode === 'payout' ? '.' : ' and are reinvested at that day\'s close.'))),
+          React.createElement("div", { className: "calc-actions" },
+            React.createElement("button", { type: "button", className: "btn btn-primary btn-sm", onClick: save },
+              React.createElement(Icon, { name: flash || savedNow ? "check" : "star", size: 14 }), flash || (savedNow ? "Saved" : "Save calculation"))),
+          React.createElement(CalcLog, { log: r.log, ccy, mode: r.plan.divMode })),
+        React.createElement(CalcRecord, { analysis, benchAnalysis, benchLabel: benchInfo ? benchInfo.label : '', ccy }),
+        React.createElement("div", { className: "calc-disclaimer" }, "Past performance is history, not a forecast. Prices and dividends from Yahoo Finance."));
+    }
+  }
+  const intro = !stock && !saved.length ? React.createElement("div", { className: "calc-intro" },
+    "See what a monthly investment in any share would be worth today, with dividends reinvested, taken as scrip or paid out, and how it compares with the index.") : null;
+  return React.createElement("div", { className: "calc-view" },
+    React.createElement(CalcSaved, { saved, activeId, onLoad: loadSaved, onRemove: removeSaved }),
+    planCard,
+    intro,
+    body);
+}
+
   window.PBViews = window.PBViews || {};
   window.PBViews.HotTopicsView = HotTopicsView;
   window.PBViews.MarketRotationView = MarketRotationView;
@@ -5061,4 +5701,6 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
   window.PBViews.TFSAView = TFSAView;
   window.PBViews.PortfolioPieChart = PortfolioPieChart;
   window.PBViews.SectorHoldingsPopup = SectorHoldingsPopup;
+  window.PBViews.CalculatorView = CalculatorView;
+  window.PBViews.resetCalculatorMemory = () => { CALC_MEMORY.stock = null; CALC_MEMORY.form = null; CALC_MEMORY.data = null; CALC_MEMORY.activeId = null; };
 })();

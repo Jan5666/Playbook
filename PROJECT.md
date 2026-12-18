@@ -93,7 +93,11 @@ pb-views.js  4,829 ln  Phase 4 view bucket (browser-only classic script): the 7
                        HoldingsListHead, PortfolioPieChart, useContainerWidth. Reads
                        shared app.js internals at render time via window.PBApp.
                        (11 tab views until 2026-09-08, when the New picks / Hedges /
-                       Rules / Thesis tabs and their views were removed.)
+                       Rules / Thesis tabs and their views were removed; 8 since
+                       2026-12-18, when the Calculator tab's CalculatorView joined -
+                       its maths is PBCore's "Investment calculator" section, its
+                       history PBData.fetchBacktestSeries, its saved calculations
+                       the `backtests` PORTFOLIO_SCHEMA slice, pb.backtests.v1.)
 pb-modals.js 3,907 ln  Phase 4 modal bucket: all 11 modals (incl. the three rule-#3
                        money modals), the detail + settings subtrees,
                        SectorWeightRows, useSwipeDownToClose, fetchSectorTrend.
