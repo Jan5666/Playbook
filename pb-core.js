@@ -2724,6 +2724,701 @@ function holdingsTableText(table, delim) {
   return lines.join('\r\n') + '\r\n';
 }
 
+// ─── Investment calculator (the Calculator tab's engine) ─────────────────────
+// "If I had put R1,000 a month into this share through 2023, what would it be
+// worth today?" Everything here is pure: parse + clean one Yahoo daily chart
+// (fetched with events=div,split by PBData.fetchBacktestSeries), replay a monthly
+// plan against it, and summarise the share's long-run record. Money is always in
+// the share's OWN currency (Jan's call, 2026-12-18): a dollar share is planned in
+// dollars, so no FX enters the maths.
+//
+// The data traps below were each measured on a real payload (2026-12-18), and
+// backtest.test.mjs pins every one of them:
+//  * Prices AND dividends arrive split-adjusted (AAPL's 2019 dividend reads
+//    0.1925 = 0.77/4; NVDA's pre-2024 ones read 0.004). Working in adjusted units
+//    makes every share count come out in TODAY's shares, so a split needs no
+//    special casing. The exception is a split Yahoo failed to adjust: that shows
+//    as a price jump matching the split ratio at the split date, and
+//    btRepairSplits fixes exactly that case and nothing else.
+//  * Bogus split records exist. NPN.JO carries a "5000:1" on 2023-09-13 that its
+//    prices never reflected. A ratio outside 1/50..50 is ignored outright.
+//  * One-bar unit glitches: SBK.JO and STX40.JO each have a single bar on
+//    2025-04-25 in RAND instead of cents (x0.01, back to cents the next day). A
+//    run of up to 5 bars that leaves the price level by >3x and comes straight
+//    back is dropped (btDropGlitches).
+//  * Duplicate dividends: STX40.JO lists most 2014-2024 distributions two or
+//    three times, 2-30 days apart, with identical amounts. An ISOLATED cluster of
+//    equal amounts spanning <= 35 days collapses to its earliest date. Monthly
+//    payers (O pays the same amount for months at a time) form long clusters
+//    with ~30-day neighbours, so they are never touched.
+//  * JSE dividends are in CENTS, like JSE prices, so one divisor covers both.
+//    Yahoo's own adjclose is WRONG for JSE listings: it barely includes the
+//    dividends (SBK 2023-2026: adjclose 1.675x vs a true total return of 2.20x),
+//    while it agrees with close+dividends to 0.001% on NVDA. So total return is
+//    rebuilt here from close + dividends, and adjclose is never read.
+
+const BT_DAY_MS = 86400000;
+const BT_YEAR_DAYS = 365.25;
+const BACKTEST_DIV_MODES = ['reinvest', 'payout', 'scrip'];
+// Default dividend tax per market, in percent. JSE: SA dividends tax. US: the
+// withholding actually deducted before a reinvest (15% with a W-8BEN). TFSA:
+// tax-free. Crypto pays nothing. Everything else: the usual 15% treaty rate.
+// Always editable on the form; scrip mode ignores it (scrip shares carry no
+// dividends tax).
+function backtestDefaultTaxPct(market) {
+  if (market === 'TFSA' || market === 'CRYPTO') return 0;
+  if (market === 'JSE') return 20;
+  return 15;
+}
+// The "beat the index?" fund for each market: a plain index tracker IN THE SAME
+// CURRENCY, so the same monthly amount buys it with no FX. Each was checked on
+// Yahoo for 15 years of daily data (2026-12-18). TFSA uses the JSE listing (same
+// share, same symbol). Bitcoin is crypto's yardstick; Bitcoin's own is the S&P.
+const BACKTEST_BENCHMARKS = {
+  US:     { ticker: 'SPY',   market: 'US',     label: 'S&P 500' },
+  JSE:    { ticker: 'STX40', market: 'JSE',    label: 'Satrix 40' },
+  TFSA:   { ticker: 'STX40', market: 'JSE',    label: 'Satrix 40' },
+  LSE:    { ticker: 'ISF',   market: 'LSE',    label: 'FTSE 100' },
+  ASX:    { ticker: 'STW',   market: 'ASX',    label: 'ASX 200' },
+  FRA:    { ticker: 'EXS1',  market: 'FRA',    label: 'DAX' },
+  PAR:    { ticker: 'CAC',   market: 'PAR',    label: 'CAC 40' },
+  AMS:    { ticker: 'IAEX',  market: 'AMS',    label: 'AEX' },
+  CRYPTO: { ticker: 'BTC',   market: 'CRYPTO', label: 'Bitcoin' },
+};
+function backtestBenchmark(ticker, market) {
+  const b = BACKTEST_BENCHMARKS[market] || BACKTEST_BENCHMARKS.US;
+  if (yahooSymbol(ticker, market) !== yahooSymbol(b.ticker, b.market)) return b;
+  // The share IS its market's index fund: nothing to beat, except for Bitcoin,
+  // which is measured against the S&P 500 (both in dollars).
+  return market === 'CRYPTO' ? BACKTEST_BENCHMARKS.US : null;
+}
+
+// Calendar helpers on 'YYYY-MM-DD' / 'YYYY-MM' strings. Days are parsed at UTC
+// noon (as weekdaysBetween does) so no DST shift can move one across midnight.
+function btDayMs(day) { return Date.parse(day + 'T12:00:00Z'); }
+function btAddDays(day, n) { return new Date(btDayMs(day) + n * BT_DAY_MS).toISOString().slice(0, 10); }
+function btDaysBetween(a, b) { return Math.round((btDayMs(b) - btDayMs(a)) / BT_DAY_MS); }
+function btPad2(n) { return (n < 10 ? '0' : '') + n; }
+function btNextMonth(ym) {
+  let y = +ym.slice(0, 4), m = +ym.slice(5, 7) + 1;
+  if (m > 12) { m = 1; y++; }
+  return y + '-' + btPad2(m);
+}
+function btDaysInMonth(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(); }
+// One cached formatter per zone: Intl construction is the expensive part, and a
+// 20-year daily chart is ~5,000 bars.
+const _btDayFmt = {};
+function btDayKey(ms, tz) {
+  let f = _btDayFmt[tz];
+  if (f === undefined) {
+    try {
+      f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    } catch (_e) { f = null; }
+    _btDayFmt[tz] = f;
+  }
+  if (f) { try { return f.format(new Date(ms)); } catch (_e) {} }
+  return new Date(ms).toISOString().slice(0, 10);
+}
+// The currency the share's money is in once the minor-unit divisor is applied
+// (ZAc -> ZAR, GBp/GBX -> GBP). A three-letter code is taken as given, so a
+// dollar-quoted London ETF stays in dollars.
+function btNaturalCcy(raw, market, divisor) {
+  const c = String(raw || '').toUpperCase();
+  if (divisor === 100) {
+    if (/^ZA/.test(c)) return 'ZAR';
+    if (/^GB/.test(c)) return 'GBP';
+  }
+  if (/^[A-Z]{3}$/.test(c) && c !== 'ZAC' && c !== 'ZAX' && c !== 'GBX') return c;
+  return marketCurrency(market);
+}
+function btSameAmount(a, b) { return Math.abs(a - b) <= 0.005 * Math.max(Math.abs(a), Math.abs(b)); }
+// First index whose day is >= `day` (bars sorted by day); -1 when none.
+function btFirstOnOrAfter(bars, day) {
+  let lo = 0, hi = bars.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (bars[mid].day < day) lo = mid + 1; else hi = mid; }
+  return lo < bars.length ? lo : -1;
+}
+// Last index whose day is <= `day`; -1 when none.
+function btLastOnOrBefore(bars, day) {
+  let lo = 0, hi = bars.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (bars[mid].day <= day) lo = mid + 1; else hi = mid; }
+  return lo - 1;
+}
+
+// Unit glitches: a short run of bars that leaves the surrounding level by >3x
+// and comes straight back (the 2025-04-25 rand-for-cents bar). A level shift
+// that does NOT come back is a split (adjusted or not) or a real crash, and is
+// kept for btRepairSplits to judge. Two edge rules: an off-level FIRST bar whose
+// successors agree with each other, and an off-level LAST bar with no split
+// recorded near it, are glitches too - the headline value is computed from the
+// last bar, so a 100x print there would be the whole answer.
+function btDropGlitches(bars, splitDays) {
+  const off = (a, b) => { const r = a / b; return r > 3 || r < 1 / 3; };
+  const near = (day) => splitDays.some(sd => Math.abs(btDaysBetween(sd, day)) <= 5);
+  const out = [];
+  let dropped = 0, i = 0;
+  while (i < bars.length) {
+    const b = bars[i];
+    if (!out.length) {
+      if (i + 2 < bars.length && off(b.close, bars[i + 1].close) && !off(bars[i + 1].close, bars[i + 2].close)
+          && !near(bars[i + 1].day)) { dropped++; i++; continue; }
+      out.push(b); i++; continue;
+    }
+    const prev = out[out.length - 1];
+    if (off(b.close, prev.close)) {
+      let back = -1;
+      for (let j = i + 1; j < bars.length && j <= i + 5; j++) {
+        const r = bars[j].close / prev.close;
+        if (r <= 2 && r >= 0.5) { back = j; break; }
+      }
+      if (back > 0) { dropped += back - i; i = back; continue; }
+      if (i === bars.length - 1 && !near(b.day)) { dropped++; i++; continue; }
+    }
+    out.push(b); i++;
+  }
+  return { bars: out, dropped };
+}
+
+// A split Yahoo did NOT adjust for leaves the raw price jump in the series: the
+// biggest day-over-day move within 5 days of the split date matches the ratio.
+// Then everything before the jump is brought into today's share units (and the
+// dividends before it too - dividing an already-adjusted dividend again would
+// understate it, which is the safe direction; NOT dividing an unadjusted one
+// would overstate every reinvest by the ratio). A ratio under 1.5x in either
+// direction is indistinguishable from an ordinary day, so it is never repaired.
+function btRepairSplits(bars, dividends, splits) {
+  let repaired = 0;
+  for (const s of splits) {
+    if (s.status !== 'reflected') continue;
+    const lnR = Math.log(s.ratio);
+    if (Math.abs(lnR) < Math.log(1.5)) continue;
+    let best = -1, bestLn = 0;
+    for (let j = 1; j < bars.length; j++) {
+      const d = btDaysBetween(s.day, bars[j].day);
+      if (d < -5) continue;
+      if (d > 5) break;
+      const ln = Math.log(bars[j - 1].close / bars[j].close);
+      if (Math.abs(ln) > Math.abs(bestLn)) { bestLn = ln; best = j; }
+    }
+    if (best < 0 || Math.sign(bestLn) !== Math.sign(lnR) || Math.abs(bestLn - lnR) >= Math.abs(lnR) / 2) continue;
+    const cut = bars[best].day;
+    for (let j = 0; j < best; j++) bars[j] = { t: bars[j].t, day: bars[j].day, close: bars[j].close / s.ratio };
+    for (let k = 0; k < dividends.length; k++) {
+      if (dividends[k].day < cut) dividends[k] = { t: dividends[k].t, day: dividends[k].day, amount: dividends[k].amount / s.ratio };
+    }
+    s.status = 'repaired';
+    repaired++;
+  }
+  return repaired;
+}
+
+// Collapse ISOLATED clusters of identical dividends: consecutive gaps <= 35
+// days, the whole cluster spanning <= 35 days, and >= 45 days of silence on
+// both sides. Keeps the EARLIEST date: an earlier ex-date can only make fewer
+// shares entitled, so the dividends are never overstated.
+function btDedupeDividends(list) {
+  const out = [];
+  let removed = 0, i = 0;
+  while (i < list.length) {
+    let j = i;
+    while (j + 1 < list.length && btSameAmount(list[j + 1].amount, list[i].amount)
+           && btDaysBetween(list[j].day, list[j + 1].day) <= 35) j++;
+    if (j > i) {
+      const span = btDaysBetween(list[i].day, list[j].day);
+      const gapBefore = i > 0 ? btDaysBetween(list[i - 1].day, list[i].day) : Infinity;
+      const gapAfter = j + 1 < list.length ? btDaysBetween(list[j].day, list[j + 1].day) : Infinity;
+      if (span <= 35 && gapBefore >= 45 && gapAfter >= 45) {
+        out.push(list[i]);
+        removed += j - i;
+        i = j + 1;
+        continue;
+      }
+    }
+    out.push(list[i]);
+    i++;
+  }
+  return { list: out, removed };
+}
+
+// Parse + clean a Yahoo v8 chart (interval=1d, events=div,split) into the
+// series every other function here reads. Money is in natural units (rand, not
+// cents). Returns null when there is no usable price history.
+function parseBacktestChart(json, market) {
+  const r = json && json.chart && json.chart.result && json.chart.result[0];
+  if (!r || !r.meta) return null;
+  const meta = r.meta;
+  const ts = Array.isArray(r.timestamp) ? r.timestamp : [];
+  const q = r.indicators && r.indicators.quote && r.indicators.quote[0];
+  const closes = q && Array.isArray(q.close) ? q.close : [];
+  const rawCcy = typeof meta.currency === 'string' ? meta.currency : '';
+  const divisor = centDivisor(market, rawCcy);
+  const currency = btNaturalCcy(rawCcy, market, divisor);
+  const tz = (typeof meta.exchangeTimezoneName === 'string' && meta.exchangeTimezoneName)
+    || (SESSIONS[market] && SESSIONS[market].tz) || 'UTC';
+  // Bars: valid closes only, one per market-local day (the later print wins -
+  // Yahoo can append a live bar for a day that already has one).
+  let bars = [];
+  for (let i = 0; i < ts.length && i < closes.length; i++) {
+    const c = closes[i], t = ts[i];
+    if (typeof c !== 'number' || !isFinite(c) || c <= 0 || typeof t !== 'number' || !isFinite(t)) continue;
+    const ms = t * 1000;
+    const bar = { t: ms, day: btDayKey(ms, tz), close: c / divisor };
+    const last = bars[bars.length - 1];
+    if (last && last.day === bar.day) bars[bars.length - 1] = bar;
+    else if (last && last.t > ms) continue;
+    else bars.push(bar);
+  }
+  // Splits (informational unless one turns out to be unadjusted).
+  const ev = r.events || {};
+  const splits = [];
+  if (ev.splits && typeof ev.splits === 'object') {
+    for (const k of Object.keys(ev.splits)) {
+      const s = ev.splits[k];
+      if (!s) continue;
+      const num = Number(s.numerator), den = Number(s.denominator);
+      const at = (typeof s.date === 'number' && isFinite(s.date)) ? s.date : Number(k);
+      if (!(num > 0) || !(den > 0) || !isFinite(at)) continue;
+      const ratio = num / den;
+      if (!isFinite(ratio) || ratio === 1) continue;
+      splits.push({ t: at * 1000, day: btDayKey(at * 1000, tz), num, den, ratio,
+        status: (ratio > 50 || ratio < 1 / 50) ? 'ignored' : 'reflected' });
+    }
+    splits.sort((a, b) => a.t - b.t);
+  }
+  const g = btDropGlitches(bars, splits.filter(s => s.status === 'reflected').map(s => s.day));
+  bars = g.bars;
+  if (bars.length < 2) return null;
+  const lastDay = bars[bars.length - 1].day;
+  // Dividends, in the same units as the prices (JSE: cents -> rand).
+  let dividends = [];
+  if (ev.dividends && typeof ev.dividends === 'object') {
+    for (const k of Object.keys(ev.dividends)) {
+      const d = ev.dividends[k];
+      if (!d) continue;
+      const amt = Number(d.amount);
+      const at = (typeof d.date === 'number' && isFinite(d.date)) ? d.date : Number(k);
+      if (!(amt > 0) || !isFinite(amt) || !isFinite(at)) continue;
+      const day = btDayKey(at * 1000, tz);
+      if (day > lastDay) continue;            // declared, not yet ex
+      dividends.push({ t: at * 1000, day, amount: amt / divisor });
+    }
+    dividends.sort((a, b) => a.t - b.t);
+  }
+  const dd = btDedupeDividends(dividends);
+  dividends = dd.list;
+  const repairedSplits = btRepairSplits(bars, dividends, splits);
+  // A single payment over 60% of the share price is a units error, not income:
+  // reinvesting it would invent shares.
+  let suspectDividends = 0;
+  dividends = dividends.filter(d => {
+    let idx = btLastOnOrBefore(bars, d.day);
+    if (idx < 0) idx = 0;
+    const ok = d.amount <= 0.6 * bars[idx].close;
+    if (!ok) suspectDividends++;
+    return ok;
+  });
+  return {
+    symbol: typeof meta.symbol === 'string' ? meta.symbol : null,
+    name: meta.longName || meta.shortName || null,
+    currency, rawCurrency: rawCcy, divisor, tz,
+    firstTradeDate: (typeof meta.firstTradeDate === 'number' && isFinite(meta.firstTradeDate)) ? meta.firstTradeDate * 1000 : null,
+    bars, dividends, splits,
+    quality: {
+      droppedBars: g.dropped,
+      duplicateDividends: dd.removed,
+      suspectDividends,
+      repairedSplits,
+      ignoredSplits: splits.filter(s => s.status === 'ignored').length
+    }
+  };
+}
+
+// A plan as the form and the saved list store it, with every field clamped to
+// something the engine can run. Unknown keys are dropped.
+function normalizeBacktestPlan(p, market) {
+  const src = p || {};
+  const num = (v, lo, hi, dflt) => {
+    const n = typeof v === 'string' ? parseDecimal(v) : Number(v);
+    if (!isFinite(n)) return dflt;
+    return Math.min(hi, Math.max(lo, n));
+  };
+  const ym = v => (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)) ? v : '';
+  const mode = BACKTEST_DIV_MODES.indexOf(src.divMode) >= 0 ? src.divMode : 'reinvest';
+  return {
+    amount: num(src.amount, 0, 1e12, 0),
+    initial: num(src.initial, 0, 1e12, 0),
+    startMonth: ym(src.startMonth),
+    endMonth: ym(src.endMonth),
+    buyDay: Math.round(num(src.buyDay, 1, 28, 1)),
+    divMode: mode,
+    taxPct: num(src.taxPct, 0, 100, backtestDefaultTaxPct(market)),
+    feePct: num(src.feePct, 0, 20, 0)
+  };
+}
+
+// The monthly buy dates: for each month from startMonth to endMonth (blank =
+// up to the latest bar), the first trading day on/after the buy day, each for
+// plan.amount (the starting lump sum is added by simulateBacktest). A month
+// that ends before the price history begins is skipped (the share did not
+// trade yet); a buy day after the latest bar is the future, which ends the plan.
+function backtestSchedule(series, plan) {
+  const bars = series.bars;
+  const firstDay = bars[0].day, lastDay = bars[bars.length - 1].day;
+  const lastMonth = lastDay.slice(0, 7);
+  const end = plan.endMonth && plan.endMonth < lastMonth ? plan.endMonth : lastMonth;
+  const buys = [];
+  let skipped = 0;
+  if (!plan.startMonth) return { buys, skipped };
+  for (let ym = plan.startMonth; ym <= end; ym = btNextMonth(ym)) {
+    const dim = btDaysInMonth(ym);
+    if (ym + '-' + btPad2(dim) < firstDay) { skipped++; continue; }
+    const idx = btFirstOnOrAfter(bars, ym + '-' + btPad2(Math.min(plan.buyDay, dim)));
+    if (idx < 0) break;
+    buys.push({ idx, amount: plan.amount, month: ym });
+  }
+  return { buys, skipped };
+}
+
+// Money-weighted annual return of dated cash flows (negative = paid in). Plain
+// bisection on NPV: robust for any flow pattern this engine produces, and a few
+// hundred flows x 200 steps costs nothing. null when it cannot be defined.
+function backtestXirr(flows) {
+  const pts = [];
+  let t0 = null;
+  for (const f of flows || []) {
+    if (!f || !isFinite(f.amount) || f.amount === 0 || typeof f.day !== 'string') continue;
+    const ms = btDayMs(f.day);
+    if (!isFinite(ms)) continue;
+    if (t0 == null || ms < t0) t0 = ms;
+    pts.push({ ms, a: f.amount });
+  }
+  if (!pts.some(p => p.a < 0) || !pts.some(p => p.a > 0)) return null;
+  const yrs = pts.map(p => ({ y: (p.ms - t0) / (BT_YEAR_DAYS * BT_DAY_MS), a: p.a }));
+  const npv = r => yrs.reduce((s, p) => s + p.a / Math.pow(1 + r, p.y), 0);
+  let lo = -0.9999, hi = 10, fLo = npv(lo), fHi = npv(hi);
+  for (let k = 0; k < 6 && fLo * fHi > 0; k++) { hi *= 4; fHi = npv(hi); }
+  if (!isFinite(fLo) || !isFinite(fHi) || fLo * fHi > 0) return null;
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2, fm = npv(mid);
+    if (fm === 0 || hi - lo < 1e-10) return mid;
+    if ((fLo < 0) === (fm < 0)) { lo = mid; fLo = fm; } else { hi = mid; fHi = fm; }
+  }
+  return (lo + hi) / 2;
+}
+
+// Replay buys + dividends bar by bar up to endIdx. On a bar, dividends going ex
+// that day (or on a non-trading day since the last bar) are settled BEFORE the
+// day's buy: shares bought on the ex-date are not entitled.
+//   reinvest: the after-tax dividend buys shares at that bar's close (less costs)
+//   scrip:    the GROSS dividend becomes shares, no tax and no costs
+//   payout:   the after-tax dividend is kept as cash beside the shares
+function btRun(series, buys, o) {
+  const bars = series.bars, divs = series.dividends || [];
+  const mode = o.divMode;
+  const tax = mode === 'scrip' ? 0 : o.taxPct;
+  const fee = o.feePct;
+  const endIdx = o.endIdx;
+  let shares = 0, cash = 0, invested = 0, costs = 0, boughtShares = 0, boughtNet = 0;
+  let dGross = 0, dTax = 0, dNet = 0, dReinvested = 0, dCash = 0, dCount = 0;
+  const log = [], flows = [], timeline = [];
+  const startIdx = buys.length ? buys[0].idx : endIdx + 1;
+  let di = 0;
+  const before = startIdx > 0 ? bars[startIdx - 1].day : '';
+  while (di < divs.length && divs[di].day <= before) di++;
+  let bi = 0;
+  for (let i = startIdx; i <= endIdx; i++) {
+    const b = bars[i];
+    while (di < divs.length && divs[di].day <= b.day) {
+      const d = divs[di++];
+      if (!(shares > 0)) continue;
+      const gross = shares * d.amount, t = gross * tax / 100, net = gross - t;
+      dGross += gross; dTax += t; dNet += net; dCount++;
+      const entry = { type: 'div', day: d.day, perShare: d.amount, shares, gross, tax: t, net, price: b.close, added: 0, fee: 0 };
+      if (mode === 'payout') {
+        cash += net; dCash += net;
+        flows.push({ day: b.day, amount: net });
+      } else {
+        const put = mode === 'scrip' ? gross : net;
+        const f = mode === 'scrip' ? 0 : put * fee / 100;
+        const add = (put - f) / b.close;
+        shares += add; dReinvested += put; costs += f;
+        entry.added = add; entry.fee = f;
+      }
+      log.push(entry);
+    }
+    while (bi < buys.length && buys[bi].idx === i) {
+      const amt = buys[bi++].amount, f = amt * fee / 100, add = (amt - f) / b.close;
+      shares += add; invested += amt; costs += f; boughtShares += add; boughtNet += amt - f;
+      flows.push({ day: b.day, amount: -amt });
+      log.push({ type: 'buy', day: b.day, price: b.close, amount: amt, fee: f, shares: add });
+    }
+    const next = bars[i + 1];
+    if (i === endIdx || !next || next.day.slice(0, 7) !== b.day.slice(0, 7)) {
+      timeline.push({ day: b.day, value: shares * b.close + cash, invested, cash });
+    }
+  }
+  const last = bars[endIdx];
+  const value = shares * last.close;
+  const total = value + cash;
+  if (value > 0) flows.push({ day: last.day, amount: value });
+  const firstDay = buys.length ? bars[buys[0].idx].day : last.day;
+  return {
+    shares, value, cash, total, invested, costs,
+    gain: total - invested,
+    gainPct: invested > 0 ? (total - invested) / invested : null,
+    avgPrice: boughtShares > 0 ? boughtNet / boughtShares : null,
+    dividends: { gross: dGross, tax: dTax, net: dNet, reinvested: dReinvested, paidOut: dCash, count: dCount },
+    annualReturn: backtestXirr(flows),
+    years: btDaysBetween(firstDay, last.day) / BT_YEAR_DAYS,
+    firstDay, lastDay: last.day, lastClose: last.close,
+    log, timeline
+  };
+}
+
+// The whole calculation. A plan that cannot run returns { ok: false, reason }:
+// a REASON the view words inline, deliberately not the `code` of a mutator
+// outcome (those are toasts, and describe-outcome.test.mjs holds every `code:`
+// in a runtime file to having toast copy). `opts.onlyMonths` (a Set of 'YYYY-MM') limits the buys
+// to the months the share itself was bought in, and `opts.endDay` values on or
+// before that day - together they keep a benchmark run on exactly the same
+// footing as the share it is compared with.
+function simulateBacktest(series, rawPlan, opts) {
+  const o = opts || {};
+  if (!series || !Array.isArray(series.bars) || series.bars.length < 2) return { ok: false, reason: 'no-data' };
+  const plan = normalizeBacktestPlan(rawPlan, o.market);
+  if (!(plan.amount > 0) && !(plan.initial > 0)) return { ok: false, reason: 'bad-amount' };
+  if (!plan.startMonth) return { ok: false, reason: 'bad-start' };
+  if (plan.endMonth && plan.endMonth < plan.startMonth) return { ok: false, reason: 'end-before-start' };
+  const bars = series.bars;
+  let endIdx = bars.length - 1;
+  if (o.endDay) {
+    const k = btLastOnOrBefore(bars, o.endDay);
+    if (k >= 0) endIdx = k;
+  }
+  const sched = backtestSchedule(series, plan);
+  let buys = sched.buys.filter(b => b.idx <= endIdx);
+  if (o.onlyMonths) buys = buys.filter(b => o.onlyMonths.has(b.month));
+  // The starting lump sum rides the first month actually bought (after the
+  // filters, so an aligned benchmark run can never lose it).
+  if (buys.length && plan.initial > 0) buys[0] = Object.assign({}, buys[0], { amount: buys[0].amount + plan.initial });
+  buys = buys.filter(b => b.amount > 0);
+  if (!buys.length) {
+    const reason = sched.skipped > 0 ? 'before-data' : (plan.startMonth > bars[endIdx].day.slice(0, 7) ? 'future-start' : 'no-buys');
+    return { ok: false, reason, skipped: sched.skipped, firstDay: bars[0].day, lastDay: bars[endIdx].day };
+  }
+  const runOpts = { divMode: plan.divMode, taxPct: plan.taxPct, feePct: plan.feePct, endIdx };
+  const main = btRun(series, buys, runOpts);
+  // Same money, all of it on the first buy date.
+  const lump = btRun(series, [{ idx: buys[0].idx, amount: main.invested, month: buys[0].month }], runOpts);
+  // Dividend income at today's rate: the yearly run rate per share (see
+  // btRunRate), on the shares this plan holds now.
+  const lastDay = bars[endIdx].day;
+  const divs = series.dividends || [];
+  const perShare = divs.length ? (btRunRate(divs, lastDay, btPayFrequency(divs), bars[0].day) || 0) : 0;
+  const annualIncome = perShare * main.shares;
+  return Object.assign({ ok: true }, main, {
+    plan,
+    currency: series.currency,
+    buys: buys.length,
+    skipped: sched.skipped,
+    buyMonths: buys.map(b => b.month),
+    lastBuyDay: bars[buys[buys.length - 1].idx].day,
+    lumpSum: {
+      invested: lump.invested, value: lump.value, cash: lump.cash, total: lump.total, gain: lump.gain,
+      gainPct: lump.gainPct, annualReturn: lump.annualReturn, shares: lump.shares, day: lump.firstDay
+    },
+    income: {
+      perShare,
+      annual: annualIncome,
+      annualAfterTax: annualIncome * (1 - (plan.divMode === 'scrip' ? 0 : plan.taxPct) / 100),
+      yieldOnCost: main.invested > 0 ? annualIncome / main.invested : null
+    },
+    splits: (series.splits || []).filter(s => s.status !== 'ignored' && s.day > main.firstDay && s.day <= lastDay)
+  });
+}
+
+// Total-return index: gross dividends reinvested at the ex-date close. Every
+// long-run statistic below reads this, never Yahoo's adjclose (see the header).
+function backtestTotalReturn(series) {
+  const bars = series.bars, divs = series.dividends || [];
+  const out = [];
+  let tr = 1, di = 0;
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    let paid = 0;
+    while (di < divs.length && divs[di].day <= b.day) { if (i > 0) paid += divs[di].amount; di++; }
+    if (i > 0) tr *= (b.close + paid) / bars[i - 1].close;
+    out.push({ day: b.day, close: b.close, tr });
+  }
+  return out;
+}
+function btStd(xs) {
+  if (xs.length < 2) return null;
+  const m = xs.reduce((s, x) => s + x, 0) / xs.length;
+  return Math.sqrt(xs.reduce((s, x) => s + (x - m) * (x - m), 0) / (xs.length - 1));
+}
+// How many payments a year: 365 over the median gap between payments, so a
+// stray special dividend cannot move it. 1 when there is too little to tell.
+function btPayFrequency(divs) {
+  if (!divs || divs.length < 2) return 1;
+  const gaps = [];
+  for (let i = 1; i < divs.length; i++) {
+    const g = btDaysBetween(divs[i - 1].day, divs[i].day);
+    if (g > 0) gaps.push(g);
+  }
+  if (!gaps.length) return 1;
+  gaps.sort((a, b) => a - b);
+  const mid = gaps.length >> 1;
+  const median = gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+  return Math.min(12, Math.max(1, Math.round(BT_YEAR_DAYS / median)));
+}
+// The yearly dividend per share as of `endDay`: the last `freq` payments in the
+// 400 days before it. Counting PAYMENTS, not calendar days, is the point: a
+// monthly payer whose ex-dates drift from the 30th to the 1st (O, mid-2024) has
+// 11 payments in one calendar year and 13 in the next, and a calendar sum reads
+// that as a cut followed by a raise. Fewer than `freq` payments in the window
+// means some were skipped, which IS a cut. null when the history does not reach
+// back far enough to say.
+function btRunRate(divs, endDay, freq, firstDay) {
+  const start = btAddDays(endDay, -400);
+  if (firstDay > btAddDays(start, 45)) return null;
+  const inWin = (divs || []).filter(d => d.day > start && d.day <= endDay);
+  return inWin.slice(-freq).reduce((sum, d) => sum + d.amount, 0);
+}
+// The dividend record: the yearly run rate at each COMPLETE year's end (a year
+// counts once the history covers its last week), its growth, and how often it
+// rose or fell. Raises/cuts tolerate 0.5% so float noise is not a "raise".
+function btDividendStats(series) {
+  const bars = series.bars, divs = series.dividends || [];
+  const first = bars[0].day, last = bars[bars.length - 1].day, lastClose = bars[bars.length - 1].close;
+  const freq = btPayFrequency(divs);
+  const annualNow = divs.length ? (btRunRate(divs, last, freq, first) || 0) : 0;
+  const lastYear = +last.slice(0, 4) - (last.slice(5) >= '12-24' ? 0 : 1);
+  const years = [];
+  for (let y = +first.slice(0, 4); y <= lastYear; y++) {
+    const rr = btRunRate(divs, y + '-12-31', freq, first);
+    if (rr != null) years.push({ year: y, dps: rr });
+  }
+  const growth = n => {
+    if (years.length < n + 1) return null;
+    const a = years[years.length - 1 - n].dps, b = years[years.length - 1].dps;
+    return a > 0 && b > 0 ? Math.pow(b / a, 1 / n) - 1 : null;
+  };
+  let raises = 0, cuts = 0, flat = 0, streak = 0;
+  for (let i = 1; i < years.length; i++) {
+    const a = years[i - 1].dps, b = years[i].dps;
+    if (!(a > 0) && !(b > 0)) continue;
+    if (b > a * 1.005) raises++;
+    else if (b < a * 0.995) cuts++;
+    else flat++;
+  }
+  for (let i = years.length - 1; i >= 1; i--) {
+    if (years[i - 1].dps > 0 && years[i].dps > years[i - 1].dps * 1.005) streak++;
+    else break;
+  }
+  return {
+    pays: divs.length > 0,
+    freq,
+    annual: annualNow,
+    yield: lastClose > 0 ? annualNow / lastClose : null,
+    years, growth5: growth(5), growth10: growth(10),
+    raises, cuts, flat, streak,
+    paidYears: years.filter(y => y.dps > 0).length,
+    lastPaid: divs.length ? divs[divs.length - 1].day : null
+  };
+}
+// The share's long-run record over the whole fetched history: annualised total
+// return over 1/3/5/10 years, how often a 1- and 5-year hold made money, the
+// worst fall and its recovery, volatility, calendar-year returns, and the
+// dividend record. Pure and independent of any plan.
+function analyzeBacktestSeries(series) {
+  if (!series || !Array.isArray(series.bars) || series.bars.length < 2) return null;
+  const pts = backtestTotalReturn(series);
+  const first = pts[0], last = pts[pts.length - 1];
+  const months = pts.filter((p, i) => i === pts.length - 1 || pts[i + 1].day.slice(0, 7) !== p.day.slice(0, 7));
+  const trailing = {};
+  [1, 3, 5, 10].forEach(y => {
+    const target = btAddDays(last.day, -Math.round(y * BT_YEAR_DAYS));
+    if (first.day > btAddDays(target, 10)) { trailing[y] = null; return; }
+    const k = btLastOnOrBefore(pts, target);
+    const p = pts[k >= 0 ? k : 0];
+    const yrs = btDaysBetween(p.day, last.day) / BT_YEAR_DAYS;
+    trailing[y] = yrs > 0 ? {
+      tr: Math.pow(last.tr / p.tr, 1 / yrs) - 1,
+      price: Math.pow(last.close / p.close, 1 / yrs) - 1,
+      from: p.day
+    } : null;
+  });
+  const rolling = w => {
+    if (months.length <= w) return null;
+    let pos = 0, n = 0, best = -Infinity, worst = Infinity;
+    for (let i = w; i < months.length; i++) {
+      const r = months[i].tr / months[i - w].tr - 1;
+      n++;
+      if (r > 0) pos++;
+      if (r > best) best = r;
+      if (r < worst) worst = r;
+    }
+    const ann = r => Math.pow(1 + r, 12 / w) - 1;
+    return { months: w, windows: n, positive: pos, pctPositive: pos / n, best, worst, bestAnnual: ann(best), worstAnnual: ann(worst) };
+  };
+  // The index is a running product, so a price that returns EXACTLY to its old
+  // high lands a hair under it in floating point; every comparison against a
+  // high carries a relative tolerance, or "recovered" slides to the next rally.
+  const EPS = 1e-9;
+  let peak = pts[0], maxDd = 0, ddPeak = null, ddTrough = null;
+  for (const p of pts) {
+    if (p.tr > peak.tr * (1 + EPS)) peak = p;
+    const dd = p.tr / peak.tr - 1;
+    if (dd < maxDd - EPS) { maxDd = dd; ddPeak = peak; ddTrough = p; }
+  }
+  let recovered = null;
+  if (ddTrough) {
+    for (let i = pts.indexOf(ddTrough) + 1; i < pts.length; i++) {
+      if (pts[i].tr >= ddPeak.tr * (1 - EPS)) { recovered = pts[i]; break; }
+    }
+  }
+  let high = pts[0];
+  for (const p of pts) if (p.tr > high.tr * (1 + EPS)) high = p;
+  const offHigh = last.tr / high.tr - 1;
+  const monthly = [];
+  for (let i = 1; i < months.length; i++) monthly.push(months[i].tr / months[i - 1].tr - 1);
+  const sd = monthly.length >= 6 ? btStd(monthly) : null;
+  const yearEnd = {};
+  for (const p of pts) yearEnd[p.day.slice(0, 4)] = p;
+  const calendar = [];
+  const firstY = +first.day.slice(0, 4), lastY = +last.day.slice(0, 4);
+  for (let y = firstY; y <= lastY; y++) {
+    const end = yearEnd[String(y)];
+    if (!end) continue;
+    let base = yearEnd[String(y - 1)];
+    if (!base) {
+      if (first.day.slice(0, 4) !== String(y) || first.day.slice(5) > '01-07') continue;
+      base = first;
+    }
+    calendar.push({ year: y, tr: end.tr / base.tr - 1, partial: y === lastY && last.day.slice(5) < '12-24' });
+  }
+  const full = calendar.filter(c => !c.partial);
+  const pick = cmp => full.reduce((a, c) => (a == null || cmp(c.tr, a.tr) ? c : a), null);
+  return {
+    from: first.day, to: last.day,
+    years: btDaysBetween(first.day, last.day) / BT_YEAR_DAYS,
+    trailing,
+    rolling: { y1: rolling(12), y5: rolling(60) },
+    drawdown: ddTrough ? {
+      maxPct: maxDd, peakDay: ddPeak.day, troughDay: ddTrough.day,
+      recoveredDay: recovered ? recovered.day : null,
+      recoveryMonths: recovered ? btDaysBetween(ddTrough.day, recovered.day) / 30.44 : null,
+      currentPct: offHigh > -EPS ? 0 : offHigh, highDay: high.day
+    } : { maxPct: 0, peakDay: null, troughDay: null, recoveredDay: null, recoveryMonths: null, currentPct: 0, highDay: high.day },
+    volatility: sd == null ? null : sd * Math.sqrt(12),
+    calendar,
+    bestYear: pick((a, b) => a > b),
+    worstYear: pick((a, b) => a < b),
+    dividends: btDividendStats(series)
+  };
+}
+
   const PBCore = {
     QUOTE_PRICE_FIELDS,
     convertQuoteCcy,
@@ -2802,7 +3497,18 @@ function holdingsTableText(table, delim) {
     rotationSummary,
     buildHoldingsTable,
     holdingsTableText,
-    HOLDINGS_TABLE_HEADERS
+    HOLDINGS_TABLE_HEADERS,
+    BACKTEST_DIV_MODES,
+    BACKTEST_BENCHMARKS,
+    backtestDefaultTaxPct,
+    backtestBenchmark,
+    parseBacktestChart,
+    normalizeBacktestPlan,
+    backtestSchedule,
+    backtestXirr,
+    simulateBacktest,
+    backtestTotalReturn,
+    analyzeBacktestSeries
   };
 
   // Dual export: CommonJS for the Worker bundler + Node tests; global for the

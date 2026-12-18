@@ -3017,7 +3017,10 @@ class ModalBoundary extends React.Component {
 // pb.tabOrder.v2 still listing those keys drops them on the next read.
 const ALL_TABS = [
   ['dashboard', 'Dashboard'], ['current', 'Holdings'], ['watchlist', 'Watchlist'],
-  ['hot', 'Hot Topics'], ['heatmap', 'Heatmap'], ['rotation', 'Rotation'], ['tfsa', 'TFSA']
+  ['hot', 'Hot Topics'], ['heatmap', 'Heatmap'], ['rotation', 'Rotation'], ['tfsa', 'TFSA'],
+  // Calculator (2026-12-18): appended, so reconcileTabOrder adds it to the END of
+  // an existing install's saved order - an update never reshuffles the nav.
+  ['calc', 'Calculator']
 ];
 const ALL_TAB_KEYS = ALL_TABS.map(t => t[0]);
 const TAB_LABELS = Object.fromEntries(ALL_TABS);
@@ -3066,6 +3069,11 @@ const PORTFOLIO_SCHEMA = [
   // only by accident of the pb. prefix rule; schema'd here so that is deliberate.
   { name: 'tfsaTargets',     key: 'pb.tfsa.targets.v1',    default: {} },
   { name: 'tfsaContribution', key: 'pb.tfsa.contribution.v1', default: '' },
+  // Calculator tab: the user's saved calculations ({ id, ticker, market, name,
+  // plan, savedAt, summary }). User-entered and durable, so schema'd here (and in
+  // the backup) rather than view-local; written with an updater, which only
+  // setCollection accepts. The draft form is session memory in pb-views.js.
+  { name: 'backtests',       key: 'pb.backtests.v1',       default: [] },
 ];
 PBStore.configureCollections({ schema: PORTFOLIO_SCHEMA, storage: LS });
 // Dashboard always stays available so the nav can never be emptied entirely.
@@ -3810,6 +3818,18 @@ function App() {
       sectorWeights: sectorWeights,
       onSetSectorWeights: setSectorWeightsFor
     }),
+    // Boundary-wrapped like a modal: the calculator renders arbitrary history from
+    // Yahoo, and a bad payload must cost this one tab, never the whole app. The
+    // draft it remembers across tab switches is cleared too, so the next visit
+    // starts fresh instead of re-rendering whatever broke.
+    calc: React.createElement(ModalBoundary, {
+      onError: () => {
+        try { PBViews.resetCalculatorMemory && PBViews.resetCalculatorMemory(); } catch (_e) {}
+        toast('The calculator hit a snag and was reset. Your saved calculations are safe.');
+      }
+    }, React.createElement(CalculatorView, {
+      onOpenDetail: openDetail
+    })),
     hot: React.createElement(HotTopicsView, {
       hot: hotTopicsCache['hot'],
       onLoad: loadHotTopics,
@@ -5527,6 +5547,8 @@ const MarketRotationView = PBViews.MarketRotationView;
 // fmtShares + the TFSA cluster (Collapsible / TFSAContributions / TFSABalancer)
 // and TFSAView moved to pb-views.js (Phase 4 inc 27); bind TFSAView here.
 const TFSAView = PBViews.TFSAView;
+// CalculatorView (Calculator tab, 2026-12-18) is defined in pb-views.js; bind it here.
+const CalculatorView = PBViews.CalculatorView;
 // HotTopicsView is defined in pb-views.js (Phase 4 inc 7 spike); bind it here.
 const HotTopicsView = PBViews.HotTopicsView;
 // Detail-card subtree (PriceChart, EarningsBadge, FundamentalsBlock, WatchlistControl,
