@@ -1198,6 +1198,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .sales-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sales-cost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sales-cost .input-prefix-wrap { flex: 1; }
+.sales-edit { background: none; border: 0; padding: 8px; margin: -8px 0; color: var(--text); text-decoration: underline; font-size: inherit; }
 .sales-check { color: var(--amber); font-weight: 600; }
 .split-notice { display: flex; flex-direction: column; gap: 8px; border-color: var(--accent); }
 .split-notice-title { display: flex; align-items: center; gap: 7px; font-weight: 700; }

@@ -218,7 +218,7 @@ try {
   `));
   console.log('  rail:', JSON.stringify(rail));
   ok('rail groups render', rail.groups.length === 3 && rail.groups[0] === 'General', JSON.stringify(rail.groups));
-  ok('all 9 icon tiles render', rail.tiles === 9, 'tiles=' + rail.tiles);
+  ok('every section has an icon tile', rail.tiles > 0 && rail.tiles === rail.items.length, `tiles=${rail.tiles} sections=${rail.items.length}`);
   await shot(ws, 'settings-rail-desktop');
   // Switch sections still works.
   await evals(ws, `[...document.querySelectorAll('.settings-nav-item')].find(b=>b.textContent.includes('Preview')).click(); return true;`);
@@ -254,7 +254,7 @@ try {
   // Mobile settings chip row (flattened groups) renders.
   await evals(ws, `document.querySelector('[aria-label="Settings"]').click(); return true;`);
   await sleep(400);
-  ok('mobile chips show tiles', await evals(ws, `return document.querySelectorAll('.settings-nav-ico').length === 9;`));
+  ok('mobile chips show tiles', await evals(ws, `const n = document.querySelectorAll('.settings-nav-item').length; return n > 0 && document.querySelectorAll('.settings-nav-ico').length === n;`));
   ok('mobile group titles hidden', await evals(ws, `return [...document.querySelectorAll('.settings-nav-group-title')].every(t => getComputedStyle(t).display === 'none');`));
   await shot(ws, 'settings-rail-mobile');
 

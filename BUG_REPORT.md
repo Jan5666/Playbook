@@ -47,7 +47,20 @@ repaired: the app cannot tell them from real small numbers, so check them by han
 buys after a sale ask where the money came from. Past sales count too; the buys made after them are listed under
 Growth Tracker, Cash from sales, to be answered. Rules: `docs/superpowers/specs/2026-12-22-sale-cash-design.md`.
 
-**Nothing in this report is open.**
+**Second pass, 22 December 2026** (cache `playbook-shell-v139`): the items under "Not tested" that can be tested from
+here. #34 to #36 are new and fixed, #37 is new and open.
+- **#34, 1D chart:** High and Low included yesterday's close. Naspers read High R712.94; today's high was R710.14.
+- **#35, Easy Equities screenshots:** a buy the reader could not make out was left out without a word, and so was any
+  whole number of shares ("3 @ 27,500.00"). Whole numbers are read when the rand amount confirms them. Any other
+  unreadable buy is listed with its shares and cost blank.
+- **#36, Sales and cash:** a mistyped cost for an old sale could not be corrected. Each sale now has **Change**.
+- **Checked, no fault found:** Luno and Easy Equities screenshots through the real reader, with the new sale question
+  (made-up screenshots); all nine chart ranges for a US, JSE, London and crypto listing against Yahoo's own numbers;
+  drag to reorder in the watchlist and the tab list; selling the last holding.
+- `verify-chart-axes` and `verify-indicators` were red because the checks were out of date, not the app. Both fixed.
+
+**Open: #37.** A trade recorded by mistake cannot be removed or undone. Since #3 a mistaken sale also counts as cash in
+Overall Return for good. Needs a decision: should removing a sale also put the shares back?
 
 ## Summary
 

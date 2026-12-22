@@ -2165,6 +2165,9 @@ function PriceChart(_refChart) {
   const prs = points.map(p => p.p);
   let min = Math.min(...prs);
   let max = Math.max(...prs);
+  // What traded, for the High / Low readout. min/max also stretch to fit the
+  // previous-close line, and yesterday's close is not one of today's prices.
+  const low = min, high = max;
   if (baseline != null) { min = Math.min(min, baseline); max = Math.max(max, baseline); }
   const span = max - min || 1;
   const chartW = W - PL - PR;
@@ -2411,9 +2414,9 @@ function PriceChart(_refChart) {
           React.createElement("span", { className: "mono" }, vfmt(baseline)),
           React.createElement("span", { className: "chart-sum-label", style: { marginLeft: 10 } }, 'High')
         ) : React.createElement("span", { className: "chart-sum-label" }, 'High'),
-        React.createElement("span", { className: "mono" }, vfmt(max)),
+        React.createElement("span", { className: "mono" }, vfmt(high)),
         React.createElement("span", { className: "chart-sum-label", style: { marginLeft: 10 } }, 'Low'),
-        React.createElement("span", { className: "mono" }, vfmt(min))
+        React.createElement("span", { className: "mono" }, vfmt(low))
       )
     )
   );
