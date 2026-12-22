@@ -206,7 +206,7 @@ window.PB_DATA = {
     {ticker:'VOD',name:'Vodafone Group'},{ticker:'BT-A',name:'BT Group'},{ticker:'LLOY',name:'Lloyds Banking'},
     {ticker:'BARC',name:'Barclays'},{ticker:'NWG',name:'NatWest Group'},{ticker:'STAN',name:'Standard Chartered'},
     {ticker:'DGE',name:'Diageo'},{ticker:'REL',name:'RELX'},{ticker:'CPG',name:'Compass Group'},
-    {ticker:'WPP',name:'WPP'},{ticker:'EXPN',name:'Experian'},{ticker:'LSE',name:'London Stock Exchange Group'},
+    {ticker:'WPP',name:'WPP'},{ticker:'EXPN',name:'Experian'},{ticker:'LSEG',name:'London Stock Exchange Group'},
     {ticker:'NG',name:'National Grid'},{ticker:'SSE',name:'SSE plc'},{ticker:'BKG',name:'Berkeley Group'}
   ],
   ASX_SUGGESTIONS: [
@@ -374,7 +374,7 @@ window.PB_DATA = {
       {t:'KKR',s:'Financial Services',i:'Asset Management',m:140},
       {t:'C',s:'Financial Services',i:'Banks - Diversified',m:130},
       {t:'CB',s:'Financial Services',i:'Insurance - Property & Casualty',m:130},
-      {t:'MMC',s:'Financial Services',i:'Insurance Brokers',m:110},
+      {t:'MRSH',s:'Financial Services',i:'Insurance Brokers',m:110},
       {t:'ICE',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:95},
       {t:'COF',s:'Financial Services',i:'Credit Services',m:90},
       {t:'MCO',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:90},
@@ -529,13 +529,13 @@ window.PB_DATA = {
       {t:'HON',s:'Industrials',i:'Conglomerates',m:145},
       {t:'BA',s:'Industrials',i:'Aerospace & Defense',m:110},
       {t:'NKE',s:'Consumer Cyclical',i:'Footwear & Accessories',m:110},
-      {t:'VZ',s:'Communication Services',i:'Telecom Services',m:180},
+      {t:'GOOGL',s:'Communication Services',i:'Internet Content & Information',m:2200},
       {t:'TRV',s:'Financial Services',i:'Insurance - Property & Casualty',m:55},
       {t:'MMM',s:'Industrials',i:'Conglomerates',m:80},
-      {t:'DOW',s:'Basic Materials',i:'Specialty Chemicals',m:35},
-      {t:'WBA',s:'Healthcare',i:'Pharmaceutical Retailers',m:10}
+      {t:'SHW',s:'Basic Materials',i:'Specialty Chemicals',m:90},
+      {t:'CRM',s:'Technology',i:'Software - Application',m:250}
     ]},
-    { id:'ftse100', label:'FTSE 100 (UK)', market:'LSE', coverageNote:'41 largest names ~ 80% of index cap', constituents: [
+    { id:'ftse100', label:'FTSE 100 (UK)', market:'LSE', coverageNote:'39 largest names ~ 80% of index cap', constituents: [
       {t:'AZN',s:'Healthcare',i:'Drug Manufacturers - General',m:200},
       {t:'SHEL',s:'Energy',i:'Oil & Gas Integrated',m:230},
       {t:'HSBA',s:'Financial Services',i:'Banks - Diversified',m:170},
@@ -572,11 +572,9 @@ window.PB_DATA = {
       {t:'MNG',s:'Financial Services',i:'Asset Management',m:6},
       {t:'SBRY',s:'Consumer Defensive',i:'Grocery Stores',m:10},
       {t:'RR',s:'Industrials',i:'Aerospace & Defense',m:50},
-      {t:'AHT',s:'Industrials',i:'Rental & Leasing Services',m:25},
-      {t:'CRH',s:'Basic Materials',i:'Building Materials',m:60},
-      {t:'PHNX',s:'Financial Services',i:'Insurance - Life',m:6},
+      {t:'SDLF',s:'Financial Services',i:'Insurance - Life',m:6},
       {t:'III',s:'Financial Services',i:'Asset Management',m:5},
-      {t:'LSE',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:65}
+      {t:'LSEG',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:65}
     ]},
     { id:'jse40', label:'JSE Top 40 (SA)', market:'JSE', coverageNote:'37 of the Top 40', constituents: [
       {t:'NPN',s:'Communication Services',i:'Internet Content & Information',m:600},
@@ -595,7 +593,7 @@ window.PB_DATA = {
       {t:'GFI',s:'Basic Materials',i:'Gold',m:330},
       {t:'ANG',s:'Basic Materials',i:'Gold',m:260},
       {t:'IMP',s:'Basic Materials',i:'Other Precious Metals',m:90},
-      {t:'AMS',s:'Basic Materials',i:'Other Precious Metals',m:120},
+      {t:'VAL',s:'Basic Materials',i:'Other Precious Metals',m:120},
       {t:'SSW',s:'Basic Materials',i:'Other Precious Metals',m:60},
       {t:'NED',s:'Financial Services',i:'Banks - Diversified',m:140},
       {t:'ABG',s:'Financial Services',i:'Banks - Diversified',m:160},
@@ -611,7 +609,7 @@ window.PB_DATA = {
       {t:'TBS',s:'Consumer Defensive',i:'Packaged Foods',m:80},
       {t:'PIK',s:'Consumer Defensive',i:'Grocery Stores',m:25},
       {t:'TRU',s:'Industrials',i:'Specialty Industrial Machinery',m:50},
-      {t:'RMI',s:'Financial Services',i:'Insurance - Diversified',m:40},
+      {t:'OUT',s:'Financial Services',i:'Insurance - Diversified',m:40},
       {t:'REM',s:'Financial Services',i:'Asset Management',m:90},
       {t:'NRP',s:'Real Estate',i:'REIT - Diversified',m:65},
       {t:'EXX',s:'Basic Materials',i:'Industrial Metals & Mining',m:55},
@@ -653,7 +651,7 @@ window.PB_DATA = {
       {t:'IAG',s:'Financial Services',i:'Insurance - Property & Casualty',m:20},
       {t:'ASX',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:14},
       {t:'MIN',s:'Basic Materials',i:'Industrial Metals & Mining',m:10},
-      {t:'MFG',s:'Financial Services',i:'Asset Management',m:5},
+      {t:'BJY',s:'Financial Services',i:'Asset Management',m:5},
       {t:'TWE',s:'Consumer Defensive',i:'Beverages - Wineries & Distilleries',m:9},
       {t:'AZJ',s:'Industrials',i:'Railroads',m:8},
       {t:'APA',s:'Energy',i:'Oil & Gas Midstream',m:13},
@@ -661,7 +659,7 @@ window.PB_DATA = {
       {t:'RMD',s:'Healthcare',i:'Medical Devices',m:50},
       {t:'SEK',s:'Communication Services',i:'Internet Content & Information',m:9}
     ]},
-    { id:'dax', label:'DAX 40 (Germany)', market:'FRA', coverageNote:'37 of the DAX 40', constituents: [
+    { id:'dax', label:'DAX 40 (Germany)', market:'FRA', coverageNote:'36 of the DAX 40', constituents: [
       {t:'SAP',s:'Technology',i:'Software - Application',m:280},
       {t:'SIE',s:'Industrials',i:'Specialty Industrial Machinery',m:170},
       {t:'ALV',s:'Financial Services',i:'Insurance - Diversified',m:120},
@@ -693,12 +691,11 @@ window.PB_DATA = {
       {t:'SY1',s:'Basic Materials',i:'Specialty Chemicals',m:8},
       {t:'VNA',s:'Real Estate',i:'Real Estate Services',m:30},
       {t:'ZAL',s:'Consumer Cyclical',i:'Internet Retail',m:8},
-      {t:'1COV',s:'Basic Materials',i:'Specialty Chemicals',m:15},
       {t:'AIR',s:'Industrials',i:'Aerospace & Defense',m:140},
       {t:'BNR',s:'Industrials',i:'Specialty Industrial Machinery',m:8},
       {t:'CBK',s:'Financial Services',i:'Banks - Diversified',m:25},
       {t:'ENR',s:'Industrials',i:'Specialty Industrial Machinery',m:65},
-      {t:'PORS',s:'Consumer Cyclical',i:'Auto Manufacturers',m:60}
+      {t:'P911',s:'Consumer Cyclical',i:'Auto Manufacturers',m:60}
     ]},
     { id:'cac', label:'CAC 40 (France)', market:'PAR', coverageNote:'36 of the CAC 40', constituents: [
       {t:'MC',s:'Consumer Cyclical',i:'Luxury Goods',m:330},
@@ -723,7 +720,7 @@ window.PB_DATA = {
       {t:'ML',s:'Consumer Cyclical',i:'Auto Parts',m:18},
       {t:'HO',s:'Industrials',i:'Aerospace & Defense',m:50},
       {t:'ENGI',s:'Utilities',i:'Utilities - Diversified',m:35},
-      {t:'STM',s:'Technology',i:'Semiconductors',m:25},
+      {t:'STMPA',s:'Technology',i:'Semiconductors',m:25},
       {t:'ACA',s:'Financial Services',i:'Banks - Diversified',m:35},
       {t:'KER',s:'Consumer Cyclical',i:'Luxury Goods',m:25},
       {t:'PUB',s:'Communication Services',i:'Advertising Agencies',m:25},
@@ -738,7 +735,7 @@ window.PB_DATA = {
       {t:'EDEN',s:'Consumer Cyclical',i:'Travel Services',m:10},
       {t:'ERF',s:'Healthcare',i:'Medical Devices',m:25}
     ]},
-    { id:'aex', label:'AEX (Netherlands)', market:'AMS', coverageNote:'22 of the AEX 25', constituents: [
+    { id:'aex', label:'AEX (Netherlands)', market:'AMS', coverageNote:'21 large Amsterdam names', constituents: [
       {t:'ASML',s:'Technology',i:'Semiconductors',m:280},
       {t:'PRX',s:'Communication Services',i:'Internet Content & Information',m:90},
       {t:'UNA',s:'Consumer Defensive',i:'Household & Personal Products',m:130},
@@ -751,7 +748,6 @@ window.PB_DATA = {
       {t:'AKZA',s:'Basic Materials',i:'Specialty Chemicals',m:13},
       {t:'AGN',s:'Financial Services',i:'Insurance - Life',m:12},
       {t:'MT',s:'Basic Materials',i:'Steel',m:25},
-      {t:'GLPG',s:'Healthcare',i:'Biotechnology',m:2},
       {t:'IMCD',s:'Basic Materials',i:'Specialty Chemicals',m:8},
       {t:'KPN',s:'Communication Services',i:'Telecom Services',m:15},
       {t:'BESI',s:'Technology',i:'Semiconductors',m:9},
@@ -895,7 +891,7 @@ window.PB_DATA._US_SECTORS = (function () {
     'Consumer Cyclical': 'AMZN TSLA HD MCD NKE LOW SBUX BKNG TJX ABNB CMG MAR ORLY AZO ROST YUM HLT RCL CCL NCLH LVS WYNN MGM DKNG F GM RIVN LCID NIO LI XPEV STLA TM RACE LULU DECK ULTA EBAY ETSY W CHWY CPRT DHI LEN PHM NVR TOL GRMN APTV LKQ BBY EXPE POOL TSCO DPZ DRI GPC BABA JD PDD MELI CVNA CART GRAB SN ONON BIRK',
     'Consumer Defensive': 'WMT COST PG KO PEP PM MO MDLZ CL KMB GIS KHC HSY STZ KDP MNST SYY ADM KR DG DLTR TGT EL CLX CHD MKC HRL TSN K CAG CPB SJM TAP BF-B KVUE BUD DEO WBA CELH ELF BYND FRPT',
     'Healthcare': 'LLY UNH JNJ MRK ABBV TMO ABT DHR PFE AMGN ISRG BSX SYK MDT GILD VRTX REGN CI CVS HCA ELV ZTS BDX HUM CNC MCK COR BMY BIIB MRNA IDXX IQV DXCM EW WST RMD GEHC ALGN MTD WAT PODD HOLX BAX CAH ZBH STE VTRS LH DGX RVTY CRL TECH MOH BNTX CRSP NTLA BEAM VKTX HIMS NBIX EXAS SRPT RARE TEM RXRX NNOX TGTX HALO DVAX ARWR ALNY INSM CYTK',
-    'Financial Services': 'BRK-B BRK-A JPM V MA BAC WFC GS MS AXP SPGI BLK C SCHW CB MMC PGR CME ICE AON PNC USB TFC COF BK AIG MET PRU TRV ALL AFL MSCI MCO AJG FIS FI GPN COIN HOOD SOFI PYPL AFRM UPST XYZ KKR BX APO ARES OWL CG NDAQ CBOE MKTX FCNCA RJF SYF DFS ALLY NU MARA RIOT CLSK HUT BITF WBS FITB HBAN RF CFG KEY MTB CIFR WULF IREN CORZ BMNR GLXY',
+    'Financial Services': 'BRK-B BRK-A JPM V MA BAC WFC GS MS AXP SPGI BLK C SCHW CB MRSH MMC PGR CME ICE AON PNC USB TFC COF BK AIG MET PRU TRV ALL AFL MSCI MCO AJG FIS FI GPN COIN HOOD SOFI PYPL AFRM UPST XYZ KKR BX APO ARES OWL CG NDAQ CBOE MKTX FCNCA RJF SYF DFS ALLY NU MARA RIOT CLSK HUT BITF WBS FITB HBAN RF CFG KEY MTB CIFR WULF IREN CORZ BMNR GLXY',
     'Industrials': 'GE CAT BA HON UNP RTX LMT UPS DE ETN ADP NOC GD EMR ITW CSX FDX NSC WM PH GEV MMM TDG TT CMI CTAS PCAR ROP CARR OTIS PWR URI GWW FAST AME ODFL VRSK EFX IR DOV XYL HWM AXON LHX HII TXT LDOS BAH CACI PNR ROK FTV AOS NDSN SWK PAYX RSG WCN JCI MAS ALLE DAL UAL AAL LUV PLUG BE SMR OKLO RKLB JOBY ACHR LUNR RDW KTOS AVAV',
     'Energy': 'XOM CVX COP SLB EOG MPC PSX VLO OXY WMB OKE KMI HES DVN FANG HAL BKR TRGP CTRA MRO APA EQT AR CHK RRC OVV MUR SM CIVI PR DINO CCJ UEC DNN NXE UUUU LEU',
     'Basic Materials': 'LIN APD SHW ECL FCX NEM NUE DOW DD PPG CTVA VMC MLM ALB CF MOS FMC IFF EMN CE CMC RPM AVTR SQM GOLD AEM KGC AU HMY WPM FNV RGLD PAAS AG HL CDE MP ASPI',
@@ -969,7 +965,7 @@ window.PB_DATA._INTL_SECTORS = (function () {
       'Gold & Commodities': 'GLD NGPLT ETFPLD ETFPLT ETFRHO SYGGLD ETFGLD NGPLD'
     },
     'LSE': {
-      'Financial Services': 'HSBA LLOY BARC NWG STAN INVP LSEG LSE PRU AV LGEN SDR III ABDN STJ PHNX ICG',
+      'Financial Services': 'HSBA LLOY BARC NWG STAN INVP LSEG LSE PRU AV LGEN SDR III ABDN STJ SDLF PHNX ICG',
       'Energy': 'BP SHEL HBR', 'Healthcare': 'AZN GSK SN HIK',
       'Consumer Defensive': 'ULVR DGE RKT IMB BATS TSCO SBRY ABF',
       'Basic Materials': 'RIO AAL GLEN ANTO FRES MNDI CRDA',

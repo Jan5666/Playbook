@@ -2831,6 +2831,7 @@ function IndicatorAbout(_refIA) {
 // popup via ReactDOM.createPortal). Display + delegate only; mutations are props.
 function DetailModal(_ref10) {
   const { Icon, useBodyScrollLock, prettyName, resolveTickerName, fmt, fmtCcy, fmtCcySigned, fmtIndicator, indicatorFor, timeAgo, PriceBlock } = window.PBApp;
+  const valueHidden = PBStore.useSetting('valueHidden');
   let {
     selected,
     positions,
@@ -3058,6 +3059,7 @@ function DetailModal(_ref10) {
       const pl = val.gain;
       const plPct = val.gainPct != null ? val.gainPct : 0;
       const isCryptoPos = pos.market === 'CRYPTO';
+      const hid = (v) => React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, v);
       const posLine = (label, value, opts) => React.createElement("div", {
         className: "pos-line" + ((opts && opts.sep) ? " pos-line-sep" : "") + ((opts && opts.strong) ? " pos-line-strong" : "")
       },
@@ -3066,14 +3068,14 @@ function DetailModal(_ref10) {
       return React.createElement("div", { className: "holding-card" },
         React.createElement("div", { className: "eyebrow" }, "Your position"),
         React.createElement("div", { className: "pos-list" },
-          posLine(isCryptoPos ? "Amount" : "Shares", pos.shares),
+          posLine(isCryptoPos ? "Amount" : "Shares", hid(pos.shares)),
           posLine(isCryptoPos ? "Avg cost" : "Avg price", fmtCcy(pos.costBasis, posCcy)),
           posLine("Current price", curPriceInCcy != null ? fmtCcy(curPriceInCcy, posCcy) : fmt(quote.price, market)),
-          posLine("Purchase value", currentValue != null ? fmtCcy(purchaseValue, posCcy) : "—", { sep: true }),
-          posLine("Current value", currentValue != null ? fmtCcy(currentValue, posCcy) : "—"),
+          posLine("Purchase value", currentValue != null ? hid(fmtCcy(purchaseValue, posCcy)) : "—", { sep: true }),
+          posLine("Current value", currentValue != null ? hid(fmtCcy(currentValue, posCcy)) : "—"),
           posLine("Profit / Loss",
             React.createElement(React.Fragment, null,
-              fmtCcySigned(pl, posCcy), " (", plPct >= 0 ? '+' : '', plPct.toFixed(1), "%)"),
+              hid(fmtCcySigned(pl, posCcy)), " (", plPct >= 0 ? '+' : '', plPct.toFixed(1), "%)"),
             { strong: true, cls: (pl != null && pl >= 0) ? 'text-up' : 'text-down' })
         )
       );

@@ -458,17 +458,13 @@ resolution note at the top of this entry), so **this entry is fully closed**.
   `gatherBackup`/`applyBackup`/`LEGACY_KEY_MAP` with a fake localStorage — assert
   byte-identical round-trip incl. the SKIP set and legacy key migration.
 
-## 14. `BUILTIN_MACRO_2026` goes silently stale on 2027-01-01
+## 14. The built-in macro calendar needs new dates every year
 
-- **What**: the hand-written central-bank/macro calendar in `pb-content.js`,
-  refreshed manually once a year.
-- **Why it matters**: next January, Hot Topics quietly shows an empty/wrong macro
-  schedule for users without a Perplexity key (the AI path supersedes it).
-- **Severity**: **Low** (predictable, time-delayed).
-- **Fix (single task)**: extend `content.test.mjs` with an assertion that the
-  calendar's max date is ≥ ~90 days in the future — the suite then starts failing
-  in ~October 2026 as a built-in reminder. Optionally render a "calendar may be
-  out of date" hint in HotTopicsView when the newest entry is in the past.
+- **What**: `BUILTIN_MACRO` in `pb-content.js` is a hand-written list of central-bank decision days. It ran
+  out on 18 December 2026 and Hot Topics went empty.
+- **Status**: 2027 dates added 2026-12-22. `content.test.mjs` now fails once the newest date is under 45 days
+  away (from early November 2027), so the next gap is announced instead of silent.
+- **Fix each autumn**: add the next year from each bank's own published schedule.
 
 ## 15. Abandoned artifact: the GCP Worker migration plan
 

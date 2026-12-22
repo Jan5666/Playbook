@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (63)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (65)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
@@ -97,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v135`), or installed PWAs serve stale assets offline.
+`playbook-shell-v136`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -637,6 +637,14 @@ Adding a **new runtime file** additionally requires ALL of:
 - **`MACRO` indicators cannot be checked in the background** (`PBCore.backgroundCheckable`): on Yahoo
   `FNG` is a leveraged ETF at ~$3, not Fear & Greed. The Worker and sw.js skip them; the app checks
   them while it is open and says so.
+- **"Hide values" covers every figure that says how much you own**, not just totals: rows, share counts,
+  deposits, trades, the TFSA room, the allocation popup. Percentages, prices and average cost stay
+  readable. A new screen that prints such an amount must read `valueHidden` and add `val-blur` (or
+  `hsum-blur-inline`). `hide-values.test.mjs`.
+- **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
+  next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
+  `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank
+  tile. `index-lists.test.mjs` pins the known dead ones.
 
 ## Current state (2026-07-26)
 

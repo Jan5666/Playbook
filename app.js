@@ -1043,7 +1043,7 @@ const HOT_MEGACAPS = [
   'CRM','ADBE','PLTR','MU','INTC','DIS','BA','CAT','GE','TSM','ASML','MSTR'
 ];
 const HOT_JSE = ['NPN','PRX','FSR','SBK','CPI','BTI','AGL','BHG','SOL','MTN','SHP','CFR','GFI','ANG'];
-const BUILTIN_MACRO_2026 = PBContent.BUILTIN_MACRO_2026;
+const BUILTIN_MACRO = PBContent.BUILTIN_MACRO;
 // Normalize a date-only 'YYYY-MM-DD' string or a ms timestamp to local midnight.
 function hotToDate(v) {
   if (v == null) return null;
@@ -1207,7 +1207,7 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
     macro.push({ date: hotDateKey(m.date), title: m.title || '', type: (m.type || 'Event'), detail: m.detail || '' });
   };
   if (ai && Array.isArray(ai.macro)) ai.macro.forEach(pushMacro);
-  BUILTIN_MACRO_2026.forEach(pushMacro);
+  BUILTIN_MACRO.forEach(pushMacro);
   macro.sort((a, b) => hotToDate(a.date) - hotToDate(b.date));
 
   // ── News ──

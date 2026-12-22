@@ -9,7 +9,7 @@ test('PBContent exposes the four content blocks', () => {
   assert.ok(PBContent.RIBBON_CATALOG.length > 0, 'RIBBON_CATALOG non-empty');
   assert.ok(PBContent.RIBBON_CATALOG_MAP && typeof PBContent.RIBBON_CATALOG_MAP === 'object', 'RIBBON_CATALOG_MAP is an object');
   assert.ok(PBContent.INDICATOR_INFO && typeof PBContent.INDICATOR_INFO === 'object', 'INDICATOR_INFO is an object');
-  assert.ok(Array.isArray(PBContent.BUILTIN_MACRO_2026), 'BUILTIN_MACRO_2026 is an array');
+  assert.ok(Array.isArray(PBContent.BUILTIN_MACRO), 'BUILTIN_MACRO is an array');
 });
 
 test('RIBBON_CATALOG keys are unique and RIBBON_CATALOG_MAP is keyed by them', () => {
@@ -26,12 +26,31 @@ test('INDICATOR_INFO keys are a subset of RIBBON_CATALOG keys', () => {
   }
 });
 
-test('BUILTIN_MACRO_2026 entries are well-formed', () => {
-  assert.ok(PBContent.BUILTIN_MACRO_2026.length > 0, 'non-empty');
-  for (const e of PBContent.BUILTIN_MACRO_2026) {
+test('BUILTIN_MACRO entries are well-formed', () => {
+  assert.ok(PBContent.BUILTIN_MACRO.length > 0, 'non-empty');
+  for (const e of PBContent.BUILTIN_MACRO) {
     assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/, `date ${e.date} is YYYY-MM-DD`);
     assert.ok(typeof e.title === 'string' && e.title.length, 'has title');
     assert.ok(typeof e.type === 'string' && e.type.length, 'has type');
+  }
+});
+
+// Hot Topics only shows the next 45 days, so a list that ends sooner than that is
+// already going empty. It ran out on 18 Dec 2026 without anything going red.
+test('BUILTIN_MACRO still covers the 45 days Hot Topics shows (add next year\'s dates)', () => {
+  const last = PBContent.BUILTIN_MACRO.map(e => e.date).sort().pop();
+  const daysLeft = (Date.parse(last) - Date.now()) / 86400000;
+  assert.ok(daysLeft >= 45, `the newest date is ${last}: add the next year from each bank's own calendar`);
+});
+
+test('BUILTIN_MACRO dates are real weekdays, listed once per bank', () => {
+  const seen = new Set();
+  for (const e of PBContent.BUILTIN_MACRO) {
+    const d = new Date(e.date + 'T00:00:00Z');
+    assert.equal(d.toISOString().slice(0, 10), e.date, `${e.date} exists`);
+    assert.ok(d.getUTCDay() >= 1 && d.getUTCDay() <= 5, `${e.type} ${e.date} is a weekday`);
+    assert.ok(!seen.has(e.type + e.date), `${e.type} ${e.date} is listed once`);
+    seen.add(e.type + e.date);
   }
 });
 
@@ -118,7 +137,7 @@ test('app.js no longer defines the content blocks inline', () => {
   assert.ok(!appSrc.includes('const RIBBON_CATALOG = ['), 'RIBBON_CATALOG not inline');
   assert.ok(!appSrc.includes('const RIBBON_CATALOG_MAP = Object.fromEntries'), 'RIBBON_CATALOG_MAP not inline');
   assert.ok(!appSrc.includes('const INDICATOR_INFO = {'), 'INDICATOR_INFO not inline');
-  assert.ok(!appSrc.includes('const BUILTIN_MACRO_2026 = ['), 'BUILTIN_MACRO_2026 not inline');
+  assert.ok(!appSrc.includes('const BUILTIN_MACRO = ['), 'BUILTIN_MACRO not inline');
   assert.ok(!appSrc.includes('const SECTOR_ETF = {'), 'SECTOR_ETF not inline');
   assert.ok(!appSrc.includes('const SECTOR_TREND_WINDOWS = ['), 'SECTOR_TREND_WINDOWS not inline');
   assert.ok(!appSrc.includes('const SECTOR_FWD_PE = {'), 'SECTOR_FWD_PE not inline');
@@ -131,7 +150,7 @@ test('app.js delegates the content blocks to PBContent', () => {
   assert.ok(appSrc.includes('const RIBBON_CATALOG = PBContent.RIBBON_CATALOG'), 'binds RIBBON_CATALOG');
   assert.ok(appSrc.includes('const RIBBON_CATALOG_MAP = PBContent.RIBBON_CATALOG_MAP'), 'binds RIBBON_CATALOG_MAP');
   assert.ok(appSrc.includes('const INDICATOR_INFO = PBContent.INDICATOR_INFO'), 'binds INDICATOR_INFO');
-  assert.ok(appSrc.includes('const BUILTIN_MACRO_2026 = PBContent.BUILTIN_MACRO_2026'), 'binds BUILTIN_MACRO_2026');
+  assert.ok(appSrc.includes('const BUILTIN_MACRO = PBContent.BUILTIN_MACRO'), 'binds BUILTIN_MACRO');
   // SECTOR_ETF / SECTOR_TREND_WINDOWS's only consumer (fetchSectorTrend -> SectorDetailModal)
   // moved to pb-modals.js in inc-35, so their PBContent delegation now lives in the bucket —
   // still delegated, not inlined.

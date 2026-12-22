@@ -82,7 +82,7 @@ pb-store.js    179 ln  The state store: {prices, settings, portfolio} slices +
                        schema-driven configureSettings/configureCollections and
                        useSetting/useCollection/usePricesMap hooks.
 pb-content.js  263 ln  Pure static content: RIBBON_CATALOG, INDICATOR_INFO,
-                       BUILTIN_MACRO_2026 calendar, RULES prose, SECTOR_* tables,
+                       BUILTIN_MACRO calendar, RULES prose, SECTOR_* tables,
                        MARKETS/DISPLAY_CURRENCIES/CURRENCY_SYMBOLS.
 pb-import.js   874 ln  Pure import engine: Yahoo-suffix→market mapping, fuzzy
                        name/ticker matching, CSV/table→holdings mapper, and the
@@ -402,5 +402,5 @@ re-implemented. If you re-inline a `function centDivisor` in app.js, a test fail
    `verify-refresh-behavior` always carried is now in all 16 other harnesses, so if you see
    that error again, suspect a NEW cause rather than dismissing it.
    Reliable gates: `verify-refresh-behavior` (THE mount gate), `verify-watchlist`, `verify-settings`.
-8. **`BUILTIN_MACRO_2026`** (pb-content.js) is a hand-written one-year calendar that
-   must be refreshed annually — it goes quietly stale in 2027.
+8. **`BUILTIN_MACRO`** (pb-content.js) is a hand-written one-year calendar that must be
+   refreshed every autumn. `content.test.mjs` fails when it has under 45 days left.
