@@ -34,6 +34,7 @@ separately, count sales already recorded, and ask on each buy after a sale where
     deposit the buy's id (`buyId`); older ones are worked out from price, day and amount. The shares come off only when they
     are still in the holding:
     - holding gone, or smaller than the buy: only the history entry goes;
+    - average corrected by hand (the buys don't add up to it): the shares come off, the average stays;
     - fewer shares than the history adds up to, so edited by hand: ask;
     - split answered since, or an old coin buy whose currency was never saved: only the entry can go;
     - sold since, so that history could not exist without the buy: refused, undo the sale first.

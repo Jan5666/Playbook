@@ -2471,6 +2471,12 @@ function usePortfolio(fxRates) {
     // One row per listing (PBCore keeps the first row's identity).
     setPositions(prev => PBCore.mergeDuplicatePositions(prev, fxRates?.rates || null));
   }, []);
+  // Rand coins logged before a buy kept its currency (see PBCore.fillCoinCurrency).
+  const haveRates = !!fxRates?.rates;
+  useEffect(() => {
+    if (inPreview || !haveRates) return;
+    setTransactions(prev => PBCore.fillCoinCurrency(prev, PBStore.getCollection('positions'), PBStore.getCollection('contributions'), fxRates.rates));
+  }, [haveRates, inPreview]);
   // opts.fromSales: true = paid for with money from an earlier sale, false = new money,
   // undefined = there was nothing to ask about. PBCore.tagBuys records the answer.
   const tagNewBuys = (buys, answer) => PBCore.tagBuys(buys, PBStore.getCollection('transactions') || [],

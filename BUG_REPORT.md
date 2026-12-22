@@ -64,7 +64,7 @@ Overall Return for good. Every sale now has **Undo**, in Transaction history and
 what they cost, and the holding, later sales and the cash end up as if the sale was never recorded. Coin fees from Luno can
 be undone too. It refuses, and says why, when nobody knows what the shares cost or the share has split since.
 
-**Undo for buys** (cache `playbook-shell-v144`), what #37 left open. Every buy in Transaction history now has **Undo**. The
+**Undo for buys** (cache `playbook-shell-v145`), what #37 left open. Every buy in Transaction history now has **Undo**. The
 shares come off, the average goes back, later sales are corrected, and the TFSA deposit it logged goes too. If the holding was
 deleted or corrected by hand since, only the history entry goes; if that can't be told, the app asks. When the shares were sold
 since, undo that sale first. Also fixed: after undoing a sale, a later sale of the same share could keep a wrong purchase date.

@@ -1074,6 +1074,33 @@
     }
     return avg > 0 && held >= sale.shares * (1 - 1e-6) ? avg : null;
   }
+  // Coins bought in rand before a buy said so (22 Dec 2026): no `currency`, so R3,000 read
+  // as $3,000. Fill it in where what the holding (or the row a sale came from) cost proves
+  // it: the price fits that currency and is at least twice as far off in dollars. An answer
+  // already given for such a buy is worked out again. Same list back if there is nothing to do.
+  function fillCoinCurrency(transactions, positions, contributions, rates) {
+    const list = transactions || [];
+    if (!rates) return list;
+    const known = t => {
+      const same = x => x && x.ticker === t.ticker && x.market === t.market;
+      const p = (positions || []).find(same) || (list.find(x => same(x) && x.type === 'sell' && x.soldFrom) || {}).soldFrom;
+      return p && p.costBasis > 0 && positionCostCcy(p) !== 'USD' ? p : null;
+    };
+    const found = new Set(list.filter(t => {
+      if (!t || t.type !== 'buy' || t.market !== 'CRYPTO' || t.currency || !(t.price > 0)) return false;
+      const p = known(t);
+      if (!p) return false;
+      const own = Math.abs(Math.log(t.price / p.costBasis));
+      const usd = Math.abs(Math.log(convertCcy(t.price, 'USD', positionCostCcy(p), rates) / p.costBasis));
+      return own + Math.LN2 < usd;
+    }));
+    if (!found.size) return list;
+    const next = list.map(t => found.has(t) ? { ...t, currency: positionCostCcy(known(t)) } : t);
+    const again = next.filter((t, i) => found.has(list[i]) && t.fromSales > 0);
+    if (!again.length) return next;
+    const done = new Map(tagBuys(again, next.filter(t => !again.includes(t)), contributions, rates, () => true).map(t => [t.id, t]));
+    return next.map(t => again.includes(t) ? done.get(t.id) || t : t);
+  }
   // What one share of a holding cost on average, in its market's currency.
   function averageCost(positions, ticker, market, rates) {
     const p = mergeDuplicatePositions(positions || [], rates).find(x => x.ticker === ticker && x.market === market);
@@ -1238,7 +1265,8 @@
   // Take a buy back out as if it was never recorded. Pure. People repair a wrong buy by
   // editing or deleting the holding, so the shares only come off when they are still in it.
   // Returns { ok: true, kind: 'full'|'entry', positions, transactions, tfsaDeposits, removed,
-  // needsRate } ('entry' = only the history entry goes; `removed` = its TFSA deposits), or
+  // needsRate, keptAverage } ('entry' = only the history entry goes; `removed` = its TFSA
+  // deposits; `keptAverage` = the user had corrected the average, so it was left alone), or
   // { ok: false, reason }: 'gone', 'sold' (undo that sale first), 'rate', or 'ask' when only
   // the user knows, with `full` = whether taking the shares off is possible. `choice`
   // ('full' or 'entry') answers it. `dayRates` = rates on the day of the buy.
@@ -1250,7 +1278,7 @@
     if (at < 0) return { ok: false, reason: 'gone' };
     const tx = all[at], day = txDay(tx), had = tx.boughtInto || null, qty = tx.shares;
     const removed = buyDeposits(tx, tfsaDeposits);
-    const done = (kind, next, later, needsRate) => ({ ok: true, kind, removed, needsRate: needsRate || null, positions: next,
+    const done = (kind, next, later, needsRate, keptAverage) => ({ ok: true, kind, removed, needsRate: needsRate || null, keptAverage: !!keptAverage, positions: next,
       transactions: all.filter(t => t !== tx).map(t => (later && later.get(t)) || t), tfsaDeposits: (tfsaDeposits || []).filter(d => !removed.includes(d)) });
     if (choice === 'entry') return done('entry', list);
     const ask = full => ({ ok: false, reason: 'ask', full });
@@ -1319,12 +1347,20 @@
 
     const shares = tidyShares(row.shares - qty), notes = row.notes || '', tail = '; ' + tx.notes;
     const next = { ...row, shares, ...from(row), ...(tx.notes && notes.endsWith(tail) ? { notes: notes.slice(0, -tail.length) } : {}) };
-    let needsRate = null;
+    let needsRate = null, keptAverage = false;
+    // The log's prices are not proof of what was paid: older ones can be in the wrong unit, with
+    // only the holding corrected. If the buys don't add up to the average, it isn't theirs.
+    const book = all.filter(t => t && mine(t));
+    const corrected = !untouched && Math.abs(row.shares - logged) <= slack(row.shares) && book.every(t => t.type === 'buy' && txCcy(t) === ccy)
+      && Math.abs(book.reduce((n, t) => n + t.shares * t.price, 0) / (row.shares * row.costBasis) - 1) > 0.01;
     if (untouched) {
       // Straight back to what it was, unless the average was corrected by hand since.
       const blended = (had.shares * had.costBasis + qty * lot) / (had.shares + qty);
       if (Math.abs(blended - row.costBasis) <= 1e-6 * blended) next.costBasis = had.costBasis;
+      else keptAverage = true;
       next.shares = had.shares;
+    } else if (corrected) {
+      keptAverage = true;
     } else {
       next.costBasis = (row.shares * row.costBasis - over) / (row.shares - qty);
       if (!(next.costBasis > 0)) return ask(false);
@@ -1337,7 +1373,7 @@
         needsRate = { id: row.id, date: left.pop() || row.purchaseDate, currency: ccy };
       }
     }
-    return done('full', list.map(p => p === row ? next : p), later, needsRate);
+    return done('full', list.map(p => p === row ? next : p), later, needsRate, keptAverage);
   }
 
   // ─── Share splits: offer, never apply silently ───────────────────────────────
@@ -1508,6 +1544,35 @@
     out.forEach(l => { if (l.undated) l.from = start; });
     return out;
   }
+  // What each trade really cost. A log can hold prices that are not what was paid: rand coins
+  // saved without their currency (17x too much once read as dollars), prices in cents, a
+  // cost the user corrected on the holding afterwards. One such buy drew a six-figure loss
+  // under a card that said "in profit". Two checks, `steps` in, `steps` out:
+  // 1. a price nowhere near that day's close is read in rand or in cents, if that fits;
+  // 2. the buys must add up to what the holding cost plus what the sold shares cost, which is
+  //    what Unrealised and Realised profit go by. If they don't, they are scaled to.
+  function settleSteps(steps, listing, closeOn, native, ratesOn, transactions, positions, rates) {
+    const conv = (v, from, to, day) => convertCcy(v, from, to, ratesOn(day));
+    const cost = listing.rows[0] ? positionCostCcy(listing.rows[0]) : native;
+    const fixed = steps.map(s => {
+      const close = s.own || !(s.price > 0) || !closeOn ? 0 : closeOn(s.day);
+      const off = (price, ccy) => { const v = conv(price, ccy, native, s.day); return v > 0 ? Math.abs(Math.log(v / close)) : Infinity; };
+      if (!(close > 0) || off(s.price, s.ccy) <= Math.LN2) return s;
+      const best = [[s.price, cost], [s.price, 'ZAR'], [s.price / 100, s.ccy]].sort((a, b) => off(...a) - off(...b))[0];
+      return off(...best) <= Math.LN2 ? { ...s, price: best[0], ccy: best[1] } : s;
+    });
+    let sum = 0, target = 0;
+    for (const p of listing.rows) target += convertCcy(p.shares * p.costBasis, positionCostCcy(p), cost, rates) || 0;
+    for (const s of fixed) {
+      if (s.add > 0) sum += conv(s.add * s.price, s.ccy, cost, s.day) || 0;
+      if (!(s.sold > 0)) continue;
+      const c = s.tx.costBasis > 0 ? s.tx.costBasis : workOutSaleCost(s.tx, transactions, positions, rates);
+      if (!(c > 0)) return fixed;          // not known what these cost: nothing to add up to
+      target += conv(s.sold * c / s.factor, txCcy(s.tx), cost, s.day) || 0;
+    }
+    const k = sum > 0 && target > 0 ? target / sum : 1;
+    return Math.abs(k - 1) < 0.01 ? fixed : fixed.map(s => s.add > 0 ? { ...s, price: s.price * k } : s);
+  }
   // The share count over time, worked BACKWARDS from what is held now, so the last step is
   // always today's holding: [{ day, shares, add, sold, price, ccy }]: `add`
   // shares joined, or `sold` left, at `price`.
@@ -1527,14 +1592,14 @@
       const x = listing.trades[i], f = factor(x), n = x.t.shares * f;
       const before = Math.max(0, shares - sign(x) * n);
       steps.push({ day: x.day, shares, add: Math.max(0, shares - before), sold: Math.max(0, before - shares), price: x.t.price / f,
-        ccy: txCcy(x.t) });
+        ccy: txCcy(x.t), tx: x.t, factor: f });
       shares = before;
     }
     if (shares > eps) {
       const p = listing.rows[0], sold = listing.trades.find(x => x.t.type === 'sell');
       const first = steps.length ? steps[steps.length - 1].day : null;
       const day = listing.entry || listing.from;
-      steps.push({ day: first && day > first ? first : day, shares, add: shares, sold: 0,
+      steps.push({ day: first && day > first ? first : day, shares, add: shares, sold: 0, own: true,
         price: p ? p.costBasis : sold ? (sold.t.costBasis || sold.t.price) / factor(sold) : 0,
         ccy: p ? positionCostCcy(p) : sold ? txCcy(sold.t) : marketCurrency(listing.market) });
     }
@@ -1585,10 +1650,18 @@
     const missing = [];
     const lines = listings.map(l => {
       const h = hist[l.key], native = marketCurrency(l.market);
-      const steps = growthSteps(l, h && h.splits);
+      let steps = growthSteps(l, h && h.splits);
       const q = live[l.key], quote = q && q.price > 0 && isFinite(q.price) ? q.price : null;
       let bars = ((h && h.bars) || []).filter(b => b.day < now);
+      const back = n => localDateKey(Date.parse(now + 'T12:00:00') - n * 864e5);
+      // A history that ends nowhere near the live price is not this share's (or not its unit).
+      if (bars.length && quote && bars[bars.length - 1].day >= back(10) && Math.abs(Math.log(quote / bars[bars.length - 1].close)) > Math.log(3)) bars = [];
       const real = bars.length > 0;
+      steps = settleSteps(steps, l, real ? day => { const i = lastOnOrBefore(bars, day); return bars[Math.max(0, i)].close; } : null,
+        native, ratesOn, transactions, positions, rates);
+      // One that stopped a while ago (a renamed or suspended share) runs on to the live price
+      // in a straight line, instead of jumping there today.
+      const stale = real && quote && bars[bars.length - 1].day < back(10);
       if (!real) {
         // No price history: a straight line through the prices that ARE known (each
         // purchase, and now). Holding it at cost made the last day jump by the whole gain.
@@ -1606,12 +1679,12 @@
       const end = !frozen && steps.length && steps[steps.length - 1].shares === 0 ? steps[steps.length - 1].day : now;
       if (real) bars.forEach(b => { if (b.day >= from && b.day <= end) days.add(b.day); });
       // Shares sold out have no live quote: today's own bar is the best there is.
-      const lastBar = real ? h.bars[h.bars.length - 1] : bars[bars.length - 1];
+      const lastBar = real && !stale ? h.bars[h.bars.length - 1] : bars[bars.length - 1];
       const priceOn = day => {
         if (day >= now) return quote != null ? quote : lastBar ? lastBar.close : 0;
         if (!bars.length) return quote || 0;
         const i = lastOnOrBefore(bars, day);
-        if (real || i < 0) return bars[Math.max(0, i)].close;
+        if (i < 0 || (real && !(stale && i === bars.length - 1))) return bars[Math.max(0, i)].close;
         const a = bars[i], b = bars[i + 1] || (quote != null ? { day: now, close: quote } : null);
         if (!b) return a.close;
         const t0 = Date.parse(a.day), t1 = Date.parse(b.day);
@@ -4471,7 +4544,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

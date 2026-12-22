@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v144`), or installed PWAs serve stale assets offline.
+`playbook-shell-v145`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -681,10 +681,18 @@ Adding a **new runtime file** additionally requires ALL of:
 - **"Without new deposits" on that chart freezes the portfolio** on the first day shown (`growthSeries({ freeze })`): the
   shares and sale cash held then, priced forward. Later buys AND sells are ignored, by Jan's choice. "Your buys and sells
   since" is counted from the trades, never from deposits, or money not yet spent would read as a trading loss.
-- **New Dashboard UI uses the `--t-*` text styles and two rows: `switchRow` / `linkRow`** (pb-views.js, `.opt-*` in
-  styles.css). The sizes are Apple's iOS text styles, gaps are 4/8/12/16/24, tap areas at least 44px, and coloured text
-  uses `--link` / `--warn` because `--brand` and `--amber` are too faint as small text. Don't add another one-off font size
-  or an underlined link. `growth-ui.test.mjs` checks all of it, contrast included.
+- **New Dashboard UI uses the `--t-*` text styles and the rows `switchRow` / `linkRow` / `moneyRow`** (pb-views.js, `.opt-*`
+  in styles.css). Match THIS app's density (rows 13px, notes 12px, one 28px figure on the screen: the total), not a style
+  guide's default: Apple's 15/17/28px here got "comically large" back from Jan. Gaps are 4/8/12/16/24, tap areas at least
+  44px (small controls get an invisible `::after`), and coloured text uses `--link` / `--warn` because `--brand` and
+  `--amber` are too faint as small text. Judge it on a screenshot of the WHOLE phone screen, never a cropped card.
+  `growth-ui.test.mjs` checks all of it, contrast included.
+- **Never let iOS draw a date box you care about**: it puts the text at the top edge. `.growth-date` prints the date itself
+  and lays the real input over it, invisible.
+- **The transaction log's prices are not proof of what was paid.** Rand coins bought before 22 Dec 2026 have no `currency`
+  (R1,800 reads as $1,800), and a cost can be corrected on the holding only. `growthSeries` settles each buy against that
+  day's close and the holding's cost (`settleSteps`), so without deposits its profit is unrealised + realised;
+  `fillCoinCurrency` repairs the coins in the log itself at startup. `growth-chart.test.mjs` M.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

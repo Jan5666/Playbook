@@ -38,3 +38,21 @@ the new money made (R250k put in at a low turned -4.9% into +6.9%), and a time-w
 Prices are fetched in the background lane, one dated request per listing ever held plus one per currency, and kept 30
 minutes in memory. Nothing new is stored.
 When the deposits don't add up the graph uses the shares alone: see 2026-12-22-records-add-up-design.md.
+
+## What a buy cost (added later the same day)
+
+Without deposits (basis `cost`), the graph's second line is what was paid for the shares, taken
+from the transaction log. The log can be wrong about that: rand coins were saved without their
+currency, a price can be in cents, and a cost corrected on the holding never reached the log.
+One rand coin read in dollars is a loss of 17 times its cost.
+
+1. A logged price more than 2x away from that day's close is read in the holding's cost currency,
+   in rand or in cents, whichever comes within 2x. If none does, it stays.
+2. A listing's buys are then scaled so they add up to what the holding cost plus what the sold
+   shares cost. Skipped when a sale's cost is not known.
+3. So over "All" the profit is unrealised + realised profit, the figures on the cards beside it.
+4. Separately, `fillCoinCurrency` writes the missing currency into the log at startup, only where
+   the holding's own cost proves it, and works out again any "paid with cash from a sale" on it.
+
+A price history that ended more than ten days ago runs on to the live price in a straight line,
+and one that ends nowhere near the live price (over 3x) is not used.
