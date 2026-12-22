@@ -2032,6 +2032,25 @@ function SplitNotice({ positions, transactions, splitEvents, onAnswer }) {
       React.createElement("button", { className: "btn btn-primary btn-sm", type: "button", onClick: () => answer(true) }, "Adjust")));
 }
 
+// The shell of every Dashboard sheet. Swipe-to-close and the page lock live here, because
+// the sheets that were built by hand had neither: swiping down scrolled the page behind them.
+function Sheet({ title, subtitle, bodyClass, onClose, children }) {
+  const { Icon, useBodyScrollLock } = window.PBApp;
+  const panelRef = useRef(null);
+  window.PBModals.useSwipeDownToClose(panelRef, onClose);
+  useBodyScrollLock();
+  return React.createElement("div", { className: "modal" },
+    React.createElement("div", { className: "modal-backdrop", onClick: onClose }),
+    React.createElement("div", { className: "modal-panel", ref: panelRef, style: { maxWidth: 520 } },
+      React.createElement("div", { className: "modal-handle" }),
+      React.createElement("div", { className: "modal-header" },
+        React.createElement("div", null,
+          React.createElement("div", { className: "modal-title" }, title),
+          React.createElement("div", { className: "modal-subtitle" }, subtitle)),
+        React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
+          React.createElement(Icon, { name: "x" }))),
+      React.createElement("div", { className: "modal-body" + (bodyClass ? " " + bodyClass : "") }, children)));
+}
 // Cash from sales and what each sale made (the button under Overall Return). Two things
 // here only the user knows: which buys were paid for with sale money, and what an old
 // sale's shares cost when the app has no record of it.
@@ -2054,59 +2073,49 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
     }, label)));
   const total = (label, value, cls) => React.createElement("div", { className: "opt-row" },
     optText(label), React.createElement("span", { className: "opt-value " + (cls || "") + blur }, value));
-  return React.createElement("div", { className: "modal" },
-    React.createElement("div", { className: "modal-backdrop", onClick: onClose }),
-    React.createElement("div", { className: "modal-panel", style: { maxWidth: 520 } },
-      React.createElement("div", { className: "modal-handle" }),
-      React.createElement("div", { className: "modal-header" },
-        React.createElement("div", null,
-          React.createElement("div", { className: "modal-title" }, "Sales and cash"),
-          React.createElement("div", { className: "modal-subtitle" }, "What you sold and where the money went")),
-        React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
-          React.createElement(Icon, { name: "x" }))),
-      React.createElement("div", { className: "modal-body sales-sheet" },
-        React.createElement("div", { className: "opt-list" },
-          total("Cash from sales", fmtCcy(cash, displayCurrency)),
-          unknown < sales.length ? total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down")
-            : total("Realised profit", "Cost unknown", "muted")),
-        React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
-        buys.length ? React.createElement(React.Fragment, null,
-          React.createElement("div", { className: "sheet-title" }, "Buys after a sale"),
-          React.createElement("p", { className: "sheet-help" }, "Where did the money for these come from? Until you answer, the sale money still counts, so your return can look too high.",
-            buys.some(b => b.tx.market === 'TFSA') ? " This doesn't change your TFSA contribution log." : ""),
-          open.length > 1 ? React.createElement("div", { className: "sales-all" },
-            React.createElement("b", null, "Answer all " + open.length + " at once"),
-            choice(open.map(b => b.tx.id), null)) : null,
-          buys.map(b => React.createElement("div", { key: b.tx.id, className: "sales-row" },
-            React.createElement("div", { className: "sales-row-top" }, head(b.tx),
-              React.createElement("span", { className: "sales-amount" + blur }, sym(b.tx.currency || marketCurrency(b.tx.market)) + PBCore.fmtPrice(b.tx.shares * b.tx.price))),
-            choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null,
-        React.createElement("div", { className: "sheet-title" }, "Sales"),
-        sales.map(x => {
-          const id = x.tx.id, typed = parseDecimal(costs[id]);
-          // A cost can be corrected too: a typo here used to be stuck for good.
-          const asking = x.cost == null || costs[id] != null;
-          return React.createElement("div", { key: x.tx.id, className: "sales-row" },
-            React.createElement("div", { className: "sales-row-top" }, head(x.tx),
-              x.profit == null ? React.createElement("span", { className: "sales-amount muted" }, "Cost unknown")
-                : React.createElement("span", { className: "sales-amount " + (x.profit >= 0 ? "text-up" : "text-down") + blur },
-                    (x.profit >= 0 ? '+' : '\u2212') + sym(x.ccy) + PBCore.fmtPrice(Math.abs(x.profit)))),
-            React.createElement("div", { className: "sales-meta" },
-              React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
-              x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : ""),
-            asking ? React.createElement("div", { className: "sales-cost" },
-              React.createElement("div", { className: "input-prefix-wrap" },
-                React.createElement("span", { className: "prefix" }, sym(x.ccy)),
-                React.createElement("input", { type: "text", inputMode: "decimal", autoComplete: "off", "aria-label": "Average cost for " + x.tx.ticker,
-                  placeholder: "What you paid each", value: costs[id] || '',
-                  onChange: e => setCost(id, PBCore.cleanAmountInput(e.target.value)) })),
-              React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => { onSetSaleCost(id, typed); setCosts(({ [id]: _done, ...rest }) => rest); } }, "Save"),
-              React.createElement(AmountHint, { value: costs[id] || '', onUse: v => setCost(id, v) })) : null,
-            React.createElement("div", { className: "sales-actions" },
-              asking ? null : React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
-                onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change cost"),
-              React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo sale")));
-        }))));
+  return React.createElement(Sheet, { title: "Sales and cash", subtitle: "What you sold and where the money went", bodyClass: "sales-sheet", onClose },
+    React.createElement("div", { className: "opt-list" },
+      total("Cash from sales", fmtCcy(cash, displayCurrency)),
+      unknown < sales.length ? total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down")
+        : total("Realised profit", "Cost unknown", "muted")),
+    React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
+    buys.length ? React.createElement(React.Fragment, null,
+      React.createElement("div", { className: "sheet-title" }, "Buys after a sale"),
+      React.createElement("p", { className: "sheet-help" }, "Where did the money for these come from? Until you answer, the sale money still counts, so your return can look too high.",
+        buys.some(b => b.tx.market === 'TFSA') ? " This doesn't change your TFSA contribution log." : ""),
+      open.length > 1 ? React.createElement("div", { className: "sales-all" },
+        React.createElement("b", null, "Answer all " + open.length + " at once"),
+        choice(open.map(b => b.tx.id), null)) : null,
+      buys.map(b => React.createElement("div", { key: b.tx.id, className: "sales-row" },
+        React.createElement("div", { className: "sales-row-top" }, head(b.tx),
+          React.createElement("span", { className: "sales-amount" + blur }, sym(b.tx.currency || marketCurrency(b.tx.market)) + PBCore.fmtPrice(b.tx.shares * b.tx.price))),
+        choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null,
+    React.createElement("div", { className: "sheet-title" }, "Sales"),
+    sales.map(x => {
+      const id = x.tx.id, typed = parseDecimal(costs[id]);
+      // A cost can be corrected too: a typo here used to be stuck for good.
+      const asking = x.cost == null || costs[id] != null;
+      return React.createElement("div", { key: x.tx.id, className: "sales-row" },
+        React.createElement("div", { className: "sales-row-top" }, head(x.tx),
+          x.profit == null ? React.createElement("span", { className: "sales-amount muted" }, "Cost unknown")
+            : React.createElement("span", { className: "sales-amount " + (x.profit >= 0 ? "text-up" : "text-down") + blur },
+                (x.profit >= 0 ? '+' : '\u2212') + sym(x.ccy) + PBCore.fmtPrice(Math.abs(x.profit)))),
+        React.createElement("div", { className: "sales-meta" },
+          React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
+          x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : ""),
+        asking ? React.createElement("div", { className: "sales-cost" },
+          React.createElement("div", { className: "input-prefix-wrap" },
+            React.createElement("span", { className: "prefix" }, sym(x.ccy)),
+            React.createElement("input", { type: "text", inputMode: "decimal", autoComplete: "off", "aria-label": "Average cost for " + x.tx.ticker,
+              placeholder: "What you paid each", value: costs[id] || '',
+              onChange: e => setCost(id, PBCore.cleanAmountInput(e.target.value)) })),
+          React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => { onSetSaleCost(id, typed); setCosts(({ [id]: _done, ...rest }) => rest); } }, "Save"),
+          React.createElement(AmountHint, { value: costs[id] || '', onUse: v => setCost(id, v) })) : null,
+        React.createElement("div", { className: "sales-actions" },
+          asking ? null : React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
+            onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change cost"),
+          React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo sale")));
+    }));
 }
 function DashboardView(_ref6) {
   const { Icon, fmt, fmtCcy, fmtCcySigned, computeFxSnapshot, fmtNum } = window.PBApp;
@@ -2402,101 +2411,81 @@ function DashboardView(_ref6) {
               positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
       showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
       // Contribution history modal
-      showContribHistory && React.createElement("div", { className: "modal", onClick: e => { if (e.target.classList.contains('modal-backdrop')) setShowContribHistory(false); } },
-        React.createElement("div", { className: "modal-backdrop", onClick: () => setShowContribHistory(false) }),
-        React.createElement("div", { className: "modal-panel", style: { maxWidth: 520 } },
-          React.createElement("div", { className: "modal-handle" }),
-          React.createElement("div", { className: "modal-header" },
-            React.createElement("div", null,
-              React.createElement("div", { className: "modal-title" }, "Transaction History"),
-              React.createElement("div", { className: "modal-subtitle" }, "All deposits and withdrawals")),
-            React.createElement("button", { className: "modal-close", onClick: () => setShowContribHistory(false) },
-              React.createElement(Icon, { name: "x" }))),
-          React.createElement("div", { className: "modal-body cash-sheet" },
-            tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
-              React.createElement("div", { className: "opt-row" },
-                optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : tfsa.twice > 0 ? "Added to the total. Any that match a deposit below count once." : "Added to the total below"),
-                React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(tfsaInDeposits ? 0 : tfsa.total, 'ZAR'))),
-              switchRow(!!tfsaInDeposits, "Already in this list", "Turn on if you logged them here too, even as one bigger deposit", () => PBStore.setSetting('tfsaInDeposits', !tfsaInDeposits))) : null,
-            contributions.length === 0
-              ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions logged yet.")
-              : contributions.slice().sort((a, b) => b.date.localeCompare(a.date)).map((c, i) =>
-                React.createElement("div", { key: c.id || i, className: "transaction-row" },
-                  React.createElement("div", { className: "transaction-info" },
-                    React.createElement("div", { className: "transaction-date" }, new Date(c.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })),
-                    c.usdLanded ? React.createElement("div", { className: "transaction-note" + (valueHidden ? " val-blur" : "") },
-                      "→ $" + c.usdLanded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " landed"
-                      + (c.fxRateAtContrib ? " · " + (CURRENCY_SYMBOLS[c.currency] || '') + c.fxRateAtContrib.toFixed(2) + "/$" : "")) : null,
-                    c.note && React.createElement("div", { className: "transaction-note" }, c.note)),
-                  React.createElement("div", { className: `transaction-amount ${c.amount >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
-                    (c.amount >= 0 ? '+' : '\u2212') + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
-                  React.createElement("button", { className: "btn btn-ghost btn-xs", "aria-label": "Remove this entry", onClick: () => {
-                    const what = (c.amount >= 0 ? 'deposit' : 'withdrawal') + (valueHidden ? '' : ' of ' + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-                    if (window.confirm(`Remove the ${what} on ${c.date}? This can't be undone.`)) onRemoveContribution(c.id);
-                  } },
-                    React.createElement(Icon, { name: "x", size: 10 })))),
-            React.createElement("div", { className: "transaction-summary" },
-              React.createElement("span", null, "Total"),
-              React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)))))),
+      showContribHistory && React.createElement(Sheet, { title: "Transaction History", subtitle: "All deposits and withdrawals", bodyClass: "cash-sheet", onClose: () => setShowContribHistory(false) },
+        tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
+          React.createElement("div", { className: "opt-row" },
+            optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : tfsa.twice > 0 ? "Added to the total. Any that match a deposit below count once." : "Added to the total below"),
+            React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(tfsaInDeposits ? 0 : tfsa.total, 'ZAR'))),
+          switchRow(!!tfsaInDeposits, "Already in this list", "Turn on if you logged them here too, even as one bigger deposit", () => PBStore.setSetting('tfsaInDeposits', !tfsaInDeposits))) : null,
+        contributions.length === 0
+          ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions logged yet.")
+          : contributions.slice().sort((a, b) => b.date.localeCompare(a.date)).map((c, i) =>
+            React.createElement("div", { key: c.id || i, className: "transaction-row" },
+              React.createElement("div", { className: "transaction-info" },
+                React.createElement("div", { className: "transaction-date" }, new Date(c.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })),
+                c.usdLanded ? React.createElement("div", { className: "transaction-note" + (valueHidden ? " val-blur" : "") },
+                  "→ $" + c.usdLanded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " landed"
+                  + (c.fxRateAtContrib ? " · " + (CURRENCY_SYMBOLS[c.currency] || '') + c.fxRateAtContrib.toFixed(2) + "/$" : "")) : null,
+                c.note && React.createElement("div", { className: "transaction-note" }, c.note)),
+              React.createElement("div", { className: `transaction-amount ${c.amount >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
+                (c.amount >= 0 ? '+' : '\u2212') + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+              React.createElement("button", { className: "btn btn-ghost btn-xs", "aria-label": "Remove this entry", onClick: () => {
+                const what = (c.amount >= 0 ? 'deposit' : 'withdrawal') + (valueHidden ? '' : ' of ' + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+                if (window.confirm(`Remove the ${what} on ${c.date}? This can't be undone.`)) onRemoveContribution(c.id);
+              } },
+                React.createElement(Icon, { name: "x", size: 10 })))),
+        React.createElement("div", { className: "transaction-summary" },
+          React.createElement("span", null, "Total"),
+          React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)))),
       // Transaction history modal
       showTxHistory && (() => {
         const txMarkets = ['all', ...Array.from(new Set(transactions.map(t => t.market)))];
         const filtered = txFilter === 'all' ? transactions : transactions.filter(t => t.market === txFilter);
         const sorted = filtered.slice().sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt));
-        return React.createElement("div", { className: "modal", onClick: e => { if (e.target.classList.contains('modal-backdrop')) setShowTxHistory(false); } },
-          React.createElement("div", { className: "modal-backdrop", onClick: () => setShowTxHistory(false) }),
-          React.createElement("div", { className: "modal-panel", style: { maxWidth: 520 } },
-            React.createElement("div", { className: "modal-handle" }),
-            React.createElement("div", { className: "modal-header" },
-              React.createElement("div", null,
-                React.createElement("div", { className: "modal-title" }, "Transaction History"),
-                React.createElement("div", { className: "modal-subtitle" }, sorted.length, " transactions")),
-              React.createElement("button", { className: "modal-close", onClick: () => setShowTxHistory(false) },
-                React.createElement(Icon, { name: "x" }))),
-            React.createElement("div", { className: "modal-body" },
-              React.createElement("div", { className: "tx-filter-row" },
-                txMarkets.map(m => React.createElement("button", {
-                  key: m,
-                  className: `tx-filter-btn ${txFilter === m ? 'active' : ''}`,
-                  onClick: () => setTxFilter(m)
-                }, m === 'all' ? 'All' : m))),
-              sorted.length === 0
-                ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions recorded yet.")
-                : sorted.map(tx => {
-                  const isBuy = tx.type === 'buy';
-                  // 'fee' = a coin fee taken by a crypto exchange (Luno import): it
-                  // removes coins and costs nothing, so it is neither a buy nor a sale.
-                  const isFee = tx.type === 'fee';
-                  const total = tx.shares * tx.price;
-                  // A trade logged with its own currency (Luno: rand) prints in it;
-                  // older entries carry none and keep the market's symbol.
-                  const ccy = tx.currency ? (CURRENCY_SYMBOLS[tx.currency] || tx.currency + ' ') : (MARKET_CURRENCY[tx.market] || MARKET_CURRENCY.US).sym;
-                  const unit = tx.market === 'CRYPTO' ? ' coins @ ' : ' shares @ ';
-                  return React.createElement("div", { key: tx.id, className: "transaction-row" + (undoAsk && undoAsk.id === tx.id ? " asking" : "") },
-                    React.createElement("div", { className: "transaction-info" },
-                      React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-                        React.createElement("span", { className: `tx-type-badge ${isFee ? 'fee' : isBuy ? 'buy' : 'sell'}` }, isFee ? 'FEE' : isBuy ? 'BUY' : 'SELL'),
-                        React.createElement("span", { style: { fontWeight: 600, fontSize: 13 } }, tx.ticker),
-                        React.createElement("span", { className: "market-badge" }, tx.market)),
-                      React.createElement("div", { className: "text-xs text-dim" },
-                        React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(tx.shares)),
-                        isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, PBCore.fmtPrice(tx.price)],
-                        tx.notes ? ' \xB7 ' + tx.notes : '',
-                        React.createElement("button", { className: "text-btn", type: "button", "aria-label": `Undo the ${tx.ticker} ${isFee ? 'fee' : isBuy ? 'buy' : 'sale'}`, onClick: () => isBuy ? confirmUndoBuy(tx) : confirmUndo(tx) }, "Undo"))),
-                    React.createElement("div", { style: { textAlign: 'right' } },
-                      React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
-                        isFee ? '-' + PBCore.fmtQty(tx.shares) + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
-                      React.createElement("div", { className: "text-xs text-dim" },
-                        new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))),
-                    undoAsk && undoAsk.id === tx.id ? React.createElement("div", { className: "undo-ask", role: "group", "aria-label": `Undo the ${tx.ticker} buy` },
-                      React.createElement("p", null, undoAsk.full
-                        ? `Your ${tx.ticker} holding was changed by hand, so Playbook can't tell if this buy is still in it. Is it?`
-                        : `Playbook can't work out your ${tx.ticker} holding without this buy. You can remove the entry here and correct the holding yourself.`),
-                      React.createElement("div", { className: "undo-ask-actions" },
-                        undoAsk.full ? React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('full') }, "Yes, take it off") : null,
-                        React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('entry') }, undoAsk.full ? "No, only remove the entry" : "Only remove the entry"),
-                        React.createElement("button", { className: "btn btn-ghost btn-sm", type: "button", onClick: () => setUndoAsk(null) }, "Cancel"))) : null);
-                }))));
+        return React.createElement(Sheet, { title: "Transaction History", subtitle: `${sorted.length} transaction${sorted.length === 1 ? '' : 's'}`, onClose: () => setShowTxHistory(false) },
+          React.createElement("div", { className: "tx-filter-row" },
+            txMarkets.map(m => React.createElement("button", {
+              key: m,
+              className: `tx-filter-btn ${txFilter === m ? 'active' : ''}`,
+              onClick: () => setTxFilter(m)
+            }, m === 'all' ? 'All' : m))),
+          sorted.length === 0
+            ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions recorded yet.")
+            : sorted.map(tx => {
+              const isBuy = tx.type === 'buy';
+              // 'fee' = a coin fee taken by a crypto exchange (Luno import): it
+              // removes coins and costs nothing, so it is neither a buy nor a sale.
+              const isFee = tx.type === 'fee';
+              const total = tx.shares * tx.price;
+              // A trade logged with its own currency (Luno: rand) prints in it;
+              // older entries carry none and keep the market's symbol.
+              const ccy = tx.currency ? (CURRENCY_SYMBOLS[tx.currency] || tx.currency + ' ') : (MARKET_CURRENCY[tx.market] || MARKET_CURRENCY.US).sym;
+              const unit = tx.market === 'CRYPTO' ? ' coins @ ' : ' shares @ ';
+              return React.createElement("div", { key: tx.id, className: "transaction-row" + (undoAsk && undoAsk.id === tx.id ? " asking" : "") },
+                React.createElement("div", { className: "transaction-info" },
+                  React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+                    React.createElement("span", { className: `tx-type-badge ${isFee ? 'fee' : isBuy ? 'buy' : 'sell'}` }, isFee ? 'FEE' : isBuy ? 'BUY' : 'SELL'),
+                    React.createElement("span", { style: { fontWeight: 600, fontSize: 13 } }, tx.ticker),
+                    React.createElement("span", { className: "market-badge" }, tx.market)),
+                  React.createElement("div", { className: "text-xs text-dim" },
+                    React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(tx.shares)),
+                    isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, PBCore.fmtPrice(tx.price)],
+                    tx.notes ? ' \xB7 ' + tx.notes : '',
+                    React.createElement("button", { className: "text-btn", type: "button", "aria-label": `Undo the ${tx.ticker} ${isFee ? 'fee' : isBuy ? 'buy' : 'sale'}`, onClick: () => isBuy ? confirmUndoBuy(tx) : confirmUndo(tx) }, "Undo"))),
+                React.createElement("div", { style: { textAlign: 'right' } },
+                  React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
+                    isFee ? '-' + PBCore.fmtQty(tx.shares) + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
+                  React.createElement("div", { className: "text-xs text-dim" },
+                    new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))),
+                undoAsk && undoAsk.id === tx.id ? React.createElement("div", { className: "undo-ask", role: "group", "aria-label": `Undo the ${tx.ticker} buy` },
+                  React.createElement("p", null, undoAsk.full
+                    ? `Your ${tx.ticker} holding was changed by hand, so Playbook can't tell if this buy is still in it. Is it?`
+                    : `Playbook can't work out your ${tx.ticker} holding without this buy. You can remove the entry here and correct the holding yourself.`),
+                  React.createElement("div", { className: "undo-ask-actions" },
+                    undoAsk.full ? React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('full') }, "Yes, take it off") : null,
+                    React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('entry') }, undoAsk.full ? "No, only remove the entry" : "Only remove the entry"),
+                    React.createElement("button", { className: "btn btn-ghost btn-sm", type: "button", onClick: () => setUndoAsk(null) }, "Cancel"))) : null);
+            }));
       })(),
       // Contribution modal
       contribModalOpen ? React.createElement(ContributionModal, {

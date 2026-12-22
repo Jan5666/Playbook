@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v145`), or installed PWAs serve stale assets offline.
+`playbook-shell-v146`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -687,6 +687,8 @@ Adding a **new runtime file** additionally requires ALL of:
   44px (small controls get an invisible `::after`), and coloured text uses `--link` / `--warn` because `--brand` and
   `--amber` are too faint as small text. Judge it on a screenshot of the WHOLE phone screen, never a cropped card.
   `growth-ui.test.mjs` checks all of it, contrast included.
+- **A new Dashboard sheet is `Sheet` (pb-views.js), never a hand-built `.modal`**: it holds the swipe-down-to-close and the page lock.
+  Three hand-built ones had neither, so on the iPhone the swipe scrolled the page behind. `growth-ui.test.mjs`, `verify-modals.mjs` §8.
 - **Never let iOS draw a date box you care about**: it puts the text at the top edge. `.growth-date` prints the date itself
   and lays the real input over it, invisible.
 - **The transaction log's prices are not proof of what was paid.** Rand coins bought before 22 Dec 2026 have no `currency`
