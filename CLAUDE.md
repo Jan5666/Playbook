@@ -69,6 +69,8 @@ node --check app.js
 # webpush crypto tests need a dep once:  cd backend/test && npm install
 
 # Deploy: push to main = live site (Pages workflow stages an ALLOWLIST, static.yml).
+# It tries the Pages step three times, because GitHub often can't see a fresh upload yet.
+# A yellow/red first try inside a GREEN run is that, and needs nothing from you.
 # The Worker NEVER auto-deploys — Jan runs:  cd backend && npx wrangler deploy
 ```
 
