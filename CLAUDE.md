@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (71)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (72)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v142`), or installed PWAs serve stale assets offline.
+`playbook-shell-v143`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -679,6 +679,10 @@ Adding a **new runtime file** additionally requires ALL of:
 - **"Without new deposits" on that chart freezes the portfolio** on the first day shown (`growthSeries({ freeze })`): the
   shares and sale cash held then, priced forward. Later buys AND sells are ignored, by Jan's choice. "Your buys and sells
   since" is counted from the trades, never from deposits, or money not yet spent would read as a trading loss.
+- **New Dashboard UI uses the `--t-*` text styles and two rows: `switchRow` / `linkRow`** (pb-views.js, `.opt-*` in
+  styles.css). The sizes are Apple's iOS text styles, gaps are 4/8/12/16/24, tap areas at least 44px, and coloured text
+  uses `--link` / `--warn` because `--brand` and `--amber` are too faint as small text. Don't add another one-off font size
+  or an underlined link. `growth-ui.test.mjs` checks all of it, contrast included.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

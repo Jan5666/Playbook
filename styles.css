@@ -31,6 +31,20 @@
      the row is deliberately below this weight — the Holdings P/L (which now sits
      under the value, not beside it) and both day-move chips. */
   --row-figure: 12.5px;
+  /* Text sizes for the growth card, the Growth Tracker and their sheets: Apple's iOS
+     text styles (size/line). Pick one of these, not a new number: this screen had seven
+     sizes between 9 and 15px, which is what made it look unfinished. Gaps are 4, 8, 12,
+     16 or 24. */
+  --t-figure: 700 28px/34px var(--mono);
+  --t-title: 600 17px/22px var(--sans);
+  --t-row: 400 15px/20px var(--sans);
+  --t-row-strong: 600 15px/20px var(--sans);
+  --t-note: 400 13px/18px var(--sans);
+  --t-note-strong: 600 13px/18px var(--sans);
+  /* Coloured TEXT. --brand and --amber are fills: as small text they miss the 4.5:1
+     contrast minimum (brand on both themes, amber on the light one). */
+  --link: #a3a3fb;
+  --warn: #f5a524;
   /* THE day-move chip, one size for both tabs. These two used to differ on
      purpose (the watchlist chip was the card's headline, the holdings chip a
      middle-column accent) — that rationale is retired: Jan wants the two tabs to
@@ -78,6 +92,8 @@
   --rose: #e11d48;
   --amber: #d97706;
   --purple: #9333ea;
+  --link: #4f4fc4;
+  --warn: #a84d08;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1191,22 +1207,94 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .seg-toggle .seg-opt.active {
   background: var(--accent, #6366f1); color: #fff;
 }
-.sales-total, .sales-row-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sales-total { padding: 6px 0; }
-.sales-head { margin: 20px 0 6px; }
-.sales-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.sales-row-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* ── Rows: a label (with one quiet line under it) and a switch or a value. The whole row
+   is the button, so it is never under the 44px a thumb needs. ── */
+.opt-list { border-radius: 12px; background: var(--bg-elev); overflow: hidden; }
+.opt-list.plain { border-radius: 0; background: none; border-top: 1px solid var(--border); }
+.opt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 12px 16px; text-align: left; color: var(--text); }
+.opt-list.plain .opt-row { padding-left: 0; padding-right: 0; }
+.opt-row + .opt-row { border-top: 1px solid var(--border-strong); }
+.opt-list.plain .opt-row + .opt-row { border-top-color: var(--border); }
+button.opt-row { cursor: pointer; transition: opacity 0.15s; }
+button.opt-row:active { opacity: 0.6; }
+.opt-text { flex: 1 1 auto; min-width: 0; }
+.opt-label, .opt-help { display: block; }
+.opt-label { font: var(--t-row); }
+.opt-help { font: var(--t-note); color: var(--text-muted); margin-top: 2px; }
+.opt-value { flex: 0 0 auto; font: var(--t-row-strong); font-variant-numeric: tabular-nums; }
+.opt-value.muted, .sales-amount.muted { color: var(--text-muted); font-weight: 400; }
+.opt-chevron { flex: 0 0 auto; color: var(--text-muted); margin-right: -4px; }
+.opt-switch { position: relative; flex: 0 0 auto; width: 44px; height: 26px; border-radius: 13px; background: var(--border-strong); transition: background 0.18s ease; }
+.opt-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.opt-switch.on { background: var(--brand); }
+.opt-switch.on::after { transform: translateX(18px); }
+/* A link inside or under text. The ::after makes the area a finger can hit taller. */
+.text-btn { position: relative; padding: 0; min-height: 0; font: var(--t-note-strong); color: var(--link); cursor: pointer; }
+.text-btn::after { content: ''; position: absolute; inset: -13px -8px; }
+.text-btn:active { opacity: 0.6; }
+.transaction-info .text-btn { margin-left: 8px; }
+
+/* A choice between two or three equals: a quiet track, the chosen one raised. */
+.growth-ranges, .seg-toggle.quiet {
+  display: flex; gap: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--bg-elev);
+}
+.growth-ranges .chart-range-btn, .seg-toggle.quiet .seg-opt {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0 4px; border: 0; border-radius: 8px;
+  font: var(--t-note-strong); letter-spacing: 0; color: var(--text-muted); background: none;
+}
+.growth-ranges .chart-range-btn::after, .seg-toggle.quiet .seg-opt::after { content: ''; position: absolute; inset: -5px 0; }
+.growth-ranges .chart-range-btn.active, .seg-toggle.quiet .seg-opt.active {
+  color: var(--text); background: var(--seg-on, #48484f); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+:root[data-theme="light"] .growth-ranges, :root[data-theme="light"] .seg-toggle.quiet { --seg-on: #fff; }
+
+/* Sales and cash, and the deposits list. The sheet's own gap would come on top of these
+   margins, and a flex column would squash a list to nothing. */
+.modal-body.sales-sheet, .modal-body.cash-sheet { gap: 0; }
+.sales-sheet > *, .cash-sheet > * { flex-shrink: 0; }
+.sheet-title { font: var(--t-title); margin-top: 32px; }
+.sheet-help { font: var(--t-note); color: var(--text-muted); margin-top: 8px; }
+.sheet-title + .sheet-help { margin-top: 4px; }
+.sales-all { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--border); font: var(--t-row); }
+.sales-row { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); font: var(--t-row); }
+.sales-row:last-child { border-bottom: 0; }
+.sales-row b, .sales-all b { font-weight: 600; }
+.sales-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sales-row-head { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+.sales-row-top + .sales-meta { margin-top: -8px; }
+.sales-meta { font: var(--t-note); color: var(--text-muted); }
+.sales-amount { flex: 0 0 auto; font: var(--t-row-strong); }
+.sales-actions { display: flex; gap: 24px; }
 .sales-cost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sales-cost .input-prefix-wrap { flex: 1; }
-.sales-edit { background: none; border: 0; padding: 8px; margin: -8px 0; color: var(--text); text-decoration: underline; font-size: inherit; }
-.sales-check { color: var(--amber); font-weight: 600; }
+.sales-check { color: var(--warn); }
+.cash-sheet .transaction-row { padding: 12px 0; }
+.cash-sheet .transaction-date, .cash-sheet .transaction-amount { font: var(--t-row); }
+.cash-sheet .transaction-amount, .cash-sheet .transaction-summary { font: var(--t-row-strong); }
+.cash-sheet .transaction-note { font: var(--t-note); color: var(--text-muted); }
+.cash-sheet .transaction-summary { margin: 0; padding: 16px 0 0; border: 0; }
+.cash-sheet .transaction-row .btn { position: relative; }
+.cash-sheet .transaction-row .btn::after { content: ''; position: absolute; inset: -8px; }
+.cash-sheet .opt-list { margin-bottom: 12px; }
+
+/* "Your records don't add up yet": one notice, with what to do as rows inside it. */
 .records-gap {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
-  font-size: 13px; line-height: 19px; color: var(--text-muted);
+  border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--amber) 6%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--amber) 24%, transparent);
 }
-.records-gap-title { font-size: 15px; font-weight: 700; color: var(--amber); }
+.records-gap-head { display: flex; gap: 12px; padding: 16px; }
+.records-gap-head > svg { flex: 0 0 auto; color: var(--warn); }
+.records-gap-title { font: var(--t-row-strong); }
+.records-gap-text { font: var(--t-note); color: var(--text-muted); margin-top: 4px; }
 .records-gap .mono { color: var(--text); font-weight: 600; }
-.summary-check { background: none; border: 0; padding: 10px 8px; margin: -10px 0; font-size: 12px; font-weight: 600; color: var(--amber); text-decoration: underline; }
+.records-gap .opt-row { border-top: 1px solid color-mix(in srgb, var(--amber) 18%, transparent); }
+.records-gap .opt-row .opt-label { font-weight: 600; }
+.summary-check { position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 0; min-height: 0; font: 600 12px/18px var(--sans); color: var(--warn); }
+.summary-check::after { content: ''; position: absolute; inset: -20px -12px -10px; }
+.summary-check:active { opacity: 0.6; }
 .split-notice { display: flex; flex-direction: column; gap: 8px; border-color: var(--accent); }
 .split-notice-title { display: flex; align-items: center; gap: 7px; font-weight: 700; }
 .split-notice-more { margin-right: auto; align-self: center; }
@@ -1219,35 +1307,26 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .growth-tracker-card {
   padding: 20px;
 }
-.growth-tracker-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
+.growth-tracker-header { margin-bottom: 0; }
 .growth-tracker-title {
-  font-size: 16px;
-  font-weight: 700;
+  font: var(--t-title);
   letter-spacing: -0.02em;
   color: var(--text);
 }
-.growth-tracker-subtitle {
-  font-size: 11px;
-  color: var(--text-dim);
-  margin-top: 2px;
-}
 .growth-deposit-btn {
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 5px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--sans);
+  color: var(--text);
+  font: var(--t-note-strong);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -1260,9 +1339,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   gap: 0;
 }
 .growth-stat {
-  padding: 20px 0;
+  padding: 24px 0;
   position: relative;
 }
+.growth-stat:last-child { padding-bottom: 0; }
 .growth-stat + .growth-stat {
   border-top: 1px solid var(--border);
 }
@@ -1270,25 +1350,26 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .growth-stat-label {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--t-row-strong);
   letter-spacing: -0.01em;
   color: var(--text);
 }
 .growth-stat-sub {
-  font-size: 11px;
-  color: var(--text-dim);
+  font: var(--t-note);
+  color: var(--text-muted);
 }
 .growth-currency-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  margin-bottom: 6px;
-  border-radius: 10px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  margin-bottom: 8px;
+  border-radius: 12px;
   background: var(--bg-elev);
   transition: background 0.15s;
 }
@@ -1311,6 +1392,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   padding: 3px 8px;
   border-radius: 6px;
 }
+.growth-currency-row .market-badge { padding: 0; background: none; border: 0; }
 .growth-val.up { color: var(--emerald); }
 .growth-val.down { color: var(--rose); }
 .growth-pct.up {
@@ -1321,18 +1403,8 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   color: var(--rose);
   background: color-mix(in srgb, var(--rose) 12%, transparent);
 }
-.growth-contrib-total {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; margin-top: 12px;
-  padding: 8px 14px; cursor: pointer;
-  background: var(--bg-elev); border: none; color: var(--text-muted);
-  border-radius: 8px;
-  transition: background 0.15s, color 0.15s;
-  width: 100%;
-}
-.growth-contrib-total:active { opacity: 0.7; }
-.growth-contrib-total .mono { color: var(--text); font-weight: 600; }
-.growth-contrib-total .icon { margin-left: auto; opacity: 0.4; }
+.growth-stat > .opt-list, .growth-stat-note { margin-top: 12px; }
+.growth-stat-note { font: var(--t-note); color: var(--text-muted); }
 .transaction-row {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 0; border-bottom: 1px solid var(--border);
@@ -3388,14 +3460,14 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .chart-line-wrap { width: 100%; }
 /* Headline: profit over the period, or the touched day's value. Fixed heights: neither
    touching the graph nor the prices landing may move the cards below. */
-.growth-head { margin-bottom: 6px; }
-.growth-head-main { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 24px; color: var(--text-dim); }
-.growth-big { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
+.growth-head { margin-bottom: 4px; }
+.growth-head-main { display: flex; align-items: center; gap: 12px; min-height: 34px; font: var(--t-figure); color: var(--text-dim); }
+.growth-big { font: var(--t-figure); letter-spacing: -0.02em; color: var(--text); }
 .growth-big.text-up { color: var(--emerald); }
 .growth-big.text-down { color: var(--rose); }
-.growth-big.val-blur, .growth-head-sub .val-blur, .growth-foot .val-blur { filter: blur(7px); }
-.growth-head .growth-pct { margin-left: 0; }
-.growth-head-sub { font-size: 12px; line-height: 18px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.growth-big.val-blur, .growth-head-sub .val-blur, .growth-legend .val-blur, .opt-help .val-blur { filter: blur(7px); }
+.growth-head .growth-pct { margin-left: 0; font: var(--t-note-strong); }
+.growth-head-sub { font: var(--t-note); margin-top: 4px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Drawn at its real width in pixels, so labels stay 11px on every screen. pan-y: a
    sideways drag reads the graph, an up-down one still scrolls the page. */
 .chart-line-svg {
@@ -3418,33 +3490,32 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
 /* The card's own colour around the letters keeps them readable over a line. */
 .growth-end {
-  fill: var(--text); font-size: 12px; font-weight: 700; font-family: var(--mono);
+  fill: var(--text); font-size: 13px; font-weight: 700; font-family: var(--mono);
   paint-order: stroke; stroke: var(--bg-raised); stroke-width: 4px; stroke-linejoin: round;
 }
-.growth-ranges { display: flex; gap: 2px; margin-top: 8px; }
-.growth-ranges .chart-range-btn { flex: 1 1 0; min-height: 36px; padding: 0; font-size: 12px; letter-spacing: 0.02em; color: var(--text-muted); }
-.growth-ranges .chart-range-btn.active { color: var(--text); }
-.growth-pills { display: flex; gap: 8px; margin-top: 10px; }
-.growth-pill {
-  min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 12px; font-weight: 600;
-  color: var(--text-muted); border: 1px solid var(--border-strong);
-}
-.growth-pill.active { color: var(--text); background: color-mix(in srgb, var(--brand) 22%, transparent); border-color: var(--brand); }
-.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.growth-date { display: block; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.growth-ranges { margin: 16px 0 12px; }
+.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0 8px; }
+.growth-date { display: block; min-width: 0; font: var(--t-note); color: var(--text-muted); }
 /* 16px: iOS zooms the whole page in on a smaller box. */
-.growth-date input { display: block; width: 100%; min-width: 0; min-height: 40px; margin-top: 4px; padding: 0 8px; font-size: 16px; }
-.growth-dates-note { grid-column: 1 / -1; font-size: 12px; line-height: 18px; color: var(--text-muted); }
-.growth-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 18px; margin-top: 10px; font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.growth-date input {
+  position: relative; display: block; width: 100%; min-width: 0; height: 44px; margin-top: 4px; padding: 0 12px; font: 400 16px/22px var(--sans);
+  color: var(--text); background: var(--bg-elev); border: 1px solid transparent; border-radius: 10px; -webkit-appearance: none; appearance: none;
+}
+.growth-date input:focus { outline: none; border-color: var(--brand); }
+.growth-date input::-webkit-date-and-time-value { text-align: left; }
+/* The whole box opens the calendar, not just a small icon at its end. */
+.growth-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.growth-dates-note { grid-column: 1 / -1; font: var(--t-note); color: var(--warn); }
+.growth-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 18px; margin-top: 8px; font: var(--t-note); color: var(--text-muted); }
+.growth-notes { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); font: var(--t-note); color: var(--text-muted); }
 .growth-key::before {
   content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle;
   border-top: 2px solid var(--brand);
 }
 .growth-key.in::before { border-top: 2px dashed var(--text-muted); }
 .growth-key.real::before { border-top-color: var(--text-dim); }
-.growth-note { flex-basis: 100%; }
 .growth-since { font-weight: 600; }
-.growth-retry { padding: 0; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: underline; }
+.chart-line-wrap > .opt-list:last-child .opt-row:last-child { padding-bottom: 4px; }
 .chart-empty {
   display: flex; align-items: center; justify-content: center;
   min-height: 120px;
@@ -4005,7 +4076,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .contrib-import-link:hover { border-color: var(--blue); color: var(--blue); }
 
 /* ── Growth tracker header actions ───────────────────────────────────────── */
-.growth-tracker-actions { display: flex; align-items: center; gap: 6px; }
+.growth-tracker-actions { display: flex; gap: 8px; margin-top: 12px; }
 .growth-deposit-btn.ghost { background: transparent; }
 
 /* ── Cash-flow (deposit/withdrawal) import review ────────────────────────── */
