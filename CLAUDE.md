@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (72)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (73)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v143`), or installed PWAs serve stale assets offline.
+`playbook-shell-v144`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -662,7 +662,9 @@ Adding a **new runtime file** additionally requires ALL of:
   Rules: `docs/superpowers/specs/2026-12-22-records-add-up-design.md`; `records-gap.test.mjs`.
 - **Undoing a sale (`PBCore.undoSale`) must equal never having recorded it**, for the holding AND every later sale's cost.
   A sale stores `soldFrom` + `removed` for that; anything new that takes shares off a holding must store them too.
-  `undo-sale.test.mjs` replays thousands of random books.
+  `undo-sale.test.mjs` replays thousands of random books. **`undoBuy` is the same for a buy** (`boughtInto` on the buy, `buyId`
+  on its TFSA deposit; anything new that adds shares must store them), with one more duty: people repair a wrong buy by editing
+  or deleting the holding, so it only takes shares off when they are still in it, and asks when it can't tell. `undo-buy.test.mjs`.
 - **A foreign deposit dated before today is stored with `fxRateAtContrib: null`** until an effect finds that day's
   rate; never fill it with today's.
 - **The live Worker says how old it is.** `/health` returns `PBCore.WORKER_VERSION`; Settings -> Connections compares.

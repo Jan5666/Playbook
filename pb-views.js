@@ -2122,6 +2122,7 @@ function DashboardView(_ref6) {
     onSetBuySource,
     onSetSaleCost,
     onUndoSale,
+    onUndoBuy,
     displayCurrency,
     onSetDisplayCurrency,
     fxRates,
@@ -2134,6 +2135,21 @@ function DashboardView(_ref6) {
     const fee = tx.type === 'fee', what = tx.market === 'CRYPTO' ? 'coins' : 'shares';
     if (window.confirm(`Undo this ${tx.ticker} ${fee ? 'fee' : 'sale'} of ${tx.date}? The ${what} go back into your holdings and the ${fee ? 'fee is' : 'sale and its cash are'} removed.`)) onUndoSale(tx.id);
   };
+  // The transaction whose buy we can't undo without asking: { id, full }.
+  const [undoAsk, setUndoAsk] = useState(null);
+  const confirmUndoBuy = tx => {
+    const plan = PBCore.undoBuy({ positions, transactions, tfsaDeposits, rates: fxRates?.rates || null }, tx.id);
+    if (plan.reason === 'ask') { setUndoAsk({ id: tx.id, full: plan.full }); return; }
+    if (!plan.ok) { onUndoBuy(tx.id); return; }   // refused: the message says why
+    const what = tx.market === 'CRYPTO' ? 'coins' : 'shares';
+    const left = positions.some(p => p.ticker === tx.ticker && p.market === tx.market && plan.positions.some(q => q.id === p.id));
+    const effect = plan.kind === 'entry' ? (positions.some(p => p.ticker === tx.ticker && p.market === tx.market)
+        ? `Your ${tx.ticker} holding doesn't include it any more` : `You don't hold ${tx.ticker} any more`) + ', so only this history entry is removed.'
+      : left ? `The ${what} come off your ${tx.ticker} holding and the buy is removed.` : `Your ${tx.ticker} holding and the buy are removed.`;
+    const tfsa = tx.market !== 'TFSA' ? '' : plan.removed.length ? ' So is the TFSA deposit it logged.' : ' Your TFSA deposits are not changed.';
+    if (window.confirm(`Undo this ${tx.ticker} buy of ${tx.date}? ${effect}${tfsa}`)) onUndoBuy(tx.id);
+  };
+  const answerUndo = choice => { onUndoBuy(undoAsk.id, choice); setUndoAsk(null); };
   const prices = PBStore.usePricesMap();
   const computeStats = list => {
     let cost = 0, value = 0, hasAllPrices = true;
@@ -2466,7 +2482,7 @@ function DashboardView(_ref6) {
                   // older entries carry none and keep the market's symbol.
                   const ccy = tx.currency ? (CURRENCY_SYMBOLS[tx.currency] || tx.currency + ' ') : (MARKET_CURRENCY[tx.market] || MARKET_CURRENCY.US).sym;
                   const unit = tx.market === 'CRYPTO' ? ' coins @ ' : ' shares @ ';
-                  return React.createElement("div", { key: tx.id, className: "transaction-row" },
+                  return React.createElement("div", { key: tx.id, className: "transaction-row" + (undoAsk && undoAsk.id === tx.id ? " asking" : "") },
                     React.createElement("div", { className: "transaction-info" },
                       React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
                         React.createElement("span", { className: `tx-type-badge ${isFee ? 'fee' : isBuy ? 'buy' : 'sell'}` }, isFee ? 'FEE' : isBuy ? 'BUY' : 'SELL'),
@@ -2476,12 +2492,20 @@ function DashboardView(_ref6) {
                         React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(tx.shares)),
                         isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, PBCore.fmtPrice(tx.price)],
                         tx.notes ? ' \xB7 ' + tx.notes : '',
-                        isBuy ? null : React.createElement("button", { className: "text-btn", type: "button", "aria-label": `Undo the ${tx.ticker} ${isFee ? 'fee' : 'sale'}`, onClick: () => confirmUndo(tx) }, "Undo"))),
+                        React.createElement("button", { className: "text-btn", type: "button", "aria-label": `Undo the ${tx.ticker} ${isFee ? 'fee' : isBuy ? 'buy' : 'sale'}`, onClick: () => isBuy ? confirmUndoBuy(tx) : confirmUndo(tx) }, "Undo"))),
                     React.createElement("div", { style: { textAlign: 'right' } },
                       React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
                         isFee ? '-' + PBCore.fmtQty(tx.shares) + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
                       React.createElement("div", { className: "text-xs text-dim" },
-                        new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))));
+                        new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))),
+                    undoAsk && undoAsk.id === tx.id ? React.createElement("div", { className: "undo-ask", role: "group", "aria-label": `Undo the ${tx.ticker} buy` },
+                      React.createElement("p", null, undoAsk.full
+                        ? `Your ${tx.ticker} holding was changed by hand, so Playbook can't tell if this buy is still in it. Is it?`
+                        : `Playbook can't work out your ${tx.ticker} holding without this buy. You can remove the entry here and correct the holding yourself.`),
+                      React.createElement("div", { className: "undo-ask-actions" },
+                        undoAsk.full ? React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('full') }, "Yes, take it off") : null,
+                        React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answerUndo('entry') }, undoAsk.full ? "No, only remove the entry" : "Only remove the entry"),
+                        React.createElement("button", { className: "btn btn-ghost btn-sm", type: "button", onClick: () => setUndoAsk(null) }, "Cancel"))) : null);
                 }))));
       })(),
       // Contribution modal

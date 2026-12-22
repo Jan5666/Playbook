@@ -1137,13 +1137,14 @@
     const sameHolding = p => !moved && (!from || from.id === p.id);
     const later = new Map();
     for (const t of since) {
-      if (t.type === 'buy') { moved = true; continue; }
+      if (t.type === 'buy') { moved = true; later.set(t, staleRecord(t)); continue; }
       const f = t.soldFrom;
       if (!f || positionCostCcy(f) !== ccy) continue;
       if (sameHolding(f)) cost = f.costBasis;
       if (cost == null) continue;
       const avg = (f.shares * f.costBasis + back * cost) / (f.shares + back);
-      later.set(t, { ...t, soldFrom: { ...f, shares: tidyShares(f.shares + back), costBasis: avg },
+      later.set(t, { ...t, soldFrom: { ...f, shares: tidyShares(f.shares + back), costBasis: avg,
+        ...(from && from.purchaseDate < f.purchaseDate ? { purchaseDate: from.purchaseDate } : {}) },
         ...(t.costBasis > 0 && f.costBasis > 0 ? { costBasis: t.costBasis * avg / f.costBasis } : {}) });
       cost -= t.removed * (avg - f.costBasis) / back;
     }
@@ -1205,9 +1206,138 @@
       const logged = [...(tfsaDeposits || []), ...deposits].filter(d => d && d.source === 'purchase' && here(d) && d.date === day).reduce((n, d) => n + (Number(d.amount) || 0), 0);
       const due = txs.filter(x => x && x.type === 'buy' && x.market === 'TFSA' && here(x) && txDay(x) === day).reduce((n, x) => n + splitBuy(x.shares * x.price, x.fromSales).deposit, 0);
       const amount = Math.round(Math.min(t.fromSales - (now.fromSales || 0), due - logged) * 100) / 100;
-      if (amount > 0) deposits.push({ id: uid(), amount, date: day, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker });
+      if (amount > 0) deposits.push({ id: uid(), amount, date: day, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id });
     }
     return { transactions: txs, deposits };
+  }
+
+  // ─── Undoing a buy ───────────────────────────────────────────────────────────
+  // What the holding was before a buy (shares: 0 = the buy started it), stored on the buy.
+  // `lot` = its cost per share as it was averaged in, when that took an exchange rate.
+  function boughtRecord(before, after, shares, ccy) {
+    if (!before) return { id: after.id, shares: 0 };
+    return { id: after.id, shares: before.shares, costBasis: before.costBasis, fxRateAtCost: before.fxRateAtCost,
+      ...(ccy !== positionCostCcy(after) ? { lot: (after.shares * after.costBasis - before.shares * before.costBasis) / shares } : {}) };
+  }
+  // An earlier trade was undone, so what this buy was added to is no longer true.
+  function staleRecord(t) {
+    const { id, lot } = t.boughtInto || {};
+    return id ? { ...t, boughtInto: lot != null ? { id, lot } : { id } } : t;
+  }
+  // How many shares a sale or fee really took off the holding.
+  const tookOff = t => t.removed > 0 ? t.removed : t.shares + coinFee(t);
+  // The TFSA deposits this buy logged. Older ones carry no buyId: found by share, day and amount.
+  function buyDeposits(tx, tfsaDeposits) {
+    if (tx.market !== 'TFSA') return [];
+    const all = (tfsaDeposits || []).filter(d => d && d.source === 'purchase'), mine = all.filter(d => d.buyId === tx.id);
+    const paid = tx.shares * tx.price, near = (a, b) => Math.abs(a - b) < 0.01;
+    const due = splitBuy(paid, tx.fromSales).deposit - mine.reduce((n, d) => n + Number(d.amount), 0);
+    const old = due > 0.005 || !mine.length ? all.find(d => !d.buyId && d.ticker === tx.ticker && d.date === txDay(tx) && (near(d.amount, due) || (!mine.length && near(d.amount, paid)))) : null;
+    return old ? [...mine, old] : mine;
+  }
+  // Take a buy back out as if it was never recorded. Pure. People repair a wrong buy by
+  // editing or deleting the holding, so the shares only come off when they are still in it.
+  // Returns { ok: true, kind: 'full'|'entry', positions, transactions, tfsaDeposits, removed,
+  // needsRate } ('entry' = only the history entry goes; `removed` = its TFSA deposits), or
+  // { ok: false, reason }: 'gone', 'sold' (undo that sale first), 'rate', or 'ask' when only
+  // the user knows, with `full` = whether taking the shares off is possible. `choice`
+  // ('full' or 'entry') answers it. `dayRates` = rates on the day of the buy.
+  // The other way round from undoSale: the shares are carried forward past later sales, and
+  // each of those is given the average it would have had without them.
+  function undoBuy({ positions, transactions, tfsaDeposits, rates, dayRates }, id, choice) {
+    const all = transactions || [], list = positions || [];
+    const at = all.findIndex(t => t && t.id === id && t.type === 'buy');
+    if (at < 0) return { ok: false, reason: 'gone' };
+    const tx = all[at], day = txDay(tx), had = tx.boughtInto || null, qty = tx.shares;
+    const removed = buyDeposits(tx, tfsaDeposits);
+    const done = (kind, next, later, needsRate) => ({ ok: true, kind, removed, needsRate: needsRate || null, positions: next,
+      transactions: all.filter(t => t !== tx).map(t => (later && later.get(t)) || t), tfsaDeposits: (tfsaDeposits || []).filter(d => !removed.includes(d)) });
+    if (choice === 'entry') return done('entry', list);
+    const ask = full => ({ ok: false, reason: 'ask', full });
+    const same = p => p.ticker === tx.ticker && p.market === tx.market;
+    const row = (had && list.find(p => p.id === had.id)) || list.find(same) || null;
+    const mine = t => same(t) || (!!row && t.ticker === row.ticker && t.market === row.market);
+    const since = all.slice(at + 1).filter(t => t && mine(t));
+    const tiny = tx.market === 'CRYPTO' ? 1e-8 : 0.0002;
+    const slack = n => Math.max(tiny, Math.abs(n) * 1e-6);
+    if (!row) {
+      // Sold out, or the holding was deleted? A sale that left shares behind means deleted.
+      const last = since[since.length - 1];
+      const deleted = !since.some(t => t.type !== 'buy') || last.type === 'buy' || (last.soldFrom && last.soldFrom.shares - last.removed > slack(last.removed));
+      return deleted ? done('entry', list) : { ok: false, reason: 'sold' };
+    }
+    if (row.shares < qty - slack(qty)) {
+      return since.some(t => t.type !== 'buy') ? { ok: false, reason: 'sold' } : done('entry', list);
+    }
+    // Fewer shares than the history adds up to: something was edited by hand, and that may
+    // have been this buy. (More is normal: shares from before the app kept a history.)
+    const untouched = had && !since.length && Math.abs(had.shares + qty - row.shares) <= slack(row.shares);
+    const logged = all.filter(t => t && mine(t)).reduce((n, t) => n + (t.type === 'buy' ? t.shares : -tookOff(t)), 0);
+    const edited = !untouched && row.shares < logged - slack(logged);
+    // A split was answered since: this buy is in the old count, the holding in the new one.
+    if ((row.splitsSeen || []).some(d => d > day)) return ask(false);
+    if (edited && choice !== 'full') return ask(true);
+
+    const ccy = positionCostCcy(row), empties = row.shares - qty <= tiny;
+    let lot = had && had.lot != null ? had.lot : null;
+    if (lot == null && (!empties || since.some(t => t.type !== 'buy'))) {
+      // Rand coin buys were once saved without their currency, so those can't be trusted.
+      if (tx.market === 'CRYPTO' && !tx.currency && !had && ccy !== marketCurrency('CRYPTO')) return ask(false);
+      lot = convertCcy(tx.price, txCcy(tx), ccy, dayRates || rates);
+      if (lot == null) return { ok: false, reason: 'rate' };
+    }
+    // Shares held just before each later entry, worked back from now.
+    const heldAt = new Map();
+    let held = row.shares;
+    since.slice().reverse().forEach(t => { held += t.type === 'buy' ? -t.shares : tookOff(t); heldAt.set(t, held); });
+    // `over` = what the extra shares still add to the cost. `closed` = without them nothing
+    // would be held at this point, so the next buy would have started the holding.
+    let over = qty * (lot || 0), closed = held - qty <= tiny, start = null, bought = false;
+    const from = p => start && start > String(p.purchaseDate || '') ? { purchaseDate: start } : {};
+    const later = new Map();
+    for (const t of since) {
+      if (t.type === 'buy') {
+        bought = true;
+        later.set(t, staleRecord(t));
+        if (closed) { start = txDay(t); closed = false; }
+        continue;
+      }
+      const f = t.soldFrom && positionCostCcy(t.soldFrom) === ccy ? t.soldFrom : null;
+      const n = f ? f.shares : heldAt.get(t), out = tookOff(t), without = n - qty;
+      if (without < out - slack(out)) return { ok: false, reason: 'sold' };
+      closed = without - out <= tiny;
+      // An older sale has no record; unless its cost was typed in, it went out at the average.
+      const avg = f ? f.costBasis : t.costBasis > 0 ? null : convertCcy(workOutSaleCost(t, all, list, rates), txCcy(t), ccy, rates);
+      if (!(avg > 0)) continue;
+      const now = (n * avg - over) / without;
+      if (!(now > 0)) return ask(false);
+      if (f) later.set(t, { ...t, soldFrom: { ...f, shares: tidyShares(without), costBasis: now, ...from(f) },
+        ...(t.costBasis > 0 ? { costBasis: t.costBasis * now / avg } : {}) });
+      over -= out * (avg - now);
+    }
+    if (empties) return done('full', list.filter(p => p !== row), later);
+
+    const shares = tidyShares(row.shares - qty), notes = row.notes || '', tail = '; ' + tx.notes;
+    const next = { ...row, shares, ...from(row), ...(tx.notes && notes.endsWith(tail) ? { notes: notes.slice(0, -tail.length) } : {}) };
+    let needsRate = null;
+    if (untouched) {
+      // Straight back to what it was, unless the average was corrected by hand since.
+      const blended = (had.shares * had.costBasis + qty * lot) / (had.shares + qty);
+      if (Math.abs(blended - row.costBasis) <= 1e-6 * blended) next.costBasis = had.costBasis;
+      next.shares = had.shares;
+    } else {
+      next.costBasis = (row.shares * row.costBasis - over) / (row.shares - qty);
+      if (!(next.costBasis > 0)) return ask(false);
+    }
+    // The newest buy's rate is the one a holding keeps (mergeTopUp).
+    if (!bought && txCcy(tx) === ccy) {
+      if (had && had.fxRateAtCost > 0) next.fxRateAtCost = had.fxRateAtCost;
+      else {
+        const left = all.filter(t => t && t !== tx && t.type === 'buy' && mine(t)).map(txDay).sort();
+        needsRate = { id: row.id, date: left.pop() || row.purchaseDate, currency: ccy };
+      }
+    }
+    return done('full', list.map(p => p === row ? next : p), later, needsRate);
   }
 
   // ─── Share splits: offer, never apply silently ───────────────────────────────
@@ -1654,6 +1784,7 @@
           const dayRates = rateOn ? Object.assign({ USD: 1 }, rates || {}, { [ccy]: rateOn }) : rates;
           const m = mergeTopUp(ex, coins, price, ccy, rateOn, dayRates);
           next[idx] = { ...ex, shares: m.shares, costBasis: m.costBasis, fxRateAtCost: m.fxRateAtCost };
+          tx.boughtInto = boughtRecord(ex, next[idx], coins, ccy);
         } else {
           next.push({
             id: mkId(), ticker: coin, market: 'CRYPTO', name: names[coin] || null,
@@ -1662,6 +1793,7 @@
             notes: '', addedAt: nowIso, purchaseDate: date,
             fxRateAtCost: rateOn, fxBase: 'USD'
           });
+          tx.boughtInto = boughtRecord(null, next[next.length - 1]);
           counts.added++;
         }
         transactions.push(Object.assign(tx, { type: 'buy', shares: coins, price,
@@ -4339,7 +4471,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

@@ -1236,6 +1236,11 @@ button.opt-row:active { opacity: 0.6; }
 .text-btn::after { content: ''; position: absolute; inset: -13px -8px; }
 .text-btn:active { opacity: 0.6; }
 .transaction-info .text-btn { margin-left: 8px; }
+.transaction-row.asking { flex-wrap: wrap; }
+.undo-ask { flex: 0 0 100%; margin-bottom: 8px; }
+.undo-ask p { margin: 0; font: var(--t-note); color: var(--text); }
+.undo-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.undo-ask-actions .btn { min-height: 44px; }
 
 /* A choice between two or three equals: a quiet track, the chosen one raised. */
 .growth-ranges, .seg-toggle.quiet {

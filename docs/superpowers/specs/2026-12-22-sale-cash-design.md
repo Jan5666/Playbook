@@ -30,6 +30,13 @@ separately, count sales already recorded, and ask on each buy after a sale where
     everything since, which also corrects the recorded cost of later sales. A buy that said it was paid from that
     sale falls back to what other sales cover; for a TFSA buy the missing deposit is logged. Older sales use rule 9
     for the cost, and are refused when it is unknown. Refused too when a split was answered since.
+12. **Undoing a buy** (Jan, 22 Dec 2026) mirrors rule 11. New buys store what the holding was (`boughtInto`), and their TFSA
+    deposit the buy's id (`buyId`); older ones are worked out from price, day and amount. The shares come off only when they
+    are still in the holding:
+    - holding gone, or smaller than the buy: only the history entry goes;
+    - fewer shares than the history adds up to, so edited by hand: ask;
+    - split answered since, or an old coin buy whose currency was never saved: only the entry can go;
+    - sold since, so that history could not exist without the buy: refused, undo the sale first.
 
 All new fields are optional additions to `pb.transactions`; nothing stored changes format.
 The growth chart followed the same day: see 2026-12-22-growth-chart-design.md.
