@@ -18,10 +18,10 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (67)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (69)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
-#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
+#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
 
 # Browser smoke (spawns local Chrome + HTTP server, mocks Yahoo). THE mount gate:
 node backend/test/verify-refresh-behavior.mjs
@@ -97,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v137`), or installed PWAs serve stale assets offline.
+`playbook-shell-v138`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -645,13 +645,16 @@ Adding a **new runtime file** additionally requires ALL of:
   Two decimals turned SHIB into $0.00, and Buy pre-filled that. Share counts: `fmtQty`. `prices-and-symbols.test.mjs`.
 - **Some coins have a numbered Yahoo symbol** (`CRYPTO_YAHOO` in pb-core: UNI is `UNI7083-USD`; the bare one has no
   price). Check a new coin suggestion by name AND price. US classes are written `BRK-B` (`usClassTicker`).
-- **Yahoo stopped sending market caps; the card works one out as shares x price only where that is right.** One US
-  ADR can be 2, 5 or 10 ordinary shares (TSMC came out at $9.3tn), and Berkshire's count is in A shares, so those
-  show no cap. Don't loosen `sharesTimesPrice` without an ADR ratio source.
+- **Market caps come from TradingView's screener, in dollars** (`PBData.fetchMarketCap`): Yahoo stopped sending them.
+  It needs no proxy, but the body must stay a plain string (a JSON content type is refused). `marketCapPrice` guards
+  against another company under the same ticker. Shares x price is only the fallback: one US ADR can be 2, 5 or 10
+  shares, so don't loosen `sharesTimesPrice`. `market-cap.test.mjs`.
 - **Splits are offered, never applied.** `PBCore.pendingSplit` + `SplitNotice`; the answer is `splitsSeen` on the
   holding. Records cached in `pb.splitEvents.v1` (in `BACKUP_SKIP`).
-- **A TFSA buy after a TFSA sale asks where the money came from.** The part from sales is `fromSales` on the buy and
-  is not logged as a deposit. `money-records.test.mjs`.
+- **Overall Return = holdings + cash from sales - contributions.** Every buy made while sale cash is unspent asks where
+  the money came from: `fromSales` on the buy (0 = new money, missing = never asked). A TFSA buy is logged as a deposit
+  only for the new part. Withdrawals use the cash first. Sales store `costBasis` for Realised Profit. Rules:
+  `docs/superpowers/specs/2026-12-22-sale-cash-design.md`; `sale-cash.test.mjs`.
 - **A foreign deposit dated before today is stored with `fxRateAtContrib: null`** until an effect finds that day's
   rate; never fill it with today's.
 - **The live Worker says how old it is.** `/health` returns `PBCore.WORKER_VERSION`; Settings -> Connections compares.

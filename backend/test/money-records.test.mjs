@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import PBCore from '../../pb-core.js';
 import PBImport from '../../pb-import.js';
-const { parseSplitEvents, pendingSplit, answerSplit, applyPositionEdit, tfsaSaleCash, splitTfsaBuy, applySale, contributionsNeedingRate, contribInDisplay, fxRateOnDay } = PBCore;
+const { parseSplitEvents, pendingSplit, answerSplit, applyPositionEdit, saleCashFor, splitBuy, applySale, contributionsNeedingRate, contribInDisplay, fxRateOnDay } = PBCore;
 const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const fixture = f => JSON.parse(readFileSync(new URL('./fixtures/splits/' + f, import.meta.url), 'utf8'));
 let failures = 0;
@@ -35,14 +35,15 @@ ok('another ticker on the row forgets the answers', !ed.positions[0].splitsSeen,
 
 // ── TFSA money from a sale ──
 const t = (type, date, shares, price, o = {}) => ({ type, market: 'TFSA', ticker: 'STX40', date, shares, price, ...o });
-eq('no sale, no cash', tfsaSaleCash([t('buy', '2026-05-01', 10, 100)], '2026-06-01'), 0);
+const tfsaCash = (transactions, day) => saleCashFor({ transactions, contributions: [], rates: null, market: 'TFSA', ccy: 'ZAR', day });
+eq('no sale, no cash', tfsaCash([t('buy', '2026-05-01', 10, 100)], '2026-06-01'), 0);
 const log = [t('buy', '2026-05-01', 100, 100), t('sell', '2026-06-01', 50, 120)];
-eq('a sale frees its proceeds', tfsaSaleCash(log, '2026-06-02'), 6000);
-eq('not for a buy dated before it', tfsaSaleCash(log, '2026-05-20'), 0);
-eq('a sale over a year old is not offered', tfsaSaleCash(log, '2027-06-02'), 0);
-eq('used cash is used once', tfsaSaleCash([...log, t('buy', '2026-06-03', 40, 100, { fromSales: 4000 })], '2026-06-04'), 2000);
-eq('other accounts\' sales do not count', tfsaSaleCash([{ ...log[1], market: 'JSE' }], '2026-06-02'), 0);
-eq('split: all, part, none', [splitTfsaBuy(4000, 6000), splitTfsaBuy(8000, 6000), splitTfsaBuy(4000, 0)],
+eq('a sale frees its proceeds', tfsaCash(log, '2026-06-02'), 6000);
+eq('not for a buy dated before it', tfsaCash(log, '2026-05-20'), 0);
+eq('unspent money is still there after a year', tfsaCash(log, '2027-06-02'), 6000);
+eq('used cash is used once', tfsaCash([...log, t('buy', '2026-06-03', 40, 100, { fromSales: 4000 })], '2026-06-04'), 2000);
+eq('other accounts\' sales do not count', tfsaCash([{ ...log[1], market: 'JSE' }], '2026-06-02'), 0);
+eq('split: all, part, none', [splitBuy(4000, 6000), splitBuy(8000, 6000), splitBuy(4000, 0)],
   [{ fromSales: 4000, deposit: 0 }, { fromSales: 6000, deposit: 2000 }, { fromSales: 0, deposit: 4000 }]);
 
 // ── a coin remainder is money, a share remainder is noise ──

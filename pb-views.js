@@ -2194,6 +2194,74 @@ function SplitNotice({ positions, transactions, splitEvents, onAnswer }) {
       React.createElement("button", { className: "btn btn-primary btn-sm", type: "button", onClick: () => answer(true) }, "Adjust")));
 }
 
+// Cash from sales and what each sale made (the button under Overall Return). Two things
+// here only the user knows: which buys were paid for with sale money, and what an old
+// sale's shares cost when the app has no record of it.
+function SalesSheet({ sales, buys, cash, profit, displayCurrency, onSetBuySource, onSetSaleCost, onClose }) {
+  const { Icon, fmtCcy, fmtCcySigned } = window.PBApp;
+  const hidden = PBStore.useSetting('valueHidden');
+  const blur = hidden ? " hsum-blur-inline" : "";
+  const [costs, setCosts] = useState({});
+  const sym = c => CURRENCY_SYMBOLS[c] || c + ' ';
+  const day = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const head = (t) => React.createElement("div", { className: "sales-row-head" },
+    React.createElement("b", null, t.ticker), React.createElement("span", { className: "market-badge" }, t.market),
+    React.createElement("span", { className: "text-xs text-dim" }, day(t.date)));
+  const open = buys.filter(b => !b.answered);
+  const choice = (ids, value) => React.createElement("div", { className: "seg-toggle", style: { display: 'flex' } },
+    [[false, "New money"], [true, "Cash from a sale"]].map(([v, label]) => React.createElement("button", {
+      key: label, type: "button", className: "seg-opt" + (value === v ? " active" : ""), "aria-pressed": value === v,
+      onClick: () => onSetBuySource(ids, v)
+    }, label)));
+  const total = (label, value, cls) => React.createElement("div", { className: "sales-total" },
+    React.createElement("span", { className: "text-dim" }, label),
+    React.createElement("span", { className: "mono font-semibold " + (cls || "") + blur }, value));
+  return React.createElement("div", { className: "modal" },
+    React.createElement("div", { className: "modal-backdrop", onClick: onClose }),
+    React.createElement("div", { className: "modal-panel", style: { maxWidth: 520 } },
+      React.createElement("div", { className: "modal-handle" }),
+      React.createElement("div", { className: "modal-header" },
+        React.createElement("div", null,
+          React.createElement("div", { className: "modal-title" }, "Sales and cash"),
+          React.createElement("div", { className: "modal-subtitle" }, "What you sold and where the money went")),
+        React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
+          React.createElement(Icon, { name: "x" }))),
+      React.createElement("div", { className: "modal-body sales-sheet" },
+        total("Cash from sales", fmtCcy(cash, displayCurrency)),
+        total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down"),
+        React.createElement("p", { className: "form-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
+        buys.length ? React.createElement(React.Fragment, null,
+          React.createElement("div", { className: "eyebrow sales-head" }, "Buys after a sale"),
+          React.createElement("p", { className: "form-help" }, "Where did the money for these come from? Until you answer, the sale money still counts, so your return can look too high.",
+            buys.some(b => b.tx.market === 'TFSA') ? " This doesn't change your TFSA contribution log." : ""),
+          open.length > 1 ? React.createElement("div", { className: "sales-row" },
+            React.createElement("div", { className: "sales-row-head" }, React.createElement("b", null, "All " + open.length + " unanswered")),
+            choice(open.map(b => b.tx.id), null)) : null,
+          buys.map(b => React.createElement("div", { key: b.tx.id, className: "sales-row" },
+            React.createElement("div", { className: "sales-row-top" }, head(b.tx),
+              React.createElement("span", { className: "mono" + blur }, sym(b.tx.currency || marketCurrency(b.tx.market)) + PBCore.fmtPrice(b.tx.shares * b.tx.price))),
+            choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null,
+        React.createElement("div", { className: "eyebrow sales-head" }, "Sales"),
+        sales.map(x => {
+          const typed = parseDecimal(costs[x.tx.id]);
+          return React.createElement("div", { key: x.tx.id, className: "sales-row" },
+            React.createElement("div", { className: "sales-row-top" }, head(x.tx),
+              x.profit == null ? React.createElement("span", { className: "text-dim text-sm" }, "Cost unknown")
+                : React.createElement("span", { className: "mono font-semibold " + (x.profit >= 0 ? "text-up" : "text-down") + blur },
+                    (x.profit >= 0 ? '+' : '\u2212') + sym(x.ccy) + PBCore.fmtPrice(Math.abs(x.profit)))),
+            React.createElement("div", { className: "text-xs text-dim" },
+              React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
+              x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : ""),
+            x.cost == null ? React.createElement("div", { className: "sales-cost" },
+              React.createElement("div", { className: "input-prefix-wrap" },
+                React.createElement("span", { className: "prefix" }, sym(x.ccy)),
+                React.createElement("input", { type: "text", inputMode: "decimal", autoComplete: "off", "aria-label": "Average cost for " + x.tx.ticker,
+                  placeholder: "What you paid each", value: costs[x.tx.id] || '',
+                  onChange: e => { const v = PBCore.cleanAmountInput(e.target.value); setCosts(c => ({ ...c, [x.tx.id]: v })); } })),
+              React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => onSetSaleCost(x.tx.id, typed) }, "Save"),
+              React.createElement(AmountHint, { value: costs[x.tx.id] || '', onUse: v => setCosts(c => ({ ...c, [x.tx.id]: v })) })) : null);
+        }))));
+}
 function DashboardView(_ref6) {
   const { Icon, fmt, fmtCcy, fmtCcySigned, computeFxSnapshot, fmtNum } = window.PBApp;
   const ContributionModal = PBModals.ContributionModal;
@@ -2206,6 +2274,8 @@ function DashboardView(_ref6) {
     onRemoveContribution,
     onImportContributions,
     transactions,
+    onSetBuySource,
+    onSetSaleCost,
     displayCurrency,
     onSetDisplayCurrency,
     fxRates,
@@ -2319,7 +2389,20 @@ function DashboardView(_ref6) {
   const totalContribDisplay = contributions.reduce((sum, c) => {
     return sum + contribInDisplay(c, displayCurrency, rates);
   }, 0);
-  const overallReturn = totalValue - totalContribDisplay;
+  // Sale money still counts until it is spent or withdrawn; leaving it out made every
+  // profitable sale read as a loss (bug report #3).
+  const [showSales, setShowSales] = useState(false);
+  const salesInfo = useMemo(() => {
+    const sales = PBCore.saleProfits(transactions, positions, rates);
+    if (!sales.length) return { sales, buys: [], cash: 0, profit: 0, unknown: 0, open: 0 };
+    const buys = PBCore.buysAfterSales(transactions, contributions, rates);
+    return { sales, buys,
+      cash: PBCore.saleCashTotal(PBCore.saleCashPools(transactions, contributions, rates), displayCurrency, rates),
+      profit: sales.reduce((n, x) => n + (x.profit == null ? 0 : convertCcy(x.profit, x.ccy, displayCurrency, rates) || 0), 0),
+      unknown: sales.filter(x => x.profit == null).length,
+      open: buys.filter(b => !b.answered).length };
+  }, [transactions, contributions, positions, rates, displayCurrency]);
+  const overallReturn = totalValue + salesInfo.cash - totalContribDisplay;
   const overallReturnPct = totalContribDisplay > 0 ? (overallReturn / totalContribDisplay * 100) : 0;
   return React.createElement("div", { className: "dashboard-page" },
     // Empty state
@@ -2354,13 +2437,10 @@ function DashboardView(_ref6) {
         (() => {
           const snap = computeFxSnapshot({ positions, contributions, prices, fxRates, displayCurrency });
           const hasRates = !!fxRates?.rates;
-          const totalContrib = contributions.reduce((s, c) => {
-            return s + contribInDisplay(c, displayCurrency, fxRates?.rates || null);
-          }, 0);
-          const overallProfit = totalValue - totalContrib;
+          const overallProfit = overallReturn;
           const fxGain = snap.fxGainOnCost;
           const hasFx = hasRates && Math.abs(fxGain) > 0.01;
-          const hasContrib = totalContrib > 0;
+          const hasContrib = totalContribDisplay > 0;
           return (hasFx || hasContrib) ? React.createElement("div", {
             className: "portfolio-summary-row" + (valueHidden ? " val-blur" : "")
           },
@@ -2400,7 +2480,7 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Overall Return"),
               React.createElement("div", { className: "growth-stat-sub" }, "vs. contributions")),
-            totalContribDisplay > 0 && positions.length > 0
+            totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0)
               ? React.createElement("div", { className: "growth-currency-row" },
                   React.createElement("span", { className: "market-badge" }, displayCurrency),
                   React.createElement("span", { className: `growth-val ${overallReturn >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
@@ -2414,7 +2494,23 @@ function DashboardView(_ref6) {
               onClick: () => setShowContribHistory(true)
             }, React.createElement("span", { className: "text-dim" }, "Total contributions"),
               React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)),
+              React.createElement(Icon, { name: "chevron", size: 12 })),
+            salesInfo.sales.length > 0 && React.createElement("button", { className: "growth-contrib-total", onClick: () => setShowSales(true) },
+              React.createElement("span", { className: "text-dim" }, "Cash from sales"),
+              React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(salesInfo.cash, displayCurrency)),
+              salesInfo.open ? React.createElement("span", { className: "sales-check" }, salesInfo.open + (salesInfo.open === 1 ? " buy to check" : " buys to check")) : null,
               React.createElement(Icon, { name: "chevron", size: 12 }))),
+          salesInfo.sales.length > 0 && React.createElement("div", { className: "growth-stat" },
+            React.createElement("div", { className: "growth-stat-header" },
+              React.createElement("div", { className: "growth-stat-label" }, "Realised Profit"),
+              React.createElement("div", { className: "growth-stat-sub" }, "from shares you sold")),
+            salesInfo.unknown < salesInfo.sales.length ? React.createElement("div", { className: "growth-currency-row" },
+              React.createElement("span", { className: "market-badge" }, displayCurrency),
+              React.createElement("span", { className: `growth-val ${salesInfo.profit >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
+                fmtCcySigned(salesInfo.profit, displayCurrency))) : null,
+            salesInfo.unknown ? React.createElement("button", { className: "growth-contrib-total", onClick: () => setShowSales(true) },
+              React.createElement("span", { className: "text-dim" }, salesInfo.unknown === 1 ? "1 sale left out: cost unknown" : salesInfo.unknown + " sales left out: cost unknown"),
+              React.createElement(Icon, { name: "chevron", size: 12 })) : null),
           React.createElement("div", { className: "growth-stat" },
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Position P/L"),
@@ -2430,6 +2526,7 @@ function DashboardView(_ref6) {
               onClick: () => setShowTxHistory(true)
             }, React.createElement("span", { className: "text-dim" }, "Transaction history"),
               React.createElement(Icon, { name: "chevron", size: 12 }))))),
+      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onClose: () => setShowSales(false) }) : null,
       // Contribution history modal
       showContribHistory && React.createElement("div", { className: "modal", onClick: e => { if (e.target.classList.contains('modal-backdrop')) setShowContribHistory(false); } },
         React.createElement("div", { className: "modal-backdrop", onClick: () => setShowContribHistory(false) }),

@@ -982,30 +982,145 @@
     return { positions: list.map(p => p.id === id ? edited : p), merged: null };
   }
 
-  // ─── TFSA: money from a sale is not a new contribution ───────────────────────
-  // Rand from TFSA sales in the last year that no later buy has used. A buy paid for
-  // that way carries `fromSales` on its transaction. Selling inside the account and
-  // buying again leaves the R46,000 room alone; logging it as a deposit warned about a
-  // penalty that did not apply. `day` = the buy's date: only earlier sales count.
-  function tfsaSaleCash(transactions, day) {
-    const to = day || localDateKey();
-    const from = (Number(to.slice(0, 4)) - 1) + to.slice(4);
-    const list = (transactions || []).filter(t => t && t.market === 'TFSA' && t.date && t.date >= from)
-      .map((t, i) => ({ t, i }))
-      .sort((a, b) => a.t.date.localeCompare(b.t.date) || (a.t.type === 'sell' ? 0 : 1) - (b.t.type === 'sell' ? 0 : 1) || a.i - b.i);
-    let cash = 0;
-    for (const { t } of list) {
-      if (t.type === 'sell' && t.date <= to && t.shares * t.price > 0) cash += t.shares * t.price;
-      else if (t.type === 'buy' && t.fromSales > 0) cash = Math.max(0, cash - t.fromSales);
+  // ─── Cash from sales, and what each sale made ────────────────────────────────
+  // Overall Return used to treat sale money as gone. Rules and reasons:
+  // docs/superpowers/specs/2026-12-22-sale-cash-design.md. A pool is a currency code,
+  // or 'TFSA' (rand that stays inside that account).
+  const txCcy = t => t.currency || marketCurrency(t.market);
+  const txDay = t => t.date || String(t.createdAt || '').slice(0, 10);
+  const poolCcy = k => k === 'TFSA' ? 'ZAR' : k;
+  function cashKeys(pools, market, ccy) {
+    if (market === 'TFSA') return ['TFSA'];
+    return [ccy, ...Object.keys(pools).filter(k => k !== 'TFSA' && k !== ccy).sort()];
+  }
+  // Take `amount` of `ccy` out of the pools in key order, never below zero. Mutates `pools`.
+  function takeCash(pools, keys, amount, ccy, rates) {
+    const used = {};
+    let left = amount;
+    for (const k of keys) {
+      if (!(left > 1e-9)) break;
+      const have = pools[k];
+      const need = have > 0 ? convertCcy(left, ccy, poolCcy(k), rates) : null;
+      if (!(need > 0)) continue;
+      const take = Math.min(have, need);
+      pools[k] = have - take;
+      used[k] = take;
+      left = take === need ? 0 : left - convertCcy(take, poolCcy(k), ccy, rates);
     }
-    return Math.round(cash * 100) / 100;
+    return { used, taken: amount - left };
+  }
+  // What is left in each pool. `day` limits which SALES count (a buy cannot use a later
+  // sale); everything already used counts whenever it happened, so cash is never offered twice.
+  function saleCashPools(transactions, contributions, rates, day) {
+    const events = [];
+    (transactions || []).forEach(t => {
+      if (!t) return;
+      const d = txDay(t);
+      if (t.type === 'sell' && t.shares * t.price > 0 && (!day || d <= day)) events.push({ d, o: 0, t });
+      else if (t.type === 'buy' && t.fromSales > 0) events.push({ d, o: 1, t });
+    });
+    if (events.some(e => e.o === 0)) (contributions || []).forEach(c => { if (c && c.amount < 0) events.push({ d: c.date || '', o: 2, c }); });
+    events.sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
+    const pools = {};
+    for (const { o, t, c } of events) {
+      if (o === 0) {
+        const k = t.market === 'TFSA' ? 'TFSA' : txCcy(t);
+        pools[k] = (pools[k] || 0) + t.shares * t.price;
+      } else if (o === 1) {
+        if (t.saleCashUsed) Object.keys(t.saleCashUsed).forEach(k => { pools[k] = Math.max(0, (pools[k] || 0) - t.saleCashUsed[k]); });
+        else takeCash(pools, cashKeys(pools, t.market, txCcy(t)), t.fromSales, txCcy(t), rates);
+      } else {
+        // At the withdrawal's own locked rate, the one it counts at in contributions.
+        const at = c.fxRateAtContrib > 1e-6 ? { ...(rates || { USD: 1 }), [c.currency]: c.fxRateAtContrib } : rates;
+        takeCash(pools, [...cashKeys(pools, null, c.currency), 'TFSA'], -c.amount, c.currency, at);
+      }
+    }
+    return pools;
+  }
+  function saleCashTotal(pools, ccy, rates) {
+    return Object.keys(pools || {}).reduce((n, k) => n + (convertCcy(pools[k], poolCcy(k), ccy, rates) || 0), 0);
+  }
+  // Cash a buy in `market`, priced in `ccy`, dated `day`, could be paid from.
+  function saleCashFor({ transactions, contributions, rates, market, ccy, day }) {
+    const pools = saleCashPools(transactions, contributions, rates, day || localDateKey());
+    const n = cashKeys(pools, market, ccy).reduce((sum, k) => sum + (pools[k] > 0 ? (convertCcy(pools[k], poolCcy(k), ccy, rates) || 0) : 0), 0);
+    return Math.round(n * 100) / 100;
+  }
+  // Is that enough to ask about? Fees leave scraps behind; those are not worth a question.
+  function saleCashAsks(cash, amount) {
+    return cash >= 1 && amount > 0 && cash >= amount * 0.02;
   }
   // Split one buy between that cash and new money: { fromSales, deposit }.
-  function splitTfsaBuy(amount, saleCash) {
+  function splitBuy(amount, saleCash) {
     if (!(amount > 0) || !isFinite(amount)) return { fromSales: 0, deposit: 0 };
     const fromSales = Math.min(amount, saleCash > 0 ? saleCash : 0);
     const deposit = amount - fromSales;
     return { fromSales, deposit: deposit < 0.005 ? 0 : deposit };
+  }
+  // Record the answer on new buys, oldest first so each uses what is left. `answer(tx)`:
+  // true = cash from a sale, false = new money, undefined = not asked (left as it is).
+  function tagBuys(buys, held, contributions, rates, answer) {
+    const out = (buys || []).slice();
+    out.map((t, i) => ({ t, i })).sort((a, b) => txDay(a.t).localeCompare(txDay(b.t)) || a.i - b.i).forEach(({ t, i }) => {
+      const a = t.type === 'buy' ? answer(t) : undefined;
+      if (a == null) return;
+      const { fromSales: _f, saleCashUsed: _u, ...bare } = t;
+      if (!a) { out[i] = { ...bare, fromSales: 0 }; return; }
+      out[i] = bare;
+      const ccy = txCcy(bare), pools = saleCashPools([...(held || []), ...out], contributions, rates, txDay(bare));
+      const r = takeCash(pools, cashKeys(pools, bare.market, ccy), bare.shares * bare.price, ccy, rates);
+      const own = bare.market === 'TFSA' ? 'TFSA' : ccy;
+      out[i] = { ...bare, fromSales: Math.round(r.taken * 100) / 100,
+        ...(Object.keys(r.used).some(k => k !== own) ? { saleCashUsed: r.used } : {}) };
+    });
+    return out;
+  }
+  // Buys made while sale cash was available, newest first: [{ tx, cash, answered }].
+  function buysAfterSales(transactions, contributions, rates) {
+    const list = transactions || [];
+    const first = list.filter(t => t && t.type === 'sell').map(txDay).sort()[0];
+    if (!first) return [];
+    return list.filter(t => t && t.type === 'buy' && (t.fromSales != null || txDay(t) >= first)).map(tx => ({
+      tx, answered: tx.fromSales != null,
+      cash: saleCashFor({ transactions: list.filter(t => t !== tx), contributions, rates, market: tx.market, ccy: txCcy(tx), day: txDay(tx) })
+    })).filter(b => b.answered || saleCashAsks(b.cash, b.tx.shares * b.tx.price))
+      .sort((a, b) => txDay(b.tx).localeCompare(txDay(a.tx)));
+  }
+  // Average cost per share of a sale recorded before sales stored it, in the sale's
+  // currency, or null. Never a guess: see rule 9 of the spec.
+  function workOutSaleCost(sale, transactions, positions, rates) {
+    const day = txDay(sale), ccy = txCcy(sale);
+    const at = t => txDay(t) + '|' + (t.createdAt || '');
+    const same = (transactions || []).filter(t => t && t !== sale && t.market === sale.market && t.ticker === sale.ticker);
+    const pos = (positions || []).find(p => p.market === sale.market && p.ticker === sale.ticker);
+    if (pos) {
+      if ((pos.splitsSeen || []).some(d => d > day)) return null;
+      if (!same.some(t => t.type === 'buy' && at(t) > at(sale))) return convertCcy(pos.costBasis, positionCostCcy(pos), ccy, rates);
+    }
+    let held = 0, avg = 0;
+    for (const t of same.filter(t => at(t) <= at(sale)).sort((a, b) => at(a).localeCompare(at(b)))) {
+      if (t.type === 'buy') {
+        if ((t.market === 'CRYPTO' && !t.currency) || txCcy(t) !== ccy) return null;
+        avg = (held * avg + t.shares * t.price) / (held + t.shares);
+        held += t.shares;
+      } else held = Math.max(0, held - t.shares);
+    }
+    return avg > 0 && held >= sale.shares * (1 - 1e-6) ? avg : null;
+  }
+  // What one share of a holding cost on average, in its market's currency.
+  function averageCost(positions, ticker, market, rates) {
+    const p = mergeDuplicatePositions(positions || [], rates).find(x => x.ticker === ticker && x.market === market);
+    return p ? convertCcy(p.costBasis, positionCostCcy(p), marketCurrency(market), rates) : null;
+  }
+  // Every sale, newest first: [{ tx, ccy, proceeds, cost, profit, stored }]. cost/profit
+  // are null when what was paid is not known.
+  function saleProfits(transactions, positions, rates) {
+    return (transactions || []).filter(t => t && t.type === 'sell' && t.shares * t.price > 0).map(tx => {
+      const stored = tx.costBasis > 0;
+      const cost = stored ? tx.costBasis : workOutSaleCost(tx, transactions, positions, rates);
+      return { tx, ccy: txCcy(tx), proceeds: tx.shares * tx.price, cost: cost > 0 ? cost : null, stored,
+        profit: cost > 0 ? (tx.price - cost) * tx.shares : null };
+    }).sort((a, b) => txDay(b.tx).localeCompare(txDay(a.tx)));
   }
 
   // ─── Share splits: offer, never apply silently ───────────────────────────────
@@ -1160,6 +1275,9 @@
       else next[idx] = { ...ex, shares: remaining };
       if (t.side === 'sell') {
         const sold = Number(t.qty) > 0 ? Number(t.qty) : coins;
+        const saleRates = rateOn ? Object.assign({ USD: 1 }, rates || {}, { [ccy]: rateOn }) : rates;
+        const cost = convertCcy(ex.costBasis, positionCostCcy(ex), ccy, saleRates);
+        if (cost > 0) tx.costBasis = cost;
         transactions.push(Object.assign(tx, { type: 'sell', shares: sold, price: price > 0 ? price : 0,
           notes: feeNote ? label + ' - ' + feeNote : label }));
         counts.sells++;
@@ -2195,6 +2313,12 @@ function fundamentalsMoney(f, market, rates, quote) {
   const capCcy = baseCurrencyCode((f && f.marketCapCurrency) || null, market);
   const raw = f && f.marketCap;
   const reported = (typeof raw === 'number' && isFinite(raw) && raw > 0) ? raw : null;
+  // A cap already in dollars wins, unless its share price says it is another company's.
+  const px = quote && quote.price, seen = f && f.marketCapPrice;
+  if (f && f.marketCapUsd > 0 && (!(px > 0) || !(seen > 0) || (px / seen > 0.7 && px / seen < 1.4))) {
+    const rate = capCcy === 'USD' ? 1 : rates && rates[capCcy];
+    return { statementCcy, capCcy, capNative: rate > 0 ? f.marketCapUsd * rate : null, capUsd: f.marketCapUsd, capDerived: false };
+  }
   const derived = reported == null && capCcy === marketCurrency(market) ? sharesTimesPrice(f, market, statementCcy, quote) : null;
   const capNative = reported != null ? reported : derived;
   let capUsd = null;
@@ -2206,6 +2330,30 @@ function fundamentalsMoney(f, market, rates, quote) {
     }
   }
   return { statementCcy, capCcy, capNative, capUsd, capDerived: derived != null };
+}
+// TradingView's screener: the whole company's market cap in dollars for every listing we
+// support, ADRs and second share classes included (measured 2026-12-22). It lets any site
+// read it, so it needs no proxy and no Worker. Order = preference.
+const CAP_EXCHANGES = { US: ['NASDAQ', 'NYSE', 'AMEX', 'CBOE', 'OTC'], JSE: ['JSE'], TFSA: ['JSE'], LSE: ['LSE'],
+  ASX: ['ASX'], FRA: ['XETR', 'FWB'], PAR: ['EURONEXT'], AMS: ['EURONEXT'] };
+function marketCapSymbols(ticker, market) {
+  const t = String(ticker || '').trim().toUpperCase().replace(/-/g, '.');
+  if (!t || !CAP_EXCHANGES[market]) return [];
+  // London pads two-letter tickers with a dot: BP is "LSE:BP.".
+  const names = market === 'LSE' && t.length <= 2 ? [t + '.', t] : [t];
+  return CAP_EXCHANGES[market].flatMap(x => names.map(n => x + ':' + n));
+}
+const CAP_COLUMNS = ['market_cap_basic', 'fundamental_currency_code', 'currency', 'close'];
+// -> { marketCapUsd, marketCapPrice } (price in rand/pounds, not cents/pence), or null.
+function parseMarketCap(json, symbols) {
+  const rows = json && Array.isArray(json.data) ? json.data : [];
+  for (const sym of symbols) {
+    const d = (rows.find(r => r && r.s === sym) || {}).d;
+    if (!Array.isArray(d) || !(d[0] > 0) || d[1] !== 'USD') continue;
+    const minor = d[2] === 'ZAC' || d[2] === 'GBX';
+    return { marketCapUsd: d[0], marketCapPrice: d[3] > 0 ? (minor ? d[3] / 100 : d[3]) : null };
+  }
+  return null;
 }
 // Shares x price, or null where that would be wrong rather than missing. The share
 // count is ORDINARY shares, and one US-listed ADR can be 2 (Shell), 5 (TSMC) or 10
@@ -3786,8 +3934,8 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    tfsaSaleCash,
-    splitTfsaBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost,
+    splitBuy,
     parseSplitEvents,
     pendingSplit,
     answerSplit,
@@ -3830,7 +3978,7 @@ function analyzeBacktestSeries(series) {
     parseFundamentalsTimeseries,
     mergeFundamentals,
     baseCurrencyCode,
-    fundamentalsMoney,
+    fundamentalsMoney, marketCapSymbols, parseMarketCap, CAP_COLUMNS,
     parseDividendEvents,
     parseSAForecast,
     parseSAOverviewEarnings,

@@ -1373,6 +1373,19 @@
     }
     return null;
   }
+  // The company's market cap in dollars (PBCore.parseMarketCap), or null. One direct
+  // request: the screener lets any site read it. A string body keeps it a "simple"
+  // request, because it refuses the check a JSON content type would trigger.
+  async function fetchMarketCap(ticker, market) {
+    const tickers = isUnitTrustId(ticker) ? [] : PBCore.marketCapSymbols(ticker, market);
+    if (!tickers.length) return null;
+    try {
+      const r = await fetchWithDeadline('https://scanner.tradingview.com/global/scan', {
+        method: 'POST', body: JSON.stringify({ symbols: { tickers }, columns: PBCore.CAP_COLUMNS })
+      }, 6000, res => res.json());
+      return r.ok ? PBCore.parseMarketCap(r.value, tickers) : null;
+    } catch (_e) { return null; }
+  }
   function hotSymbolToItem(symbol, name) {
     const sym = String(symbol || '').trim().toUpperCase();
     if (!sym || /[\^=\/]/.test(sym)) return null;                 // ^GSPC, ES=F, EURUSD=X
@@ -1585,7 +1598,7 @@
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
     fetchIndicatorQuote, fetchIndicatorHistory,
     cacheName, cachedName,
-    fetchFxRates, fetchHistoricalFx, fetchSplitEvents, workerStatus,
+    fetchFxRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, workerStatus,
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },

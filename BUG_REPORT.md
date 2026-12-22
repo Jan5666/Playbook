@@ -37,14 +37,17 @@ repaired: the app cannot tell them from real small numbers, so check them by han
   the app cannot tell a wrong one from a right one. To correct a deposit, delete it and log it again.
 - **#10:** the choice appears for a sale in the last 12 months. Contributions logged wrongly before can be deleted by hand.
 - **#15:** no Market line until at least half of the index's weight has traded.
-- **#17:** Yahoo no longer sends market caps, so it is shares x price. Foreign companies listed in the US (Shell, TSMC)
-  and Berkshire still show none, because the share count Yahoo gives does not match the US share.
+- **#17:** Yahoo no longer sends market caps. They now come from TradingView, in dollars, for every company.
 - **#27:** a junk word can still be matched to a real ticker. It cannot be imported without shares and a cost.
 - **Worker check (new):** Settings, Connections says whether the deployed Worker is out of date.
 
 **#20** needed no code: prices go through the Worker first.
 
-**Still open:** 3.
+**#3** (cache `playbook-shell-v138`): cash from sales counts in Overall Return, Realised Profit is shown separately, and
+buys after a sale ask where the money came from. Past sales count too; the buys made after them are listed under
+Growth Tracker, Cash from sales, to be answered. Rules: `docs/superpowers/specs/2026-12-22-sale-cash-design.md`.
+
+**Nothing in this report is open.**
 
 ## Summary
 

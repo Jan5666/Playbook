@@ -941,13 +941,16 @@ async function fetchFundamentals(ticker, market, companyName, perplexityKey) {
   // (earlier source wins per field) instead of first-hit-wins. Crypto has no
   // fundamentals on either, so it goes straight to quoteSummary.
   const parts = [];
+  let cap = null;
   if (market !== 'CRYPTO') {
-    const [fcast, div, sa, ts] = await Promise.all([
+    const [fcast, div, sa, ts, mc] = await Promise.all([
       fetchAnalystForecastSA(ticker, market),
       fetchDividendEventsYahoo(ticker, market),
       fetchFundamentalsStockAnalysis(ticker, market),
-      fetchFundamentalsYahooTimeseries(ticker, market)
+      fetchFundamentalsYahooTimeseries(ticker, market),
+      PBData.fetchMarketCap(ticker, market)
     ]);
+    cap = mc;
     if (fcast) parts.push(fcast);
     // Ahead of the stats sources on purpose: a yield computed from dividends
     // actually paid, over the price they are paid on, beats any source's
@@ -970,7 +973,9 @@ async function fetchFundamentals(ticker, market, companyName, perplexityKey) {
     const ai = await fetchFundamentalsPerplexity(ticker, market, companyName, perplexityKey);
     if (ai) parts.push(ai);
   }
-  const merged = PBCore.mergeFundamentals(parts);
+  const base = PBCore.mergeFundamentals(parts);
+  // Already in dollars, so it stays out of the merge and its currency rules.
+  const merged = cap ? { ...(base || { fetchedAt: Date.now(), source: 'tradingview-cap' }), ...cap } : base;
   // None of the keyless primaries carries an earnings date any more (the
   // timeseries parser never did, the SA symbol API is dead) — backfill it
   // from the overview page-data probe, which is 12h-cached and usually
@@ -2466,8 +2471,10 @@ function usePortfolio(fxRates) {
     // One row per listing (PBCore keeps the first row's identity).
     setPositions(prev => PBCore.mergeDuplicatePositions(prev, fxRates?.rates || null));
   }, []);
-  // opts.fromSales (TFSA only): the user said this buy is paid for with money from an
-  // earlier sale in the account, so that part is not logged as a contribution.
+  // opts.fromSales: true = paid for with money from an earlier sale, false = new money,
+  // undefined = there was nothing to ask about. PBCore.tagBuys records the answer.
+  const tagNewBuys = (buys, answer) => PBCore.tagBuys(buys, PBStore.getCollection('transactions') || [],
+    PBStore.getCollection('contributions') || [], fxRates?.rates || null, answer);
   const addPosition = async (ticker, market, shares, costBasis, notes, purchaseDate, costCurrency, opts) => {
     const nativeCode = marketCurrency(market);
     // The cost basis is denominated in costCurrency when given (e.g. a crypto
@@ -2517,18 +2524,16 @@ function usePortfolio(fxRates) {
         fxRateAtCost: rateAtCost, fxBase: 'USD'
       }];
     });
-    const saleCash = market === 'TFSA' && opts && opts.fromSales
-      ? PBCore.tfsaSaleCash(PBStore.getCollection('transactions'), purchaseDate || today) : 0;
-    const paid = PBCore.splitTfsaBuy(newShares * newCost, saleCash);
-    setTransactions(prev => [...prev, {
+    const [tx] = tagNewBuys([{
       id: uid(), type: 'buy', ticker: tickerUp, market,
       shares: newShares, price: newCost, notes: notes || '',
       // The price is in the currency the cost was entered in; only said when that is
       // not the market's own (rand Bitcoin top-ups used to print with a "$").
       ...(costCode ? { currency: costCode } : {}),
-      ...(paid.fromSales > 0 ? { fromSales: paid.fromSales } : {}),
       date: purchaseDate || today, createdAt: new Date().toISOString()
-    }]);
+    }], () => opts && opts.fromSales);
+    setTransactions(prev => [...prev, tx]);
+    const paid = PBCore.splitBuy(newShares * newCost, tx.fromSales);
     // A TFSA buy is a contribution — auto-log it so the limit bars stay current.
     if (market === 'TFSA' && paid.deposit > 0) {
       setTfsaDeposits(prev => [...prev, {
@@ -2584,24 +2589,15 @@ function usePortfolio(fxRates) {
     });
     // Imported TFSA buys count as contributions too (see addPosition), less what the
     // user said was paid for from sales. Oldest buy first, each using up what is left.
-    const tfsaBuys = [];
-    const newTx = [];
-    const heldTx = PBStore.getCollection('transactions') || [];
-    prepared.slice().sort((a, b) => (a.purchaseDate || today).localeCompare(b.purchaseDate || today)).forEach(r => {
-      const tk = r.ticker.toUpperCase(), date = r.purchaseDate || today;
-      const paid = r.market === 'TFSA'
-        ? PBCore.splitTfsaBuy(r.shares * r.costBasis, opts && opts.fromSales ? PBCore.tfsaSaleCash([...heldTx, ...newTx], date) : 0)
-        : { fromSales: 0, deposit: 0 };
-      newTx.push({
-        id: uid(), type: 'buy', ticker: tk, market: r.market,
-        shares: r.shares, price: r.costBasis, notes: r.notes || '',
-        ...(paid.fromSales > 0 ? { fromSales: paid.fromSales } : {}),
-        date, createdAt: new Date().toISOString()
-      });
-      if (paid.deposit > 0) tfsaBuys.push({
-        id: uid(), amount: paid.deposit, date, note: 'Bought ' + tk, source: 'purchase', ticker: tk
-      });
-    });
+    // The TFSA is asked about separately: opts.fromSales and opts.tfsaFromSales.
+    const newTx = tagNewBuys(prepared.map(r => ({
+      id: uid(), type: 'buy', ticker: r.ticker.toUpperCase(), market: r.market,
+      shares: r.shares, price: r.costBasis, notes: r.notes || '',
+      date: r.purchaseDate || today, createdAt: new Date().toISOString()
+    })), t => opts && (t.market === 'TFSA' ? opts.tfsaFromSales : opts.fromSales));
+    const tfsaBuys = newTx.filter(t => t.market === 'TFSA')
+      .map(t => ({ t, deposit: PBCore.splitBuy(t.shares * t.price, t.fromSales).deposit })).filter(x => x.deposit > 0)
+      .map(({ t, deposit }) => ({ id: uid(), amount: deposit, date: t.date, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker }));
     setTransactions(prev => [...prev, ...newTx]);
     if (tfsaBuys.length) setTfsaDeposits(prev => [...prev, ...tfsaBuys]);
     // Learn any sector the user assigned to an unrecognised symbol during import,
@@ -2620,20 +2616,41 @@ function usePortfolio(fxRates) {
     const numShares = parseFloat(shares);
     const price = parseFloat(sellPrice);
     const today = PBCore.localDateKey();
-    setPositions(prev => PBCore.applySale(prev, tickerUp, market, numShares, fxRates?.rates || null));
+    const rates = fxRates?.rates || null;
+    // What the sold shares cost, in the sale's currency: the average is gone once the
+    // holding is sold out, and realised profit needs it.
+    const cost = PBCore.averageCost(PBStore.getCollection('positions'), tickerUp, market, rates);
+    setPositions(prev => PBCore.applySale(prev, tickerUp, market, numShares, rates));
     setTransactions(prev => [...prev, {
       id: uid(), type: 'sell', ticker: tickerUp, market,
       shares: numShares, price, notes: notes || '',
+      ...(cost > 0 ? { costBasis: cost } : {}),
       date: date || today, createdAt: new Date().toISOString()
     }]);
     return { ok: true, code: 'sale-recorded' };
+  };
+  // Answer "where did the money come from?" for buys already recorded.
+  const setBuySource = (ids, fromSales) => {
+    const all = PBStore.getCollection('transactions') || [];
+    const picked = all.filter(t => ids.includes(t.id) && t.type === 'buy');
+    if (!picked.length) return { ok: false, code: 'transaction-gone' };
+    const rest = all.filter(t => !picked.includes(t));
+    const done = new Map(PBCore.tagBuys(picked, rest, PBStore.getCollection('contributions') || [], fxRates?.rates || null, () => fromSales).map(t => [t.id, t]));
+    setTransactions(prev => prev.map(t => done.get(t.id) || t));
+    return { ok: true, code: 'buy-source-saved', count: picked.length };
+  };
+  // What was paid per share, for an old sale the app has no cost for.
+  const setSaleCost = (id, cost) => {
+    if (!(PBStore.getCollection('transactions') || []).some(t => t.id === id && t.type === 'sell')) return { ok: false, code: 'transaction-gone' };
+    setTransactions(prev => prev.map(t => t.id === id ? { ...t, costBasis: cost } : t));
+    return { ok: true, code: 'sale-cost-saved' };
   };
   // Apply the trades the user ticked in the Luno screenshot review. The money step
   // is PBCore.applyCryptoTrades (pure, tested): coins net of Luno's coin fee, cost
   // per coin = the trade price in rand, sells off the holding. This only fetches
   // each trade day's USD/ZAR rate first (FX-at-cost, and the conversion into a
   // holding whose cost is booked in dollars), then stores the result.
-  const importCryptoTrades = async (trades) => {
+  const importCryptoTrades = async (trades, opts) => {
     const list = (trades || []).filter(t => t && t.coins > 0);
     const today = PBCore.localDateKey();
     const fxOn = {};
@@ -2650,7 +2667,10 @@ function usePortfolio(fxRates) {
       rates: fxRates?.rates || null, fxOn, today, nowIso: new Date().toISOString(), uid, names,
     });
     setPositions(res.positions);
-    if (res.transactions.length) setTransactions(prev => [...prev, ...res.transactions]);
+    if (res.transactions.length) {
+      const tagged = tagNewBuys(res.transactions, () => opts && opts.fromSales);
+      setTransactions(prev => [...prev, ...tagged]);
+    }
     return { ok: true, code: 'crypto-trades-applied', ...res.counts };
   };
   const updatePosition = async (id, updates) => {
@@ -2904,7 +2924,7 @@ function usePortfolio(fxRates) {
     // setters stay live — cloud restore/import wiring uses them deliberately).
     addPosition: guardPreview(addPosition), updatePosition: guardPreview(updatePosition),
     removePosition: guardPreview(removePosition), removePositions: guardPreview(removePositions),
-    answerSplit: guardPreview(answerSplit),
+    answerSplit: guardPreview(answerSplit), setBuySource: guardPreview(setBuySource), setSaleCost: guardPreview(setSaleCost),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
     importCryptoTrades: guardPreview(importCryptoTrades),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
@@ -2947,6 +2967,9 @@ function describeOutcome(o) {
     case 'position-removed':       return 'Position removed';
     case 'split-adjusted':         return `${d.ticker} adjusted to ${d.shares} shares`;
     case 'split-kept':             return `${d.ticker} left as it is`;
+    case 'buy-source-saved':       return d.count > 1 ? `${d.count} buys updated` : 'Buy updated';
+    case 'sale-cost-saved':        return 'Cost saved';
+    case 'transaction-gone':       return 'That entry no longer exists. Nothing was changed';
     case 'split-stale':            return 'That holding has changed. Nothing was adjusted';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
     // contributions
@@ -3368,6 +3391,7 @@ function App() {
     setPositions, setWatchlist, setWatchlistGroups, setContributions, setTransactions,
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
     addPosition, updatePosition, removePosition, removePositions, answerSplit, sellPosition, importPositions,
+    setBuySource, setSaleCost,
     importCryptoTrades,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
@@ -3381,7 +3405,7 @@ function App() {
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
     removePosition: _p.removePosition, removePositions: _p.removePositions, answerSplit: _p.answerSplit,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
-    importCryptoTrades: _p.importCryptoTrades,
+    importCryptoTrades: _p.importCryptoTrades, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
     importContributions: _p.importContributions, addTfsaDeposit: _p.addTfsaDeposit,
     updateTfsaDeposit: _p.updateTfsaDeposit, removeTfsaDeposit: _p.removeTfsaDeposit,
@@ -3843,6 +3867,8 @@ function App() {
       onRemoveContribution: removeContribution,
       onImportContributions: importContributions,
       transactions: transactions,
+      onSetBuySource: setBuySource,
+      onSetSaleCost: setSaleCost,
       displayCurrency: displayCurrency,
       onSetDisplayCurrency: setDisplayCurrency,
       fxRates: fxRates,
@@ -4054,7 +4080,7 @@ function App() {
       const ex = posModalEditId ? positions.find(p => p.id === posModalEditId) : null;
       return ex ? (sectorWeights[priceKey(ex.market, ex.ticker)] || null) : null;
     })(),
-    transactions: transactions,
+    transactions: transactions, contributions: contributions, fxRates: fxRates,
     onClose: () => setPosModalOpen(false),
     onSave: (data, quote) => {
       if (posModalEditId) {
@@ -4064,7 +4090,7 @@ function App() {
         if (quote) mergePrices({ [priceKey(data.market, data.ticker)]: quote });
         else seedQuote(data.ticker, data.market);
       } else {
-        addPosition(data.ticker, data.market, data.shares, data.costBasis, data.notes, data.purchaseDate, data.costCurrency, { fromSales: !!data.fromSales });
+        addPosition(data.ticker, data.market, data.shares, data.costBasis, data.notes, data.purchaseDate, data.costCurrency, { fromSales: data.fromSales });
         if (quote) mergePrices({ [priceKey(data.market, data.ticker)]: quote });
         else seedQuote(data.ticker, data.market);
       }
@@ -4098,15 +4124,15 @@ function App() {
   }, React.createElement(ImportModal, {
     defaultMarket: importMarket,
     positions: positions,
-    transactions: transactions,
+    transactions: transactions, contributions: contributions, fxRates: fxRates,
     onClose: () => setShowImport(false),
     onImport: async (holdings, opts) => {
       await importPositions(holdings, opts);
       // Seed the imported symbols so the dashboard reflects them immediately.
       holdings.forEach(h => seedQuote(h.ticker, h.market));
     },
-    onImportCrypto: async (trades) => {
-      const out = await importCryptoTrades(trades);
+    onImportCrypto: async (trades, opts) => {
+      const out = await importCryptoTrades(trades, opts);
       Array.from(new Set(trades.map(t => t.coin))).forEach(c => seedQuote(c, 'CRYPTO'));
       return out;
     }
@@ -4122,7 +4148,7 @@ function App() {
     position: buyModalPos,
     fxRates: fxRates,
     onClose: () => setBuyModalPos(null),
-    transactions: transactions,
+    transactions: transactions, contributions: contributions,
     initialShares: buyModalPos.planShares,
     onBuy: (ticker, market, shares, price, date, notes, costCurrency, opts) => {
       addPosition(ticker, market, shares, price, notes, date, costCurrency, opts);

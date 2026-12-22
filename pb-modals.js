@@ -3401,7 +3401,7 @@ function AlertsModal(_ref11) {
     size: 12
   })))))))));
 }
-function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positions, transactions }) {
+function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positions, transactions, contributions, fxRates }) {
   const { Icon, fmt, uid, resolveTickerName, useBodyScrollLock, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   const todayISO = PBCore.localDateKey();
@@ -3427,7 +3427,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
   // Confirm before discarding a review in progress (only the X button can close
   // the review stage — swipe and backdrop are disabled there).
   const [confirmClose, setConfirmClose] = useState(false);
-  const [fromSales, setFromSales] = useState(null); // TFSA rows: paid for from an earlier sale?
+  const [fromSales, setFromSales] = useState(null); // paid for from an earlier sale?
+  const [tfsaFromSales, setTfsaFromSales] = useState(null); // ... and the same for the TFSA rows
   // Luno screenshots skip the listing matcher entirely: their trades go to the
   // 'crypto' stage (CryptoTradesReview) as one merged scan.
   const [cryptoScan, setCryptoScan] = useState(null);
@@ -3773,10 +3774,18 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
     collisionKeys.has(priceKey(r.market, r.ticker.trim().toUpperCase()));
   const collisionCount = rows.filter(isCollisionRow).length;
 
-  const tfsaTotal = validRows.filter(r => r.market === 'TFSA').reduce((n, r) => n + parseDecimal(r.shares) * parseDecimal(r.costBasis), 0);
-  const lastTfsaDay = validRows.filter(r => r.market === 'TFSA').map(r => r.purchaseDate || todayISO).sort().pop();
-  const saleCash = tfsaTotal > 0 ? PBCore.tfsaSaleCash(transactions, lastTfsaDay) : 0;
-  const needsCashAnswer = saleCash > 0 && fromSales == null;
+  // Both kinds of account can be in one import, and their sale money does not mix.
+  const rates = fxRates?.rates || null;
+  const cashQuestion = (list, market) => {
+    if (!list.length) return { asks: false };
+    const ccy = marketCurrency(list[0].market);
+    const amount = list.reduce((n, r) => n + (convertCcy(parseDecimal(r.shares) * parseDecimal(r.costBasis), marketCurrency(r.market), ccy, rates) || 0), 0);
+    const cash = PBCore.saleCashFor({ transactions, contributions, rates, market, ccy, day: list.map(r => r.purchaseDate || todayISO).sort().pop() });
+    return { ccy, amount, cash, asks: PBCore.saleCashAsks(cash, amount) };
+  };
+  const tfsaAsk = cashQuestion(validRows.filter(r => r.market === 'TFSA'), 'TFSA');
+  const otherAsk = cashQuestion(validRows.filter(r => r.market !== 'TFSA'), null);
+  const needsCashAnswer = (tfsaAsk.asks && tfsaFromSales == null) || (otherAsk.asks && fromSales == null);
 
   const doImport = async () => {
     if (validRows.length === 0 || needsCashAnswer) return;
@@ -3791,7 +3800,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         purchaseDate: r.purchaseDate || null,
         notes: '',
         sector: effectiveSector(r),
-      })), { fromSales: saleCash > 0 && fromSales === true });
+      })), { fromSales: otherAsk.asks ? fromSales : undefined, tfsaFromSales: tfsaAsk.asks ? tfsaFromSales : undefined });
       onClose();
     } finally {
       setImporting(false);
@@ -4084,7 +4093,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         ? `${notFoundCount} row${notFoundCount !== 1 ? 's' : ''} couldn't be matched to a live listing — refine the name, switch the market, or tap Change to pick from alternatives. If you know the listing is right, tap Add anyway and it imports on the symbol you set.`
         : `${needQtyCount} matched row${needQtyCount !== 1 ? 's' : ''} still need shares and cost before importing.`
     ) : null,
-    saleCash > 0 ? React.createElement(SaleCashChoice, { cash: saleCash, amount: tfsaTotal, value: fromSales, onChange: setFromSales }) : null,
+    otherAsk.asks ? React.createElement(SaleCashChoice, { cash: otherAsk.cash, amount: otherAsk.amount, ccy: otherAsk.ccy, value: fromSales, onChange: setFromSales }) : null,
+    tfsaAsk.asks ? React.createElement(SaleCashChoice, { cash: tfsaAsk.cash, amount: tfsaAsk.amount, ccy: 'ZAR', tfsa: otherAsk.asks ? 'both' : true, value: tfsaFromSales, onChange: setTfsaFromSales }) : null,
     React.createElement("div", { className: "form-actions", style: { marginTop: 14 } },
       React.createElement("button", { className: "btn btn-secondary", onClick: () => { setStage('input'); setRows([]); } }, "Back"),
       React.createElement("button", {
@@ -4110,7 +4120,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         : stage === 'crypto' ? React.createElement(CryptoTradesReview, {
             scan: cryptoScan, positions: positions || [], transactions: transactions || [],
             onBack: () => { setStage('input'); setCryptoScan(null); },
-            onApply: async (list) => { await onImportCrypto(list); onClose(); }
+            contributions, fxRates,
+            onApply: async (list, opts) => { await onImportCrypto(list, opts); onClose(); }
           })
         : renderReview()
     ),
@@ -4159,7 +4170,7 @@ function lunoRecount(r) {
   const coins = !(q > 0) ? 0 : r.side === 'buy' ? q - (r.fee || 0) : r.side === 'sell' ? q + (r.fee || 0) : q;
   return { ...r, coins };
 }
-function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) {
+function CryptoTradesReview({ scan, positions, transactions, contributions, fxRates, onBack, onApply }) {
   const { fmtCcy } = window.PBApp;
   const DATA = window.PB_DATA;
   const [rows, setRows] = useState(() => PBImport.planCryptoImport(positions, transactions, scan.trades).rows
@@ -4178,7 +4189,15 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
   const exceeding = ticked.filter(r => r.exceeds);
   const unpriced = ticked.filter(r => needsPrice(r) || !(r.coins > 0));
   const ready = ticked.filter(r => !r.exceeds && !needsPrice(r) && r.coins > 0);
-  const blocked = exceeding.length > 0 || unpriced.length > 0;
+  // Money from sales these buys could use, sells in this same batch included.
+  const [fromSales, setFromSales] = useState(null);
+  const today = PBCore.localDateKey();
+  const batch = ready.filter(r => r.side !== 'fee').map(r => ({ type: r.side, market: 'CRYPTO', currency: 'ZAR', ticker: r.coin,
+    date: r.date || (r.month ? r.month + '-01' : today), shares: r.side === 'sell' ? r.qty : r.coins, price: r.price }));
+  const buyTotal = batch.reduce((n, t) => n + (t.type === 'buy' ? t.shares * t.price : 0), 0);
+  const saleCash = buyTotal > 0 ? PBCore.tagBuys(batch, transactions, contributions, fxRates?.rates || null, () => true).reduce((n, t) => n + (t.fromSales || 0), 0) : 0;
+  const asksCash = PBCore.saleCashAsks(saleCash, buyTotal);
+  const blocked = exceeding.length > 0 || unpriced.length > 0 || (asksCash && fromSales == null);
   const coinOrder = [];
   checked.rows.forEach(r => { if (coinOrder.indexOf(r.coin) < 0) coinOrder.push(r.coin); });
   const nameOf = c => ((DATA && DATA.CRYPTO_SUGGESTIONS) || []).find(s => s.ticker === c)?.name || c;
@@ -4187,7 +4206,7 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
     setApplying(true);
     try {
       await onApply(ready.map(r => ({ id: r.id, coin: r.coin, side: r.side, date: r.date || (r.month ? r.month + '-01' : null),
-        qty: r.qty, fee: r.fee || 0, coins: r.coins, price: r.price, feeCash: r.feeCash || 0 })));
+        qty: r.qty, fee: r.fee || 0, coins: r.coins, price: r.price, feeCash: r.feeCash || 0 })), { fromSales: asksCash ? fromSales : undefined });
     } finally { setApplying(false); }
   };
   const tag = (text, tone, key) => React.createElement("span", { key, className: "luno-tag" + (tone ? " " + tone : "") }, text);
@@ -4274,6 +4293,7 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
       "A ticked sell takes more coins than you’d hold at that point. Untick it, or tick the buys before it.") : null,
     unpriced.length ? React.createElement("div", { className: "import-gate-note" },
       unpriced.length === 1 ? "One ticked trade still needs its coins and price." : unpriced.length + " ticked trades still need their coins and price.") : null,
+    asksCash ? React.createElement(SaleCashChoice, { cash: saleCash, amount: buyTotal, ccy: 'ZAR', value: fromSales, onChange: setFromSales }) : null,
     React.createElement("div", { className: "form-actions", style: { marginTop: 14 } },
       React.createElement("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
       React.createElement("button", {
@@ -4283,31 +4303,34 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
 // A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
 // fmt/fmtCcy stay for sums of money).
 function fmtUnitPrice(v, code) { return (CURRENCY_SYMBOLS[code] || '$') + PBCore.fmtPrice(v); }
-// "New money, or cash from a sale?" for a TFSA buy after a sale in the account. Only
-// new money uses up the yearly room, and only the user knows which it was, so there is
-// no default: the save button waits for an answer.
-function SaleCashChoice({ cash, amount, value, onChange }) {
+// "New money, or cash from a sale?" for a buy made while sale money is unspent. It
+// decides Overall Return, and in a TFSA the yearly room. Only the user knows, so there
+// is no default: the save button waits for an answer. Amounts are in `ccy`.
+function SaleCashChoice({ cash, amount, ccy, tfsa, value, onChange }) {
   const { fmtCcy } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
-  const R = (n) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, 'ZAR'));
-  const split = PBCore.splitTfsaBuy(amount, cash);
+  const M = (n) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, ccy));
+  const split = PBCore.splitBuy(amount, cash);
   const opt = (v, label) => React.createElement("button", {
     type: "button", className: "seg-opt" + (value === v ? " active" : ""),
     "aria-pressed": value === v, onClick: () => onChange(v)
   }, label);
+  const F = (...kids) => React.createElement(React.Fragment, null, ...kids);
+  const asNew = tfsa ? "logged as a TFSA contribution." : "counted as new money.";
   return React.createElement("div", { className: "form-group sale-cash" },
-    React.createElement("label", { className: "form-label" }, "Where does the money come from?"),
+    React.createElement("label", { className: "form-label" }, tfsa === 'both' ? "Where does the TFSA money come from?" : "Where does the money come from?"),
     React.createElement("div", { className: "seg-toggle", style: { display: 'flex' } }, opt(false, "New money"), opt(true, "Cash from a sale")),
     React.createElement("div", { className: "form-help" },
-      value == null ? React.createElement(React.Fragment, null, "You have ", R(cash), " from TFSA sales. Buying with it doesn't use up your yearly limit.")
-        : value === false ? "Logged as a TFSA contribution."
-        : split.deposit > 0 ? React.createElement(React.Fragment, null, R(split.fromSales), " comes from your sales. The other ", R(split.deposit), " is logged as a TFSA contribution.")
-        : "Not logged as a contribution."));
+      value == null ? (tfsa ? F("You have ", M(cash), " from TFSA sales. Buying with it doesn't use up your yearly limit.")
+          : F("You have ", M(cash), " from earlier sales that you haven't used yet."))
+        : value === false ? (tfsa ? "Logged as a TFSA contribution." : "If you haven't logged this money as a deposit yet, do that too.")
+        : split.deposit > 0 ? F(M(split.fromSales), " comes from your sales. The other ", M(split.deposit), " is ", asNew)
+        : tfsa ? "Not logged as a contribution." : "Taken off your cash from sales."));
 }
 // Buy more of an existing holding. Adds shares at a new cost/share and lets the
 // shared addPosition merge + re-average the position. Previews the resulting
 // share count and blended average cost before committing.
-function BuyModal({ position, fxRates, transactions, initialShares, onClose, onBuy }) {
+function BuyModal({ position, fxRates, transactions, contributions, initialShares, onClose, onBuy }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const [shares, setShares] = useState(initialShares > 0 ? PBCore.fmtQty(Number(initialShares.toFixed(4))) : '');
@@ -4336,14 +4359,15 @@ function BuyModal({ position, fxRates, transactions, initialShares, onClose, onB
   const numPrice = parseDecimal(buyPrice);
   const dateOk = !buyDate || buyDate <= todayISO;
   const valid = isFinite(numShares) && numShares > 0 && isFinite(numPrice) && numPrice > 0 && dateOk;
-  const saleCash = position.market === 'TFSA' ? PBCore.tfsaSaleCash(transactions, buyDate || todayISO) : 0;
-  const ready = valid && !(saleCash > 0 && fromSales == null);
   const addAmount = valid ? numShares * numPrice : null;
+  const saleCash = PBCore.saleCashFor({ transactions, contributions, rates, market: position.market, ccy: costCcy, day: buyDate || todayISO });
+  const asksCash = PBCore.saleCashAsks(saleCash, addAmount);
+  const ready = valid && !(asksCash && fromSales == null);
   const newTotalShares = valid ? position.shares + numShares : position.shares;
   const newAvg = valid ? (position.shares * position.costBasis + numShares * numPrice) / newTotalShares : null;
   const submit = () => {
     if (!ready) return;
-    onBuy(position.ticker, position.market, numShares, numPrice, buyDate, notes, costCcy, { fromSales: saleCash > 0 && fromSales === true });
+    onBuy(position.ticker, position.market, numShares, numPrice, buyDate, notes, costCcy, { fromSales: asksCash ? fromSales : undefined });
     onClose();
   };
   return React.createElement("div", { className: "modal" },
@@ -4401,7 +4425,7 @@ function BuyModal({ position, fxRates, transactions, initialShares, onClose, onB
             React.createElement("span", { className: "text-xs text-dim" }, "New position"),
             React.createElement("span", { className: "mono font-semibold" },
               PBCore.fmtQty(newTotalShares), isCryptoPos ? " " + position.ticker : " sh", " \xB7 avg ", ccy, PBCore.fmtPrice(newAvg)))),
-        saleCash > 0 ? React.createElement(SaleCashChoice, { cash: saleCash, amount: addAmount || 0, value: fromSales, onChange: setFromSales }) : null,
+        asksCash ? React.createElement(SaleCashChoice, { cash: saleCash, amount: addAmount, ccy: costCcy, tfsa: position.market === 'TFSA', value: fromSales, onChange: setFromSales }) : null,
         React.createElement("div", { className: "form-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
           React.createElement("button", {
@@ -4574,6 +4598,7 @@ function PositionModal(_ref12) {
     displayCurrency,
     initialSectorWeights,
     transactions,
+    contributions,
     onClose,
     onSave
   } = _ref12;
@@ -4608,7 +4633,7 @@ function PositionModal(_ref12) {
   // offers to save the position exactly as entered instead of refusing it.
   const [canForce, setCanForce] = useState(false);
   const [formError, setFormError] = useState('');       // why Save did nothing, beside the button
-  const [fromSales, setFromSales] = useState(null);     // TFSA: paid for from an earlier sale?
+  const [fromSales, setFromSales] = useState(null);     // paid for from an earlier sale?
   // Sector this holding will be allocated to — auto-detected from the ticker,
   // overridable, and learned so the allocation chart reflects it.
   const [sectorOverride, setSectorOverride] = useState(existing?.sector || '');
@@ -4664,8 +4689,10 @@ function PositionModal(_ref12) {
   const perUnitCost = (isCrypto && costMode === 'total')
     ? ((parseDecimal(shares) > 0) ? parseDecimal(totalSpent) / parseDecimal(shares) : NaN)
     : parseDecimal(costBasis);
-  const saleCash = !isEdit && market === 'TFSA' ? PBCore.tfsaSaleCash(transactions, purchaseDate || todayISO) : 0;
-  const needsCashAnswer = saleCash > 0 && fromSales == null;
+  const buyTotal = parseDecimal(shares) * perUnitCost || 0;
+  const saleCash = isEdit ? 0 : PBCore.saleCashFor({ transactions, contributions, rates: fxRates?.rates || null, market, ccy: costCcyCode, day: purchaseDate || todayISO });
+  const asksCash = PBCore.saleCashAsks(saleCash, buyTotal);
+  const needsCashAnswer = asksCash && fromSales == null;
   const submit = async (opts) => {
     const force = !!(opts && opts.force);
     if (!ticker.trim()) { setFormError('Choose a stock, fund or coin first.'); return; }
@@ -4715,7 +4742,7 @@ function PositionModal(_ref12) {
       // Re-pointed to a different listing: drop the old company name (it was
       // spread forward and kept labelling the new ticker with the wrong company).
       ...(listingChanged ? { name: null } : {}),
-      ...(saleCash > 0 && fromSales === true ? { fromSales: true } : {})
+      ...(asksCash ? { fromSales } : {})
     };
     // Editing an existing holding: confirm the change first and show exactly
     // what's changing (field: old → new) so an accidental edit can't slip
@@ -4901,8 +4928,8 @@ function PositionModal(_ref12) {
     placeholder: "e.g. TFSA, held since Oct 2024",
     value: notes,
     onChange: e => setNotes(e.target.value)
-  })), saleCash > 0 ? React.createElement(SaleCashChoice, {
-    cash: saleCash, amount: parseDecimal(shares) * perUnitCost || 0, value: fromSales, onChange: setFromSales
+  })), asksCash ? React.createElement(SaleCashChoice, {
+    cash: saleCash, amount: buyTotal, ccy: costCcyCode, tfsa: market === 'TFSA', value: fromSales, onChange: setFromSales
   }) : null, formError ? React.createElement("div", { className: "verify-error", role: "alert" }, formError) : null, React.createElement("div", {
     className: "form-actions"
   }, React.createElement("button", {
