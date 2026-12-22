@@ -46,7 +46,8 @@ const calls = [];
 const sheet = mount(read('pb-views.js'), 'SalesSheet', { AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
   window: { PBApp: { Icon: 'Icon', fmtCcy: v => '$' + v, fmtCcySigned: v => '+$' + v } } });
 const sale = o => ({ tx: { id: 't1', ticker: 'NVDA', market: 'US', shares: 5, price: 150, date: '2026-05-05' }, ccy: 'USD', cost: null, profit: null, ...o });
-const props = x => ({ sales: [x], buys: [], cash: 750, profit: x.profit || 0, unknown: x.cost == null ? 1 : 0, displayCurrency: 'USD', onSetSaleCost: (...a) => calls.push(a) });
+const props = x => ({ sales: [x], buys: [], cash: 750, profit: x.profit || 0, unknown: x.cost == null ? 1 : 0, displayCurrency: 'USD', onSetSaleCost: (...a) => calls.push(a), onUndo: t => undone.push(t.id) });
+const undone = [];
 const input = t => all(t, n => n.type === 'input')[0], button = (t, label) => all(t, n => n.type === 'button' && text(n) === label)[0];
 let t = sheet(props(sale()));
 ok('unknown cost: asked for, and no made-up +$0 profit', !!input(t) && !button(t, 'Change') && !text(t).includes('+$0'), text(t));
@@ -57,6 +58,8 @@ t = sheet(typo);
 ok('saved: the box closes and Change appears', !input(t) && !!button(t, 'Change'));
 button(t, 'Change').props.onClick();
 t = sheet(typo);
+button(t, 'Undo').props.onClick();
+ok('every sale can be undone from here', undone.join() === 't1', undone);
 ok('Change opens the box with the saved cost', input(t) && Number(input(t).props.value) === 10, input(t) && input(t).props);
 input(t).props.onChange({ target: { value: '100' } });
 button(sheet(typo), 'Save').props.onClick();

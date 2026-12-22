@@ -48,7 +48,7 @@ buys after a sale ask where the money came from. Past sales count too; the buys 
 Growth Tracker, Cash from sales, to be answered. Rules: `docs/superpowers/specs/2026-12-22-sale-cash-design.md`.
 
 **Second pass, 22 December 2026** (cache `playbook-shell-v139`): the items under "Not tested" that can be tested from
-here. #34 to #36 are new and fixed, #37 is new and open.
+here. #34 to #37 are new and fixed.
 - **#34, 1D chart:** High and Low included yesterday's close. Naspers read High R712.94; today's high was R710.14.
 - **#35, Easy Equities screenshots:** a buy the reader could not make out was left out without a word, and so was any
   whole number of shares ("3 @ 27,500.00"). Whole numbers are read when the rand amount confirms them. Any other
@@ -59,8 +59,11 @@ here. #34 to #36 are new and fixed, #37 is new and open.
   drag to reorder in the watchlist and the tab list; selling the last holding.
 - `verify-chart-axes` and `verify-indicators` were red because the checks were out of date, not the app. Both fixed.
 
-**Open: #37.** A trade recorded by mistake cannot be removed or undone. Since #3 a mistaken sale also counts as cash in
-Overall Return for good. Needs a decision: should removing a sale also put the shares back?
+**#37** (cache `playbook-shell-v140`): a sale recorded by mistake could not be taken back, and since #3 its cash stayed in
+Overall Return for good. Every sale now has **Undo**, in Transaction history and in Sales and cash. The shares go back at
+what they cost, and the holding, later sales and the cash end up as if the sale was never recorded. Coin fees from Luno can
+be undone too. It refuses, and says why, when nobody knows what the shares cost or the share has split since.
+A recorded **buy** still has no undo: edit or delete the holding.
 
 ## Summary
 

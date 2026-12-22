@@ -123,7 +123,7 @@ test('every case yields a non-empty string for a plausible payload', () => {
     assert.strictEqual(typeof msg, 'string', `${code} returns a string`);
     assert.ok(msg.length > 0, `${code} returns a non-empty string`);
   }
-  assert.strictEqual(CASES.length, 54, 'case count is 54 (update this if copy is added)');
+  assert.strictEqual(CASES.length, 58, 'case count is 58 (update this if copy is added)');
 });
 
 test('price-server-connected: names the test-quote latency only when it is a number', () => {
