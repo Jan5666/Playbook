@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v146`), or installed PWAs serve stale assets offline.
+`playbook-shell-v147`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -706,6 +706,9 @@ Adding a **new runtime file** additionally requires ALL of:
   code must respect: `source: 'ee'` + `ref`; `splitDay` on a trade (already in that day's share count, never adjust it for an
   earlier split again); `inDeposits` on a TFSA deposit (counts for the yearly limit, not for any return); `saleCashUsed` on a
   withdrawal. A share is matched by whether the price paid fits its closes, not by name.
+- **Easy Equities has a second export, "Transaction history"** (date, comment, amount; no account, trade numbers or holdings).
+  `_eesHistory` gives it the statement's shape. Each day comes from ONE report (`_eesJoin`: statement first), so overlapping files never
+  count twice, and importing them again in any order gives the same records. Keep it so: `ee-statement.test.mjs` H8-H21.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in

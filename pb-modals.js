@@ -3501,9 +3501,9 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       if (!found.length) { handleParsed(holdings); return; }
       const odd = found.find(s => s.unsupported);
       if (odd) { setParseError(`Playbook can't read the ${odd.unsupported} account yet, only ZAR, TFSA, USD, GBP and AUD.`); return; }
-      if (holdings.length) { setParseError("Some of those files aren't Easy Equities statements. Import those on their own."); return; }
-      if (!found.some(s => s.trades.length)) { setParseError("There are no buys or sells in that statement."); return; }
-      if (!onImportStatements) { setParseError("Statements can't be imported from here."); return; }
+      if (holdings.length) { setParseError("Some of those files aren't Easy Equities reports. Import those on their own."); return; }
+      if (!found.some(s => s.trades.length)) { setParseError("There are no buys or sells in that report."); return; }
+      if (!onImportStatements) { setParseError("Easy Equities reports can't be imported from here."); return; }
       setStatements(found);
       setStage('statement');
     } catch (e) {
@@ -3880,7 +3880,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 26, className: parsing ? "spin" : "" }),
       React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading your file…" : "Drop a file or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "CSV · Excel (.xlsx) · PDF · Markdown · plain text"),
-      React.createElement("div", { className: "import-drop-sub" }, "Easy Equities trading statements bring in your full history. Choose all your accounts’ files together."),
+      React.createElement("div", { className: "import-drop-sub" }, "Easy Equities reports bring in your full history. Choose all your files together, trading statements and transaction histories. Where they overlap, nothing counts twice."),
       React.createElement("input", {
         ref: fileRef, type: "file", multiple: true, accept: ".csv,.tsv,.txt,.md,.xls,.xlsx,.pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf",
         style: { display: 'none' },
@@ -4127,7 +4127,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       stage === 'input' ? React.createElement("div", { className: "modal-handle" }) : null,
       React.createElement("div", { className: "modal-header" },
         React.createElement("div", null,
-          React.createElement("div", { className: "modal-title" }, stage === 'crypto' ? "Luno trades" : stage === 'statement' ? "Easy Equities statements" : defaultMarket === 'TFSA' ? "Import TFSA holdings" : isCryptoTab ? "Import crypto" : "Import holdings"),
+          React.createElement("div", { className: "modal-title" }, stage === 'crypto' ? "Luno trades" : stage === 'statement' ? "Easy Equities reports" : defaultMarket === 'TFSA' ? "Import TFSA holdings" : isCryptoTab ? "Import crypto" : "Import holdings"),
           React.createElement("div", { className: "modal-subtitle" }, stage === 'input' ? (isCryptoTab ? "Scan Luno screenshots, or match names to live listings" : "Match company names to live listings")
             : stage === 'crypto' ? "Review the trades before applying them" : stage === 'statement' ? "Nothing is saved until you tap Import" : "Review matches before importing")
         ),
@@ -4140,6 +4140,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
             contributions, fxRates,
             onApply: async (list, opts) => { await onImportCrypto(list, opts); onClose(); }
           })
+        : stage === 'statement' && statements.some(s => !s.market) ? React.createElement(StatementAccounts, { statements, onBack: () => { setStage('input'); setStatements(null); }, onDone: setStatements })
         : stage === 'statement' ? React.createElement(StatementReview, {
             statements, positions: positions || [], transactions: transactions || [], contributions: contributions || [], tfsaDeposits: tfsaDeposits || [],
             fxRates, onBackup,
@@ -4324,8 +4325,29 @@ function CryptoTradesReview({ scan, positions, transactions, contributions, fxRa
         className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
       }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
 }
+// A transaction history doesn't say which account it is. Where its lines don't give it away, ask.
+function StatementAccounts({ statements, onBack, onDone }) {
+  const [picked, setPicked] = useState({});
+  const h = React.createElement;
+  const day = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const unknown = statements.map((s, i) => ({ s, i })).filter(x => !x.s.market);
+  return h("div", { className: "modal-body ees" },
+    h("div", { className: "sheet-title" }, "Which account is it?"),
+    h("div", { className: "sheet-help" }, unknown.length === 1 ? "The report doesn’t say, and its lines don’t give it away." : "These reports don’t say, and their lines don’t give it away."),
+    unknown.map(({ s, i }) => {
+      const names = [...new Set(s.trades.filter(t => !t.corporate).map(t => t.name))];
+      return h("div", { key: i, className: "import-card ees-share" },
+        h("span", { className: "opt-text" },
+          h("span", { className: "opt-label" }, day(s.from) + " to " + day(s.to)),
+          h("span", { className: "opt-help" }, names.length ? "Has " + names.slice(0, 3).join(", ") + (names.length > 3 ? " and " + (names.length - 3) + " more" : "") : "No buys or sells in it")),
+        h("div", { className: "seg-toggle ees-seg" }, s.ask.map(a => h("button", { key: a, type: "button", className: "seg-opt" + (picked[i] === a ? " active" : ""), "aria-pressed": picked[i] === a, onClick: () => setPicked({ ...picked, [i]: a }) }, a))));
+    }),
+    h("div", { className: "form-actions ees-actions" },
+      h("button", { className: "btn btn-secondary", onClick: onBack }, "Back"),
+      h("button", { className: "btn btn-primary", disabled: unknown.some(x => !picked[x.i]), onClick: () => onDone(statements.map((s, i) => picked[i] ? PBImport.eeForAccount(s, picked[i]) : s)) }, "Continue")));
+}
 // ── Easy Equities statement review (Import → file) ──────────────────────────
-// The stage the Import sheet switches to when the files are Easy Equities trading statements.
+// The stage the Import sheet switches to when the files are Easy Equities reports.
 // Finds the share behind every name (PBImport.matchEeListing: what was paid has to fit that
 // share's closes), then shows what the import would do before anything is saved. The money step
 // is PBImport.planEeImport, which App runs again on the live data when Import is tapped.
@@ -4339,9 +4361,10 @@ function StatementReview({ statements, positions, transactions, contributions, t
   const h = React.createElement;
   const from = useMemo(() => statements.reduce((d, s) => s.from < d ? s.from : d, '9999'), [statements]);
   // Sale cash already in the app counts only when the reports start part-way.
-  const book = useMemo(() => PBImport.buildEeBook(statements, statements.some(s => s.opening > 0)
-    ? PBCore.saleCashPools(transactions.filter(t => (t.date || String(t.createdAt || '').slice(0, 10)) < from), contributions.filter(c => c.date < from), rates) : null), [statements]);
-  const listings = useMemo(() => PBImport.eeListings(book), [book]);
+  const pools = useMemo(() => statements.some(s => s.history || s.opening > 0)
+    ? PBCore.saleCashPools(transactions.filter(t => (t.date || String(t.createdAt || '').slice(0, 10)) < from), contributions.filter(c => c.date < from), rates) : null, [statements]);
+  const first = useMemo(() => PBImport.buildEeBook(statements, pools), [statements]);
+  const listings = useMemo(() => PBImport.eeListings(first), [first]);
   const [match, setMatch] = useState({});        // listing key -> matchEeListing's answer, + { skip, manual }
   const [daily, setDaily] = useState(null);      // null = loading, false = failed
   const [open, setOpen] = useState(null);        // listing key being changed by hand
@@ -4375,7 +4398,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
     const worker = async () => {
       while (list.length && alive.current) {
         const l = list.shift();
-        const r = await PBImport.matchEeListing(l, { known, search, closes: closes(l) }).catch(() => ({ ticker: '', name: l.name, splits: [], fit: { n: 0, fit: 0 }, how: null }));
+        const r = await PBImport.matchEeListing(l, { known, search, closes: closes(l), past: transactions }).catch(() => ({ ticker: '', name: l.name, splits: [], fit: { n: 0, fit: 0 }, how: null }));
         if (alive.current) setMatch(prev => prev[l.key] ? prev : { ...prev, [l.key]: r });
       }
     };
@@ -4392,8 +4415,12 @@ function StatementReview({ statements, positions, transactions, contributions, t
   };
 
   const done = listings.filter(l => match[l.key]).length, matching = done < listings.length;
-  const stuck = listings.filter(l => match[l.key] && !match[l.key].ticker && !match[l.key].skip);
-  const skipped = listings.filter(l => match[l.key] && match[l.key].skip);
+  // Worked out again once every name has its share: a share under two names is one holding.
+  const found = useMemo(() => matching ? {} : PBImport.eeAfterMatch(first, listings, match, transactions), [match, matching, transactions]);
+  const book = useMemo(() => matching ? first : PBImport.buildEeBook(statements, pools, found), [found]);
+  const shares = found.same ? listings.filter(l => !found.same[l.key]) : listings;
+  const stuck = shares.filter(l => match[l.key] && !match[l.key].ticker && !match[l.key].skip);
+  const skipped = shares.filter(l => match[l.key] && match[l.key].skip);
   const input = useMemo(() => {
     if (matching || !daily) return null;
     const to = {}, splits = {};
@@ -4404,7 +4431,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
       if (m.splits.length) splits[l.market + ':' + m.ticker] = m.splits;
     });
     return { book, listings: to, splits, daily, rates, today };
-  }, [match, daily, matching]);
+  }, [book, daily, matching]);
   const plan = useMemo(() => {
     if (!input) return null;
     let n = 0;
@@ -4431,9 +4458,20 @@ function StatementReview({ statements, positions, transactions, contributions, t
   const list = (...kids) => h("div", { className: "opt-list ees-list" }, ...kids);
   const PROBLEMS = {
     cash: 'The cash lines don’t add up to the closing balance', shares: 'The buys and sells don’t add up to the closing holdings',
-    oversold: 'More was sold than bought', hole: 'There is a gap between two of the reports', transfer: 'A transfer has no matching entry in another report', trades: 'Some buys or sells have no matching cash line',
+    oversold: 'More was sold than bought', hole: 'There is a gap between two of the reports', trades: 'Some buys or sells have no matching cash line',
   };
+  const faults = a => {
+    const mine = book.problems.filter(p => p.account === a.st.account), of = k => mine.filter(p => p.kind === k);
+    const early = [...new Set(of('early').map(p => p.name))], unread = of('unread'), came = of('transfer').reduce((n, p) => n + p.amount, 0);
+    return [...new Set(mine.map(p => p.kind))].filter(k => PROBLEMS[k]).map(k => PROBLEMS[k]).concat(
+      early.length && !matching ? [`It sells ${early[0]}${early.length > 1 ? ` and ${some(early.length - 1, "other")}` : ''}, bought before it starts, so what you paid is missing. Choose the older report too`] : [],
+      unread.length ? [`${some(unread.length, "line")} Playbook doesn’t know, such as “${unread[0].text}”`] : [],
+      came ? [h(React.Fragment, null, M(came, a.st.ccy), " came from an Easy Equities account that isn’t in these reports")] : []);
+  };
+  // A history does not list what you hold, so the counts are checked up to the last statement only.
+  const until = book.accounts.filter(a => a.st.checked && a.st.to > a.st.checked).map(a => a.st.checked).sort()[0], bare = book.accounts.filter(a => !a.st.checked);
   const how = m => m.skip ? 'Left out' : m.how === 'sold' ? 'No price history. You’ve sold it, so its buys and sells are kept as they are'
+    : m.how === 'before' ? 'The same share as when you imported it before'
     : m.how === 'code' ? 'The code is from the report. No price history to check it with'
     : !m.fit ? 'Checking the price…' : m.fit.ok ? (m.fit.n === 1 ? 'What you paid fits its price that day' : `What you paid fits its price on ${m.fit.fit} of ${m.fit.n} trades`)
     : m.fit.n ? `What you paid does not fit its price (${m.fit.fit} of ${m.fit.n} trades)` : 'No price history to check it with';
@@ -4453,20 +4491,21 @@ function StatementReview({ statements, positions, transactions, contributions, t
   };
   // Worth a look: still held, or picked by hand, and the price could not confirm it.
   const unsure = m => m.how === 'code' || m.how === 'sold' || (m.how === 'manual' && !(m.fit && m.fit.ok));
-  const doubtful = listings.filter(l => { const m = match[l.key]; return m && m.ticker && !m.skip && unsure(m) && (l.held > 1e-6 || m.how === 'manual'); });
-  const sure = listings.filter(l => match[l.key] && !stuck.includes(l) && !doubtful.includes(l) && !skipped.includes(l));
+  const doubtful = shares.filter(l => { const m = match[l.key]; return m && m.ticker && !m.skip && unsure(m) && (l.held > 1e-6 || m.how === 'manual'); });
+  const sure = shares.filter(l => match[l.key] && !stuck.includes(l) && !doubtful.includes(l) && !skipped.includes(l));
   const gone = sure.filter(l => unsure(match[l.key]));
   const byName = arr => arr.slice().sort((a, b) => a.name.localeCompare(b.name));
   const totals = book.accounts.map(a => ({ a, t: book.totals[a.st.account] })).filter(x => x.t);
 
   return h("div", { className: "modal-body ees" },
-    head("Your reports"),
+    head("Your reports", [until ? `Your share counts are checked up to ${day(until)}, the last day your trading statements cover. After that they come from the buys and sells.` : '',
+      bare.length ? `${until ? 'The' : 'A'} transaction history doesn’t say what you hold. Anything bought before it starts has to be in Playbook already.` : ''].filter(Boolean).join(' ')),
     list(book.accounts.map(a => {
-      const bad = [...new Set(book.problems.filter(p => p.account === a.st.account).map(p => PROBLEMS[p.kind] || 'Something in it doesn’t add up'))];
+      const bad = faults(a);
       return row(a.st.account, "Easy Equities " + a.st.account,
-        h(React.Fragment, null, day(a.st.from), " to ", day(a.st.to), h("br"), some(a.trades.length, "buy or sell", "buys and sells"), ", ", some(a.st.open.length, "holding"), " at the end",
-          bad.map(b => h("span", { key: b, className: "ees-warn" }, b))),
-        bad.length ? null : h("span", { className: "ees-ok" }, "Adds up"));
+        h(React.Fragment, null, day(a.st.from), " to ", day(a.st.to), h("br"), some(a.trades.length, "buy or sell", "buys and sells"), ", ", a.holds ? some(a.holds, "holding") : "no holdings", " at the end",
+          bad.map((b, i) => h("span", { key: i, className: "ees-warn" }, b))),
+        bad.length || matching ? null : h("span", { className: "ees-ok" }, "Adds up"));
     })),
     head("Your shares", matching ? `Finding each share by its name and the price you paid. ${done} of ${listings.length} done.`
       : stuck.length ? `${some(stuck.length, "share")} still ${stuck.length === 1 ? 'needs' : 'need'} your help.` : "Every share is matched."),

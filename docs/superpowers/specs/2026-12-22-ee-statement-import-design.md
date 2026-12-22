@@ -1,4 +1,4 @@
-# Importing Easy Equities trading statements
+# Importing Easy Equities reports
 
 **Problem.** The importer reads a list of holdings. An Easy Equities "Trading Statement" (.xlsx, one per account)
 is a full record: every buy, sale, deposit, transfer, dividend, fee and corporate action. Fed to the old importer
@@ -49,7 +49,35 @@ counts against "Open positions". Anything that does not add up is shown in the r
     matches the closing balance.
 15. Dividends, interest, tax and fees are read and totalled in the review, not stored: nothing in the app uses them yet.
 
+## The other report: "Transaction history"
+Easy Equities also exports a plain list per account: date and time, comment, amount, newest first. It covers what a
+trading statement does not yet, but it says less: no account name, no trade numbers, no holdings, no running balance, share
+counts to four decimals, and every "Buy" and "Sell" replaced by "Bought" and "Sold", inside product names too ("Bestsell"
+becomes "BestSold"). `_eesHistory` turns it into the same shape as a statement, so everything above applies. On top of that:
+
+16. **Which account**: worked out from lines only one account can have (securities transfer tax or money sent to the TFSA: ZAR;
+    money received from ZAR: TFSA; SEC fee: USD; stamp duty: GBP). Anything less is asked (`StatementAccounts`), never guessed.
+17. **Nothing counts twice.** Every day is taken from exactly one report: a trading statement before a history, because its share
+    counts are exact, then the report that ends later. The exception is the last day of a statement, which can be made at
+    noon: what the history has on that day and the statement does not is added, moment by moment.
+18. **Again, in any order.** All files at once, one after the other, or an old one on top of a newer one gives the same records.
+    A trade the app has from a statement keeps its exact count when a history covers it; what a later report added to the
+    last day of an earlier one stays; and a split a later report put through is not undone by an older one.
+19. **Rounding**: the count and the amount paid together pin a trade down further than four decimals. A sale of all but the
+    rounding is a sale of all.
+20. **Names change** between reports and part-way through one. The same trade in both reports gives away one kind; for
+    the rest the book is worked out again once the shares are matched (`eeAfterMatch`), so two names with one ticker are one
+    holding. A trade imported before says which share it was, ahead of any search.
+21. **A split in a history** gives the ratio and the number of shares taken away ("Consolidation EXL -1900 @ 0.05"). The ratio is
+    used, the number is checked. It also applies to shares held since before the report.
+22. **Managed bundles** have no share count. One unit is one rand (dollar) put in; "Sold 100.00%" sells them all for what came out.
+    The name is cut at 50 characters and the money can come in parts.
+23. **What a history can't know is said in the review**: up to which day the counts were checked, shares sold that it never saw bought,
+    money from an account that is not among the files, and any line it does not recognise.
+24. Money leaves one account before it reaches another, also on the same day and whichever file is read first. The
+    costs of a sale leave with the money that is moved on.
+
 All new fields are optional additions to existing records. No stored format changes.
 
-Tests: `backend/test/ee-statement.test.mjs`, on an invented statement. The repo is public: no real statement, amount or
+Tests: `backend/test/ee-statement.test.mjs`, on invented reports. The repo is public: no real statement, amount or
 name list goes into it.

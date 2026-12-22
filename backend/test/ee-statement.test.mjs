@@ -1,4 +1,4 @@
-// Easy Equities trading statements: PBImport.parseEeStatement -> buildEeBook -> matchEeListing ->
+// Easy Equities reports (trading statement and transaction history): PBImport.parseEeStatement -> buildEeBook -> matchEeListing ->
 // planEeImport, and what PBCore then makes of the records.
 //   node backend/test/ee-statement.test.mjs
 // Rules and reasons: docs/superpowers/specs/2026-12-22-ee-statement-import-design.md
@@ -8,7 +8,7 @@ process.env.TZ = 'Africa/Johannesburg';
 import { readFileSync } from 'node:fs';
 import PBCore from '../../pb-core.js';
 import PBImport from '../../pb-import.js';
-const { parseEeStatement, buildEeBook, eeListings, eeSearchName, eePriceFit, matchEeListing, planEeImport } = PBImport;
+const { parseEeStatement, eeForAccount, buildEeBook, eeListings, eeAfterMatch, eeSearchName, eePriceFit, matchEeListing, planEeImport } = PBImport;
 
 let failures = 0;
 const ok = (n, c, got) => { console.log(`${c ? '  ok  ' : ' FAIL '} ${n}${c ? '' : '  — got ' + JSON.stringify(got)}`); if (!c) failures++; };
@@ -37,6 +37,7 @@ function statement(account, events, from, to) {
     else {
       put(e.day, ` ${e.side === 'buy' ? 'Buy' : 'Sell'} ${e.name} ${e.shares.toFixed(4)} @ ${e.cents}.00`, 'Margin Movement', -sign * e.shares * e.cents / 100);
       if (e.fee) put(e.day, `${e.ref}: Broker Commission ${e.name} @ 0.25%`, 'Market Makers Profit Margin', -e.fee);
+      (e.also || []).forEach(([line, amount]) => put(e.day, line, 'Securities Transfer Tax', amount));
     }
     if (e.day >= from) trades.push(at({ 1: e.ref, 3: dmy(e.day), 7: e.corporate ? 'NO_PREVIOUS_ACTION' : 'CONVERT_ORDER', 11: e.name, 19: e.side === 'buy' ? 'Buy' : 'Sell', 21: e.shares, 23: e.cents }));
   });
@@ -256,23 +257,154 @@ console.log('G. Which share is it?');
   const none = await matchEeListing(g, io({ GMT: bars(90) }));
   ok('G7 still held and nothing fits: ask, never guess', none.ticker === '' && none.how === null, none);
   const sold = await matchEeListing({ ...g, held: 0 }, io({}));
-  ok('G8 sold and nothing found: keep its history under a code of its own', sold.how === 'sold' && sold.ticker === 'GAMMATOP40ET', sold);
+  ok('G8 sold and nothing found: keep its history under a code of its own', sold.how === 'sold' && sold.ticker === 'GAMMAT4E', sold);
   ok('G9 a search or a price that fails is not the end of it', (await matchEeListing(g, { closes: async () => { throw new Error('x'); }, search: async () => { throw new Error('x'); } })).how === null);
   ok('G10 names as a search box wants them', eeSearchName('Delta Corp-Cl A') === 'Delta Corp' && eeSearchName('PQR PQR Global Fund') === 'PQR Global Fund', [eeSearchName('Delta Corp-Cl A'), eeSearchName('PQR PQR Global Fund')]);
   const left = planEeImport({ book: buildEeBook(read(ALL)), listings: { 'JSE|Alpha Mining Limited': { ticker: 'ALM' } }, daily, rates, holdings: 'reports', today: '2025-01-05', uid: () => 'k' + ++ids });
   ok('G11 a share left out takes only its own trades with it', left.positions.length === 1 && left.transactions.length === 2 && left.contributions.length === 3, left.transactions);
 }
 
-console.log('H. Wiring');
+// ── The other report, "Transaction history", in the layout of the real file: newest first, a time on each
+// line, four decimals, and every "Buy" and "Sell" turned into "Bought" and "Sold", inside names too. The
+// same events as above; `names` = what this report calls a share.
+const swap = t => t.replace(/buy/gi, 'Bought').replace(/sell/gi, 'Sold');
+function history(events, from, to, { names = {}, opening = 0, closing } = {}) {
+  const moments = [], six = n => String(Number(n.toPrecision(6)));
+  let bal = opening;
+  events.forEach((e, i) => {
+    if (e.day < from || e.day > to) return;
+    const time = e.day + 'T' + (e.time || String(8 + (i % 10)).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0') + ':07');
+    const lines = [], put = (text, amount) => { const a = Math.round(amount * 100) / 100; bal += a; lines.push([time, text, a]); };
+    const name = names[e.name] || e.name, sign = e.side === 'buy' ? 1 : -1;
+    if (!e.name) put(e.line.replace(/^(?=.+-Dividends)/, 'Dividend ').replace(/^(?=.+-Dividend Withholding)/, 'Dividend Withholding Tax '), e.amount);
+    else if (e.corporate) put(`Corporate Action ${/split|consolidation/i.test(e.kind) && e.factor ? 'Consolidation ' : ''}${e.code} ${sign < 0 ? '-' : ''}${six(e.shares)} @ ${e.factor || e.cents}`, 0);
+    else {
+      put(`${e.side === 'buy' ? 'Bought' : 'Sold'} ${swap(name)} ${e.shares.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} @ ${e.cents.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, -sign * e.shares * e.cents / 100);
+      if (e.fee) put(`Broker Commission ${swap(name)} @ 0.25%`, -e.fee);
+      (e.also || []).forEach(([text, amount]) => put(text, amount));
+    }
+    moments.push(lines);
+  });
+  const ledger = moments.sort((a, b) => b[0][0].localeCompare(a[0][0])).flat();
+  return [['Date', 'Comment', 'Debit/Credit'], [to + 'T23:59:00', 'Account Balance Carried Forward', closing ?? Math.round(bal * 100) / 100], ...ledger, [from + 'T00:00:00', 'Account Balance Brought Forward', opening], [null, null, null]];
+}
+console.log('H. The transaction history');
+{
+  // What happened after the statements above, and the statement's last day going on after it was made.
+  const ZAR2 = [...ZAR,
+    { ...cash('2024-12-31', 'Realtime Partner Deposit - EE-1', 'Partner Deposit', 1000), time: '16:00:00' },
+    { ...trade(108, '2025-01-10', 'Beta Foods Group Limited', 'buy', 12.34567, 2500, 2), also: [['Securities transfer tax and administration', -0.5]] },
+    cash('2025-01-11', 'Alpha Mining Limited-Dividends @10', 'Dividends', 3),
+    cash('2025-01-11', 'ALM-Dividend Withholding Tax  @20%', 'Dividends Witholding Tax', -0.6),
+    cash('2025-01-20', 'Inter-account transfer to TFSA-1', 'Inter Trust Account Transfer Out', -150),
+    { ...corp(109, '2025-02-03', 'ALM', 'Alpha Mining Limited', 'sell', 27, 0, 'Consolidation'), factor: 0.1 },
+    corp(110, '2025-02-10', 'BFG', 'Beta Foods Group Limited', 'buy', 0.51234, 0, 'Dividend Option'),
+    trade(111, '2025-02-14', 'Beta Foods Group Limited', 'sell', 22.85801, 2600, 2),
+    trade(112, '2025-03-03', 'Bestsell Buyright Limited', 'buy', 3.00004, 10000, 1)];
+  const TFSA2 = [...TFSA, cash('2025-01-20', 'Inter-account transfer from EasyEquities ZAR-1', 'Inter Trust Account Transfer In TFSA', 150)];
+  const END = '2025-03-31', START = '2024-08-02', NAMES = { 'Beta Foods Group Limited': 'BFG Foods Limited', 'Gamma Top 40 ETF': 'Gamma Index Top 40 ETF' };
+  const hist = (e, x) => parseEeStatement(history(e, x && x.from || START, x && x.to || END, x));
+  const z = hist(ZAR2, { names: NAMES }), t = hist(TFSA2, { names: NAMES });
+  ok('H1 the account is worked out from its lines', z.history && z.account === 'ZAR' && z.market === 'JSE' && t.account === 'TFSA' && z.from === START && z.to === END && !z.problems.length && !t.problems.length, [z.account, t.account, z.problems, t.problems]);
+  ok('H2 oldest first, prices from cents, costs with their trade', z.trades[0].name === 'Alpha Mining Limited' && z.trades[0].day === '2024-08-05' && z.trades[0].price === 30 && z.trades[0].fees === 1.5, z.trades[0]);
+  ok('H3 "Sold" and "Bought" inside a name are put right', z.trades.some(x => x.name === 'Bestsell Buyright Limited'), z.trades.map(x => x.name));
+  ok('H4 the amount pins a count down past four decimals', near(z.trades.find(x => x.day === '2025-01-10').shares, 12.34567, 6e-5) && near(z.trades.find(x => x.day === '2025-03-03').shares, 3.00004, 6e-5), z.trades.map(x => x.shares));
+  const fund = history([cash('2025-01-02', 'EE-1', 'Bank Deposit', 100), { ...trade(1, '2025-01-03', 'Gamma Top 40 ETF', 'buy', 1, 5000), also: [['Settlement and administration', -0.1]] }], '2025-01-01', END);
+  const asked = parseEeStatement(fund);
+  ok('H5 ...or asked for, when they fit two accounts', asked.market === null && JSON.stringify(asked.ask) === '["ZAR","TFSA"]' && eeForAccount(asked, 'TFSA').market === 'TFSA' && !eeForAccount(asked, 'TFSA').ask, asked.ask);
+  const dollars = parseEeStatement(history([{ ...trade(1, '2025-01-03', 'Delta Corp-Cl A', 'sell', 1, 5000), also: [['SEC Fees', -0.01]] }], '2025-01-01', END));
+  ok('H6 a fee only one account has settles it', dollars.account === 'USD', dollars);
+  // CSV, and the file's own serial dates
+  const rows = history(ZAR2, START, END, { names: NAMES }), serial = rows.map((r, i) => i && r[0] ? [Date.parse(r[0] + 'Z') / 864e5 + 25569, r[1], r[2]] : r);
+  const lines = rows.map(r => r.map(c => c == null ? '' : /,/.test(String(c)) ? `"${c}"` : String(c)).join(',').replace(/^(\d{4})-(\d\d)-(\d\d)T/, '$3/$2/$1 '));
+  ok('H7 the same from the spreadsheet\'s own dates, or saved as CSV', JSON.stringify(parseEeStatement(serial)) === JSON.stringify(z) && JSON.stringify(parseEeStatement(lines.map(l => PBImport.splitCsvLine(l, ',')))) === JSON.stringify(z));
+
+  // Both kinds together. The truth is one long statement of everything.
+  const truth = plan([parseEeStatement(statement('ZAR', ZAR2, FROM, END)), parseEeStatement(statement('TFSA', TFSA2, FROM, END)), ...read([['USD', USD]])], { today: '2025-04-01', listings: { ...listings, 'JSE|Bestsell Buyright Limited': { ticker: 'BST', name: 'BST name' } } });
+  const old = read(ALL);
+  const T = { ...TO_TICKER, 'JSE|BFG Foods Limited': 'BFG', 'JSE|BFG': 'BFG', 'JSE|ALM': 'ALM', 'JSE|Bestsell Buyright Limited': 'BST', 'TFSA|Gamma Index Top 40 ETF': 'GMT' };
+  const both = (list, cur = {}, x = {}) => {
+    const from = list.reduce((d, r) => r.from < d ? r.from : d, '9999'), pools = cur.transactions ? PBCore.saleCashPools(cur.transactions.filter(q => q.date < from), cur.contributions.filter(q => q.date < from), rates) : null;
+    const first = buildEeBook(list, pools), ls = eeListings(first);
+    const match = Object.fromEntries(ls.map(l => [l.key, { ticker: T[l.key], name: T[l.key] + ' name', how: l.trades.length ? 'price' : 'code', splits: [] }]));
+    const book = buildEeBook(list, pools, eeAfterMatch(first, ls, match, cur.transactions || []));
+    return { book, plan: planEeImport({ book, listings: match, daily, rates, holdings: 'reports', today: '2025-04-01', nowIso: '2025-04-01T08:00:00Z', uid: () => 'h' + ++ids, current: cur, ...x }) };
+  };
+  const all = both([...old, z, t]), p = all.plan, sum = l => l.reduce((n, c) => n + c.amount, 0);
+  const alike = (a, b) => a.positions.length === b.positions.length && a.positions.every(x => { const y = b.positions.find(q => q.ticker === x.ticker && q.market === x.market); return y && near(x.shares, y.shares, 2e-4) && near(x.costBasis, y.costBasis, 0.01); })
+    && a.transactions.length === b.transactions.length && a.contributions.length === b.contributions.length && near(sum(a.contributions), sum(b.contributions)) && a.tfsaDeposits.length === b.tfsaDeposits.length && near(sum(a.tfsaDeposits), sum(b.tfsaDeposits));
+  ok('H8 a statement and a history that overlap come to the same as one long statement', alike(p, truth) && all.book.problems.length === 0, [lists(p).positions, truth.positions, p.transactions.length, truth.transactions.length, all.book.problems]);
+  ok('H9 ...the statement\'s exact counts are used as far as it goes', p.transactions.filter(x => x.date <= TO).every(x => /^\d+$/.test(x.ref)) && p.transactions.filter(x => x.date > TO).every(x => /#1$/.test(x.ref)), p.transactions.map(x => x.ref));
+  ok('H10 ...and what came later on its last day is added, once', p.contributions.filter(c => c.date === TO).length === 1 && p.contributions.find(c => c.date === TO).amount === 1000);
+  ok('H11 two names for one share are one holding, sold out to the last bit', !pos(p, 'BFG') && eeListings(all.book).filter(l => /BFG|Beta/.test(l.name)).length === 1 && p.transactions.filter(x => x.ticker === 'BFG').length === 5, [pos(p, 'BFG'), eeListings(all.book).map(l => l.name)]);
+  ok('H12 a consolidation in the history is put through once', near(pos(p, 'ALM').shares, 3) && near(pos(p, 'ALM').costBasis, 800 / 3) && all.book.accounts[0].splits['Alpha Mining Limited'].length === 2, pos(p, 'ALM'));
+  const priced = both([...old, z, t], {}, { splits: { 'JSE:ALM': [{ day: '2025-02-05', ratio: 0.1, status: 'reflected' }] } }).plan;
+  ok('H13 ...also when the price history has it too', near(pos(priced, 'ALM').shares, 3) && !priced.split.length, [pos(priced, 'ALM'), priced.split]);
+  ok('H14 the balance carries on from the statement', near(all.book.accounts[0].st.closing, buildEeBook([parseEeStatement(statement('ZAR', ZAR2, FROM, END))]).accounts[0].st.closing, 0.02));
+  ok('H15 the order the files are chosen in does not matter', same(lists(both([t, z, ...old.slice().reverse()]).plan), lists(p)));
+  ok('H16 ...nor does choosing one of them twice', same(lists(both([z, ...old, z, t, ...old]).plan), lists(p)));
+
+  // In parts, and again.
+  const cur = lists(p);
+  ok('H17 everything a second time changes nothing', same(lists(both([...old, z, t], cur).plan), cur));
+  ok('H18 the histories alone, on top: nothing doubles and the exact counts stay', same(lists(both([z, t], cur).plan).positions, cur.positions) && alike(both([z, t], cur).plan, p) && both([z, t], cur).plan.transactions.every(x => cur.transactions.some(y => y.ref === x.ref && y.market === x.market && y.shares === x.shares)), both([z, t], cur).plan.transactions);
+  ok('H19 the statements alone, on top: the rest of their last day stays', alike(both(old, cur).plan, p), both(old, cur).plan.contributions.map(c => [c.date, c.amount]));
+  const step = both([z, t], lists(both(old).plan));
+  ok('H20 the statements first and the histories another day', alike(step.plan, p) && step.book.problems.length === 0, [step.plan.positions, step.book.problems]);
+  const later = both([hist(ZAR2, { names: NAMES, from: '2025-01-05' }), hist(TFSA2, { names: NAMES, from: '2025-01-05' })], lists(both([...old, hist(ZAR2, { names: NAMES, to: '2025-02-05' }), hist(TFSA2, { names: NAMES, to: '2025-02-05' })]).plan));
+  ok('H21 a newer history next year continues from what the app holds', alike(later.plan, p) && later.book.problems.length === 0, [later.plan.positions, later.book.problems]);
+
+  // What a history can't know is said.
+  const alone = both([z, t]);
+  ok('H22 sold without having been bought in it: said', alone.book.problems.some(x => x.kind === 'early' && /Foods/.test(x.name)) && all.book.accounts[0].st.checked === TO && alone.book.accounts[0].st.checked === null, alone.book.problems);
+  const odd = parseEeStatement(history([...ZAR2, cash('2025-03-05', 'Something new', 'x', 12), cash('2025-03-06', 'Forex Transfer @ 10', 'Forex Transfer In', 9.12)], START, END));
+  const oddBook = buildEeBook([odd]);
+  ok('H23 a line it doesn\'t know, and money from an account that is not here: said', oddBook.problems.some(x => x.kind === 'unread' && x.text === 'Something new') && oddBook.problems.some(x => x.kind === 'transfer' && x.amount === 9.12), oddBook.problems);
+  ok('H24 lines that don\'t come to the closing balance: said, unless the file gives none', parseEeStatement(history(ZAR2, START, END, { closing: 5 })).problems.some(x => x.kind === 'cash') && (q => !q.problems.length && q.opening === null)(parseEeStatement(history(ZAR2, START, END, { closing: 0 }))));
+}
+{
+  // A managed bundle: money in, money out, no share count, its name cut off at 50 characters.
+  const line = (day, time, text, amount) => ({ ...cash(day, text, '', amount), time });
+  const E = [line('2025-01-02', '09:00:00', 'Forex Transfer @ 18', 200), line('2025-01-03', '09:00:00', 'Bought Example Wealth Managed Growth USD Bundle', -100), line('2025-01-04', '09:00:00', 'Bought Example Wealth Managed Growth USD Bundle', -50),
+    { ...trade(1, '2025-01-05', 'Delta Corp-Cl A', 'buy', 0.1, 18000, 0.1), also: [['Clearing Services', -0.1]] },
+    line('2025-02-03', '10:00:00', 'Sold 100.00% Example Wealth Managed Growth USD Bun', 158), { ...line('2025-02-03', '10:00:00', 'Sold 100.00% Example Wealth Managed Growth USD Bun', 1.5) }, line('2025-02-20', '10:00:00', 'Sold 100.00% Example Wealth Managed Growth USD Bundle', 0.02)];
+  const book = buildEeBook([eeForAccount(parseEeStatement(history(E, '2025-01-01', '2025-03-31')), 'USD')]), b = book.accounts[0].trades.filter(x => x.bundle), l = eeListings(book).find(x => x.bundle);
+  ok('H25 a bundle is held in dollars put in, and sold for what came out', b.length === 3 && b[2].shares === 150 && near(b[2].shares * b[2].price, 159.52) && near(l.held, 0), b);
+  const m = await matchEeListing(l, { known: [], search: async () => { throw new Error('should not search'); }, closes: async () => { throw new Error('nor look for a price'); } });
+  ok('H26 ...and is not mistaken for a share', m.how === 'sold' && m.ticker === 'EXAMPLWMGUB', m);
+}
+{
+  // On the day itself: out of one account and into another, whichever file comes first.
+  const out = history([trade(1, '2025-01-03', 'Theta PLC', 'buy', 1, 1000), { ...trade(2, '2025-02-03', 'Theta PLC', 'sell', 1, 2000, 0.4), also: [['Stamp Duty', -0.1]] }, { ...cash('2025-02-03', 'Transfer into 2', '', -19.5), time: '23:00:00' }], '2025-01-01', '2025-03-31', { opening: 10 });
+  const into = history([{ ...cash('2025-02-03', 'Forex Transfer @ 0.75', '', 26), time: '23:30:00' }, { ...trade(3, '2025-02-04', 'Delta Corp-Cl A', 'buy', 0.13, 19900), also: [['SEC Fees', 0]] }], '2025-01-01', '2025-03-31');
+  const one = buildEeBook([parseEeStatement(into), parseEeStatement(out)]), two = buildEeBook([parseEeStatement(out), parseEeStatement(into)]);
+  const usd = b => b.accounts.find(a => a.st.account === 'USD').trades[0], gbp = b => b.accounts.find(a => a.st.account === 'GBP');
+  ok('H27 a transfer is followed whichever file comes first', !one.problems.length && !two.problems.length && usd(one).fromSales > 25 && usd(one).fromSales === usd(two).fromSales, [one.problems, usd(one)]);
+  ok('H28 ...and the sale\'s own costs leave with it', near(gbp(one).saleCash, 0) && near(gbp(one).st.closing, 0), gbp(one).saleCash);
+}
+{
+  const l = { key: 'JSE|Iota Limited', name: 'Iota Limited', market: 'JSE', code: null, held: 0, from: '2025-01-03', trades: [{ day: '2025-01-03', side: 'buy', shares: 4.1234, price: 10 }] };
+  const past = [{ source: 'ee', market: 'JSE', ticker: 'IOT', type: 'buy', date: '2025-01-03', shares: 4.12344, price: 10 }], io = { known: [], search: async () => [], closes: async () => null };
+  ok('H29 a share imported before stays the same share', (await matchEeListing({ ...l, held: 4 }, { ...io, past })).ticker === 'IOT' && (await matchEeListing({ ...l, held: 4 }, { ...io, past })).how === 'before' && (await matchEeListing({ ...l, held: 4 }, io)).ticker === '');
+  const asked = [];
+  await matchEeListing({ ...l, name: 'Iota Heavy Works Limited' }, { ...io, search: async q => { asked.push(q); return []; } });
+  ok('H30 nothing found: one more search with the first two words', JSON.stringify(asked) === '["Iota Heavy Works Limited","Iota Heavy"]', asked);
+  const code = async name => (await matchEeListing({ ...l, name }, io)).ticker;
+  ok('H31 two sold funds of one house get two codes', await code('Example House Global Equity Feeder Fund') !== await code('Example House Global Balanced Feeder Fund'));
+}
+
+console.log('I. Wiring');
 {
   const app = text('app.js'), modals = text('pb-modals.js');
   const review = modals.slice(modals.indexOf('function StatementReview('), modals.indexOf('// A price of one unit, in a currency code'));
-  ok('H1 a spreadsheet and a CSV are both tried as a statement first', (app.match(/PBImport\.parseEeStatement\(/g) || []).length === 2 && /raw: true/.test(app));
-  ok('H2 the import is worked out again from the live store, read-only in preview', /const importStatements = async[\s\S]{0,400}PBStore\.getCollection/.test(app) && /importStatements: guardPreview\(importStatements\)/.test(app));
-  ok('H3 several files at once', /ref: fileRef, type: "file", multiple: true/.test(modals));
-  ok('H4 "Hide values": every amount and share count goes through M or Q', review.length > 5000 && (review.match(/fmtCcy\(/g) || []).length === 1 && (review.match(/fmtQty\(/g) || []).length === 1 && /M = \(n, ccy\) => h\("span", \{ className: hidden/.test(review) && /Q = n => h\("span", \{ className: hidden/.test(review));
-  ok('H5 leaving the review asks first', /stage === 'crypto' \|\| stage === 'statement'\) setConfirmClose\(true\)/.test(modals));
-  ok('H6 no real statement is in the repo', !/EasyEquities (ZAR|USD|GBP)-\d{5,}|EE-\d{6,}/.test(text('backend/test/ee-statement.test.mjs').replace(/ok\('H6.*/, '')));
+  ok('I1 a spreadsheet and a CSV are both tried as a statement first', (app.match(/PBImport\.parseEeStatement\(/g) || []).length === 2 && /raw: true/.test(app));
+  ok('I2 the import is worked out again from the live store, read-only in preview', /const importStatements = async[\s\S]{0,400}PBStore\.getCollection/.test(app) && /importStatements: guardPreview\(importStatements\)/.test(app));
+  ok('I3 several files at once', /ref: fileRef, type: "file", multiple: true/.test(modals));
+  ok('I4 "Hide values": every amount and share count goes through M or Q', review.length > 5000 && (review.match(/fmtCcy\(/g) || []).length === 1 && (review.match(/fmtQty\(/g) || []).length === 1 && /M = \(n, ccy\) => h\("span", \{ className: hidden/.test(review) && /Q = n => h\("span", \{ className: hidden/.test(review));
+  ok('I7 an account that can\'t be worked out is asked for before the review', /statements\.some\(s => !s\.market\) \? React\.createElement\(StatementAccounts/.test(modals) && /PBImport\.eeForAccount\(s, picked\[i\]\)/.test(modals));
+  ok('I8 the review counts a share under two names once', /buildEeBook\(statements, pools, found\)/.test(review) && /const shares = found\.same \?/.test(review) && /past: transactions/.test(review));
+  ok('I5 leaving the review asks first', /stage === 'crypto' \|\| stage === 'statement'\) setConfirmClose\(true\)/.test(modals));
+  ok('I6 no real statement is in the repo', !/EasyEquities (ZAR|USD|GBP)-\d{5,}|EE-\d{6,}/.test(text('backend/test/ee-statement.test.mjs').replace(/ok\('I6.*/, '')));
 }
 console.log(failures ? `\n${failures} FAILED` : '\nall statement checks passed');
 process.exit(failures ? 1 : 0);

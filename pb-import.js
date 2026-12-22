@@ -1775,7 +1775,8 @@ function planCryptoImport(positions, transactions, trades) {
 }
 
 // ── Easy Equities trading statement (.xlsx) ───────────────────────────────────
-// One file per account: open positions, the cash ledger and every trade. Rules and reasons:
+// Two reports, one file per account. The "Trading Statement" has open positions, the cash ledger and
+// every trade. The "Transaction History" is a bare list of money lines (_eesHistory). Rules and reasons:
 // docs/superpowers/specs/2026-12-22-ee-statement-import-design.md.
 const EE_ACCOUNTS = { TFSA: 'TFSA', ZAR: 'JSE', USD: 'US', GBP: 'LSE', AUD: 'ASX' };
 const _eesText = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -1805,8 +1806,11 @@ function _eesTable(rows, title, heads) {
 // `rows`: the sheet as arrays of raw cell values. null when it is not a trading statement, else
 // { account, market, ccy, from, to, closing, trades, ledger, open, codes, problems }, or
 // { unsupported: 'EUR' } for an account the app has no market for. Prices in rand / dollars / pounds.
+// A transaction history comes back in the same shape, with `history: true` and no `open`.
 function parseEeStatement(rows) {
   const list = rows || [];
+  const history = _eesHistory(list);
+  if (history) return history;
   if (!list.some(r => _eesTitle(r) === 'FINANCIAL SUMMARY') || !list.some(r => _eesTitle(r) === 'TRADE SUMMARY')) return null;
   const field = label => {
     for (const r of list) {
@@ -1836,29 +1840,169 @@ function parseEeStatement(rows) {
   if (Math.abs(moved - st.closing) > Math.max(0.05, st.ledger.length * 0.0005)) st.problems.push({ kind: 'cash', diff: moved - st.closing });
   return st;
 }
-// Reports for the same account, oldest first, as one. Where two overlap the later one counts: the
-// first may have been made in the middle of its last day.
-function _eesJoin(statements) {
-  const by = {};
-  (statements || []).filter(s => s && s.market).slice().sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)).forEach(s => {
-    const had = by[s.account];
-    if (!had) { by[s.account] = { ...s, trades: s.trades.map(t => ({ ...t })), problems: s.problems.slice() }; return; }
-    if (s.to <= had.to) return;
-    if (_eesDays(had.to, s.from) > 1) had.problems.push({ kind: 'hole', from: had.to, to: s.from });
-    had.trades = [...had.trades.filter(t => t.day < s.from), ...s.trades.map(t => ({ ...t }))];
-    had.ledger = [...had.ledger.filter(l => l.day < s.from), ...s.ledger];
-    Object.assign(had, { to: s.to, closing: s.closing, open: s.open, problems: [...had.problems, ...s.problems] });
-  });
-  const list = Object.values(by);
-  list.forEach(_eesLinkTrades);
-  return list;
+// ── The "Transaction History" report ──
+// Date and time, comment, amount, newest first. It does not say which account it is, what is held, or any
+// trade number; share counts are rounded to four decimals; and somebody's find-and-replace turned
+// every "Sell" into "Sold" and "Buy" into "Bought", inside names too ("Bestsell" reads "BestSold").
+const EE_HISTORY_KINDS = [
+  [/^Reserve funds/i, 'Value Order Reservation'], [/^RELEASE/i, 'Value Order Release'], [/^Apply /i, 'Subscription Application Reservation'],
+  [/^(?:Bought|Buy) [\d,]+ EasyCredits/i, 'Price Requests Purchase'], [/^Corporate Action/i, 'Corporate Action'],
+  [/^Broker Commission/i, 'Market Makers Profit Margin'], [/Thrive\b.*Discount|Discount with Thrive/i, 'Thrive Discount'],
+  [/^Settlement and admin/i, 'Settlement and administration'], [/^Investor Protection Levy/i, 'Investor Protection Levy'], [/^Securities Transfer Tax/i, 'Securities Transfer Tax'],
+  [/^Clearing Services/i, 'Clearing Services'], [/^SEC Fees/i, 'SEC Fees'], [/^FINRA/i, 'FINRA Trading Activity Fee'], [/^Stamp Duty/i, 'Stamp Duty'],
+  [/^Order Admin Fee/i, 'Order Admin Fee'], [/^Recurring Investment Fee/i, 'Recurring Investment Fee'], [/^Early Settlement Fee/i, 'Early Settlement Fee'],
+  [/^VAT on .*Deposit Fee/i, 'VAT on Gateway Transaction Fee'], [/Deposit Fee/i, 'Gateway Transaction Fee'], [/^Forex Transfer Fee/i, 'Currency Transfer Fee'],
+  [/^(?:VAT|Value Added Tax)\b.*\bon fee/i, 'VAT'], [/^VAT on /i, 'VAT on Platform Fee'], [/^(?:VAT|Value Added Tax)\b/i, 'Value Added Tax'],
+  [/-\s*(?:Foreign )?(?:Dividend )?(?:Withh?olding Tax|DWT)/i, 'Dividends Witholding Tax'], [/-\s*Capital Distribution/i, 'Capital Distribution'], [/-\s*Securities Interest/i, 'Securities Interest'],
+  [/-\s*Other Income/i, 'Other Income'], [/-\s*(?:(?:Foreign|Special|REIT|Local) )*(?:Dividends?|Distribution)\b/i, 'Dividends'], [/^Interest\b/i, 'Interest on Cash'],
+  [/^Inter-account transfer/i, a => 'Inter Trust Account Transfer ' + (a < 0 ? 'Out' : 'In')], [/^(?:Forex Transfer|Transfer into)\b/i, a => 'Forex Transfer ' + (a < 0 ? 'Out' : 'In')],
+  [/\bWithdrawal\b/i, 'Withdrawal'], [/\bDeposit\b/i, 'Deposit'], [/^EE-?\d+$/i, a => a < 0 ? 'Withdrawal' : 'Deposit'], [/\bfees?\b/i, 'Platform Fee'],
+];
+const EE_TRADE_LINE = /^(Bought|Sold|Buy|Sell) (.+?) ([\d,]+(?:\.\d+)?) @ ([\d,]+(?:\.\d+)?)(?: With Price Limit.*)?$/i;
+const EE_BUNDLE_LINE = /^(Bought|Sold|Buy|Sell) (?:([\d.]+)% )?(\D.*)$/i;
+// "2026-01-31T14:05:09" from a spreadsheet serial, a Date or text.
+function _eesTime(v) {
+  if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Math.round((v - 25569) * 86400) * 1000).toISOString().slice(0, 19) : '';
+  if (v instanceof Date) return isNaN(v) ? '' : new Date(v.getTime() - v.getTimezoneOffset() * 6e4 + 500).toISOString().slice(0, 19);
+  const s = _eesText(v), t = /(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(s), day = parseImportDate(s.split(/[T ]\d{1,2}:/)[0]);
+  return day ? day + 'T' + (t ? t[1].padStart(2, '0') + ':' + t[2] + ':' + (t[3] || '00') : '00:00:00') : '';
 }
-// Tie each trade to its line in the ledger, which has the true order of the day, and note the
-// ticker codes the ledger gives away (dividend tax lines and corporate actions name the code).
+const _eesName = s => s.replace(/(^|.)(Sold|Bought)/g, (m, before, w) => before + (/[a-z]/i.test(before) ? (w === 'Sold' ? 'sell' : 'buy') : w === 'Sold' ? 'Sell' : 'Buy'));
+function _eesHistory(rows) {
+  const heads = ['date', 'comment', 'debit/credit'];
+  const top = rows.findIndex(r => heads.every(h => (r || []).some(c => _eesText(c).toLowerCase() === h)));
+  if (top < 0) return null;
+  const cols = heads.map(h => rows[top].findIndex(c => _eesText(c).toLowerCase() === h));
+  const lines = rows.slice(top + 1).map((r, i) => ({ i, time: _eesTime((r || [])[cols[0]]), text: _eesText((r || [])[cols[1]]), amount: _eesNum((r || [])[cols[2]]) })).filter(l => l.time && l.text);
+  if (!lines.length) return null;
+  const edge = w => lines.find(l => new RegExp('^Account Balance ' + w, 'i').test(l.text));
+  const first = edge('Brought'), last = edge('Carried');
+  if (!first && !last && !lines.some(l => EE_TRADE_LINE.test(l.text))) return null;
+  const st = { history: true, account: null, market: null, ccy: null, trades: [], open: null, codes: {}, problems: [] };
+  // Oldest first. Lines of one moment keep their order, with what it was for ahead of its costs.
+  const moments = new Map();
+  lines.filter(l => !/^Account Balance/i.test(l.text)).sort((a, b) => a.time.localeCompare(b.time) || a.i - b.i).forEach(l => {
+    const known = EE_HISTORY_KINDS.find(([re]) => re.test(l.text));
+    const kind = known ? (typeof known[1] === 'function' ? known[1](l.amount) : known[1]) : /^(Bought|Sold|Buy|Sell) /i.test(l.text) ? 'Margin Movement' : 'Other';
+    if (kind === 'Other' && l.amount) st.problems.push({ kind: 'unread', text: l.text });
+    if (!moments.has(l.time)) moments.set(l.time, []);
+    moments.get(l.time).push({ day: l.time.slice(0, 10), time: l.time, text: l.text, kind, amount: l.amount, balance: null });
+  });
+  const cost = l => EE_FEE_RE.test(l.kind) || /Fees?$|^VAT/.test(l.kind);
+  st.ledger = [...moments.values()].flatMap(m => m.some(l => l.kind === 'Margin Movement') ? m : [...m.filter(l => !cost(l)), ...m.filter(cost)]);
+  // "Dividend Example Limited-Dividends @65", "Dividend Withholding Tax EXL-Dividend Withholding Tax @20%"
+  st.ledger.forEach(l => { if (/^Dividend|Income|Interest$|Distribution/.test(l.kind)) l.text = l.text.replace(/^(?:Foreign )?Dividend (?:Withholding Tax )?(?=.+-)/i, ''); });
+  _eesCodes(st);
+  const count = {};
+  const add = (l, t) => { const n = count[l.time] = (count[l.time] || 0) + 1; st.trades.push({ ref: l.time + '#' + n, day: l.day, line: l, kind: l.kind, corporate: false, ...t }); };
+  st.ledger.forEach(l => {
+    if (l.kind === 'Margin Movement') {
+      const t = EE_TRADE_LINE.exec(l.text), side = w => /^s/i.test(w) ? 'sell' : 'buy';
+      if (t) {
+        // Four decimals, and an amount to the cent: together they pin the count down further.
+        const q = _eesNum(t[3]), price = _eesNum(t[4]) / 100, paid = Math.abs(l.amount);
+        const lo = Math.max(q - 5e-5, price > 0 ? (paid - 0.005) / price : 0), hi = Math.min(q + 5e-5, price > 0 ? (paid + 0.005) / price : Infinity);
+        add(l, { name: _eesName(t[2]), side: side(t[1]), shares: lo <= hi ? (lo + hi) / 2 : q, price, about: lo <= hi ? (hi - lo) / 2 : 5e-5 });
+        return;
+      }
+      // A managed bundle has no share count. One unit is one rand (dollar) put in: tidyEeTrades.
+      const b = EE_BUNDLE_LINE.exec(l.text);
+      add(l, { name: _eesName(b ? b[3] : l.text), side: side(l.text), shares: Math.abs(l.amount), price: 1, bundle: true, part: b && b[2] ? _eesNum(b[2]) / 100 : null });
+    } else if (l.kind === 'Corporate Action') {
+      const c = /^Corporate Action (?:(.+) )?(\S+) (-?[\d.,]+) @ (-?[\d.,]+)$/i.exec(l.text);
+      if (!c) { st.problems.push({ kind: 'unread', text: l.text }); return; }
+      const n = _eesNum(c[3]), at = _eesNum(c[4]), split = /split|consolidation/i.test(c[1] || '');
+      if (split) l.kind = 'Stock Split';
+      add(l, { name: Object.keys(st.codes).find(k => st.codes[k] === c[2]) || c[2], code: c[2], side: n < 0 ? 'sell' : 'buy', shares: Math.abs(n), price: split ? 0 : at / 100, corporate: true, kind: l.kind,
+        about: 0.5 * 10 ** (Math.ceil(Math.log10(Math.abs(n) || 1)) - 6), ...(split ? { factor: at } : {}) });   // printed to six figures
+    }
+  });
+  _eesCosts(st);
+  st.from = (first || lines[lines.length - 1]).time.slice(0, 10);
+  st.to = (last || lines[0]).time.slice(0, 10);
+  if (st.from > st.to) [st.from, st.to] = [st.to, st.from];
+  const moved = st.ledger.reduce((n, l) => n + l.amount, 0);
+  st.closing = last ? last.amount : null;
+  st.opening = first ? first.amount : null;
+  // Some files say 0 at both ends, whatever the lines come to. That is no balance at all.
+  if (!first || !last || (!first.amount && !last.amount && Math.abs(moved) > 1)) st.opening = st.closing = null;
+  else if (Math.abs(st.opening + moved - st.closing) > Math.max(0.05, st.ledger.length * 0.0005)) st.problems.push({ kind: 'cash', diff: st.opening + moved - st.closing });
+  // Which account? Only what no other account can have counts; otherwise the user is asked.
+  const has = re => st.ledger.some(l => re.test(l.kind)), moves = st.ledger.filter(l => /^Inter Trust Account Transfer/.test(l.kind));
+  const rand = has(/^(Settlement and administration|Investor Protection Levy)$/);
+  const sure = has(/^Securities Transfer Tax$/) || moves.some(l => l.amount < 0) ? 'ZAR' : moves.length ? 'TFSA' : rand ? null : has(/^(SEC Fees|FINRA)/) ? 'USD' : has(/^Stamp Duty$/) ? 'GBP' : null;
+  if (sure) return eeForAccount(st, sure);
+  st.ask = rand ? ['ZAR', 'TFSA'] : has(/^Clearing Services$/) ? ['USD', 'GBP', 'AUD'] : ['ZAR', 'TFSA', 'USD', 'GBP', 'AUD'];
+  return st;
+}
+// The same report, told which account it is of.
+function eeForAccount(st, account) {
+  const { ask, ...rest } = st, market = EE_ACCOUNTS[account];
+  return { ...rest, account, market, ccy: marketCurrency(market) };
+}
+// Reports for the same account as one. Each day is taken from one report only, so nothing counts
+// twice: a trading statement before a history (its share counts are exact), then the one that ends
+// later. A report made in the middle of its last day misses the rest of that day; a history that goes
+// on past it fills that in.
+function _eesJoin(statements, pools) {
+  const by = {};
+  (statements || []).filter(s => s && s.market).forEach(s => (by[s.account] = by[s.account] || []).push(s));
+  return Object.values(by).map(all => {
+    const end = s => s.ledger.length ? s.ledger[s.ledger.length - 1].time || '' : '';
+    const list = all.map(s => _eesLinkTrades({ ...s, codes: { ...s.codes }, problems: s.problems.slice(), trades: s.trades.map(t => ({ ...t })) }))
+      .sort((a, b) => !!a.history - !!b.history || b.to.localeCompare(a.to) || end(b).localeCompare(end(a)) || a.from.localeCompare(b.from));
+    const owner = day => list.find(s => day >= s.from && day <= s.to);
+    const lines = [], trades = [], used = new Set();
+    list.forEach(s => {
+      const mine = d => owner(d) === s;
+      if (mine(s.from) || mine(s.to) || s.ledger.some(l => mine(l.day))) used.add(s);
+      lines.push(...s.ledger.filter(l => mine(l.day)).map(l => ({ l, day: l.day, late: 0 })));
+      trades.push(...s.trades.filter(t => mine(t.day)));
+      if (s.history || !mine(s.to)) return;
+      const more = list.find(h => h.history && h.from <= s.to && h.to >= s.to);
+      if (!more) return;
+      // Its last day, moment by moment: what the statement has not got yet.
+      const left = s.ledger.filter(l => l.day === s.to), moments = new Map();
+      const find = l => left.findIndex(x => Math.abs(x.amount - l.amount) < 0.0051 && (l.amount !== 0 || x.text.replace(/[^\d.]/g, '') === l.text.replace(/[^\d.]/g, '')));
+      more.ledger.filter(l => l.day === s.to).forEach(l => moments.set(l.time, [...(moments.get(l.time) || []), l]));
+      moments.forEach(m => {
+        const known = find(m.reduce((a, l) => Math.abs(l.amount) > Math.abs(a.amount) ? l : a)) >= 0;
+        m.forEach(l => { const i = find(l); if (i >= 0) left.splice(i, 1); });
+        if (known) return;
+        lines.push(...m.map(l => ({ l, day: l.day, late: 1 })));
+        trades.push(...more.trades.filter(t => m.includes(t.line)).map(t => ({ ...t, after: true })));
+        used.add(more);
+      });
+    });
+    // The same trade in both reports gives away a share's other name.
+    const alias = {};
+    list.filter(h => h.history).forEach(h => h.trades.forEach(t => {
+      const s = owner(t.day), was = s && !s.history && !t.bundle && s.trades.find(x => x.day === t.day && x.side === t.side && x.corporate === t.corporate && Math.abs(x.shares - t.shares) < 1e-4 * (t.corporate ? 10 : 1) && Math.abs(x.price - t.price) < 1e-6);
+      if (was && was.name !== t.name) alias[t.name] = was.name;
+    }));
+    const exact = list.filter(s => !s.history && used.has(s)).sort((a, b) => b.to.localeCompare(a.to))[0] || null;
+    const parts = list.filter(s => used.has(s)).sort((a, b) => a.from.localeCompare(b.from));
+    const st = { account: list[0].account, market: list[0].market, ccy: list[0].ccy, from: parts[0].from, to: parts.reduce((d, s) => s.to > d ? s.to : d, ''),
+      history: !exact, open: exact ? exact.open : null, checked: exact ? exact.to : null, codes: Object.assign({}, ...parts.map(s => s.codes)), problems: parts.flatMap(s => s.problems) };
+    parts.reduce((to, s) => { if (_eesDays(to, s.from) > 1) st.problems.push({ kind: 'hole', from: to, to: s.from }); return s.to > to ? s.to : to; }, parts[0].to);
+    lines.sort((a, b) => a.day.localeCompare(b.day) || a.late - b.late);
+    // A history has no running balance, and may not say where it starts: at least the sale cash the app has.
+    let bal = st.opening = parts[0].opening != null ? parts[0].opening : (pools && pools[st.market === 'TFSA' ? 'TFSA' : st.ccy]) || 0;
+    st.ledger = lines.map(({ l }) => { bal = l.balance != null ? l.balance : bal + l.amount; return { ...l, balance: bal }; });
+    st.closing = bal;
+    const at = new Map(lines.map(({ l }, i) => [l, i]));
+    st.trades = trades.map((t, i) => {
+      const { line, last, ...x } = t;
+      return { t: { ...x, name: alias[t.name] || t.name, ...(line ? { at: at.get(line), end: at.get(last || line) } : {}), ...(t.after || (exact && t.day > exact.to) ? { after: true } : {}) }, i };
+    }).sort((a, b) => a.t.day.localeCompare(b.t.day) || (a.t.at ?? 1e9) - (b.t.at ?? 1e9) || a.i - b.i).map(x => x.t);
+    return st;
+  });
+}
+// Tie each trade of a trading statement to its line in the ledger, which has the true order of the day.
 const EE_FEE_RE = /^(Market Makers Profit Margin|Settlement and administration|Investor Protection Levy.*|Securities Transfer Tax|Value Added Tax|VAT|Clearing Services|Stamp Duty|SEC Fees|FINRA.*|Order Admin Fee|Thrive Discount|Recurring Investment Fee|Early Settlement Fee)$/i;
 function _eesLinkTrades(st) {
+  if (st.history) return st;
   const used = new Set(), L = st.ledger;
-  const link = (t, i) => { t.at = i; t.kind = L[i].kind; used.add(i); };
   let missed = 0;
   st.trades.forEach(t => {
     const signed = (t.side === 'buy' ? -1 : 1) * t.shares * t.price;
@@ -1869,26 +2013,39 @@ function _eesLinkTrades(st) {
       return !corp && /^Margin Movement$/i.test(l.kind) && Math.abs(l.amount - signed) < 0.02 && new RegExp('^' + t.side, 'i').test(l.text);
     });
     if (i < 0) { missed++; return; }
-    link(t, i);
+    t.line = L[i]; t.kind = L[i].kind; used.add(i);
     const corp = /^Corporate Action (\S+) /.exec(L[i].text);
     if (corp) t.code = corp[1];
-    t.end = i;   // the last of its own fee lines
-    t.fees = 0;
-    while (!t.corporate && t.end + 1 < L.length && EE_FEE_RE.test(L[t.end + 1].kind)) t.fees -= L[++t.end].amount;
   });
   const loose = L.filter((l, i) => /^Margin Movement$/i.test(l.kind) && !used.has(i)).length;
   if (missed || loose) st.problems.push({ kind: 'trades', count: missed + loose });
-  st.trades = st.trades.map((t, i) => ({ t, i })).sort((a, b) => a.t.day.localeCompare(b.t.day) || (a.t.at ?? 1e9) - (b.t.at ?? 1e9) || a.i - b.i).map(x => x.t);
-  // "Example Limited-Dividends @100", then "EXL-Dividend Withholding Tax @20%".
-  L.forEach((l, i) => {
+  _eesCosts(st);
+  _eesCodes(st);
+  return st;
+}
+// Each trade's own costs are the lines that follow it.
+function _eesCosts(st) {
+  const L = st.ledger, at = new Map(L.map((l, i) => [l, i]));
+  st.trades.forEach(t => {
+    if (!t.line) return;
+    let i = at.get(t.line);
+    t.fees = 0;
+    while (!t.corporate && i + 1 < L.length && EE_FEE_RE.test(L[i + 1].kind)) t.fees -= L[++i].amount;
+    t.last = L[i];
+  });
+}
+// The ticker codes the ledger gives away: "Example Limited-Dividends @100", then "EXL-Dividend Withholding Tax @20%".
+function _eesCodes(st) {
+  st.ledger.forEach((l, i) => {
     const name = /^(?:ID\d+\.)?(.+?)-\s*(?:Foreign )?(?:Special )?Dividends? ?(?:Not SA Listed )?@/i.exec(l.text);
-    const next = L[i + 1], tax = name && next && next.day === l.day && /^(?:ID\d+\.)?([A-Z0-9]{1,8})-.*Withholding Tax/i.exec(next.text);
+    const next = st.ledger[i + 1], tax = name && next && next.day === l.day && /^(?:ID\d+\.)?([A-Z0-9]{1,8})-.*Withholding Tax/i.exec(next.text);
     if (tax && l.amount > 0 && next.amount < 0 && -next.amount < l.amount * 0.45) st.codes[name[1]] = tax[1];
   });
 }
 // Turn the statement's bookings into the trades a person would recognise (rules 2 to 5), replay
-// them, and check the result against "Open positions". `begins` = shares held before the first day.
-function tidyEeTrades(st) {
+// them, and check the result against "Open positions". `begins` = shares held before the first day:
+// worked out from the open positions, or `had` (what the app holds) when no report lists any.
+function tidyEeTrades(st, had) {
   const rename = {}, drop = new Set(), splits = {};
   const corp = st.trades.filter(t => t.corporate);
   const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -1898,7 +2055,7 @@ function tidyEeTrades(st) {
     if (b.name !== s.name) rename[s.name] = b.name;
     drop.add(s).add(b);
   });
-  let trades = st.trades.filter(t => !drop.has(t)).map(t => ({ ...t, name: rename[t.name] || t.name }));
+  const trades = st.trades.filter(t => !drop.has(t)).map(t => ({ ...t, name: rename[t.name] || t.name }));
   // Swapped for another share: both legs on one day, for the same money.
   trades.filter(t => t.corporate && t.side === 'sell').forEach(s => {
     const b = trades.find(x => x.corporate && x.side === 'buy' && !x.swap && x.day === s.day && x.name !== s.name && s.price > 0 && Math.abs(x.shares * x.price - s.shares * s.price) < 0.05);
@@ -1906,39 +2063,65 @@ function tidyEeTrades(st) {
   });
   // Shares already there on the first day: what is left at the end, less what the trades explain.
   const begins = {}, net = {}, says = {};
-  st.open.forEach(o => { says[rename[o.name] || o.name] = o.shares; });
-  trades.forEach(t => { net[t.name] = (net[t.name] || 0) + (t.side === 'buy' ? t.shares : -t.shares); });
+  if (!st.open) Object.keys(had || {}).forEach(n => { if (had[n] > 1e-6) begins[n] = had[n]; });
+  (st.open || []).forEach(o => { const n = rename[o.name] || o.name; says[n] = (says[n] || 0) + o.shares; });
+  if (st.open) trades.forEach(t => { if (!t.after) net[t.name] = (net[t.name] || 0) + (t.side === 'buy' ? t.shares : -t.shares); });
   new Set([...Object.keys(says), ...Object.keys(net)]).forEach(n => {
     const start = (says[n] || 0) - (net[n] || 0);
     if (Math.abs(start) <= Math.max(1e-4, (says[n] || 0) * 1e-6)) return;
     if (start < 0) st.problems.push({ kind: 'shares', name: n }); else begins[n] = start;
   });
   const held = {}, out = [];
+  const holding = n => held[n] || (held[n] = { shares: begins[n] || 0, about: 0 });
   for (const t of trades) {
-    const h = held[t.name] || (held[t.name] = { shares: begins[t.name] || 0 });
-    if (t.corporate && t.price === 0 && /split|consolidation/i.test(t.kind || '') && h.shares > 0) {
-      const after = h.shares + (t.side === 'buy' ? t.shares : -t.shares), ratio = after / h.shares;
+    if (t.bundle && t.side === 'sell') {
+      // "Sold 100.00% Example Bund": names are cut at 50 characters, and the money can come in parts.
+      const full = Object.keys(held).find(n => n === t.name) || Object.keys(held).find(n => n.length > 20 && t.name.length > 20 && n.startsWith(t.name));
+      if (full) t.name = full;
+      const h = holding(t.name), prev = out.filter(x => x.name === t.name && x.side === 'sell').pop();
+      if (prev && (prev.ref.split('#')[0] === t.ref.split('#')[0] || !(h.shares > 0))) { prev.price += t.shares / prev.shares; continue; }
+      const units = h.shares * (t.part || 1);
+      if (!(units > 0)) { st.problems.push({ kind: st.open ? 'oversold' : 'early', name: t.name }); continue; }
+      t.price = t.shares / units; t.shares = units;
+    }
+    const h = holding(t.name);
+    const given = t.factor > 0 && t.factor !== 1;   // a history gives the ratio itself: "-1900 @ 0.05"
+    if (t.corporate && /split|consolidation/i.test(t.kind || '') && (h.shares > 0 || given)) {
+      const ratio = given ? t.factor : (h.shares + (t.side === 'buy' ? t.shares : -t.shares)) / h.shares;
+      // ...and the count says how many it was put through.
+      if (!(h.shares > 0)) st.problems.push({ kind: st.open ? 'shares' : 'early', name: t.name });
+      else if (given && Math.abs(h.shares * Math.abs(ratio - 1) - t.shares) > 0.06 + t.shares * 1e-5 + h.about) st.problems.push({ kind: 'shares', name: t.name });
       out.forEach(x => { if (x.name === t.name) { x.shares *= ratio; x.price /= ratio; x.splitDay = t.day; x.ratio = (x.ratio || 1) * ratio; } });
       (splits[t.name] = splits[t.name] || []).push({ day: t.day, ratio });
-      h.shares = after;
+      h.shares *= ratio; h.about *= ratio;
       continue;
     }
+    // Rounding: a trading statement can be a share or two in a hundred thousand out in a buy-out, and a
+    // history gives four decimals only. What is left inside that is nothing left.
+    h.about += t.about || 0;
     if (t.side === 'sell') {
-      // The statement rounds: a share or two in a hundred thousand can go missing in a buy-out.
-      if (t.shares > h.shares && t.shares - h.shares < 1e-4) t.shares = h.shares;
+      if (Math.abs(t.shares - h.shares) <= Math.max(t.shares > h.shares ? 1e-4 : 1e-6, h.about + (t.about != null ? 5e-5 : 0))) t.shares = h.shares;
       h.shares -= t.shares;
-      if (Math.abs(h.shares) < 1e-6) h.shares = 0;
-      if (h.shares < 0) { st.problems.push({ kind: 'oversold', name: t.name }); h.shares = 0; }
+      if (Math.abs(h.shares) < 1e-6) { h.shares = h.about = 0; t.all = true; }
+      if (h.shares < 0) { st.problems.push({ kind: st.open ? 'oversold' : 'early', name: t.name }); h.shares = 0; }
     } else h.shares += t.shares;
     out.push(t);
   }
-  return { trades: out.filter(t => t.shares > 0), splits, begins };
+  return { trades: out.filter(t => t.shares > 0), splits, begins, holds: Object.keys(held).filter(n => held[n].shares > 1e-6).length + Object.keys(begins).filter(n => !held[n]).length };
 }
 // All the statements together: { accounts, deposits, tfsa, totals, problems }. Works out what
 // each buy was paid with (rule 6) by following the cash through every account at once.
 // `pools`: sale cash already in the app when a report starts part-way (PBCore.saleCashPools).
-function buildEeBook(statements, pools) {
-  const accounts = _eesJoin(statements).map(st => ({ st, ...tidyEeTrades(st) }));
+// Once the shares are matched it is worked out again with `same` and `had` (eeAfterMatch): two names
+// for one share become one holding, and a history alone goes on from what the app holds.
+function buildEeBook(statements, pools, { same, had } = {}) {
+  const accounts = _eesJoin(statements, pools).map(st => {
+    const one = n => (same && same[st.market + '|' + n]) || n;
+    st.trades.forEach(t => { t.name = one(t.name); });
+    if (st.open) st.open = st.open.map(o => ({ ...o, name: one(o.name) }));
+    Object.keys(st.codes).forEach(n => { st.codes[one(n)] = st.codes[n]; });
+    return { st, ...tidyEeTrades(st, had && had[st.market]) };
+  });
   // Money goes out of the ZAR account before it arrives in another one on the same day.
   accounts.sort((a, b) => (a.st.account === 'ZAR' ? 0 : 1) - (b.st.account === 'ZAR' ? 0 : 1));
   const deposits = [], tfsa = [], moves = [], events = [];
@@ -1951,6 +2134,21 @@ function buildEeBook(statements, pools) {
     a.st.ledger.forEach((l, i) => events.push({ day: l.day, n, i, a, l, t: byLine.get(i) }));
   });
   events.sort((x, y) => x.day.localeCompare(y.day) || x.n - y.n || x.i - y.i);
+  const out = e => /Transfer Out/i.test(e.l.kind), into = e => /Transfer In/i.test(e.l.kind) && e.l.amount > 0;
+  const rateOf = l => Number((/@ ?([\d.]+)/.exec(l.text) || [])[1]) || 1;
+  const pairs = (m, day, l) => Math.abs(_eesDays(m.day, day)) <= 7 && Math.abs(m.amount / (l.amount * rateOf(l)) - 1) < 0.02;
+  // The next thing that happened. Money cannot arrive before it left the other account that day.
+  const next = () => {
+    const day = events[0].day, tried = new Set();
+    for (let k = 0; k < events.length && events[k].day === day; k++) {
+      const e = events[k];
+      if (tried.has(e.n)) continue;
+      tried.add(e.n);
+      const early = into(e) && !moves.some(m => pairs(m, day, e.l)) && events.some(x => x.day === day && x.n !== e.n && out(x) && pairs({ day, amount: -x.l.amount }, day, e.l));
+      if (!early) return events.splice(k, 1)[0];
+    }
+    return events.shift();
+  };
   const saleCash = p => p.own + p.lots.reduce((s, l) => s + l.left, 0);
   // Take sale money out of a pool, what was moved in first. Returns what it used, by pool.
   const take = (p, amount) => {
@@ -1968,7 +2166,14 @@ function buildEeBook(statements, pools) {
     return used;
   };
   const spend = (p, amount, cashLeft) => Math.max(0, Math.min(amount, saleCash(p) - Math.max(0, cashLeft)));
-  for (const { a, l, i, t } of events) {
+  // Take `from` out, and what sale money is gone beyond that: it went on fees.
+  const drain = (p, from, cashLeft) => {
+    const used = take(p, from), fees = take(p, Math.max(0, saleCash(p) - Math.max(0, cashLeft)));
+    Object.keys(fees).forEach(k => { used[k] = (used[k] || 0) + fees[k]; });
+    return { used, fees: Object.keys(fees).length > 0 };
+  };
+  while (events.length) {
+    const { a, l, i, t } = next();
     const p = a.pool, st = a.st, tot = totals[st.account] = totals[st.account] || { income: 0, tax: 0, fees: 0, interest: 0 };
     // Cash set aside for an order is still in the account.
     if (/^Value Order (Reservation|Release)$/i.test(l.kind)) { p.held -= l.amount; continue; }
@@ -1980,22 +2185,18 @@ function buildEeBook(statements, pools) {
       if (t.corporate && !t.swap) p.applied = p.applied - amount > 1 ? p.applied - amount : 0;   // shares allotted
       const cashLeft = st.ledger[t.end == null ? i : t.end].balance + p.held + p.applied;
       const from = t.swap ? Math.min(amount, p.own) : spend(p, amount, cashLeft);
-      const used = t.swap ? (p.own -= from, { [p.key]: from }) : take(p, from);
-      // Sale money gone beyond the price of the shares went on fees. Not part of what was paid.
-      const fees = t.swap ? {} : take(p, Math.max(0, saleCash(p) - Math.max(0, cashLeft)));
-      Object.keys(fees).forEach(k => { used[k] = (used[k] || 0) + fees[k]; });
+      const { used, fees } = t.swap ? (p.own -= from, { used: { [p.key]: from } }) : drain(p, from, cashLeft);
       t.fromSales = Math.round(from * 100) / 100;
-      if (Object.keys(used).some(k => k !== p.key) || Object.keys(fees).length) t.saleCashUsed = used;
+      if (fees || Object.keys(used).some(k => k !== p.key)) t.saleCashUsed = used;
       continue;
     }
     if (l.amount === 0) continue;
     const cash = l.balance + p.held + p.applied;
     if (/Transfer Out/i.test(l.kind)) {
       const from = spend(p, -l.amount, cash);
-      moves.push({ day: l.day, amount: -l.amount, ccy: st.ccy, used: take(p, from), share: from / -l.amount });
+      moves.push({ day: l.day, amount: -l.amount, ccy: st.ccy, used: drain(p, from, cash).used, share: from / -l.amount });
     } else if (/Transfer In/i.test(l.kind)) {
-      const rate = Number((/@ ?([\d.]+)/.exec(l.text) || [])[1]) || 1;
-      const k = moves.findIndex(m => Math.abs(_eesDays(m.day, l.day)) <= 7 && Math.abs(m.amount / (l.amount * rate) - 1) < 0.02);
+      const k = moves.findIndex(m => pairs(m, l.day, l));
       const m = k >= 0 ? moves.splice(k, 1)[0] : null;
       if (m && m.share > 0) p.lots.push({ used: m.used, total: l.amount * m.share, left: l.amount * m.share });
       if (st.market === 'TFSA') tfsa.push({ day: l.day, amount: l.amount, moved: !!m });
@@ -2008,7 +2209,7 @@ function buildEeBook(statements, pools) {
       if (st.market === 'TFSA') tfsa.push({ day: l.day, amount: Math.round((l.amount - fee) * 100) / 100, fee, moved: false });
       else deposits.push({ day: l.day, amount: l.amount, currency: st.ccy, account: st.account, kind: l.kind });
     } else if (/Withdrawal$/i.test(l.kind) && l.amount < 0) {
-      deposits.push({ day: l.day, amount: l.amount, currency: st.ccy, account: st.account, kind: l.kind, saleCashUsed: take(p, spend(p, -l.amount, cash)) });
+      deposits.push({ day: l.day, amount: l.amount, currency: st.ccy, account: st.account, kind: l.kind, saleCashUsed: drain(p, spend(p, -l.amount, cash), cash).used });
     }
     if (/Witholding|Withholding|\bDWT\b/i.test(l.kind)) tot.tax -= l.amount;
     else if (/Dividend|Other Income|Capital Distribution|Securities Interest/i.test(l.kind)) tot.income += l.amount;
@@ -2022,15 +2223,44 @@ function buildEeBook(statements, pools) {
 // in the share count Yahoo's history uses.
 function eeListings(book) {
   const map = new Map();
+  const listing = (a, name, day) => {
+    const key = a.st.market + '|' + name;
+    if (!map.has(key)) map.set(key, { key, name, market: a.st.market, code: a.st.codes[name] || null, held: a.begins[name] || 0, from: day, trades: [] });
+    return map.get(key);
+  };
+  // A split is all a report may have on a share: held the whole time, never traded.
+  book.accounts.forEach(a => Object.keys(a.splits).forEach(n => { if (!a.trades.some(t => t.name === n)) listing(a, n, a.splits[n][0].day).split = true; }));
   book.accounts.forEach(a => a.trades.forEach(t => {
-    const key = a.st.market + '|' + t.name;
-    if (!map.has(key)) map.set(key, { key, name: t.name, market: a.st.market, code: null, held: 0, from: t.day, trades: [] });
-    const l = map.get(key);
+    const l = listing(a, t.name, t.day);
     l.code = l.code || a.st.codes[t.name] || t.code || null;
+    if (t.bundle) l.bundle = true;
     l.held += t.side === 'buy' ? t.shares : -t.shares;
-    if (t.price > 0 && !t.swap) l.trades.push({ day: t.day, price: t.price, ...(t.splitDay ? { splitDay: t.splitDay } : {}) });
+    if (t.price > 0 && !t.swap && !t.bundle) l.trades.push({ day: t.day, side: t.side, shares: t.shares, price: t.price, ...(t.splitDay ? { splitDay: t.splitDay } : {}) });
   }));
   return [...map.values()];
+}
+// What the matches say about the reports: { same: { 'JSE|New Name Limited': 'Old Name Limited' }, had:
+// { JSE: { 'Old Name Limited': shares } } }. `had` is what the app held of each share before the reports.
+function eeAfterMatch(book, listings, match, transactions) {
+  const same = {}, had = {}, groups = new Map(), from = {}, splits = {};
+  book.accounts.forEach(a => { from[a.st.market] = a.st.from; Object.keys(a.splits).forEach(n => { splits[a.st.market + '|' + n] = a.splits[n]; }); });
+  listings.forEach(l => {
+    const m = match[l.key];
+    if (!m || !m.ticker || m.skip) return;
+    const k = l.market + ':' + m.ticker;
+    groups.set(k, [...(groups.get(k) || []), l]);
+  });
+  groups.forEach((g, k) => {
+    // The name that was checked on price, and the one traded most.
+    const main = g.slice().sort((a, b) => (match[b.key].how === 'price') - (match[a.key].how === 'price') || b.trades.length - a.trades.length)[0];
+    g.forEach(l => { if (l !== main) same[l.key] = main.name; });
+    // In the share count of that day: a split in the reports may be in the app's numbers already.
+    const later = g.flatMap(l => splits[l.key] || []);
+    const n = (transactions || []).filter(t => t.market + ':' + t.ticker === k && (t.type === 'buy' || t.type === 'sell') && (t.date || String(t.createdAt || '').slice(0, 10)) < from[main.market])
+      .reduce((n, t) => n + (t.type === 'buy' ? t.shares : -t.shares) / later.reduce((r, x) => t.splitDay && _eesDays(x.day, t.splitDay) >= -7 ? r * x.ratio : r, 1), 0);
+    if (n > 1e-6) (had[main.market] = had[main.market] || {})[main.name] = n;
+  });
+  return { same, had };
 }
 // The name as a search box wants it: "Asml Holding Nv-Ny Reg Shs" -> "Asml Holding".
 function eeSearchName(name) {
@@ -2066,16 +2296,24 @@ function eePriceFit(trades, bars, splits) {
   const mid = n ? off.sort((a, b) => a - b)[n >> 1] : null;
   return { n, fit, off: mid, ok: n > 0 && fit / n >= 0.75 && mid < 0.08 };
 }
+// A code for something with no price anywhere: "Example House Global Balanced Fund" -> "EXAMPLHGBF". Cut to
+// its first letters only, two funds of one house would come out the same.
+const _eesCode = name => {
+  const w = _eesText(name).replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().split(' ').filter(Boolean);
+  return w.length > 2 ? (w[0].slice(0, 6) + w.slice(1).map(x => x[0]).join('')).slice(0, 12) : w.join('').slice(0, 12);
+};
 // Find the share behind a name on a statement. The name alone is wrong too often (ten funds of one house
 // share most of a name), so what was paid decides: a listing counts once its closes fit. `io`:
 //   known   [{ ticker, market, name }] already in the app
 //   closes  async (ticker, market) -> { bars, splits } | null
 //   search  async (name, code, market) -> candidates from the live search
-// Returns { ticker, name, splits, fit, how } where `how` is 'price' (checked), 'code' (the
+//   past    the app's transactions: a trade imported before says which share it was
+// Returns { ticker, name, splits, fit, how } where `how` is 'price' (checked), 'before' (as last time), 'code' (the
 // statement gives the code, but there is no history to check), 'sold' (nothing found, none held:
 // kept under a made-up code) or null (nothing found, and it is still held: the user has to say).
 async function matchEeListing(l, io) {
   const name = eeSearchName(l.name), seen = new Map();
+  if (l.bundle) return { ticker: l.held > 1e-6 ? '' : _eesCode(l.name), name: l.name, splits: [], fit: { n: 0, fit: 0, off: null, ok: false }, how: l.held > 1e-6 ? null : 'sold' };
   const same = c => c && c.ticker && sameUnderlyingExchange(c.market, l.market);
   const check = async list => {
     await Promise.all(list.filter(c => same(c) && !seen.has(c.ticker)).map(async c => {
@@ -2088,19 +2326,34 @@ async function matchEeListing(l, io) {
     const ok = [...seen.values()].filter(r => r && r.fit.ok).sort((a, b) => (b.score - b.fit.off * 4) - (a.score - a.fit.off * 4));
     return ok.length ? { ...ok[0], how: 'price' } : null;
   };
+  const votes = {};
+  l.trades.forEach(t => {
+    const x = (io.past || []).find(p => p.source === 'ee' && p.market === l.market && p.type === t.side && p.date === t.day && Math.abs(p.shares - t.shares) <= 1.5e-4 && Math.abs(p.price - t.price) <= 1e-4 * t.price);
+    if (x) votes[x.ticker] = (votes[x.ticker] || 0) + 1;
+  });
+  const was = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
+  if (was) {
+    const kept = (io.known || []).find(k => same(k) && k.ticker === was);
+    await check([{ ticker: was, market: l.market, name: kept && kept.name }]);
+    const { score, ...r } = seen.get(was);
+    return { ...r, how: r.fit.ok ? 'price' : r.fit.n || l.held > 1e-6 ? 'before' : 'sold' };
+  }
   const listed = l.code && cfg.allTickers.find(t => t.ticker === l.code && sameUnderlyingExchange(t.market, l.market));
   const code = l.code ? [{ ticker: l.code, market: l.market, name: (listed && listed.name) || name }] : [];
   const mine = (io.known || []).filter(k => same(k) && (k.ticker === l.code || companyNameScore(name, k.name || '') >= 0.9));
   let hit = await check([...code, ...mine]);
   if (!hit) hit = await check(rankImportCandidates(name, l.code, l.market, []).slice(0, 3));
   if (!hit || hit.score < 0.7) {
-    const found = await Promise.resolve(io.search(name, l.code, l.market)).catch(() => []);
-    hit = await check(rankImportCandidates(name, l.code, l.market, found || []).filter(same).slice(0, 6));
+    const look = async q => check(rankImportCandidates(name, l.code, l.market, await Promise.resolve(io.search(q, l.code, l.market)).catch(() => []) || []).filter(same).slice(0, 6));
+    hit = await look(name);
+    // A look-alike in the app's own list can end the search too soon. The first two words find most.
+    const short = name.split(' ').slice(0, 2).join(' ');
+    if (!hit && short !== name) hit = await look(short);
   }
   if (hit) return hit;
   const none = { n: 0, fit: 0, off: null, ok: false };
   if (l.code && !(seen.get(l.code) && seen.get(l.code).fit.n)) return { ticker: l.code, name: code[0].name, splits: [], fit: none, how: 'code' };
-  if (!(l.held > 1e-6)) return { ticker: _eesText(l.name).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12), name, splits: [], fit: none, how: 'sold' };
+  if (!(l.held > 1e-6)) return { ticker: _eesCode(l.name), name, splits: [], fit: none, how: 'sold' };
   return { ticker: '', name: l.name, splits: [], fit: none, how: null };
 }
 // Work out what the import would do. Pure. `listings`: { 'JSE|Example Limited': { ticker, name } }.
@@ -2146,16 +2399,41 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
       const note = t.swap ? (t.side === 'sell' ? 'Swapped for ' : 'In exchange for ') + t.swap : t.side === 'buy' && t.price === 0 ? 'Shares instead of a dividend' : was;
       made.push({ id: uid(), type: t.side, ticker: to.ticker, market: a.st.market, shares: t.shares, price: t.price, notes: note,
         date: t.day, createdAt: stamp, source: 'ee', ref: t.ref, ...(t.splitDay ? { splitDay: t.splitDay } : {}),
-        ...(t.side === 'buy' && t.price > 0 ? { fromSales: t.fromSales || 0, ...(t.saleCashUsed ? { saleCashUsed: t.saleCashUsed } : {}) } : {}), _ccy: native });
+        ...(t.side === 'buy' && t.price > 0 ? { fromSales: t.fromSales || 0, ...(t.saleCashUsed ? { saleCashUsed: t.saleCashUsed } : {}) } : {}), _ccy: native, _all: !!t.all });
     });
   });
+  book.accounts.forEach(a => Object.keys(a.splits).forEach(n => {
+    const to = listings[a.st.market + '|' + n], k = to && to.ticker && key(a.st.market, to.ticker);
+    if (k && !mine.has(k)) mine.set(k, { market: a.st.market, ticker: to.ticker, name: to.name || n, splits: a.splits[n], late: [] });
+  }));
   made.sort((a, b) => a.date.localeCompare(b.date));   // stable: the ledger's order within a day
+  // An older report again, after a newer one put a split through: the app has these trades in the new count.
+  mine.forEach((l, k) => {
+    const list = made.filter(t => key(t.market, t.ticker) === k);
+    const pair = list.map(t => [t, cur.transactions.find(x => x.source === 'ee' && x.market === t.market && x.ticker === t.ticker && x.ref === t.ref)]).find(([t, x]) => x && x.splitDay > span[l.market].to);
+    const f = pair ? pair[1].shares / pair[0].shares : 1;
+    if (l.late.length || Math.abs(f - 1) < 1e-6) return;
+    list.forEach(t => {
+      if (!(t.splitDay >= pair[1].splitDay)) Object.assign(t, { notes: t.notes || `Before the split: ${PBCore.fmtQty(t.shares)} at ${PBCore.fmtPrice(t.price)}`, shares: t.shares * f, price: t.price / f, splitDay: pair[1].splitDay });
+    });
+  });
+  // A history is rounded (its refs are times, "...#1"). Where the app has the same trade from a trading
+  // statement, its exact numbers stay.
+  const exact = cur.transactions.filter(t => t && t.source === 'ee' && t.ref && !/#/.test(t.ref));
+  made.forEach(t => {
+    const i = /#/.test(t.ref) ? exact.findIndex(x => x.market === t.market && x.ticker === t.ticker && x.type === t.type && day(x) === t.date && Math.abs(x.shares - t.shares) <= 1.5e-4 && Math.abs(x.price - t.price) <= 1e-4 * t.price) : -1;
+    if (i < 0) return;
+    const [x] = exact.splice(i, 1);
+    Object.assign(t, { shares: x.shares, price: x.price, ref: x.ref });
+  });
   // ── What is in the app now ──
   const covers = t => t && (t.type === 'buy' || t.type === 'sell') && mine.has(key(t.market, t.ticker));
   const refs = new Set(made.map(t => t.market + t.ref));
-  const old = cur.transactions.filter(t => covers(t) && ((day(t) >= span[t.market].from && day(t) <= span[t.market].to) || refs.has(t.market + t.ref)));
+  // A report can be made in the middle of its last day. What a later one added to that day stays.
+  const more = t => t.source === 'ee' && day(t) === span[t.market].to && !made.some(m => m.market === t.market && m.ticker === t.ticker && m.type === t.type && m.date === day(t) && Math.abs(m.shares - t.shares) <= 1.5e-4);
+  const old = cur.transactions.filter(t => covers(t) && ((day(t) >= span[t.market].from && day(t) <= span[t.market].to && !more(t)) || refs.has(t.market + t.ref)));
   const others = cur.transactions.filter(t => covers(t) && !old.includes(t));
-  let later = others.filter(t => day(t) > span[t.market].to);
+  let later = others.filter(t => day(t) >= span[t.market].to);
   // From before a report that starts part-way. A split in the report changes their share count.
   const earlier = others.filter(t => !later.includes(t)).map(t => {
     const l = mine.get(key(t.market, t.ticker));
@@ -2219,8 +2497,9 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
         return buy;
       }
       if (!held) return t;
-      const n = Math.min(t.shares, held.shares), left = held.shares - n, gone = left <= 1e-4 ? held.shares : n;
-      const sold = { ...t, costBasis: held.costBasis, soldFrom: tidy(held), removed: gone };
+      const all = t._all && Math.abs(t.shares - held.shares) < 1e-3;   // the last of them, give or take a history's rounding
+      const n = all ? held.shares : Math.min(t.shares, held.shares), left = held.shares - n, gone = left <= 1e-4 ? held.shares : n;
+      const sold = { ...t, ...(all ? { shares: n } : {}), costBasis: held.costBasis, soldFrom: tidy(held), removed: gone };
       held = left <= 1e-4 ? null : { ...held, shares: left, usd: held.usd == null ? null : held.usd * left / held.shares };
       return sold;
     };
@@ -2248,13 +2527,14 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
   if (!useApp) rows.forEach(r => { if (!r.row && r.next) positions.push(r.next); });
   const ledger = [];
   const walk = new Map([...built].map(([k, l]) => [k, l.slice()]));
-  made.forEach(t => { const { _ccy, ...tx } = walk.get(key(t.market, t.ticker)).shift(); ledger.push(tx); });
+  made.forEach(t => { const { _ccy, _all, ...tx } = walk.get(key(t.market, t.ticker)).shift(); ledger.push(tx); });
   const transactions = [...cur.transactions.filter(t => !covers(t)), ...earlier, ...ledger, ...later];
   // ── Deposits ──
   const gone = new Set(remove || []), extra = [];
   const last = book.accounts.reduce((d, a) => a.st.to > d ? a.st.to : d, '');
   const start = book.accounts.reduce((d, a) => a.st.from < d ? a.st.from : d, '9999');
-  const accounts = new Set(book.accounts.map(a => a.st.account));
+  const accounts = new Set(book.accounts.map(a => a.st.account)), ends = {};
+  book.accounts.forEach(a => { ends[a.st.account] = a.st.to; });
   const near = (c, d, amount) => Math.abs(_eesDays(c.date, d.day)) <= 3 && Math.abs(c.amount - amount) <= Math.max(1, Math.abs(amount) * 0.01);
   const fresh = book.deposits.map(d => ({ d, rate: rateOn(d.currency, d.day), was: null }));
   const direct = book.tfsa.filter(x => !x.moved);
@@ -2262,7 +2542,7 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
   const kept = cur.contributions.filter(c => {
     if (!c || !book.deposits.length) return true;
     if (!(c.date >= start && c.date <= last)) return true;
-    if (c.source === 'ee' && accounts.has(c.account)) return false;
+    if (c.source === 'ee' && accounts.has(c.account)) return c.date === ends[c.account] && !book.deposits.some(d => d.account === c.account && d.day === c.date && Math.abs(d.amount - c.amount) < 0.01);
     const hit = fresh.find(f => !f.was && f.d.currency === c.currency && near(c, f.d, f.d.amount));
     if (hit) { hit.was = c; same++; return false; }
     // A deposit straight into the TFSA, kept in the wrong list until now.
@@ -2282,7 +2562,7 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
     const keep = tfsaLog.filter(d => {
       if (!d || !d.date) return true;
       if (d.date < span.TFSA.from || d.date > span.TFSA.to) return true;
-      if (d.source === 'ee') return false;
+      if (d.source === 'ee') return d.date === span.TFSA.to && !book.tfsa.some(x => x.day === d.date && Math.abs(x.amount - d.amount) < 0.01);
       if (d.source === 'purchase') { sameTfsa++; return false; }   // a buy is not a deposit; the real ones are here now
       const i = open.findIndex(x => near(d, x, x.amount) || near(d, x, x.amount + (x.fee || 0)));
       if (i >= 0) { open.splice(i, 1); sameTfsa++; return false; }
@@ -2305,7 +2585,7 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
     parseHoldingsFromText, parseEasyEquitiesScreenshot, dedupeEeHoldings,
     lunoNum, lunoScreenKind, lunoSideMarks, parseLunoScreenshot, mergeLunoScans,
     checkCryptoRunning, planCryptoImport,
-    parseEeStatement, buildEeBook, eeListings, eeSearchName, eePriceFit, matchEeListing, planEeImport };
+    parseEeStatement, eeForAccount, buildEeBook, eeListings, eeAfterMatch, eeSearchName, eePriceFit, matchEeListing, planEeImport };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof globalThis !== 'undefined') globalThis.PBImport = api;
 })();
