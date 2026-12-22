@@ -3967,6 +3967,24 @@ function btDropGlitches(bars, splitDays) {
   return { bars: out, dropped };
 }
 
+// Long stretches in the wrong unit. Yahoo sends some JSE listings' closes in rand up to a
+// day (2026-05-18 for EASYBF, a month later for FNBWDM, on and off for years for others) and in
+// cents after it, all under one "ZAc" tag. Walk back from the newest bar, whose unit the live price vouches
+// for, and scale every bar across a jump of about 100x. No share does that in a day, and a
+// split that size is one of the bogus records (over 50x) already ignored.
+function btRepairUnits(bars, live) {
+  const jump = r => r > 60 && r < 160 ? 100 : r > 1 / 160 && r < 1 / 60 ? 0.01 : 1;
+  let scale = live > 0 && bars.length ? jump(live / bars[bars.length - 1].close) : 1;
+  let next = null, repaired = 0;
+  for (let i = bars.length - 1; i >= 0; i--) {
+    const raw = bars[i].close;
+    if (next != null) scale *= jump(next / raw);
+    next = raw;
+    if (Math.abs(scale - 1) > 1e-9) { bars[i] = { ...bars[i], close: raw * scale }; repaired++; }
+  }
+  return repaired;
+}
+
 // A split Yahoo did NOT adjust for leaves the raw price jump in the series: the
 // biggest day-over-day move within 5 days of the split date matches the ratio.
 // Then everything before the jump is brought into today's share units (and the
@@ -4076,6 +4094,7 @@ function parseBacktestChart(json, market) {
   const g = btDropGlitches(bars, splits.filter(s => s.status === 'reflected').map(s => s.day));
   bars = g.bars;
   if (bars.length < 2) return null;
+  const unitBars = divisor === 100 ? btRepairUnits(bars, meta.regularMarketPrice / divisor) : 0;
   const lastDay = bars[bars.length - 1].day;
   // Dividends, in the same units as the prices (JSE: cents -> rand).
   let dividends = [];
@@ -4113,6 +4132,7 @@ function parseBacktestChart(json, market) {
     bars, dividends, splits,
     quality: {
       droppedBars: g.dropped,
+      unitBars,
       duplicateDividends: dd.removed,
       suspectDividends,
       repairedSplits,

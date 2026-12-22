@@ -376,6 +376,22 @@ const ends = j => j.chart.result[0]._adjcloseEnds;
   ok('E7 a plan that cannot run carries a `reason`, never a toast `code` (describe-outcome owns code:)', !/\bcode:/.test(secCode) && /reason: 'bad-amount'/.test(secCode));
 }
 {
+  // Rand up to 2026-05-15, cents from 2026-05-18, one "ZAc" tag. Everything before the change came
+  // out 100x too small: a near-total loss in the Calculator and a cliff in the growth graph.
+  const s = PBCore.parseBacktestChart(fixture('EASYBF.JO-2026-units-1d.json'), 'JSE');
+  const at = d => s.bars.find(b => b.day === d).close;
+  ok('E4 a stretch in the wrong unit is put right (EASYBF)', near(at('2026-05-15'), 14.77, 1e-9) && near(at('2026-05-18'), 14.38, 1e-9) && s.quality.unitBars === 10, [at('2026-05-15'), at('2026-05-18'), s.quality]);
+  ok('E4 ...so no day moves more than a few percent', s.bars.every((b, i) => !i || Math.abs(b.close / s.bars[i - 1].close - 1) < 0.1));
+  const mk = (closes, price) => PBCore.parseBacktestChart({ chart: { result: [{ meta: { currency: 'ZAc', symbol: 'X.JO', exchangeTimezoneName: 'Africa/Johannesburg', regularMarketPrice: price },
+    timestamp: closes.map((_, i) => 1780300800 + i * 86400), indicators: { quote: [{ close: closes }] } }] } }, 'JSE').bars.map(b => b.close);
+  // A run of a few bars is dropped as a glitch before this; a month of them is a stretch.
+  const long = [...Array(12)].map((_, i) => 500 + i), mid = [...Array(25)].map((_, i) => 5.12 + i / 100), end = [...Array(12)].map((_, i) => 537 + i);
+  const flip = mk([...long, ...mid, ...end], 548);
+  ok('E4 on and off: each stretch on its own', flip.length === 49 && flip.every((c, i) => near(c, 5 + i / 100, 1e-6)), flip.length);
+  const crash = mk([500, 505, 510, 100, 101, 99, 40, 41, 42, 43], 43);
+  ok('E4 a real crash (80%, then 60%) is left alone', near(crash[0], 5, 1e-9) && near(crash[9], 0.43, 1e-9), crash);
+}
+{
   const PBData = (await import('../../pb-data.js')).default;
   const urls = PBData.backtestUrls('NPN.JO', '2015-01-01', Date.UTC(2026, 11, 18, 10, 3));
   ok('E5 the history url: both Yahoo hosts, period1 = the from-day, daily, dividends + splits',
