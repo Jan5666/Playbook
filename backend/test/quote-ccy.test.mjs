@@ -127,16 +127,16 @@ const cells = (tree) => {
 const cryptoFund = { data: { marketCap: 2.0e12, marketCapCurrency: 'USD', currency: 'USD' } };
 const usdCard = cells(FB({ fundamentals: cryptoFund, quote: btc, market: 'CRYPTO', fxRates: { rates } }));
 ok('USD view unchanged: cap in dollars, no sub', usdCard['Market cap'][0] === '$2.00T' && usdCard['Market cap'][1] === null);
-ok('USD view unchanged: day range in dollars', usdCard['Day range'][0] === '$97500.00 – $101000.00');
-ok('USD view unchanged: 52W range in dollars', usdCard['52W range'][0] === '$74000.00 – $126000.00');
+ok('USD view unchanged: day range in dollars', usdCard['Day range'][0] === '$97,500.00 – $101,000.00');
+ok('USD view unchanged: 52W range in dollars', usdCard['52W range'][0] === '$74,000.00 – $126,000.00');
 const zarCard = cells(FB({ fundamentals: cryptoFund, quote: btc, market: 'CRYPTO', fxRates: { rates }, priceView: 'ZAR' }));
 ok('ZAR view: cap in rand with the dollar figure beneath', zarCard['Market cap'][0] === 'R36.50T' && zarCard['Market cap'][1] === '$2.00T');
-ok('ZAR view: day range in rand', zarCard['Day range'][0] === 'R1779375.00 – R1843250.00', zarCard['Day range'][0]);
-ok('ZAR view: 52W range in rand', zarCard['52W range'][0] === 'R1350500.00 – R2299500.00', zarCard['52W range'][0]);
+ok('ZAR view: day range in rand', zarCard['Day range'][0] === 'R1,779,375.00 – R1,843,250.00', zarCard['Day range'][0]);
+ok('ZAR view: 52W range in rand', zarCard['52W range'][0] === 'R1,350,500.00 – R2,299,500.00', zarCard['52W range'][0]);
 ok('ZAR view: volume is a count, untouched', zarCard['Volume'][0] === usdCard['Volume'][0]);
 const noRate = cells(FB({ fundamentals: cryptoFund, quote: btc, market: 'CRYPTO', fxRates: { rates: { USD: 1 } }, priceView: 'ZAR' }));
 ok('ZAR view with no rate falls back to dollars (never $ figures behind R)',
-  noRate['Day range'][0] === '$97500.00 – $101000.00' && noRate['Market cap'][0] === '$2.00T');
+  noRate['Day range'][0] === '$97,500.00 – $101,000.00' && noRate['Market cap'][0] === '$2.00T');
 
 // ── 4. The card's wiring (source guards on DetailModal) ─────────────────────
 const dmAt = modSrc.indexOf('\nfunction DetailModal(');

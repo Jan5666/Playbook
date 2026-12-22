@@ -18,8 +18,8 @@
     // LSE (GBP)
     { id: 'demo-azn',  ticker: 'AZN',  market: 'LSE', shares: 20, costBasis: 110, name: 'AstraZeneca PLC', notes: '', purchaseDate: '2025-03-14', addedAt: '2025-03-14T09:00:00.000Z', fxRateAtCost: 0.79, fxBase: 'USD' },
     { id: 'demo-shel', ticker: 'SHEL', market: 'LSE', shares: 40, costBasis: 26,  name: 'Shell plc',       notes: '', purchaseDate: '2025-05-22', addedAt: '2025-05-22T09:00:00.000Z', fxRateAtCost: 0.78, fxBase: 'USD' },
-    // JSE (ZAR)
-    { id: 'demo-npn',  ticker: 'NPN',  market: 'JSE', shares: 4,  costBasis: 3800, name: 'Naspers Limited', notes: '', purchaseDate: '2025-01-30', addedAt: '2025-01-30T09:00:00.000Z', fxRateAtCost: 18.6, fxBase: 'USD' },
+    // JSE (ZAR). Naspers is in shares after its 5-for-1 split of October 2025.
+    { id: 'demo-npn',  ticker: 'NPN',  market: 'JSE', shares: 20, costBasis: 760,  name: 'Naspers Limited', notes: '', purchaseDate: '2025-01-30', addedAt: '2025-01-30T09:00:00.000Z', fxRateAtCost: 18.6, fxBase: 'USD' },
     { id: 'demo-sol',  ticker: 'SOL',  market: 'JSE', shares: 60, costBasis: 140,  name: 'Sasol Limited',   notes: '', purchaseDate: '2025-07-02', addedAt: '2025-07-02T09:00:00.000Z', fxRateAtCost: 17.9, fxBase: 'USD' },
     // TFSA (JSE ETFs, ZAR)
     { id: 'demo-stx40',  ticker: 'STX40',  market: 'TFSA', shares: 120, costBasis: 85, name: 'Satrix Top 40 ETF',     notes: '', purchaseDate: '2025-04-01', addedAt: '2025-04-01T09:00:00.000Z', fxRateAtCost: 18.2, fxBase: 'USD' },

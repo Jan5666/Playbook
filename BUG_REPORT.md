@@ -28,10 +28,23 @@ repaired: the app cannot tell them from real small numbers, so check them by han
 - **#12**: also hidden now: the stock card's position, deposit and trade history, the TFSA room, and the
   allocation popup. All of them still showed amounts. Percentages, prices and average cost stay readable.
 
-**New, not fixed (#33, MEDIUM):** some add-ticker suggestions have no price on Yahoo, so picking one gives a holding
-with no price. Crypto: UNI, MATIC, APT, SUI, GRT, PEPE, RNDR, STX, IMX. JSE and TFSA: DIVTRX, STXID. ASX: APT.
+**22 December 2026: #4, #7 to #11, #14, #15, #17 to #19, #21 to #33** (cache `playbook-shell-v137`). Notes:
+- **#33 (new):** some add-ticker suggestions had no price on Yahoo. Nine coins (UNI, MATIC, APT, SUI, GRT, PEPE, RNDR,
+  STX, IMX) now use the right symbol. DIVTRX, STXID and Afterpay (ASX: APT) are gone from the market, so from the list.
+  Background alerts on those coins need the Worker redeploy.
+- **#4:** the app asks before adjusting. The demo book is corrected.
+- **#8, #9:** not retroactive. Old rand top-ups keep their `$`, and old deposits keep the rate they were saved with:
+  the app cannot tell a wrong one from a right one. To correct a deposit, delete it and log it again.
+- **#10:** the choice appears for a sale in the last 12 months. Contributions logged wrongly before can be deleted by hand.
+- **#15:** no Market line until at least half of the index's weight has traded.
+- **#17:** Yahoo no longer sends market caps, so it is shares x price. Foreign companies listed in the US (Shell, TSMC)
+  and Berkshire still show none, because the share count Yahoo gives does not match the US share.
+- **#27:** a junk word can still be matched to a real ticker. It cannot be imported without shares and a cost.
+- **Worker check (new):** Settings, Connections says whether the deployed Worker is out of date.
 
-**Next in the suggested order:** 11, 9, 8, 10, 7, then 3 and 4.
+**#20** needed no code: prices go through the Worker first.
+
+**Still open:** 3.
 
 ## Summary
 

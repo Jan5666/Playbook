@@ -233,7 +233,7 @@ function splitTickerMarket(raw) {
   if (m && SUFFIX_TO_MARKET[m[1]]) {
     return { ticker: s.slice(0, m.index), market: SUFFIX_TO_MARKET[m[1]] };
   }
-  return { ticker: s, market: null };
+  return { ticker: PBCore.usClassTicker(s, 'US'), market: null };
 }
 function inferMarket(currencyRaw, marketRaw, suffixMarket) {
   if (suffixMarket) return suffixMarket;
@@ -284,14 +284,18 @@ function detectDelimiter(lines) {
 function splitLine(line, delim) {
   if (delim === WS_DELIM) return line.trim().split(/\s{2,}/).map(c => c.trim());
   if (delim === '\t') return line.split('\t').map(c => c.trim());
-  if (delim === ';' || delim === ',') return splitCsvLine(line, delim);
+  // A line with its own semicolons in a block of comma lines: "Vodacom; 200; 110,50"
+  // was cut at the decimal comma and read as 50 shares.
+  if (delim === ',' && (line.match(/;/g) || []).length >= 2) return splitCsvLine(line, ';');
+  if (delim === ',') return splitCommaLine(line);
+  if (delim === ';') return splitCsvLine(line, delim);
   if (line.includes('\t')) return line.split('\t').map(c => c.trim());
   // Markdown table row
   if (/^\s*\|/.test(line)) return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
   const commaCount = (line.match(/,/g) || []).length;
   const semiCount = (line.match(/;/g) || []).length;
   if (semiCount > commaCount && semiCount >= 1) return splitCsvLine(line, ';');
-  if (commaCount >= 1) return splitCsvLine(line, ',');
+  if (commaCount >= 1) return splitCommaLine(line);
   // Whitespace-separated (2+ spaces) — common in copied PDF tables
   const ws = line.trim().split(/\s{2,}/).map(c => c.trim());
   if (ws.length > 1) return ws;
@@ -302,6 +306,20 @@ function splitLine(line, delim) {
   const hasNumberToken = tokens.some(t => /\d/.test(t) && /^[\d.,$£R€%+\-]+$/.test(t));
   return (tokens.length > 1 && hasNumberToken) ? tokens : [line.trim()];
 }
+// "Coca-Cola, 1,234, 60.5": where commas between cells are followed by a space, one
+// without a space inside a number is a thousands comma (it read as 1 share at 234).
+// Kept only if the line still has two figures, so "Apple, 10,150" stays 10 and 150.
+function splitCommaLine(line) {
+  const plain = splitCsvLine(line, ',');
+  if (!/,\s/.test(line) || line.includes('"')) return plain;
+  const joined = line.replace(/(^|[\s,$\u00a3\u20acR])(\d{1,3}(?:,\d{3})+)(?=\.\d|\s*,\s|\s*$)/g, (m, pre, num) => pre + num.replace(/,/g, '\u0001'));
+  if (joined.indexOf('\u0001') < 0) return plain;
+  const cells = splitCsvLine(joined, ',').map(c => c.replace(/\u0001/g, ','));
+  const figures = cells.filter(c => /^[$\u00a3\u20acR]?\s*[\d.,]+$/.test(c)).length;
+  return figures >= 2 ? cells : plain;
+}
+// A broker's own summary line, not a holding ("Total" was offered as VTI).
+const TOTAL_ROW_RE = /^(?:grand|sub|portfolio)?[\s-]*totals?(?:\s+(?:value|cost|portfolio|holdings|invested))?\s*:?$/i;
 // CSV splitter that respects double-quoted fields.
 function splitCsvLine(line, delim) {
   const out = [];
@@ -452,7 +470,7 @@ function rowsToHoldings(rows) {
         tickerHint = sp.ticker; suffixMarket = suffixMarket || sp.market;
       }
     }
-    if (!query) continue;
+    if (!query || TOTAL_ROW_RE.test(query.trim())) continue;
     const marketCol = cols.market >= 0 ? get(row, cols.market) : '';
     // Only a deliberate per-row signal — a ticker exchange suffix (".L"/".DE") or
     // an explicit exchange/market column — may override the market the user chose

@@ -292,6 +292,19 @@
     }
   }
 
+  // Is the deployed Worker behind this app? 'current' | 'outdated' | null (no answer).
+  // One before versions existed answers without the number, so it reads as outdated.
+  async function workerStatus(rawBase) {
+    const b = typeof rawBase === 'string' ? rawBase.trim().replace(/\/+$/, '') : '';
+    if (!/^https:\/\/[^\s/?#]+/i.test(b)) return null;
+    try {
+      const h = await fetchWithDeadline(b + '/health', { cache: 'no-store' }, 8000, r => r.text(), true);
+      const j = h.ok ? JSON.parse(h.value) : null;
+      if (!j || j.ok !== true || j.service !== 'playbook-push') return null;
+      return j.version >= PBCore.WORKER_VERSION ? 'current' : 'outdated';
+    } catch (_e) { return null; }
+  }
+
   // Test seams (Node only; harmless in browser).
   function _setLastGoodProxy(v) { lastGoodProxy = v; }
   function _resetProxyHealth() { for (const k in proxyHealth) delete proxyHealth[k]; }
@@ -1347,11 +1360,24 @@
     if (data) _backtestCache.set(key, { at: Date.now(), data });
     return data;
   }
+  // Splits since `fromDay` (PBCore.parseSplitEvents owns the bogus-record filter).
+  // Monthly bars keep it to a few KB. null = the request failed; [] = none.
+  async function fetchSplitEvents(ticker, market, fromDay) {
+    if (!ticker || isUnitTrustId(ticker) || !/^\d{4}-\d{2}-\d{2}$/.test(fromDay || '')) return null;
+    const p1 = Math.floor(Date.parse(fromDay + 'T00:00:00Z') / 1000);
+    const p2 = Math.ceil(Date.now() / 86400000) * 86400;
+    for (const h of ['query1', 'query2']) {
+      const text = await fetchViaProxies(`https://${h}.finance.yahoo.com/v8/finance/chart/${yahooSymbol(ticker, market)}?period1=${p1}&period2=${p2}&interval=1mo&events=split`, { timeoutMs: 9000 });
+      if (!text) continue;
+      try { const out = PBCore.parseSplitEvents(JSON.parse(text), market); if (out) return out; } catch (_e) {}
+    }
+    return null;
+  }
   function hotSymbolToItem(symbol, name) {
     const sym = String(symbol || '').trim().toUpperCase();
     if (!sym || /[\^=\/]/.test(sym)) return null;                 // ^GSPC, ES=F, EURUSD=X
     const cm = sym.match(/^([A-Z0-9]{2,10})-USD$/);
-    if (cm) return { ticker: cm[1], market: 'CRYPTO', name: name || null };
+    if (cm) return { ticker: PBCore.cryptoTickerFromYahoo(cm[1]), market: 'CRYPTO', name: name || null };
     if (sym.includes('.')) return null;                           // ABC.JO / XYZ.L etc.
     if (!/^[A-Z0-9]{1,7}(-[A-Z])?$/.test(sym)) return null;       // allow BRK-B class shares
     return { ticker: sym, market: 'US', name: name || null };
@@ -1503,6 +1529,14 @@
         } catch (e) {}
       }
     }
+    // Last resort: Yahoo's own daily rate for the pair, through the price ladder (so
+    // the user's Worker serves it too). The last close on or before the day.
+    try {
+      const day = Date.parse(dateISO + 'T00:00:00Z') / 1000;
+      const text = await fetchViaProxies(`https://query1.finance.yahoo.com/v8/finance/chart/${code}%3DX?period1=${day - 7 * 86400}&period2=${day + 86400}&interval=1d`, { timeoutMs: 9000 });
+      const rate = text ? PBCore.fxRateOnDay(JSON.parse(text), dateISO, code) : null;
+      if (rate) { HISTORICAL_FX_CACHE[cacheKey] = rate; return rate; }
+    } catch (e) {}
     return null;
   }
   // Same de-dupe for the live table: an auto-refresh landing on top of a manual
@@ -1551,7 +1585,7 @@
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
     fetchIndicatorQuote, fetchIndicatorHistory,
     cacheName, cachedName,
-    fetchFxRates, fetchHistoricalFx,
+    fetchFxRates, fetchHistoricalFx, fetchSplitEvents, workerStatus,
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },

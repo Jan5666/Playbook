@@ -65,6 +65,7 @@ function HotTopicsView(_refHT) {
   const data = hot && hot.data;
   const loading = hot && hot.loading;
   const earnings = (data && data.earnings) || [];
+  const earningsFailed = !!(data && data.earningsFailed);
   const macro = (data && data.macro) || [];
   const news = (data && data.news) || [];
 
@@ -126,7 +127,7 @@ function HotTopicsView(_refHT) {
           );
         }))
       : React.createElement("div", { className: "hot-empty" },
-          loading ? 'Loading earnings…' : 'No big-name earnings in the next 30 days.')
+          loading ? 'Loading earnings…' : earningsFailed ? 'Couldn’t load earnings dates. Tap refresh to try again.' : 'No big-name earnings in the next 30 days.')
   );
 
   // ── macro calendar ──
@@ -1197,10 +1198,11 @@ function HeatmapTreemap(_ref8c) {
             title: isSec && onOpenSector ? 'Open ' + cell.name + ' sector' : undefined
           },
             React.createElement("span", { className: "tm-label-name" }, cell.name),
-            React.createElement("span", { className: `tm-label-chg ${cell.avgChange >= 0 ? 'up' : 'down'}` },
+            // On a narrow box the name, percentage and icon ran over one another; the name wins.
+            cell.w >= (isSec ? 100 : 84) ? React.createElement("span", { className: `tm-label-chg ${cell.avgChange >= 0 ? 'up' : 'down'}` },
               ' ', (cell.avgChange >= 0 ? '+' : '') + cell.avgChange.toFixed(2) + '%'
-            ),
-            isSec && onOpenSector ? React.createElement("span", { className: "tm-sector-expand" },
+            ) : null,
+            isSec && onOpenSector && cell.w >= 124 ? React.createElement("span", { className: "tm-sector-expand" },
               React.createElement(Icon, { name: "maximize", size: 10 })) : null
           )
         ];
@@ -1399,6 +1401,13 @@ function ZoomPanHeatmap(_refZP) {
 function HeatmapFullscreen(_refFS) {
   const { Icon } = window.PBApp;
   let { rows, title, loading, onOpenDetail, onOpenSector, onClose } = _refFS;
+  // Escape closes the map, unless a card opened from it is on top (that one goes first).
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal')) closeRef.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return React.createElement("div", { className: "heatmap-fs" },
     React.createElement("div", { className: "heatmap-fs-bar" },
       React.createElement("div", { className: "heatmap-fs-title" }, title || 'Heatmap',
@@ -2153,6 +2162,37 @@ function PortfolioLineChart({ positions, contributions, displayCurrency, fxRates
     )
   );
 }
+// "This share split since you bought it" (App shows it above the Dashboard, Holdings
+// and TFSA tabs). A split changes the share count, not what was paid, and nobody but
+// the user knows whether they already typed in the new count, so it asks and never
+// adjusts by itself. The answer is kept on the holding (splitsSeen): asked once.
+function SplitNotice({ positions, transactions, splitEvents, onAnswer }) {
+  const { Icon } = window.PBApp;
+  const hidden = PBStore.useSetting('valueHidden');
+  const offers = positions.map(p => {
+    const rec = splitEvents[priceKey(p.market, p.ticker)];
+    const pending = rec ? PBCore.pendingSplit(p, rec.splits, transactions) : null;
+    return pending ? { p, rec, pending } : null;
+  }).filter(Boolean);
+  if (!offers.length) return null;
+  const { p, rec, pending } = offers[0];
+  const s = pending.split, sym = CURRENCY_SYMBOLS[PBCore.positionCostCcy(p)] || '';
+  const when = new Date(s.day + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const qty = (n) => React.createElement("span", { className: "mono" + (hidden ? " hsum-blur-inline" : "") }, PBCore.fmtQty(n));
+  const answer = (adjust) => onAnswer(p.id, s.day, rec.splits, adjust);
+  return React.createElement("div", { className: "card mb-4 split-notice", role: "status" },
+    React.createElement("div", { className: "split-notice-title" },
+      React.createElement(Icon, { name: "alert", size: 15 }), p.ticker + " split " + s.num + "-for-" + s.den + " on " + when),
+    React.createElement("div", { className: "text-sm" },
+      "You bought before that. Adjusting changes ", qty(p.shares), " shares to ", qty(pending.shares),
+      " and your average cost from ", sym + PBCore.fmtPrice(p.costBasis), " to ", sym + PBCore.fmtPrice(pending.costBasis),
+      ". What you paid in total stays the same."),
+    React.createElement("div", { className: "text-xs text-dim" }, "If the share count here already matches your broker, choose Already included."),
+    React.createElement("div", { className: "form-actions" },
+      offers.length > 1 ? React.createElement("span", { className: "text-xs text-dim split-notice-more" }, (offers.length - 1) + " more after this") : null,
+      React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: () => answer(false) }, "Already included"),
+      React.createElement("button", { className: "btn btn-primary btn-sm", type: "button", onClick: () => answer(true) }, "Adjust")));
+}
 
 function DashboardView(_ref6) {
   const { Icon, fmt, fmtCcy, fmtCcySigned, computeFxSnapshot, fmtNum } = window.PBApp;
@@ -2287,7 +2327,8 @@ function DashboardView(_ref6) {
       React.createElement(Icon, { name: "briefcase", size: 40 }),
       React.createElement("h3", null, "No positions yet"),
       React.createElement("p", null, "Add your holdings in the Holdings tab to see portfolio analytics."))
-    : React.createElement(React.Fragment, null,
+    : null,
+    positions.length > 0 ? React.createElement(React.Fragment, null,
       // Stat cards row
       React.createElement("div", { className: "stat-card total-portfolio-card mb-4" },
         React.createElement("div", { className: "flex justify-between items-center" },
@@ -2341,8 +2382,9 @@ function DashboardView(_ref6) {
       // Allocation pie chart
       React.createElement("div", { className: "card mb-4" },
         React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Allocation"),
-        React.createElement(PortfolioPieChart, { positions, displayCurrency, fxRates, onOpenDetail, sectorCache, fundamentals, sectorWeights, onSetSectorWeights })),
-      // Growth tracker
+        React.createElement(PortfolioPieChart, { positions, displayCurrency, fxRates, onOpenDetail, sectorCache, fundamentals, sectorWeights, onSetSectorWeights }))) : null,
+      // Growth tracker. Outside the check above: deposits and the transaction log are
+      // the user's records, and selling everything used to take them off the screen.
       React.createElement("div", { className: "card mb-4 growth-tracker-card" },
         React.createElement("div", { className: "growth-tracker-header" },
           React.createElement("div", null,
@@ -2358,7 +2400,7 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Overall Return"),
               React.createElement("div", { className: "growth-stat-sub" }, "vs. contributions")),
-            totalContribDisplay > 0
+            totalContribDisplay > 0 && positions.length > 0
               ? React.createElement("div", { className: "growth-currency-row" },
                   React.createElement("span", { className: "market-badge" }, displayCurrency),
                   React.createElement("span", { className: `growth-val ${overallReturn >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
@@ -2366,8 +2408,8 @@ function DashboardView(_ref6) {
                     fmtCcy(Math.abs(overallReturn), displayCurrency)),
                   React.createElement("span", { className: `growth-pct ${overallReturnPct >= 0 ? 'up' : 'down'}` },
                     overallReturnPct >= 0 ? '+' : '', overallReturnPct.toFixed(1), "%"))
-              : React.createElement("div", { className: "text-dim text-sm", style: { padding: '10px 14px', background: 'var(--bg-elev)', borderRadius: 10 } }, "Log a deposit to track overall return."),
-            totalContribDisplay > 0 && React.createElement("button", {
+              : React.createElement("div", { className: "text-dim text-sm", style: { padding: '10px 14px', background: 'var(--bg-elev)', borderRadius: 10 } }, totalContribDisplay > 0 ? "Add a holding to track overall return." : "Log a deposit to track overall return."),
+            (totalContribDisplay > 0 || contributions.length > 0) && React.createElement("button", {
               className: "growth-contrib-total",
               onClick: () => setShowContribHistory(true)
             }, React.createElement("span", { className: "text-dim" }, "Total contributions"),
@@ -2412,7 +2454,10 @@ function DashboardView(_ref6) {
                     c.note && React.createElement("div", { className: "transaction-note" }, c.note)),
                   React.createElement("div", { className: `transaction-amount ${c.amount >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
                     (c.amount >= 0 ? '+' : '\u2212') + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
-                  React.createElement("button", { className: "btn btn-ghost btn-xs", onClick: () => { onRemoveContribution(c.id); } },
+                  React.createElement("button", { className: "btn btn-ghost btn-xs", "aria-label": "Remove this entry", onClick: () => {
+                    const what = (c.amount >= 0 ? 'deposit' : 'withdrawal') + (valueHidden ? '' : ' of ' + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+                    if (window.confirm(`Remove the ${what} on ${c.date}? This can't be undone.`)) onRemoveContribution(c.id);
+                  } },
                     React.createElement(Icon, { name: "x", size: 10 })))),
             React.createElement("div", { className: "transaction-summary" },
               React.createElement("span", null, "Total: "),
@@ -2458,12 +2503,12 @@ function DashboardView(_ref6) {
                         React.createElement("span", { style: { fontWeight: 600, fontSize: 13 } }, tx.ticker),
                         React.createElement("span", { className: "market-badge" }, tx.market)),
                       React.createElement("div", { className: "text-xs text-dim" },
-                        React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, tx.shares),
-                        isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, fmtNum(tx.price)],
+                        React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(tx.shares)),
+                        isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, PBCore.fmtPrice(tx.price)],
                         tx.notes ? ' \xB7 ' + tx.notes : '')),
                     React.createElement("div", { style: { textAlign: 'right' } },
                       React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
-                        isFee ? '-' + tx.shares + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
+                        isFee ? '-' + PBCore.fmtQty(tx.shares) + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
                       React.createElement("div", { className: "text-xs text-dim" },
                         new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))));
                 }))));
@@ -2478,8 +2523,7 @@ function DashboardView(_ref6) {
       contribImportOpen ? React.createElement(ContributionImportModal, {
         onClose: () => setContribImportOpen(false),
         onImport: (entries) => { if (onImportContributions) onImportContributions(entries); setContribImportOpen(false); }
-      }) : null,
-      ));
+      }) : null);
 }
 
 // --- Shared holding rows (relocated from app.js, Phase 4 inc 28) ---
@@ -3236,7 +3280,7 @@ function WatchlistView(_ref8) {
     const q = prices[priceKey(market, ticker)];
     setAlertPopup({ ticker, market });
     setAlertDir('above');
-    setAlertTarget(q ? q.price.toFixed(2) : '');
+    setAlertTarget(q ? PBCore.priceInputValue(q.price) : '');
     setAlertNote('');
   };
   const submitAlertPopup = () => {
@@ -3666,12 +3710,16 @@ function WatchlistView(_ref8) {
   ];
   const createList = () => {
     const _r = onAddWatchGroup && onAddWatchGroup(newListName);
+    if (_r && _r.ok === false) return;   // that name exists: keep what was typed
     const id = _r && _r.id;
     if (id) setActiveList(id);
     setNewListName(''); setCreatingList(false);
   };
   const saveRename = () => {
-    if (onRenameWatchGroup && renameValue.trim()) onRenameWatchGroup(activeList, renameValue);
+    if (onRenameWatchGroup && renameValue.trim()) {
+      const r = onRenameWatchGroup(activeList, renameValue);
+      if (r && r.ok === false) return;
+    }
     setManagingList(false); setManageOpen(false);
   };
   const deleteList = () => {
@@ -3928,7 +3976,7 @@ function WatchlistView(_ref8) {
                 hasExt
                   ? React.createElement(React.Fragment, null,
                       React.createElement("span", { className: "ext-label" }, extLabel),
-                      React.createElement("span", { className: "ext-price mono" }, extSym, fmtNum(q.extPrice)),
+                      React.createElement("span", { className: "ext-price mono" }, extSym, PBCore.fmtPrice(q.extPrice)),
                       React.createElement("span", { className: `ext-chg mono ${extUp ? 'up' : 'down'}` },
                         (extUp ? '+' : '') + q.extChangePct.toFixed(2) + '%'))
                   : React.createElement(SessionBadge, { market: w.market, quote: q })),
@@ -3963,7 +4011,7 @@ function WatchlistView(_ref8) {
           key: a.id, className: "alert-item"
         }, React.createElement("div", null,
           React.createElement("div", { className: "mono text-sm" },
-            a.direction === 'above' ? '↑ above ' : '↓ below ', fmt(a.targetPrice, alertPopup.market)),
+            a.direction === 'above' ? '↑ above ' : '↓ below ', popupSym + PBCore.fmtPrice(a.targetPrice)),
           a.note && React.createElement("div", { className: "text-xs text-dim mt-1" }, a.note)),
           React.createElement("button", {
             className: "btn btn-ghost btn-xs",
@@ -4005,7 +4053,7 @@ function WatchlistView(_ref8) {
             onClick: submitAlertPopup
           }, React.createElement(Icon, { name: "plus" }),
             " Alert when ", alertDir === 'above' ? 'above ' : 'below ',
-            alertTarget && isFinite(parseDecimal(alertTarget)) ? popupSym + fmtNum(parseDecimal(alertTarget)) : 'target')))),
+            alertTarget && isFinite(parseDecimal(alertTarget)) ? popupSym + PBCore.fmtPrice(parseDecimal(alertTarget)) : 'target')))),
 
     searching ? null : React.createElement("div", { className: "eyebrow suggestions-head" },
       React.createElement("span", null, "Suggested for you"),
@@ -4081,7 +4129,7 @@ function tfsaTodayStr() {
 }
 function fmtRand(n, dec) {
   const d = dec == null ? 0 : dec;
-  return 'R' + Math.abs(n).toLocaleString('en-ZA', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return 'R' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 // Generic collapsible "dropdown" card — a tap-to-expand header over hidden body.
 // Used for the contribution planner and the TFSA-information panel.
@@ -4355,8 +4403,10 @@ function TFSABalancer({ positions, onBuyPosition }) {
     setEditing(true); setTargets(next);
   };
   const useEqualWeight = () => {
-    const each = (100 / (rows.length || 1)).toFixed(1);
-    const next = {}; rows.forEach(r => { next[r.ticker] = each; });
+    // In tenths, the leftover spread one each, so three holdings read 33.4 / 33.3 /
+    // 33.3 and total 100% (33.3 x 3 showed 99.9% and a note asking to fix it).
+    const n = rows.length || 1, base = Math.floor(1000 / n), extra = 1000 - base * n;
+    const next = {}; rows.forEach((r, i) => { next[r.ticker] = ((base + (i < extra ? 1 : 0)) / 10).toFixed(1); });
     setEditing(true); setTargets(next);
   };
 
@@ -4473,7 +4523,7 @@ function TFSABalancer({ positions, onBuyPosition }) {
               React.createElement("span", null, "Target ", r.targetPct.toFixed(1), "% · now ", r.curPct.toFixed(1), "%",
                 C > 0 ? React.createElement(React.Fragment, null, " → ",
                   React.createElement("span", { className: buying ? "text-up" : "" }, r.afterPct.toFixed(1), "%")) : null),
-              onBuyPosition && buying ? React.createElement("button", { className: "tfsa-plan-buy", onClick: () => onBuyPosition(r.pos) }, "Buy") : null
+              onBuyPosition && buying ? React.createElement("button", { className: "tfsa-plan-buy", onClick: () => onBuyPosition(r.pos, r.sharesBuy) }, "Buy") : null
             )
           );
         })
@@ -5715,6 +5765,7 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.HeatmapTreemap = HeatmapTreemap;
   window.PBViews.ZoomPanHeatmap = ZoomPanHeatmap;
   window.PBViews.DashboardView = DashboardView;
+  window.PBViews.SplitNotice = SplitNotice;
   window.PBViews.CurrentView = CurrentView;
   window.PBViews.HoldingRow = HoldingRow;
   window.PBViews.HoldingsListHead = HoldingsListHead;

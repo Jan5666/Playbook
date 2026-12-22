@@ -61,7 +61,7 @@ test('the other screens that show what you own read the setting', () => {
     assert.match(slice(views, name, '\n}\n'), /PBStore\.useSetting\('valueHidden'\)/, name);
   }
   const pos = slice(modals, '"Your position")', '\n    })(),');
-  for (const amount of ['pos.shares', 'fmtCcy(purchaseValue, posCcy)', 'fmtCcy(currentValue, posCcy)', 'fmtCcySigned(pl, posCcy)']) {
+  for (const amount of ['PBCore.fmtQty(pos.shares)', 'fmtCcy(purchaseValue, posCcy)', 'fmtCcy(currentValue, posCcy)', 'fmtCcySigned(pl, posCcy)']) {
     assert.ok(pos.includes('hid(' + amount + ')'), amount);
   }
   // Deposit and trade history: no amount cell without the hidden variant.

@@ -124,7 +124,8 @@ PBData._resetFxCache();
 installFetch(['notok']);
 ok('fetchHistoricalFx returns null when both endpoints fail everywhere',
   await PBData.fetchHistoricalFx('2026-05-06', 'GBP') === null);
-ok('fetchHistoricalFx tries 2 endpoints x 3 ladder entries = 6 attempts', calls.length === 6);
+ok('fetchHistoricalFx tries 2 endpoints x 3 ladder entries = 6 attempts, then Yahoo\'s own rate',
+  calls.length > 6 && !calls.slice(0, 6).some(c => /yahoo/.test(c.url)) && calls.slice(6).every(c => /GBP(%25|%)3DX/.test(c.url)), calls.map(c => c.url));
 installFetch([{ rates: { GBP: 0.78 } }]);
 ok('a FAILED historical lookup is not cached (a retry re-fetches)',
   await PBData.fetchHistoricalFx('2026-05-06', 'GBP') === 0.78 && calls.length === 1);

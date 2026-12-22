@@ -102,7 +102,7 @@ window.PB_DATA = {
     {ticker:'CARTBL',name:'Cartesian EasyETFs Balanced ETF'},{ticker:'COGEM',name:'Coronation Global Emerging Markets ETF'},{ticker:'COGES',name:'Coronation Global Equity Select ETF'},
     {ticker:'COGMAN',name:'Coronation Global Managed ETF'},{ticker:'COGOE',name:'Coronation Global Opportunities Equity ETF'},{ticker:'COOPTI',name:'Coronation Optimum Growth ETF'},
     {ticker:'CSP500',name:'10X S&P 500 ETF'},{ticker:'CSPROP',name:'10X SA Property Income ETF'},{ticker:'CTOP50',name:'10X Top 50 ETF'},
-    {ticker:'DIVTRX',name:'CoreShares DivTrax ETF'},{ticker:'EASY5',name:'EasyETFs CPI + 5% ETF'},{ticker:'EASYAI',name:'EasyETFs AI World ETF'},
+    {ticker:'EASY5',name:'EasyETFs CPI + 5% ETF'},{ticker:'EASYAI',name:'EasyETFs AI World ETF'},
     {ticker:'EASYBF',name:'EasyETFs Balanced ETF'},{ticker:'EASYGE',name:'EasyETFs Global Equity ETF'},{ticker:'ETF500',name:'1nvest S&P 500 ETF'},
     {ticker:'ETF5IT',name:'1nvest S&P 500 Info Tech ETF'},{ticker:'ETFBND',name:'1nvest SA Bond ETF'},{ticker:'ETFEMA',name:'1nvest MSCI EM Asia ETF'},
     {ticker:'ETFGGB',name:'1nvest Global Government Bond ETF'},{ticker:'ETFGRE',name:'1nvest Global REIT ETF'},{ticker:'ETFSAP',name:'1nvest SA Property ETF'},
@@ -115,7 +115,7 @@ window.PB_DATA = {
     {ticker:'STXACW',name:'Satrix MSCI ACWI ETF'},{ticker:'STXCAP',name:'Satrix Capped All Share ETF'},{ticker:'STXCHN',name:'Satrix MSCI China ETF'},
     {ticker:'STXDIV',name:'Satrix Divi Plus ETF'},{ticker:'STXEME',name:'Satrix MSCI EM ESG ETF'},{ticker:'STXEMG',name:'Satrix MSCI Emerging Markets ETF'},
     {ticker:'STXFIN',name:'Satrix FINI (Financial 15) ETF'},{ticker:'STXGBD',name:'Satrix Global Bond ETF'},{ticker:'STXGOV',name:'Satrix SA Bond ETF'},
-    {ticker:'STXID',name:'Satrix Inclusion & Diversity ETF'},{ticker:'STXIFR',name:'Satrix Global Infrastructure ETF'},{ticker:'STXILB',name:'Satrix Inflation-Linked Bond ETF'},
+    {ticker:'STXIFR',name:'Satrix Global Infrastructure ETF'},{ticker:'STXILB',name:'Satrix Inflation-Linked Bond ETF'},
     {ticker:'STXIND',name:'Satrix INDI (Industrial 25) ETF'},{ticker:'STXJGE',name:'Satrix JSE Global Equity ETF'},{ticker:'STXLVL',name:'Satrix Low Volatility ETF'},
     {ticker:'STXMMT',name:'Satrix Momentum ETF'},{ticker:'STXNDA',name:'Satrix MSCI India ETF'},{ticker:'STXNDQ',name:'Satrix Nasdaq 100 ETF'},
     {ticker:'STXPRO',name:'Satrix Property ETF'},{ticker:'STXQUA',name:'Satrix Quality SA ETF'},{ticker:'STXRAF',name:'Satrix RAFI 40 ETF'},
@@ -133,7 +133,7 @@ window.PB_DATA = {
     {ticker:'CARTBL',name:'Cartesian EasyETFs Balanced ETF'},{ticker:'COGEM',name:'Coronation Global Emerging Markets ETF'},{ticker:'COGES',name:'Coronation Global Equity Select ETF'},
     {ticker:'COGMAN',name:'Coronation Global Managed ETF'},{ticker:'COGOE',name:'Coronation Global Opportunities Equity ETF'},{ticker:'COOPTI',name:'Coronation Optimum Growth ETF'},
     {ticker:'CSP500',name:'10X S&P 500 ETF'},{ticker:'CSPROP',name:'10X SA Property Income ETF'},{ticker:'CTOP50',name:'10X Top 50 ETF'},
-    {ticker:'DIVTRX',name:'CoreShares DivTrax ETF'},{ticker:'EASY5',name:'EasyETFs CPI + 5% ETF'},{ticker:'EASYAI',name:'EasyETFs AI World ETF'},
+    {ticker:'EASY5',name:'EasyETFs CPI + 5% ETF'},{ticker:'EASYAI',name:'EasyETFs AI World ETF'},
     {ticker:'EASYBF',name:'EasyETFs Balanced ETF'},{ticker:'EASYGE',name:'EasyETFs Global Equity ETF'},{ticker:'ETF500',name:'1nvest S&P 500 ETF'},
     {ticker:'ETF5IT',name:'1nvest S&P 500 Info Tech ETF'},{ticker:'ETFBND',name:'1nvest SA Bond ETF'},{ticker:'ETFEMA',name:'1nvest MSCI EM Asia ETF'},
     {ticker:'ETFGGB',name:'1nvest Global Government Bond ETF'},{ticker:'ETFGLD',name:'1nvest Gold ETF'},{ticker:'ETFGRE',name:'1nvest Global REIT ETF'},
@@ -148,7 +148,7 @@ window.PB_DATA = {
     {ticker:'STX40',name:'Satrix 40 ETF'},{ticker:'STX500',name:'Satrix S&P 500 Feeder ETF'},{ticker:'STXACW',name:'Satrix MSCI ACWI ETF'},
     {ticker:'STXCAP',name:'Satrix Capped All Share ETF'},{ticker:'STXCHN',name:'Satrix MSCI China ETF'},{ticker:'STXDIV',name:'Satrix Divi Plus ETF'},
     {ticker:'STXEME',name:'Satrix MSCI EM ESG ETF'},{ticker:'STXEMG',name:'Satrix MSCI Emerging Markets ETF'},{ticker:'STXFIN',name:'Satrix FINI (Financial 15) ETF'},
-    {ticker:'STXGBD',name:'Satrix Global Bond ETF'},{ticker:'STXGOV',name:'Satrix SA Bond ETF'},{ticker:'STXID',name:'Satrix Inclusion & Diversity ETF'},
+    {ticker:'STXGBD',name:'Satrix Global Bond ETF'},{ticker:'STXGOV',name:'Satrix SA Bond ETF'},
     {ticker:'STXIFR',name:'Satrix Global Infrastructure ETF'},{ticker:'STXILB',name:'Satrix Inflation-Linked Bond ETF'},{ticker:'STXIND',name:'Satrix INDI (Industrial 25) ETF'},
     {ticker:'STXJGE',name:'Satrix JSE Global Equity ETF'},{ticker:'STXLVL',name:'Satrix Low Volatility ETF'},{ticker:'STXMMT',name:'Satrix Momentum ETF'},
     {ticker:'STXNDA',name:'Satrix MSCI India ETF'},{ticker:'STXNDQ',name:'Satrix Nasdaq 100 ETF'},{ticker:'STXPRO',name:'Satrix Property ETF'},
@@ -216,7 +216,7 @@ window.PB_DATA = {
     {ticker:'RIO',name:'Rio Tinto'},{ticker:'FMG',name:'Fortescue'},{ticker:'TCL',name:'Transurban'},
     {ticker:'GMG',name:'Goodman Group'},{ticker:'REA',name:'REA Group'},{ticker:'ALL',name:'Aristocrat Leisure'},
     {ticker:'COL',name:'Coles Group'},{ticker:'TLS',name:'Telstra'},{ticker:'XRO',name:'Xero Limited'},
-    {ticker:'APX',name:'Appen'},{ticker:'APT',name:'Afterpay'},{ticker:'ZIP',name:'Zip Co'}
+    {ticker:'APX',name:'Appen'},{ticker:'ZIP',name:'Zip Co'}
   ],
   EU_SUGGESTIONS: [
     {ticker:'ASML',name:'ASML Holding',exchange:'AMS'},{ticker:'PHIA',name:'Philips',exchange:'AMS'},
@@ -240,7 +240,7 @@ window.PB_DATA = {
     {ticker:'USDC',name:'USD Coin'},{ticker:'ADA',name:'Cardano'},{ticker:'DOGE',name:'Dogecoin'},
     {ticker:'TRX',name:'TRON'},{ticker:'AVAX',name:'Avalanche'},{ticker:'SHIB',name:'Shiba Inu'},
     {ticker:'DOT',name:'Polkadot'},{ticker:'LINK',name:'Chainlink'},{ticker:'BCH',name:'Bitcoin Cash'},
-    {ticker:'LTC',name:'Litecoin'},{ticker:'MATIC',name:'Polygon'},{ticker:'UNI',name:'Uniswap'},
+    {ticker:'LTC',name:'Litecoin'},{ticker:'POL',name:'Polygon'},{ticker:'UNI',name:'Uniswap'},
     {ticker:'XLM',name:'Stellar'},{ticker:'ATOM',name:'Cosmos'},{ticker:'XMR',name:'Monero'},
     {ticker:'ETC',name:'Ethereum Classic'},{ticker:'FIL',name:'Filecoin'},{ticker:'APT',name:'Aptos'},
     {ticker:'ARB',name:'Arbitrum'},{ticker:'OP',name:'Optimism'},{ticker:'NEAR',name:'NEAR Protocol'},
@@ -248,7 +248,7 @@ window.PB_DATA = {
     {ticker:'SUI',name:'Sui'},{ticker:'AAVE',name:'Aave'},{ticker:'MKR',name:'Maker'},
     {ticker:'GRT',name:'The Graph'},{ticker:'SAND',name:'The Sandbox'},{ticker:'MANA',name:'Decentraland'},
     {ticker:'AXS',name:'Axie Infinity'},{ticker:'PEPE',name:'Pepe'},{ticker:'INJ',name:'Injective'},
-    {ticker:'RNDR',name:'Render'},{ticker:'TIA',name:'Celestia'},{ticker:'SEI',name:'Sei'},
+    {ticker:'RENDER',name:'Render'},{ticker:'TIA',name:'Celestia'},{ticker:'SEI',name:'Sei'},
     {ticker:'STX',name:'Stacks'},{ticker:'IMX',name:'Immutable'},{ticker:'QNT',name:'Quant'},
     {ticker:'XTZ',name:'Tezos'},{ticker:'TON',name:'Toncoin'},{ticker:'CRO',name:'Cronos'}
   ],
@@ -960,7 +960,7 @@ window.PB_DATA._INTL_SECTORS = (function () {
       // Broad/multi-region equity index funds, balanced & multi-asset funds land
       // here; single-sector SA ETFs (Info Tech, AI, Health, property, bond, gold)
       // are folded into the sector they track in the buckets above/below.
-      'ETFs & Funds': 'STX40 STX500 STXNDQ STXWDM STXEMG STXSWX STXDIV STXRAF STXQUA CSEW40 CSTOP50 CSNDQ CSP500 GLODIV NFEMOM NFSWIX NFEDEF NFTRCI SYG500 SYGSW4 SYG4IR SYGWD SYGEU SYGUK SYGJP ETFWLD ETF500 ASHT40 ASHGEQ ASHMID STX100 STXMMT ETFT40 ETFEMA AAGEET AASAET APACXJ CARTBL COGEM COGES COGMAN COGOE COOPTI CTOP50 DIVTRX EASY5 EASYBF EASYGE ETFSRI ETFSWX FNBEMG FNBMID FNBT40 GLOBAL PCWGE STXACW STXCAP STXCHN STXEME STXID STXIFR STXJGE STXLVL STXNDA STXSHA SYGCN SYGEMF SYGT40 SYGUS VUNGLE WNXT40 WTOP20',
+      'ETFs & Funds': 'STX40 STX500 STXNDQ STXWDM STXEMG STXSWX STXDIV STXRAF STXQUA CSEW40 CSTOP50 CSNDQ CSP500 GLODIV NFEMOM NFSWIX NFEDEF NFTRCI SYG500 SYGSW4 SYG4IR SYGWD SYGEU SYGUK SYGJP ETFWLD ETF500 ASHT40 ASHGEQ ASHMID STX100 STXMMT ETFT40 ETFEMA AAGEET AASAET APACXJ CARTBL COGEM COGES COGMAN COGOE COOPTI CTOP50 EASY5 EASYBF EASYGE ETFSRI ETFSWX FNBEMG FNBMID FNBT40 GLOBAL PCWGE STXACW STXCAP STXCHN STXEME STXIFR STXJGE STXLVL STXNDA STXSHA SYGCN SYGEMF SYGT40 SYGUS VUNGLE WNXT40 WTOP20',
       'Bonds & Income': 'STXGOV STXILB NFGOVI NFILBI ETFBND ETFGGB FNBINF INCOME STXGBD NEWUSD',
       'Gold & Commodities': 'GLD NGPLT ETFPLD ETFPLT ETFRHO SYGGLD ETFGLD NGPLD'
     },

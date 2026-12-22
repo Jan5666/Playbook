@@ -25,7 +25,7 @@ async function fire(trigs, { permission, controller = true, hidden = false }) {
   const out = { toasts: [], sw: [], native: [] };
   const N = function (title) { out.native.push(title); }; N.permission = permission;
   const ctx = {
-    useCallback: f => f, toast: m => out.toasts.push(m), MARKET_CURRENCY: PBCore.MARKET_CURRENCY,
+    useCallback: f => f, toast: m => out.toasts.push(m), PBCore, MARKET_CURRENCY: PBCore.MARKET_CURRENCY,
     indicatorFor: (m) => m === 'MACRO' ? { unit: 'score' } : null, fmtIndicator: (_i, v) => String(v),
     document: { visibilityState: hidden ? 'hidden' : 'visible' },
     navigator: { serviceWorker: { controller: controller ? { postMessage: m => out.sw.push(m) } : null, getRegistration: async () => null } },

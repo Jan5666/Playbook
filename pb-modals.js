@@ -568,6 +568,7 @@ function ContributionImportModal({ onClose, onImport }) {
   const [parseError, setParseError] = useState('');
   const [parsing, setParsing] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [skipped, setSkipped] = useState([]); // pasted lines that could not be read
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
   const fileRef = useRef(null);
   const panelRef = useRef(null);
@@ -584,6 +585,8 @@ function ContributionImportModal({ onClose, onImport }) {
     include: true
   }));
   const handleParsed = (flows) => {
+    const missed = (flows && flows.skipped) || [];
+    setSkipped(missed);
     if (!flows || flows.length === 0) {
       setParseError("Couldn't find any dated amounts. Paste rows like “2026-01-15, 1000” or “15 Jan 2026, 500, withdrawal”.");
       return;
@@ -668,6 +671,13 @@ function ContributionImportModal({ onClose, onImport }) {
       React.createElement("span", { className: "up" }, deposits.length, " deposit", deposits.length === 1 ? "" : "s"),
       React.createElement("span", { className: "cfi-summary-sep" }, "·"),
       React.createElement("span", { className: "down" }, withdrawals.length, " withdrawal", withdrawals.length === 1 ? "" : "s")),
+    skipped.length ? React.createElement("div", { className: "import-gate-note cfi-skipped" },
+      React.createElement(Icon, { name: "alert", size: 13 }),
+      React.createElement("span", null,
+        skipped.length === 1 ? "1 line could not be read and is not in this list: " : skipped.length + " lines could not be read and are not in this list: ",
+        skipped.slice(0, 5).map((l, i) => React.createElement("div", { key: i, className: "mono text-xs" }, l)),
+        skipped.length > 5 ? "and " + (skipped.length - 5) + " more. " : null,
+        "Each line needs a date and an amount.")) : null,
     React.createElement("div", { className: "cfi-list" },
       rows.map(r => React.createElement("div", { className: "cfi-row" + (r.include ? "" : " excluded") + (r.include && !rowValid(r) ? " invalid" : ""), key: r.id },
         React.createElement("div", { className: "cfi-row-head" },
@@ -1147,6 +1157,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const [pkReveal, setPkReveal] = useState(false);
   const [pushDraft, setPushDraft] = useState(pushBackend || '');
   const [psDraft, setPsDraft] = useState(priceServer || '');
+  const [workerState, setWorkerState] = useState(null); // PBData.workerStatus of the Worker in use
   const [psCheck, setPsCheck] = useState(null); // null | { pending: true } | the probe's outcome
   const [restoreCode, setRestoreCode] = useState('');
   const [restoreBusy, setRestoreBusy] = useState(false);
@@ -1227,6 +1238,13 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   // Price server: App probes the URL and saves it only if a real quote came back
   // (a typo would otherwise route every price at a dead host); the toast saying
   // why it failed is App's too (useToastEvents). This keeps only the card's state.
+  const workerBase = priceServer || pushBackend || '';
+  useEffect(() => {
+    if (activeSection !== 'connections' || !workerBase) { setWorkerState(null); return; }
+    let live = true;
+    PBData.workerStatus(workerBase).then(r => { if (live) setWorkerState(r); });
+    return () => { live = false; };
+  }, [activeSection, workerBase]);
   const connectPriceServer = async () => {
     if (!onConnectPriceServer) return;
     setPsCheck({ pending: true });
@@ -1772,6 +1790,9 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                   React.createElement("div", { className: "conn-card-sub" }, "Your Cloudflare Worker")),
                 React.createElement("span", { className: "conn-status" + ((on || viaPush) && !failed ? " on" : "") }, meta.label)),
               React.createElement("div", { className: "conn-card-body" }, body),
+              (on || viaPush) && !failed && workerState ? React.createElement("div", { className: "conn-card-body worker-state " + workerState },
+                workerState === 'current' ? "Your Worker is up to date."
+                  : "Your Worker is out of date, so background alerts still use the old code. On your computer, run: cd backend && npx wrangler deploy") : null,
               React.createElement("div", { className: "pk-row" },
                 React.createElement("input", {
                   type: "url", inputMode: "url", autoComplete: "off",
@@ -1886,7 +1907,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
           React.createElement("div", { className: "settings-data-row" },
             React.createElement("div", { className: "settings-row-label" },
               React.createElement("div", { className: "settings-row-title" }, "Restore from file"),
-              React.createElement("div", { className: "settings-row-desc" }, "Import a previously exported JSON backup (replaces current data)")
+              React.createElement("div", { className: "settings-row-desc" }, "Import a previously exported JSON backup (replaces your holdings, deposits and settings; asks first)")
             ),
             React.createElement("button", { className: "btn btn-secondary btn-sm", onClick: () => fileInputRef.current?.click() },
               React.createElement(Icon, { name: "share", size: 13 }), " Import")
@@ -2017,7 +2038,7 @@ function PriceChart(_refChart) {
   const sym = ({ ZAR: 'R', GBP: '\u00a3', AUD: 'A$', EUR: '\u20ac' })[currency] || '$';
   // Axis/scrub value formatter: indicators print in their own unit (e.g.
   // "4.45%", "$18.05T", "20"); ordinary prices keep the currency symbol.
-  const vfmt = indicator ? (v => fmtIndicator(indicator, v)) : (v => sym + v.toFixed(2));
+  const vfmt = indicator ? (v => fmtIndicator(indicator, v)) : (v => sym + PBCore.fmtPrice(v));
   const allRanges = [
     { key: '1d', label: '1D' },
     { key: '5d', label: '1W' },
@@ -2485,7 +2506,7 @@ function FundamentalsBlock(_refFB) {
   const inView = pxFactor != null && isFinite(pxFactor) && pxFactor > 0;
   const px = (n) => inView ? n * pxFactor : n;
   const ccySym = inView ? CURRENCY_SYMBOLS[priceView] : (MARKET_CURRENCY[market] || MARKET_CURRENCY.US).sym;
-  const money = PBCore.fundamentalsMoney(f, market, fxRates?.rates);
+  const money = PBCore.fundamentalsMoney(f, market, fxRates?.rates, quote);
   const stCode = money.statementCcy;
   // Say the code whenever the statements are filed elsewhere - or whenever there
   // is no symbol to say it with, so a figure is never left currency-less.
@@ -2568,10 +2589,10 @@ function FundamentalsBlock(_refFB) {
   if (f.currentRatio != null) push('Current ratio', f.currentRatio.toFixed(2));
   if (f.ebitda != null) { const e = fmtLarge(f.ebitda); if (e) push('EBITDA', stSym + e, stTag); }
   if (quote?.dayHigh != null && quote?.dayLow != null) {
-    push("Day range", ccySym + px(quote.dayLow).toFixed(2) + ' – ' + ccySym + px(quote.dayHigh).toFixed(2));
+    push("Day range", ccySym + PBCore.fmtPrice(px(quote.dayLow)) + ' – ' + ccySym + PBCore.fmtPrice(px(quote.dayHigh)));
   }
   if (yearHigh != null && yearLow != null) {
-    push("52W range", ccySym + px(yearLow).toFixed(2) + ' – ' + ccySym + px(yearHigh).toFixed(2));
+    push("52W range", ccySym + PBCore.fmtPrice(px(yearLow)) + ' – ' + ccySym + PBCore.fmtPrice(px(yearHigh)));
   }
   if (quote?.volume != null) { const v = fmtLarge(quote.volume); if (v) push('Volume', v); }
   if (f.avgVolume != null) { const v = fmtLarge(f.avgVolume); if (v) push('Avg volume', v); }
@@ -2702,6 +2723,7 @@ function WatchlistControl(_refWL) {
     const nm = newName.trim();
     if (!nm) return;
     const _r = onAddWatchGroup(nm);
+    if (_r && _r.ok === false) return;   // that name exists: keep what was typed
     const id = _r && _r.id;
     if (id) toggle(id);
     setCreating(false); setNewName('');
@@ -2881,8 +2903,8 @@ function DetailModal(_ref10) {
   const isIndicator = !!indicator;
   const info = isIndicator ? INDICATOR_INFO[indicator.key] : null;
   // The number a fresh price-trigger pre-fills to (indicator unit precision for
-  // indicators, 2dp for ordinary prices).
-  const defaultTarget = (q) => q ? q.price.toFixed(isIndicator ? indicator.decimals : 2) : '';
+  // indicators; for a price 2dp, or enough to say something below 1).
+  const defaultTarget = (q) => !q ? '' : isIndicator ? q.price.toFixed(indicator.decimals) : PBCore.priceInputValue(q.price);
   // Name resolution prefers the name saved on the holding, then the live quote /
   // curated lists. Null (never the bare ticker) so the subtitle doesn't echo the
   // ticker that's already the card's heading.
@@ -2916,14 +2938,14 @@ function DetailModal(_ref10) {
   const showZar = !!zarQuote;
   const shownQuote = zarQuote || quote;
   const shownCcy = showZar ? 'ZAR' : ccy;
-  const fmtPx = (v) => showZar ? fmtCcy(v, 'ZAR') : fmt(v, market);
+  const fmtPx = (v) => fmtUnitPrice(v, showZar ? 'ZAR' : marketCurrency(market));
   // Price-trigger formatting: indicators show their own unit (e.g. "4.45%",
   // "F&G 20", "$18.05T") instead of a currency symbol. Alerts are STORED and
   // evaluated in the native currency (the Worker cron watches the dollar price);
   // in rand view a target is typed in rand and converted once, on save.
   const alertPrefix = isIndicator ? (indicator.unit === 'usd_t' ? '$' : '') : (CURRENCY_SYMBOLS[shownCcy] || '$');
-  const fmtAlertTarget = (v) => isIndicator ? fmtIndicator(indicator, v) : ((CURRENCY_SYMBOLS[shownCcy] || '$') + v.toFixed(2));
-  const fmtStoredTarget = (v) => showZar ? fmtCcy(convertCcy(v, ccy, 'ZAR', fxTable), 'ZAR') : fmt(v, market);
+  const fmtAlertTarget = (v) => isIndicator ? fmtIndicator(indicator, v) : fmtUnitPrice(v, shownCcy);
+  const fmtStoredTarget = (v) => showZar ? fmtUnitPrice(convertCcy(v, ccy, 'ZAR', fxTable), 'ZAR') : fmtUnitPrice(v, ccy);
   const targetToNative = (t) => showZar ? convertCcy(t, 'ZAR', ccy, fxTable) : t;
   const [dir, setDir] = useState('above');
   const [target, setTarget] = useState(defaultTarget(quote));
@@ -3068,9 +3090,9 @@ function DetailModal(_ref10) {
       return React.createElement("div", { className: "holding-card" },
         React.createElement("div", { className: "eyebrow" }, "Your position"),
         React.createElement("div", { className: "pos-list" },
-          posLine(isCryptoPos ? "Amount" : "Shares", hid(pos.shares)),
-          posLine(isCryptoPos ? "Avg cost" : "Avg price", fmtCcy(pos.costBasis, posCcy)),
-          posLine("Current price", curPriceInCcy != null ? fmtCcy(curPriceInCcy, posCcy) : fmt(quote.price, market)),
+          posLine(isCryptoPos ? "Amount" : "Shares", hid(PBCore.fmtQty(pos.shares))),
+          posLine(isCryptoPos ? "Avg cost" : "Avg price", fmtUnitPrice(pos.costBasis, posCcy)),
+          posLine("Current price", curPriceInCcy != null ? fmtUnitPrice(curPriceInCcy, posCcy) : fmtUnitPrice(quote.price, ccy)),
           posLine("Purchase value", currentValue != null ? hid(fmtCcy(purchaseValue, posCcy)) : "—", { sep: true }),
           posLine("Current value", currentValue != null ? hid(fmtCcy(currentValue, posCcy)) : "—"),
           posLine("Profit / Loss",
@@ -3205,8 +3227,9 @@ function AlertsModal(_ref11) {
   // fmt() priced them as dollars ("$4.50") and dropped a negative's sign.
   const fmtTarget = (a) => {
     const ind = indicatorFor(a.market, a.ticker);
-    return ind ? fmtIndicator(ind, a.targetPrice) : fmt(a.targetPrice, a.market);
+    return ind ? fmtIndicator(ind, a.targetPrice) : fmtUnitPrice(a.targetPrice, marketCurrency(a.market));
   };
+  const alertName = (a) => { const ind = indicatorFor(a.market, a.ticker); return ind ? ind.label : a.ticker; };
   let {
     alerts,
     triggered,
@@ -3333,13 +3356,13 @@ function AlertsModal(_ref11) {
     onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChart(t.ticker, t.market); } }
   }, React.createElement("div", null, React.createElement("div", null, React.createElement("span", {
     className: "tkr-sm"
-  }, t.ticker), " ", React.createElement("span", {
+  }, alertName(t)), " ", React.createElement("span", {
     className: "market-badge"
   }, t.market), " ", React.createElement("span", {
     className: "mono text-sm"
   }, t.direction === 'above' ? '↑ ' : '↓ ', fmtTarget(t))), React.createElement("div", {
     className: "text-xs text-dim mt-1"
-  }, timeAgo(t.triggeredAt), " \xB7 hit at ", fmt(t.triggerPrice, t.market))), React.createElement(Icon, {
+  }, timeAgo(t.triggeredAt), " \xB7 hit at ", fmtTarget({ ...t, targetPrice: t.triggerPrice }))), React.createElement(Icon, {
     name: "chevron", size: 15, className: "alert-item-go"
   }))))), React.createElement("div", null, React.createElement("div", {
     className: "eyebrow"
@@ -3361,7 +3384,7 @@ function AlertsModal(_ref11) {
     onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChart(a.ticker, a.market); } }
   }, React.createElement("div", null, React.createElement("div", null, React.createElement("span", {
     className: "tkr-sm"
-  }, a.ticker), " ", React.createElement("span", {
+  }, alertName(a)), " ", React.createElement("span", {
     className: "market-badge"
   }, a.market)), React.createElement("div", {
     className: "mono text-sm"
@@ -3404,6 +3427,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
   // Confirm before discarding a review in progress (only the X button can close
   // the review stage — swipe and backdrop are disabled there).
   const [confirmClose, setConfirmClose] = useState(false);
+  const [fromSales, setFromSales] = useState(null); // TFSA rows: paid for from an earlier sale?
   // Luno screenshots skip the listing matcher entirely: their trades go to the
   // 'crypto' stage (CryptoTradesReview) as one merged scan.
   const [cryptoScan, setCryptoScan] = useState(null);
@@ -3749,8 +3773,13 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
     collisionKeys.has(priceKey(r.market, r.ticker.trim().toUpperCase()));
   const collisionCount = rows.filter(isCollisionRow).length;
 
+  const tfsaTotal = validRows.filter(r => r.market === 'TFSA').reduce((n, r) => n + parseDecimal(r.shares) * parseDecimal(r.costBasis), 0);
+  const lastTfsaDay = validRows.filter(r => r.market === 'TFSA').map(r => r.purchaseDate || todayISO).sort().pop();
+  const saleCash = tfsaTotal > 0 ? PBCore.tfsaSaleCash(transactions, lastTfsaDay) : 0;
+  const needsCashAnswer = saleCash > 0 && fromSales == null;
+
   const doImport = async () => {
-    if (validRows.length === 0) return;
+    if (validRows.length === 0 || needsCashAnswer) return;
     setImporting(true);
     try {
       await onImport(validRows.map(r => ({
@@ -3762,7 +3791,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         purchaseDate: r.purchaseDate || null,
         notes: '',
         sector: effectiveSector(r),
-      })));
+      })), { fromSales: saleCash > 0 && fromSales === true });
       onClose();
     } finally {
       setImporting(false);
@@ -3857,7 +3886,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
 
   const statusDot = (r) => {
     if (r.status === 'resolving') return React.createElement("span", { className: "import-status checking", title: "Matching…" });
-    if (r.status === 'ok') return React.createElement("span", { className: "import-status ok", title: r.currentPrice != null ? ("Matched · now " + fmt(r.currentPrice, r.market)) : "Matched" });
+    if (r.status === 'ok') return React.createElement("span", { className: "import-status ok", title: r.currentPrice != null ? ("Matched · now " + fmtUnitPrice(r.currentPrice, marketCurrency(r.market))) : "Matched" });
     if (r.status === 'unverified') return React.createElement("span", { className: "import-status warn", title: "Your listing — no live price yet" });
     if (r.status === 'notfound') return React.createElement("span", { className: "import-status bad", title: "No live match on this market" });
     return React.createElement("span", { className: "import-status", title: "Not matched" });
@@ -4055,11 +4084,12 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
         ? `${notFoundCount} row${notFoundCount !== 1 ? 's' : ''} couldn't be matched to a live listing — refine the name, switch the market, or tap Change to pick from alternatives. If you know the listing is right, tap Add anyway and it imports on the symbol you set.`
         : `${needQtyCount} matched row${needQtyCount !== 1 ? 's' : ''} still need shares and cost before importing.`
     ) : null,
+    saleCash > 0 ? React.createElement(SaleCashChoice, { cash: saleCash, amount: tfsaTotal, value: fromSales, onChange: setFromSales }) : null,
     React.createElement("div", { className: "form-actions", style: { marginTop: 14 } },
       React.createElement("button", { className: "btn btn-secondary", onClick: () => { setStage('input'); setRows([]); } }, "Back"),
       React.createElement("button", {
         className: "btn btn-primary", onClick: doImport,
-        disabled: validRows.length === 0 || importing || resolving
+        disabled: validRows.length === 0 || importing || resolving || needsCashAnswer
       }, importing ? "Importing…" : resolving ? "Matching…" : "Import " + validRows.length + " holding" + (validRows.length !== 1 ? "s" : ""))
     )
   );
@@ -4250,13 +4280,38 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
         className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
       }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
 }
+// A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
+// fmt/fmtCcy stay for sums of money).
+function fmtUnitPrice(v, code) { return (CURRENCY_SYMBOLS[code] || '$') + PBCore.fmtPrice(v); }
+// "New money, or cash from a sale?" for a TFSA buy after a sale in the account. Only
+// new money uses up the yearly room, and only the user knows which it was, so there is
+// no default: the save button waits for an answer.
+function SaleCashChoice({ cash, amount, value, onChange }) {
+  const { fmtCcy } = window.PBApp;
+  const hidden = PBStore.useSetting('valueHidden');
+  const R = (n) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, 'ZAR'));
+  const split = PBCore.splitTfsaBuy(amount, cash);
+  const opt = (v, label) => React.createElement("button", {
+    type: "button", className: "seg-opt" + (value === v ? " active" : ""),
+    "aria-pressed": value === v, onClick: () => onChange(v)
+  }, label);
+  return React.createElement("div", { className: "form-group sale-cash" },
+    React.createElement("label", { className: "form-label" }, "Where does the money come from?"),
+    React.createElement("div", { className: "seg-toggle", style: { display: 'flex' } }, opt(false, "New money"), opt(true, "Cash from a sale")),
+    React.createElement("div", { className: "form-help" },
+      value == null ? React.createElement(React.Fragment, null, "You have ", R(cash), " from TFSA sales. Buying with it doesn't use up your yearly limit.")
+        : value === false ? "Logged as a TFSA contribution."
+        : split.deposit > 0 ? React.createElement(React.Fragment, null, R(split.fromSales), " comes from your sales. The other ", R(split.deposit), " is logged as a TFSA contribution.")
+        : "Not logged as a contribution."));
+}
 // Buy more of an existing holding. Adds shares at a new cost/share and lets the
 // shared addPosition merge + re-average the position. Previews the resulting
 // share count and blended average cost before committing.
-function BuyModal({ position, fxRates, onClose, onBuy }) {
+function BuyModal({ position, fxRates, transactions, initialShares, onClose, onBuy }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
   const prices = PBStore.usePricesMap();
-  const [shares, setShares] = useState('');
+  const [shares, setShares] = useState(initialShares > 0 ? PBCore.fmtQty(Number(initialShares.toFixed(4))) : '');
+  const [fromSales, setFromSales] = useState(null);
   const [buyPrice, setBuyPrice] = useState('');
   const todayISO = PBCore.localDateKey();
   const [buyDate, setBuyDate] = useState(todayISO);
@@ -4274,19 +4329,21 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
   const rates = fxRates?.rates || null;
   const seededPrice = q ? (costCcy === nativeCode ? q.price : convertCcy(q.price, nativeCode, costCcy, rates)) : null;
   useEffect(() => {
-    if (seededPrice != null && isFinite(seededPrice) && !buyPrice) setBuyPrice(seededPrice.toFixed(2));
+    if (seededPrice != null && isFinite(seededPrice) && !buyPrice) setBuyPrice(PBCore.priceInputValue(seededPrice));
   }, [seededPrice]);
   const ccy = isCryptoPos ? (CURRENCY_SYMBOLS[costCcy] || '$') : (MARKET_CURRENCY[position.market] || MARKET_CURRENCY.US).sym;
   const numShares = parseDecimal(shares);
   const numPrice = parseDecimal(buyPrice);
   const dateOk = !buyDate || buyDate <= todayISO;
   const valid = isFinite(numShares) && numShares > 0 && isFinite(numPrice) && numPrice > 0 && dateOk;
+  const saleCash = position.market === 'TFSA' ? PBCore.tfsaSaleCash(transactions, buyDate || todayISO) : 0;
+  const ready = valid && !(saleCash > 0 && fromSales == null);
   const addAmount = valid ? numShares * numPrice : null;
   const newTotalShares = valid ? position.shares + numShares : position.shares;
   const newAvg = valid ? (position.shares * position.costBasis + numShares * numPrice) / newTotalShares : null;
   const submit = () => {
-    if (!valid) return;
-    onBuy(position.ticker, position.market, numShares, numPrice, buyDate, notes, costCcy);
+    if (!ready) return;
+    onBuy(position.ticker, position.market, numShares, numPrice, buyDate, notes, costCcy, { fromSales: saleCash > 0 && fromSales === true });
     onClose();
   };
   return React.createElement("div", { className: "modal" },
@@ -4297,7 +4354,7 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
         React.createElement("div", null,
           React.createElement("div", { className: "modal-title" }, "Buy more ", position.ticker),
           React.createElement("div", { className: "modal-subtitle" },
-            position.shares, isCryptoPos ? " held \xB7 avg " : (position.shares === 1 ? " share held \xB7 avg " : " shares held \xB7 avg "), ccy, position.costBasis.toFixed(2))),
+            PBCore.fmtQty(position.shares), isCryptoPos ? " held \xB7 avg " : (position.shares === 1 ? " share held \xB7 avg " : " shares held \xB7 avg "), ccy, PBCore.fmtPrice(position.costBasis))),
         React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
           React.createElement(Icon, { name: "x" }))),
       React.createElement("div", { className: "modal-body" },
@@ -4317,7 +4374,7 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
             React.createElement("input", {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
-              placeholder: seededPrice != null && isFinite(seededPrice) ? seededPrice.toFixed(2) : '0.00',
+              placeholder: seededPrice != null && isFinite(seededPrice) ? PBCore.priceInputValue(seededPrice) : '0.00',
               value: buyPrice, onChange: e => setBuyPrice(cleanAmountInput(e.target.value))
             })),
           amountHint(buyPrice, setBuyPrice)),
@@ -4326,7 +4383,8 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
           React.createElement("input", {
             type: "date", value: buyDate, max: todayISO,
             onChange: e => setBuyDate(e.target.value)
-          })),
+          }),
+          dateOk ? null : React.createElement("div", { className: "form-help text-down" }, "The purchase date can't be in the future.")),
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Notes (optional)"),
           React.createElement("input", {
@@ -4338,16 +4396,17 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
         },
           React.createElement("div", { className: "buy-preview-row" },
             React.createElement("span", { className: "text-xs text-dim" }, "Amount"),
-            React.createElement("span", { className: "mono font-semibold" }, ccy + addAmount.toFixed(2))),
+            React.createElement("span", { className: "mono font-semibold" }, fmtUnitPrice(addAmount, costCcy))),
           React.createElement("div", { className: "buy-preview-row" },
             React.createElement("span", { className: "text-xs text-dim" }, "New position"),
             React.createElement("span", { className: "mono font-semibold" },
-              newTotalShares, " sh \xB7 avg ", ccy, newAvg.toFixed(2)))),
+              PBCore.fmtQty(newTotalShares), isCryptoPos ? " " + position.ticker : " sh", " \xB7 avg ", ccy, PBCore.fmtPrice(newAvg)))),
+        saleCash > 0 ? React.createElement(SaleCashChoice, { cash: saleCash, amount: addAmount || 0, value: fromSales, onChange: setFromSales }) : null,
         React.createElement("div", { className: "form-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
           React.createElement("button", {
-            className: "btn btn-primary", onClick: submit, disabled: !valid
-          }, "Add shares")))));
+            className: "btn btn-primary", onClick: submit, disabled: !ready
+          }, isCryptoPos ? "Add coins" : "Add shares")))));
 }
 function SellModal({ position, fxRates, onClose, onSell }) {
   const { Icon, useBodyScrollLock, sanitizeDecimalInput } = window.PBApp;
@@ -4363,7 +4422,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
   useBodyScrollLock();
   const q = prices[priceKey(position.market, position.ticker)];
   useEffect(() => {
-    if (q && !sellPrice) setSellPrice(q.price.toFixed(2));
+    if (q && !sellPrice) setSellPrice(PBCore.priceInputValue(q.price));
   }, [q]);
   const ccy = (MARKET_CURRENCY[position.market] || MARKET_CURRENCY.US).sym;
   // The sell price is entered (and recorded) in the market's currency, but a
@@ -4380,13 +4439,15 @@ function SellModal({ position, fxRates, onClose, onSell }) {
   // Sell by % of holding: typing a % (or clicking a chip) fills the share count,
   // and the app works out the rest. 100% sells the whole position cleanly. The %
   // box and the shares box stay in sync — editing either updates the other.
+  const isCryptoPos = position.market === 'CRYPTO';
+  const plainNumber = (n) => String(Number(n)).indexOf('e') < 0 ? String(Number(n)) : Number(n).toFixed(12).replace(/\.?0+$/, '');
   const sharesFromPct = (pct) => {
     if (!isFinite(pct)) return;
     const c = Math.max(0, Math.min(100, pct));
-    if (c >= 100) { setShares(position.shares.toString()); return; }
+    if (c >= 100) { setShares(plainNumber(position.shares)); return; }
     const raw = position.shares * c / 100;
-    // Round to 4 dp to avoid float noise, then trim trailing zeros.
-    setShares(parseFloat(raw.toFixed(4)).toString());
+    // 4 dp for shares; a coin needs 8 (half of 0.00015 BTC rounded to 0.0001).
+    setShares(plainNumber(raw.toFixed(isCryptoPos ? 8 : 4)));
   };
   // Drive everything from the % box: set the displayed % and the matching shares.
   const applyPctInput = (v) => {
@@ -4406,8 +4467,9 @@ function SellModal({ position, fxRates, onClose, onSell }) {
       ? String(parseFloat((n / position.shares * 100).toFixed(2)))
       : '');
   };
+  const dateOk = !sellDate || sellDate <= todayISO;
   const pctOfHolding = isFinite(numShares) && position.shares > 0 ? numShares / position.shares * 100 : null;
-  const valid = isFinite(numShares) && numShares > 0 && numShares <= position.shares && isFinite(numPrice) && numPrice > 0;
+  const valid = isFinite(numShares) && numShares > 0 && numShares <= position.shares && isFinite(numPrice) && numPrice > 0 && dateOk;
   const pnl = valid && costNative != null && isFinite(costNative) ? (numPrice - costNative) * numShares : null;
   const submit = () => {
     if (!valid) return;
@@ -4422,7 +4484,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
         React.createElement("div", null,
           React.createElement("div", { className: "modal-title" }, "Sell ", position.ticker),
           React.createElement("div", { className: "modal-subtitle" },
-            position.shares, " shares held \xB7 avg ", costSym, position.costBasis.toFixed(2))),
+            PBCore.fmtQty(position.shares), isCryptoPos ? " held \xB7 avg " : position.shares === 1 ? " share held \xB7 avg " : " shares held \xB7 avg ", costSym, PBCore.fmtPrice(position.costBasis))),
         React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
           React.createElement(Icon, { name: "x" }))),
       React.createElement("div", { className: "modal-body" },
@@ -4447,30 +4509,30 @@ function SellModal({ position, fxRates, onClose, onSell }) {
                 value: pctStr, onChange: e => applyPctInput(sanitizeDecimalInput(e.target.value))
               }),
               React.createElement("span", { className: "suffix" }, "%"))),
-          React.createElement("div", { className: "form-help" }, "Type a percentage (or tap a chip) and we'll work out the shares — or enter an exact share count below.")),
+          React.createElement("div", { className: "form-help" }, "Type a percentage (or tap a chip) and we'll work out the " + (isCryptoPos ? "coins" : "shares") + ", or enter an exact amount below.")),
         React.createElement("div", { className: "form-group" },
-          React.createElement("label", { className: "form-label" }, "Shares to sell"),
+          React.createElement("label", { className: "form-label" }, isCryptoPos ? "Amount to sell" : "Shares to sell"),
           React.createElement("input", {
             type: "text", inputMode: "decimal",
             autoComplete: "off", autoCorrect: "off", spellCheck: false,
-            placeholder: position.shares.toString(),
+            placeholder: PBCore.fmtQty(position.shares),
             value: shares, onChange: e => applySharesInput(cleanAmountInput(e.target.value))
           }),
           amountHint(shares, applySharesInput),
           React.createElement("div", { className: "form-help" },
-            "Max: ", position.shares,
+            "Max: ", PBCore.fmtQty(position.shares),
             pctOfHolding != null && numShares > 0 && numShares <= position.shares
               ? React.createElement("span", { className: "text-dim" }, " · ", pctOfHolding.toFixed(pctOfHolding % 1 === 0 ? 0 : 1), "% of holding")
               : null,
             numShares > position.shares && React.createElement("span", { className: "text-down" }, " — exceeds your holding"))),
         React.createElement("div", { className: "form-group" },
-          React.createElement("label", { className: "form-label" }, "Sell price per share"),
+          React.createElement("label", { className: "form-label" }, isCryptoPos ? "Sell price per coin (USD)" : "Sell price per share"),
           React.createElement("div", { className: "input-prefix-wrap" },
             React.createElement("span", { className: "prefix" }, ccy),
             React.createElement("input", {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
-              placeholder: q ? q.price.toFixed(2) : '0.00',
+              placeholder: q ? PBCore.priceInputValue(q.price) : '0.00',
               value: sellPrice, onChange: e => setSellPrice(cleanAmountInput(e.target.value))
             })),
           amountHint(sellPrice, setSellPrice)),
@@ -4479,7 +4541,8 @@ function SellModal({ position, fxRates, onClose, onSell }) {
           React.createElement("input", {
             type: "date", value: sellDate, max: todayISO,
             onChange: e => setSellDate(e.target.value)
-          })),
+          }),
+          dateOk ? null : React.createElement("div", { className: "form-help text-down" }, "The sale date can't be in the future.")),
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Notes (optional)"),
           React.createElement("input", {
@@ -4492,7 +4555,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
         },
           React.createElement("div", { className: "text-xs text-dim" }, "Estimated P/L"),
           React.createElement("div", { className: `mono font-semibold ${pnl >= 0 ? 'text-up' : 'text-down'}`, style: { fontSize: 18 } },
-            (pnl >= 0 ? '+' : '\u2212') + ccy + Math.abs(pnl).toFixed(2))),
+            (pnl >= 0 ? '+' : '\u2212') + fmtUnitPrice(Math.abs(pnl), nativeCode))),
         React.createElement("div", { className: "form-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
           React.createElement("button", {
@@ -4510,13 +4573,14 @@ function PositionModal(_ref12) {
     defaultMarket,
     displayCurrency,
     initialSectorWeights,
+    transactions,
     onClose,
     onSave
   } = _ref12;
   const isEdit = !!editId;
   const [ticker, setTicker] = useState(existing?.ticker || '');
   const [market, setMarket] = useState(existing?.market || defaultMarket || 'US');
-  const [shares, setShares] = useState(existing?.shares?.toString() || '');
+  const [shares, setShares] = useState(existing?.shares ? PBCore.fmtQty(existing.shares) : '');
   const [costBasis, setCostBasis] = useState(existing?.costBasis?.toString() || '');
   const isCrypto = market === 'CRYPTO';
   // Crypto trades globally in USD but people buy it in fiat (often ZAR here). Let
@@ -4543,6 +4607,8 @@ function PositionModal(_ref12) {
   // a market the feed lags on, a proxy outage) and had no way past it — so it now
   // offers to save the position exactly as entered instead of refusing it.
   const [canForce, setCanForce] = useState(false);
+  const [formError, setFormError] = useState('');       // why Save did nothing, beside the button
+  const [fromSales, setFromSales] = useState(null);     // TFSA: paid for from an earlier sale?
   // Sector this holding will be allocated to — auto-detected from the ticker,
   // overridable, and learned so the allocation chart reflects it.
   const [sectorOverride, setSectorOverride] = useState(existing?.sector || '');
@@ -4576,9 +4642,9 @@ function PositionModal(_ref12) {
     const exTicker = String(ex.ticker || '').toUpperCase();
     if (payload.ticker !== exTicker) out.push({ label: 'Ticker', from: exTicker || '—', to: payload.ticker });
     if (payload.market !== ex.market) out.push({ label: 'Market', from: ex.market || '—', to: payload.market });
-    if (Number(payload.shares) !== Number(ex.shares)) out.push({ label: 'Shares', from: fmtShares(ex.shares), to: fmtShares(payload.shares) });
+    if (Math.abs(Number(payload.shares) - Number(ex.shares)) > 1e-10) out.push({ label: 'Shares', from: fmtShares(ex.shares), to: fmtShares(payload.shares) });
     const exCcySym = CURRENCY_SYMBOLS[positionCostCcy(ex)] || ccy;
-    if (Number(payload.costBasis) !== Number(ex.costBasis)) out.push({ label: 'Avg price', from: exCcySym + Number(ex.costBasis || 0).toFixed(2), to: ccy + Number(payload.costBasis).toFixed(2) });
+    if (Number(payload.costBasis) !== Number(ex.costBasis)) out.push({ label: 'Avg price', from: exCcySym + PBCore.fmtPrice(Number(ex.costBasis || 0)), to: ccy + PBCore.fmtPrice(Number(payload.costBasis)) });
     if ((payload.costCurrency || null) !== (ex.costCurrency || null)) out.push({ label: 'Cost currency', from: positionCostCcy(ex), to: payload.costCurrency || marketCurrency(payload.market) });
     if ((payload.purchaseDate || '') !== (ex.purchaseDate || '')) out.push({ label: 'Purchase date', from: ex.purchaseDate || '—', to: payload.purchaseDate || '—' });
     if ((payload.sector || '') !== (ex.sector || '')) out.push({ label: 'Sector', from: ex.sector || 'Other', to: payload.sector || 'Other' });
@@ -4598,15 +4664,23 @@ function PositionModal(_ref12) {
   const perUnitCost = (isCrypto && costMode === 'total')
     ? ((parseDecimal(shares) > 0) ? parseDecimal(totalSpent) / parseDecimal(shares) : NaN)
     : parseDecimal(costBasis);
+  const saleCash = !isEdit && market === 'TFSA' ? PBCore.tfsaSaleCash(transactions, purchaseDate || todayISO) : 0;
+  const needsCashAnswer = saleCash > 0 && fromSales == null;
   const submit = async (opts) => {
     const force = !!(opts && opts.force);
-    if (!ticker.trim()) return;
+    if (!ticker.trim()) { setFormError('Choose a stock, fund or coin first.'); return; }
     const s = parseDecimal(shares);
     const c = perUnitCost;
-    if (!isFinite(s) || s <= 0) return;
-    if (!isFinite(c) || c <= 0) return;
+    if (!isFinite(s) || s <= 0) { setFormError(isCrypto ? 'Enter how many coins you hold.' : 'Enter how many shares you hold.'); return; }
+    if (!isFinite(c) || c <= 0) {
+      setFormError(!isCrypto ? 'Enter what you paid per share. It has to be more than 0.'
+        : costMode === 'total' ? 'Enter the total you paid. It has to be more than 0.' : 'Enter what you paid per coin. It has to be more than 0.');
+      return;
+    }
+    if (needsCashAnswer) { setFormError('Choose where the money for this buy came from.'); return; }
+    setFormError('');
     if (purchaseDate && purchaseDate > todayISO) {
-      setTickerError('Purchase date cannot be in the future.');
+      setFormError('The purchase date can\'t be in the future.');
       return;
     }
     // Verify against the live feed for a new position, and for an edit whenever
@@ -4630,7 +4704,7 @@ function PositionModal(_ref12) {
     // Pass the quote we just fetched up so the feed can seed it instantly — the
     // dashboard pie/line then update the moment the position is added.
     const payload = {
-      ticker: ticker.trim().toUpperCase(),
+      ticker: (!isEdit || listingChanged) ? PBCore.usClassTicker(ticker.trim().toUpperCase(), market) : ticker.trim().toUpperCase(),
       market, shares: s, costBasis: c, notes,
       purchaseDate: purchaseDate || null,
       sector: sectorValue || null,
@@ -4640,7 +4714,8 @@ function PositionModal(_ref12) {
       costCurrency: (isCrypto && costCcyCode !== marketCurrency(market)) ? costCcyCode : undefined,
       // Re-pointed to a different listing: drop the old company name (it was
       // spread forward and kept labelling the new ticker with the wrong company).
-      ...(listingChanged ? { name: null } : {})
+      ...(listingChanged ? { name: null } : {}),
+      ...(saleCash > 0 && fromSales === true ? { fromSales: true } : {})
     };
     // Editing an existing holding: confirm the change first and show exactly
     // what's changing (field: old → new) so an accidental edit can't slip
@@ -4826,7 +4901,9 @@ function PositionModal(_ref12) {
     placeholder: "e.g. TFSA, held since Oct 2024",
     value: notes,
     onChange: e => setNotes(e.target.value)
-  })), React.createElement("div", {
+  })), saleCash > 0 ? React.createElement(SaleCashChoice, {
+    cash: saleCash, amount: parseDecimal(shares) * perUnitCost || 0, value: fromSales, onChange: setFromSales
+  }) : null, formError ? React.createElement("div", { className: "verify-error", role: "alert" }, formError) : null, React.createElement("div", {
     className: "form-actions"
   }, React.createElement("button", {
     className: "btn btn-secondary",
@@ -4854,7 +4931,7 @@ function PositionModal(_ref12) {
           confirmEdit.combined ? React.createElement("div", { className: "import-confirm-body edit-combine-note" },
             "You already hold ", React.createElement("strong", null, confirmEdit.combined.ticker), ". Saving combines both into one holding: ",
             React.createElement("strong", null, fmtShares(confirmEdit.combined.shares)), " at an average of ",
-            React.createElement("strong", null, (CURRENCY_SYMBOLS[positionCostCcy(confirmEdit.combined)] || ccy) + confirmEdit.combined.costBasis.toFixed(2)), ".") : null,
+            React.createElement("strong", null, (CURRENCY_SYMBOLS[positionCostCcy(confirmEdit.combined)] || ccy) + PBCore.fmtPrice(confirmEdit.combined.costBasis)), ".") : null,
           React.createElement("div", { className: "import-confirm-actions" },
             React.createElement("button", { className: "btn btn-secondary", onClick: () => setConfirmEdit(null) }, "Keep editing"),
             React.createElement("button", {

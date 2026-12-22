@@ -1,5 +1,5 @@
 // ─── Playbook Service Worker ─────────────────────────────────────────────────
-const CACHE_NAME   = 'playbook-shell-v136';
+const CACHE_NAME   = 'playbook-shell-v137';
 const CDN_CACHE    = 'playbook-cdn-v1';
 // Instrument logos: immutable per filename, so cache-first. Filenames are STABLE
 // across rebuilds, so without a bump an installed PWA keeps serving the old art
@@ -322,8 +322,8 @@ async function swRunAlertCheck() {
   await swIdbSet(BG_KEY, { ...st, seen: { ...(st.seen || {}), ...nextSeen }, bgTriggered, lastCheck: Date.now() }).catch(() => {});
   for (const t of newTriggers) {
     const sym = (PBCore.MARKET_CURRENCY[t.market] || PBCore.MARKET_CURRENCY.US).sym;   // not '$' for LSE/ASX/EU
-    await self.registration.showNotification(`${t.ticker} ${t.direction} ${sym}${t.targetPrice.toFixed(2)}`, {
-      body: `Now at ${sym}${t.triggerPrice.toFixed(2)}${t.note ? ` — ${t.note}` : ''}`,
+    await self.registration.showNotification(`${t.ticker} ${t.direction} ${sym}${PBCore.fmtPrice(t.targetPrice)}`, {
+      body: `Now at ${sym}${PBCore.fmtPrice(t.triggerPrice)}${t.note ? ` — ${t.note}` : ''}`,
       tag: 'alert-' + t.id,
       icon: './brand/icon-192.png',
       badge: './brand/icon-192.png',

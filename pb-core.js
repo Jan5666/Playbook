@@ -573,6 +573,27 @@
   }
   // The exchange suffix Yahoo appends to a bare local ticker.
   const MARKET_SUFFIX = { JSE: '.JO', TFSA: '.JO', LSE: '.L', ASX: '.AX', FRA: '.F', PAR: '.PA', AMS: '.AS' };
+  // The Worker is deployed by hand, so the live one can lag this file. It reports this
+  // number on /health and Settings -> Connections says when it is behind. Raise it with
+  // any change that alters what the Worker does. 2 = background alerts skip app-only
+  // indicators, and coins use their numbered Yahoo symbols (2026-12-22).
+  const WORKER_VERSION = 2;
+
+  // Coins Yahoo lists under a numbered symbol (or a new name), because the bare one
+  // belongs to another coin or to nothing: "UNI-USD" and "SUI-USD" have no price at
+  // all. Every entry was checked by name and price on Yahoo, 2026-12-22. MATIC and
+  // RNDR are the pre-rename tickers (both migrated 1:1), kept for stored holdings.
+  const CRYPTO_YAHOO = {
+    UNI: 'UNI7083', POL: 'POL28321', MATIC: 'POL28321', APT: 'APT21794', SUI: 'SUI20947',
+    GRT: 'GRT6719', PEPE: 'PEPE24478', RNDR: 'RENDER', STX: 'STX4847', IMX: 'IMX10603'
+  };
+  // Yahoo's base symbol back to the coin's own ticker, so a search result books the
+  // same coin the suggestion list does ("UNI7083" -> "UNI").
+  function cryptoTickerFromYahoo(base) {
+    const b = String(base == null ? '' : base).toUpperCase();
+    for (const k of Object.keys(CRYPTO_YAHOO)) if (CRYPTO_YAHOO[k] === b && b !== 'RENDER') return k;
+    return b;
+  }
   function yahooSymbol(ticker, market) {
     // A stored ticker can ALREADY carry its suffix, so every branch has to be
     // idempotent the way CRYPTO's pair guard always was — these ones were not.
@@ -593,11 +614,48 @@
     }
     // Crypto is held as a bare symbol (BTC, ETH); Yahoo prices it as a USD pair.
     // Guard against a symbol that already carries the pair so we never double it.
-    if (market === 'CRYPTO') return /-USD$/i.test(ticker) ? encodeURIComponent(ticker) : encodeURIComponent(ticker + '-USD');
+    if (market === 'CRYPTO') {
+      const base = String(ticker == null ? '' : ticker).replace(/-USD$/i, '');
+      const mapped = CRYPTO_YAHOO[base.toUpperCase()];
+      if (mapped) return encodeURIComponent(mapped + '-USD');
+      return /-USD$/i.test(ticker) ? encodeURIComponent(ticker) : encodeURIComponent(ticker + '-USD');
+    }
     if (ticker === '^SPX') return '%5EGSPC';
     if (ticker === '^VIX') return '%5EVIX';
     if (ticker === '^GSPC') return '%5EGSPC';
-    return encodeURIComponent(ticker);
+    return encodeURIComponent(usClassTicker(ticker, market));
+  }
+  // US share classes: people (and brokers) write BRK.B, Yahoo writes BRK-B. A US
+  // ticker carries no exchange suffix, so a dot plus A, B or C is a class. Other single
+  // letters are left alone: "VOD.L" is London and "BMW.F" Frankfurt.
+  function usClassTicker(ticker, market) {
+    return (market == null || market === 'US') ? String(ticker == null ? '' : ticker).replace(/^([A-Za-z]{1,5})\.([ABCabc])$/, '$1-$2') : ticker;
+  }
+
+  // ─── Printing a PRICE (not a sum of money) ───────────────────────────────────
+  // Two decimals from 1 up, as always. Below 1, enough to keep four significant
+  // digits: SHIB at 0.00000313 read "$0.00" and DOGE at 0.0479 read "$0.05", which
+  // was also what Buy and Sell pre-filled. `ref` lends its precision to a figure
+  // measured against a price (a day move of -0.0012 beside 0.0479).
+  function priceDecimals(v) {
+    const a = Math.abs(v);
+    if (!(a > 0) || !isFinite(a) || a >= 1) return 2;
+    return Math.min(12, Math.max(2, 3 - Math.floor(Math.log10(a))));
+  }
+  function fmtPrice(v, ref) {
+    if (v == null || !isFinite(v)) return '\u2014';
+    return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: priceDecimals(ref != null && isFinite(ref) ? ref : v) });
+  }
+  // The same number for an input box: no grouping, no exponent.
+  function priceInputValue(v) {
+    if (v == null || !isFinite(v)) return '';
+    const d = priceDecimals(v), str = Number(v).toFixed(d);
+    return d > 2 ? str.replace(/(\.\d\d\d*?)0+$/, '$1') : str;
+  }
+  // A share or coin count without float noise (0.060000000000000005 -> "0.06").
+  function fmtQty(n) {
+    if (n == null || !isFinite(n)) return '';
+    return Number(n).toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 10 });
   }
 
   // ─── Concurrency limiter ─────────────────────────────────────────────────────
@@ -883,7 +941,9 @@
   // Take a sale off the holding. Works on the TOTAL held: duplicate rows are folded
   // first, and any that could not be (see above) are used up one after the other.
   // It used to subtract the whole sale from every matching row, so selling 1 share
-  // out of two AAPL rows removed 2. A remainder up to 0.0001 closes the holding.
+  // out of two AAPL rows removed 2. A leftover of up to 0.0001 of a share closes the
+  // holding; for a coin that could be real money (0.00008 BTC), so there only float
+  // noise does: under 1e-9 coins, or a billionth of what was held.
   function applySale(positions, ticker, market, shares, rates) {
     let left = shares;
     if (!(left > 0)) return positions;
@@ -892,7 +952,8 @@
       if (p.ticker !== ticker || p.market !== market || !(left > 0)) { next.push(p); continue; }
       const remaining = p.shares - left;
       left = remaining < 0 ? -remaining : 0;
-      if (remaining > 0.0001) next.push({ ...p, shares: remaining });
+      const dust = market === 'CRYPTO' ? Math.max(1e-9, p.shares * 1e-9) : 0.0001;
+      if (remaining > dust) next.push({ ...p, shares: remaining });
     }
     return next;
   }
@@ -908,6 +969,8 @@
     const old = list.find(p => p.id === id);
     if (!old) return { positions: list, merged: null };
     const edited = { ...old, ...resolvePositionUpdates(old, updates, ctx) };
+    // Answers about the old share's splits say nothing about the new one's.
+    if (edited.splitsSeen && (edited.ticker !== old.ticker || edited.market !== old.market)) delete edited.splitsSeen;
     const rates = ctx?.fxRates?.rates || null;
     const repointed = edited.ticker !== old.ticker || edited.market !== old.market;
     const into = repointed ? list.find(p => p.id !== id && p.ticker === edited.ticker && p.market === edited.market) : null;
@@ -917,6 +980,101 @@
       return { positions: list.filter(p => p.id !== id).map(p => p.id === into.id ? merged : p), merged };
     }
     return { positions: list.map(p => p.id === id ? edited : p), merged: null };
+  }
+
+  // ─── TFSA: money from a sale is not a new contribution ───────────────────────
+  // Rand from TFSA sales in the last year that no later buy has used. A buy paid for
+  // that way carries `fromSales` on its transaction. Selling inside the account and
+  // buying again leaves the R46,000 room alone; logging it as a deposit warned about a
+  // penalty that did not apply. `day` = the buy's date: only earlier sales count.
+  function tfsaSaleCash(transactions, day) {
+    const to = day || localDateKey();
+    const from = (Number(to.slice(0, 4)) - 1) + to.slice(4);
+    const list = (transactions || []).filter(t => t && t.market === 'TFSA' && t.date && t.date >= from)
+      .map((t, i) => ({ t, i }))
+      .sort((a, b) => a.t.date.localeCompare(b.t.date) || (a.t.type === 'sell' ? 0 : 1) - (b.t.type === 'sell' ? 0 : 1) || a.i - b.i);
+    let cash = 0;
+    for (const { t } of list) {
+      if (t.type === 'sell' && t.date <= to && t.shares * t.price > 0) cash += t.shares * t.price;
+      else if (t.type === 'buy' && t.fromSales > 0) cash = Math.max(0, cash - t.fromSales);
+    }
+    return Math.round(cash * 100) / 100;
+  }
+  // Split one buy between that cash and new money: { fromSales, deposit }.
+  function splitTfsaBuy(amount, saleCash) {
+    if (!(amount > 0) || !isFinite(amount)) return { fromSales: 0, deposit: 0 };
+    const fromSales = Math.min(amount, saleCash > 0 ? saleCash : 0);
+    const deposit = amount - fromSales;
+    return { fromSales, deposit: deposit < 0.005 ? 0 : deposit };
+  }
+
+  // ─── Share splits: offer, never apply silently ───────────────────────────────
+  // Splits in a Yahoo chart payload (events=split), bogus ones left out: Yahoo has a
+  // "5000:1" for Naspers that never happened, so only 1/50..50 counts.
+  // -> [{ day, num, den, ratio }], oldest first.
+  function parseSplitEvents(json, market) {
+    const r = json?.chart?.result?.[0];
+    if (!r || !r.meta) return null;
+    const ev = r.events && r.events.splits;
+    if (!ev || typeof ev !== 'object') return [];
+    const out = [];
+    for (const k of Object.keys(ev)) {
+      const e = ev[k] || {};
+      const num = Number(e.numerator), den = Number(e.denominator), at = Number(e.date || k);
+      const ratio = num / den;
+      if (!(num > 0) || !(den > 0) || !isFinite(at) || !(ratio >= 1 / 50 && ratio <= 50) || ratio === 1) continue;
+      out.push({ day: marketDayKey(at * 1000, market), num, den, ratio });
+    }
+    return out.sort((a, b) => a.day.localeCompare(b.day));
+  }
+  // The oldest split this holding was bought before and has no answer for, with what
+  // adjusting would do; or null. Shares bought AFTER the split (from the transaction
+  // log) are already post-split and are left as they are. What was paid never changes.
+  function pendingSplit(position, splits, transactions, today) {
+    if (!position || !(position.shares > 0) || !position.purchaseDate) return null;
+    const done = position.splitsSeen || [];
+    const now = today || localDateKey();
+    for (const s of splits || []) {
+      if (s.day <= position.purchaseDate || s.day > now || done.indexOf(s.day) >= 0) continue;
+      const later = (transactions || []).filter(t => t && t.type === 'buy' && t.ticker === position.ticker
+        && t.market === position.market && t.date >= s.day).reduce((n, t) => n + (Number(t.shares) || 0), 0);
+      const before = Math.max(0, position.shares - later);
+      if (!(before > 0)) continue;
+      return { split: s, before, ...splitAdjusted(position, s, before) };
+    }
+    return null;
+  }
+  function splitAdjusted(position, split, before) {
+    const shares = position.shares - before + before * split.ratio;
+    return { shares: Number(shares.toFixed(8)), costBasis: position.shares * position.costBasis / Number(shares.toFixed(8)) };
+  }
+  // Record the answer on the holding, so it is asked once. `adjust` false = "already included".
+  function answerSplit(position, pending, adjust) {
+    const next = { ...position, splitsSeen: [...(position.splitsSeen || []), pending.split.day] };
+    return adjust ? { ...next, shares: pending.shares, costBasis: pending.costBasis } : next;
+  }
+
+  // Units of `code` per dollar on `day`, from a Yahoo daily chart of "ZAR=X": the last
+  // close on or before that day (a Sunday takes Friday's). Null unless it is that pair.
+  function fxRateOnDay(json, day, code) {
+    const r = json?.chart?.result?.[0];
+    const ts = r?.timestamp, close = r?.indicators?.quote?.[0]?.close;
+    if (!Array.isArray(ts) || !Array.isArray(close) || (r.meta && r.meta.currency && r.meta.currency !== code)) return null;
+    let rate = null;
+    for (let i = 0; i < ts.length; i++) {
+      // FX days start at midnight London time, 23:00 UTC in summer: shift before naming one.
+      const d = new Date((ts[i] + 3 * 3600) * 1000).toISOString().slice(0, 10);
+      if (d <= day && close[i] > 0) rate = close[i];
+    }
+    return rate;
+  }
+
+  // Deposits still waiting for the rate of the day they were made: a foreign amount,
+  // no landed-dollar figure, no rate stored, dated before today.
+  function contributionsNeedingRate(contributions, today) {
+    const now = today || localDateKey();
+    return (contributions || []).filter(c => c && c.currency && c.currency !== 'USD'
+      && !(c.usdLanded > 0) && !(c.fxRateAtContrib > 0) && c.date && c.date < now);
   }
 
   // Apply reviewed crypto trades (the Luno screenshot import) to the positions
@@ -1897,6 +2055,7 @@ function parseFundamentalsTimeseries(json, market) {
   const mc = (MARKET_CURRENCY[market] || MARKET_CURRENCY.US);
   const result = {
     marketCap: L('trailingMarketCap', 'quarterlyMarketCap'),
+    sharesOut: L('quarterlyOrdinarySharesNumber', 'annualOrdinarySharesNumber'),
     peTrailing: L('trailingPeRatio', 'quarterlyPeRatio'),
     peForward: L('trailingForwardPeRatio', 'quarterlyForwardPeRatio'),
     pegRatio: L('trailingPegRatio', 'quarterlyPegRatio'),
@@ -1954,7 +2113,7 @@ function parseFundamentalsTimeseries(json, market) {
   };
   // Require a few real metrics to count as a hit — bookkeeping fields
   // (divisor, fetchedAt) and the period timestamps don't count.
-  const skip = new Set(['divisor', 'fetchedAt', 'mostRecentQuarter', 'lastFiscalYearEnd']);
+  const skip = new Set(['divisor', 'fetchedAt', 'sharesOut', 'mostRecentQuarter', 'lastFiscalYearEnd']);
   const filled = Object.keys(result).filter(k => !skip.has(k) && typeof result[k] === 'number' && isFinite(result[k])).length;
   return filled >= 3 ? result : null;
 }
@@ -2028,11 +2187,16 @@ function baseCurrencyCode(code, market) {
 // cached before `marketCapCurrency` existed falls back to the market's own
 // currency, which is exactly what that field always holds - so entries already
 // sitting in the in-memory TTL cache render correctly too.
-function fundamentalsMoney(f, market, rates) {
+//
+// `quote` (optional) lets a missing cap be worked out as shares x price: Yahoo
+// stopped sending one (measured 2026-12-22) but still sends the share count.
+function fundamentalsMoney(f, market, rates, quote) {
   const statementCcy = baseCurrencyCode(f && f.currency, market);
   const capCcy = baseCurrencyCode((f && f.marketCapCurrency) || null, market);
   const raw = f && f.marketCap;
-  const capNative = (typeof raw === 'number' && isFinite(raw) && raw > 0) ? raw : null;
+  const reported = (typeof raw === 'number' && isFinite(raw) && raw > 0) ? raw : null;
+  const derived = reported == null && capCcy === marketCurrency(market) ? sharesTimesPrice(f, market, statementCcy, quote) : null;
+  const capNative = reported != null ? reported : derived;
   let capUsd = null;
   if (capNative != null) {
     if (capCcy === 'USD') capUsd = capNative;
@@ -2041,7 +2205,26 @@ function fundamentalsMoney(f, market, rates) {
       if (typeof rate === 'number' && isFinite(rate) && rate > 0) capUsd = capNative / rate;
     }
   }
-  return { statementCcy, capCcy, capNative, capUsd };
+  return { statementCcy, capCcy, capNative, capUsd, capDerived: derived != null };
+}
+// Shares x price, or null where that would be wrong rather than missing. The share
+// count is ORDINARY shares, and one US-listed ADR can be 2 (Shell), 5 (TSMC) or 10
+// (Vodafone) of them: TSMC came out at $9.3tn. Nothing in the payload gives the ratio,
+// so a US listing qualifies only when it reports in dollars and its name does not say
+// it was incorporated abroad. Berkshire's count is in A shares, which the revenue
+// check catches: no real company is worth 2% of one year's sales.
+const FOREIGN_FORM_RE = /\b(p\.?l\.?c|limited|ltd|n\.?v|s\.?a(?:\.?b)?|s\.?p\.?a|a\.?g|s\.?e|a\/s|a\.?s\.?a|a\.?b|oyj|sociedad|adr|ads|depositary)\b/i;
+function sharesTimesPrice(f, market, statementCcy, quote) {
+  const shares = f && f.sharesOut, price = quote && quote.price;
+  if (!(shares > 0) || !(price > 0) || !isFinite(shares * price)) return null;
+  if (market === 'CRYPTO') return null;
+  if (market === 'US') {
+    const name = (quote.longName || quote.shortName || (f && f.name) || '').trim();
+    if (statementCcy !== 'USD' || !name || FOREIGN_FORM_RE.test(name)) return null;
+  }
+  const cap = shares * price;
+  if (f.revenue > 0 && statementCcy === marketCurrency(market) && cap < f.revenue * 0.02) return null;
+  return cap;
 }
 // Trailing-twelve-month dividends out of a Yahoo chart payload fetched with
 // `events=div` - the keyless way to get a dividend yield now that the
@@ -2620,6 +2803,7 @@ function buildIntradaySeries(inputs, opts) {
 // are omitted (the benchmark renormalizes over what's left). activity = rough
 // regular-session dollar-volume share per sector, null-safe because many non-US
 // 5m feeds omit volume - the view hides the bar when null.
+const MARKET_LINE_MIN_COVER = 0.5;
 function combineSectorSeries(plan, barsBySymbol) {
   const legs = (plan && plan.legs) || [];
   const bars = barsBySymbol || {};
@@ -2668,6 +2852,7 @@ function combineSectorSeries(plan, barsBySymbol) {
   }
   const totalVol = activity.reduce((t, a) => t + (a.dollarVol != null ? a.dollarVol : 0), 0);
   for (const a of activity) a.share = (a.dollarVol != null && totalVol > 0) ? a.dollarVol / totalVol : null;
+  const planWeight = legs.reduce((t, l) => t + (l && l.weight > 0 ? l.weight : 0), 0);
   const benchmark = ts.map((_, g) => {
     let ws = 0, vs = 0;
     for (const s of sectorLines) {
@@ -2675,7 +2860,10 @@ function combineSectorSeries(plan, barsBySymbol) {
       if (v == null || !(s.weight > 0)) continue;
       ws += s.weight; vs += s.weight * v;
     }
-    return ws > 0 ? vs / ws : null;
+    // The market is not "whatever has traded so far": before the US open only the Tech
+    // fund had printed, and this drew Tech's move as Market's. Below half of the
+    // index's weight there is no market line to draw.
+    return ws > 0 && ws >= planWeight * MARKET_LINE_MIN_COVER ? vs / ws : null;
   });
   return { ts, sessionAt, series: sectorLines, benchmark, regularStart, regularEnd, activity,
            benchmarkRegularClose: lastRegularValue(benchmark, sessionAt) };
@@ -3590,6 +3778,21 @@ function analyzeBacktestSeries(series) {
     evaluateAlerts,
     centDivisor,
     yahooSymbol,
+    usClassTicker,
+    WORKER_VERSION,
+    cryptoTickerFromYahoo,
+    CRYPTO_YAHOO,
+    priceDecimals,
+    fmtPrice,
+    priceInputValue,
+    fmtQty,
+    tfsaSaleCash,
+    splitTfsaBuy,
+    parseSplitEvents,
+    pendingSplit,
+    answerSplit,
+    contributionsNeedingRate,
+    fxRateOnDay,
     sameUnderlyingExchange,
     pLimit,
     MARKET_CURRENCY,

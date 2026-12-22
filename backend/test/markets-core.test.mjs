@@ -64,7 +64,7 @@ const SYM = [
   [['^VIX', 'US'], '%5EVIX'],
   [['^GSPC', 'US'], '%5EGSPC'],
   [['AAPL', 'US'], 'AAPL'],
-  [['BRK.B', 'US'], 'BRK.B'],
+  [['BRK.B', 'US'], 'BRK-B'],   // Yahoo has no BRK.B (2026-12-22)
   // A stored ticker can ALREADY carry its exchange suffix. Only CRYPTO guarded
   // against doubling; the suffixed markets concatenated blindly, so a JSE holding
   // saved as "SOL.JO" asked Yahoo for "SOL.JO.JO" (and Stooq for "sol.jo.jo"),

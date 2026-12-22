@@ -97,6 +97,7 @@ function seedRealistic() {
     'pb.rotation.lastgood.v1': JSON.stringify({ sp500: { series: null } }),
     'pb.installDismissed.v2': 'true',
     'pb.hotStocks.v1': JSON.stringify({ at: 1, list: [] }),
+    'pb.splitEvents.v1': JSON.stringify({ 'JSE:NPN': { at: 1, from: '2025-01-01', splits: [] } }),
     'pb.backup.lastSync.v1': '1750000000000',
     // foreign keys that share the origin — must be ignored entirely
     'theme': 'light',
@@ -131,7 +132,7 @@ test('gatherBackup excludes every BACKUP_SKIP key', () => {
   for (const skipped of BACKUP_SKIP) {
     assert.ok(!(skipped in keys), `${skipped} is excluded from the envelope`);
   }
-  assert.equal(BACKUP_SKIP.size, 9, 'the skip set still has 9 members (update this test if it changes)');
+  assert.equal(BACKUP_SKIP.size, 10, 'the skip set still has 10 members (update this test if it changes)');
 });
 
 test('gatherBackup ignores keys outside the pb. prefix', () => {

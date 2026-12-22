@@ -18,7 +18,7 @@ import PBCore from '../pb-core.js';
 // the client (app.js) via pb-core.js, so the foreground app and this always-on
 // server can never drift on "did this alert fire?" or "which instrument/units?".
 // The cron path builds number-keyed prices, exactly what evaluateAlerts expects.
-const { marketOpen, evaluateAlerts: evaluate, backgroundCheckable, SESSIONS, yahooSymbol, centDivisor, MARKET_CURRENCY } = PBCore;
+const { marketOpen, evaluateAlerts: evaluate, backgroundCheckable, SESSIONS, yahooSymbol, centDivisor, MARKET_CURRENCY, fmtPrice, WORKER_VERSION } = PBCore;
 
 const MAX_TRIGGER_HISTORY = 100;
 const ACTIVE_SUPPRESS_MS = 90 * 1000;        // skip push if app was foreground this recently
@@ -39,7 +39,7 @@ async function handleFetch(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (path === '/' || path === '/health') return json({ ok: true, service: 'playbook-push', edge: true });
+  if (path === '/' || path === '/health') return json({ ok: true, service: 'playbook-push', edge: true, version: WORKER_VERSION });
 
   if (path === '/proxy') {
     if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
@@ -351,8 +351,8 @@ async function checkClient(env, key, now) {
   for (const t of newTriggers) {
     const sym = (MARKET_CURRENCY[t.market] || MARKET_CURRENCY.US).sym;   // R / \u00a3 / A$ / \u20ac, not '$' for every non-SA market
     const status = await pushTo(env, rec.subscription, {
-      title: `${t.ticker} ${t.direction} ${sym}${t.targetPrice.toFixed(2)}`,
-      body: `Now at ${sym}${t.triggerPrice.toFixed(2)}${t.note ? ` — ${t.note}` : ''}`,
+      title: `${t.ticker} ${t.direction} ${sym}${fmtPrice(t.targetPrice)}`,
+      body: `Now at ${sym}${fmtPrice(t.triggerPrice)}${t.note ? ` — ${t.note}` : ''}`,
       tag: 'alert-' + t.id,
       data: { url: '/', ticker: t.ticker, market: t.market }
     }).catch(() => 0);

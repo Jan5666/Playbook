@@ -31,6 +31,7 @@ const BACKUP_SKIP = new Set([
   'pb.rotation.lastgood.v1',// last-good rotation aggregates + series, recomputed
   'pb.installDismissed.v2',// per-device UI nag state
   'pb.hotStocks.v1',       // trending-stock suggestion cache, refetched
+  'pb.splitEvents.v1',     // share-split records per holding, refetched daily
   'pb.backup.lastSync.v1'  // sync bookkeeping — excluding it avoids a sync loop
 ]);
 // Installed by useCloudBackup; called (debounced) whenever durable state changes
@@ -86,6 +87,24 @@ const LEGACY_KEY_MAP = {
   transactions: 'pb.transactions.v1',
   tfsaDeposits: 'pb.tfsa.deposits.v1'
 };
+// What a backup file would replace, in one line, for the question asked before a
+// restore; null when the payload is not a backup.
+function backupSummary(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  const read = (field) => {
+    if (payload.keys && typeof payload.keys === 'object') {
+      try { return JSON.parse(payload.keys[LEGACY_KEY_MAP[field]]); } catch (_e) { return undefined; }
+    }
+    return payload[field];
+  };
+  const isBackup = (payload.keys && typeof payload.keys === 'object')
+    ? Object.keys(payload.keys).some(k => k.startsWith(BACKUP_PREFIX))
+    : Object.keys(LEGACY_KEY_MAP).some(f => payload[f] !== undefined);
+  if (!isBackup) return null;
+  const parts = [['positions', 'holding'], ['transactions', 'transaction'], ['contributions', 'deposit'], ['watchlist', 'watched stock'], ['alerts', 'alert']]
+    .map(([f, one]) => { const v = read(f); return Array.isArray(v) ? v.length + ' ' + one + (v.length === 1 ? '' : 's') : ''; }).filter(Boolean);
+  return parts.length ? parts.join(', ') : 'settings only';
+}
 // Write a backup envelope (or legacy flat object) back into localStorage. Returns
 // the number of keys restored, or -1 if the payload wasn't recognisable.
 function applyBackup(payload) {
@@ -863,7 +882,8 @@ const YF_TIMESERIES_TYPES = [
   'annualEBITDA', 'trailingEBITDA',
   'annualNormalizedEBITDA', 'trailingNormalizedEBITDA',
   'annualStockholdersEquity', 'annualTotalDebt',
-  'annualCurrentAssets', 'annualCurrentLiabilities'
+  'annualCurrentAssets', 'annualCurrentLiabilities',
+  'quarterlyOrdinarySharesNumber', 'annualOrdinarySharesNumber'
 ].join(',');
 async function fetchFundamentalsYahooTimeseries(ticker, market) {
   const sym = yahooSymbol(ticker, market);
@@ -1121,20 +1141,23 @@ async function fetchEarningsDateSA(ticker) {
   if (!up) return null;
   const c = SA_EARN_CACHE[up];
   if (c && Date.now() - c.fetchedAt < 12 * 3600 * 1000) return c.date;
+  // null = the page loaded and names no date; undefined = it never loaded. The two
+  // used to be one null, cached for 12 h, so an outage read "No big-name earnings".
   try {
     const url = `https://stockanalysis.com/stocks/${encodeURIComponent(up.toLowerCase())}/__data.json`;
     const work = (async () => {
       const text = await fetchViaProxies(url, { timeoutMs: 8000 });
-      if (!text) return null;
+      if (!text) return undefined;
       let data;
-      try { data = JSON.parse(text); } catch (_e) { return null; }
+      try { data = JSON.parse(text); } catch (_e) { return undefined; }
       return PBCore.parseSAOverviewEarnings(data);
     })();
-    const timeBox = new Promise(resolve => setTimeout(() => resolve(null), 12000));
+    const timeBox = new Promise(resolve => setTimeout(() => resolve(undefined), 12000));
     const ms = await Promise.race([work, timeBox]);
+    if (ms === undefined) return undefined;
     SA_EARN_CACHE[up] = { date: ms, fetchedAt: Date.now() };
     return ms;
-  } catch (_e) { return null; }
+  } catch (_e) { return undefined; }
 }
 // Bounded-concurrency map so a ~40-ticker sweep doesn't open 40 sockets at once.
 async function poolMap(items, concurrency, fn) {
@@ -1158,8 +1181,10 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
   const usSymbols = (userSymbols || []).filter(s => s.market === 'US');
   const [ai, saDates] = await Promise.all([
     fetchHotTopicsAI(apiKey, [...universeTickers]),
-    poolMap(usSymbols, 8, s => fetchEarningsDateSA(s.ticker).catch(() => null))
+    poolMap(usSymbols, 8, s => fetchEarningsDateSA(s.ticker).catch(() => undefined))
   ]);
+  // Most of the pages failed to load: an empty list then means "we don't know".
+  const earningsFailed = usSymbols.length > 0 && saDates.filter(d => d === undefined).length * 2 >= usSymbols.length;
 
   // ── Earnings (deduped by ticker — one upcoming report per name) ──
   const earnings = [];
@@ -1216,7 +1241,7 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
     .slice(0, 6)
     .map(n => ({ title: String(n.title).slice(0, 200), summary: n.summary ? String(n.summary).slice(0, 200) : '', source: n.source || 'Perplexity', link: n.url || '#', pubDate: n.date || null, ai: true }));
 
-  return { earnings: upcomingEarnings, macro, news, aiUsed: !!ai, generatedAt: Date.now() };
+  return { earnings: upcomingEarnings, earningsFailed: earningsFailed && !ai, macro, news, aiUsed: !!ai, generatedAt: Date.now() };
 }
 // The FX providers (fetchFxRates, fetchHistoricalFx) + their FX_PROXIES ladder and
 // HISTORICAL_FX_CACHE now live in pb-data.js - the client-only network layer - so the
@@ -2441,7 +2466,9 @@ function usePortfolio(fxRates) {
     // One row per listing (PBCore keeps the first row's identity).
     setPositions(prev => PBCore.mergeDuplicatePositions(prev, fxRates?.rates || null));
   }, []);
-  const addPosition = async (ticker, market, shares, costBasis, notes, purchaseDate, costCurrency) => {
+  // opts.fromSales (TFSA only): the user said this buy is paid for with money from an
+  // earlier sale in the account, so that part is not logged as a contribution.
+  const addPosition = async (ticker, market, shares, costBasis, notes, purchaseDate, costCurrency, opts) => {
     const nativeCode = marketCurrency(market);
     // The cost basis is denominated in costCurrency when given (e.g. a crypto
     // holding bought in ZAR), otherwise in the market's native currency. The
@@ -2490,15 +2517,22 @@ function usePortfolio(fxRates) {
         fxRateAtCost: rateAtCost, fxBase: 'USD'
       }];
     });
+    const saleCash = market === 'TFSA' && opts && opts.fromSales
+      ? PBCore.tfsaSaleCash(PBStore.getCollection('transactions'), purchaseDate || today) : 0;
+    const paid = PBCore.splitTfsaBuy(newShares * newCost, saleCash);
     setTransactions(prev => [...prev, {
       id: uid(), type: 'buy', ticker: tickerUp, market,
       shares: newShares, price: newCost, notes: notes || '',
+      // The price is in the currency the cost was entered in; only said when that is
+      // not the market's own (rand Bitcoin top-ups used to print with a "$").
+      ...(costCode ? { currency: costCode } : {}),
+      ...(paid.fromSales > 0 ? { fromSales: paid.fromSales } : {}),
       date: purchaseDate || today, createdAt: new Date().toISOString()
     }]);
     // A TFSA buy is a contribution — auto-log it so the limit bars stay current.
-    if (market === 'TFSA' && isFinite(newShares * newCost) && newShares * newCost > 0) {
+    if (market === 'TFSA' && paid.deposit > 0) {
       setTfsaDeposits(prev => [...prev, {
-        id: uid(), amount: newShares * newCost, date: purchaseDate || today,
+        id: uid(), amount: paid.deposit, date: purchaseDate || today,
         note: 'Bought ' + tickerUp, source: 'purchase', ticker: tickerUp
       }]);
     }
@@ -2507,7 +2541,7 @@ function usePortfolio(fxRates) {
   // Bulk import (from file/paste). Resolves historical FX per dated row, then
   // applies every row in a single state update so duplicates within the batch
   // merge correctly and the UI only re-renders once. One summary toast.
-  const importPositions = async (list) => {
+  const importPositions = async (list, opts) => {
     const today = PBCore.localDateKey();
     const prepared = [];
     for (const r of list) {
@@ -2548,18 +2582,27 @@ function usePortfolio(fxRates) {
       }
       return next;
     });
-    setTransactions(prev => [...prev, ...prepared.map(r => ({
-      id: uid(), type: 'buy', ticker: r.ticker.toUpperCase(), market: r.market,
-      shares: r.shares, price: r.costBasis, notes: r.notes || '',
-      date: r.purchaseDate || today, createdAt: new Date().toISOString()
-    }))]);
-    // Imported TFSA buys count as contributions too (see addPosition).
-    const tfsaBuys = prepared
-      .filter(r => r.market === 'TFSA' && isFinite(r.shares * r.costBasis) && r.shares * r.costBasis > 0)
-      .map(r => ({
-        id: uid(), amount: r.shares * r.costBasis, date: r.purchaseDate || today,
-        note: 'Bought ' + r.ticker.toUpperCase(), source: 'purchase', ticker: r.ticker.toUpperCase()
-      }));
+    // Imported TFSA buys count as contributions too (see addPosition), less what the
+    // user said was paid for from sales. Oldest buy first, each using up what is left.
+    const tfsaBuys = [];
+    const newTx = [];
+    const heldTx = PBStore.getCollection('transactions') || [];
+    prepared.slice().sort((a, b) => (a.purchaseDate || today).localeCompare(b.purchaseDate || today)).forEach(r => {
+      const tk = r.ticker.toUpperCase(), date = r.purchaseDate || today;
+      const paid = r.market === 'TFSA'
+        ? PBCore.splitTfsaBuy(r.shares * r.costBasis, opts && opts.fromSales ? PBCore.tfsaSaleCash([...heldTx, ...newTx], date) : 0)
+        : { fromSales: 0, deposit: 0 };
+      newTx.push({
+        id: uid(), type: 'buy', ticker: tk, market: r.market,
+        shares: r.shares, price: r.costBasis, notes: r.notes || '',
+        ...(paid.fromSales > 0 ? { fromSales: paid.fromSales } : {}),
+        date, createdAt: new Date().toISOString()
+      });
+      if (paid.deposit > 0) tfsaBuys.push({
+        id: uid(), amount: paid.deposit, date, note: 'Bought ' + tk, source: 'purchase', ticker: tk
+      });
+    });
+    setTransactions(prev => [...prev, ...newTx]);
     if (tfsaBuys.length) setTfsaDeposits(prev => [...prev, ...tfsaBuys]);
     // Learn any sector the user assigned to an unrecognised symbol during import,
     // so the allocation chart classifies it from now on instead of "Other".
@@ -2635,6 +2678,16 @@ function usePortfolio(fxRates) {
     setPositions(prev => PBCore.applyPositionEdit(prev, id, updates, ctx).positions);
     return merged ? { ok: true, code: 'positions-combined', ticker: merged.ticker } : { ok: true, code: 'position-updated' };
   };
+  // Record the answer to "this share split since you bought" (SplitNotice). The offer
+  // is worked out again from the live store, so a holding that changed while the card
+  // was on screen is never adjusted with stale numbers.
+  const answerSplit = (id, day, splits, adjust) => {
+    const pos = (PBStore.getCollection('positions') || []).find(p => p.id === id);
+    const pending = PBCore.pendingSplit(pos, splits, PBStore.getCollection('transactions'));
+    if (!pending || pending.split.day !== day) return { ok: false, code: 'split-stale' };
+    setPositions(prev => prev.map(p => p.id === id ? PBCore.answerSplit(p, pending, adjust) : p));
+    return { ok: true, code: adjust ? 'split-adjusted' : 'split-kept', ticker: pos.ticker, shares: PBCore.fmtQty(pending.shares) };
+  };
   const removePosition = id => {
     setPositions(prev => prev.filter(p => p.id !== id));
     return { ok: true, code: 'position-removed' };
@@ -2646,17 +2699,37 @@ function usePortfolio(fxRates) {
     setPositions(prev => prev.filter(p => !set.has(p.id)));
     return { ok: true, code: 'holdings-deleted', count: set.size };
   };
+  const contribRateNow = (currency, date) => currency !== 'USD' && date && date < PBCore.localDateKey()
+    ? null : (fxRates?.rates?.[currency] || null);
+  const askedRates = useRef(new Set());
+  useEffect(() => {
+    if (inPreview) return;
+    const days = new Map();
+    PBCore.contributionsNeedingRate(contributions).forEach(c => days.set(c.date + ':' + c.currency, c));
+    days.forEach((c, key) => {
+      if (askedRates.current.has(key)) return;   // once per session, however it ended
+      askedRates.current.add(key);
+      fetchHistoricalFx(c.date, c.currency).then(rate => {
+        if (!(rate > 0)) return;
+        setContributions(prev => prev.map(x => (x.date === c.date && x.currency === c.currency
+          && !(x.usdLanded > 0) && !(x.fxRateAtContrib > 0)) ? { ...x, fxRateAtContrib: rate, fxBase: 'USD' } : x));
+      }).catch(() => {});
+    });
+  }, [contributions, inPreview]);
   const addContribution = (amount, currency, date, note, usdLanded) => {
     const amt = parseFloat(amount);
     const landed = parseFloat(usdLanded);
     // If the user recorded how much USD actually arrived (e.g. R18 000 sent →
     // $1 000 landed), lock in the *real* achieved rate (source units per USD) so
     // overall profit measures what they put in against what they hold now. Else
-    // fall back to the market rate at deposit time.
+    // the market rate on the deposit's own day: today's for a deposit made today;
+    // an older one is stored without a rate and the effect below looks it up. (It
+    // used to be locked at TODAY's rate, so a 2021 rand deposit was worth 2026
+    // dollars for good.) Until the rate lands it is valued at the live one.
     const hasLanded = currency !== 'USD' && isFinite(landed) && landed > 0;
     const rateAtContrib = hasLanded
       ? Math.abs(amt) / landed
-      : (fxRates?.rates?.[currency] || null);
+      : contribRateNow(currency, date);
     setContributions(prev => [...prev, {
       id: uid(), amount: amt, currency, date, note: note || '',
       fxRateAtContrib: rateAtContrib, fxBase: 'USD',
@@ -2671,14 +2744,13 @@ function usePortfolio(fxRates) {
   // Bulk-add deposits/withdrawals from an import. Each entry's amount is already
   // signed (positive = deposit, negative = withdrawal).
   const importContributions = (entries) => {
-    const rates = fxRates?.rates || {};
     const mapped = (entries || []).map(e => ({
       id: uid(),
       amount: parseFloat(e.amount),
       currency: e.currency || 'USD',
       date: e.date,
       note: e.note || '',
-      fxRateAtContrib: rates[e.currency || 'USD'] || null,
+      fxRateAtContrib: contribRateNow(e.currency || 'USD', e.date),
       fxBase: 'USD'
     })).filter(e => isFinite(e.amount) && e.amount !== 0 && e.date);
     if (mapped.length === 0) return 0;
@@ -2769,9 +2841,12 @@ function usePortfolio(fxRates) {
     setWatchlist(prev => prev.map(w => (w.ticker === ticker && w.market === market) ? { ...w, listIds: [...ids, list], listId: undefined } : w));
     return { ok: true, code: 'watch-added-list' };
   };
+  const listNameTaken = (nm, exceptId) => (PBStore.getCollection('watchlistGroups') || [])
+    .some(g => g.id !== exceptId && String(g.name || '').trim().toLowerCase() === nm.toLowerCase());
   const addWatchGroup = (name) => {
     const nm = (name || '').trim();
     if (!nm) return null;
+    if (listNameTaken(nm)) return { ok: false, code: 'watchgroup-exists', name: nm };
     const g = { id: uid(), name: nm, createdAt: new Date().toISOString() };
     setWatchlistGroups(prev => [...prev, g]);
     return { ok: true, code: 'watchgroup-created', name: nm, id: g.id };
@@ -2779,6 +2854,7 @@ function usePortfolio(fxRates) {
   const renameWatchGroup = (id, name) => {
     const nm = (name || '').trim();
     if (!nm) return;
+    if (listNameTaken(nm, id)) return { ok: false, code: 'watchgroup-exists', name: nm };
     setWatchlistGroups(prev => prev.map(g => g.id === id ? { ...g, name: nm } : g));
   };
   const removeWatchGroup = (id) => {
@@ -2828,6 +2904,7 @@ function usePortfolio(fxRates) {
     // setters stay live — cloud restore/import wiring uses them deliberately).
     addPosition: guardPreview(addPosition), updatePosition: guardPreview(updatePosition),
     removePosition: guardPreview(removePosition), removePositions: guardPreview(removePositions),
+    answerSplit: guardPreview(answerSplit),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
     importCryptoTrades: guardPreview(importCryptoTrades),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
@@ -2868,6 +2945,9 @@ function describeOutcome(o) {
     case 'position-updated':       return 'Position updated';
     case 'positions-combined':     return `Combined into one ${d.ticker} holding`;
     case 'position-removed':       return 'Position removed';
+    case 'split-adjusted':         return `${d.ticker} adjusted to ${d.shares} shares`;
+    case 'split-kept':             return `${d.ticker} left as it is`;
+    case 'split-stale':            return 'That holding has changed. Nothing was adjusted';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
     // contributions
     case 'contribution-logged':    return 'Contribution logged';
@@ -2886,6 +2966,7 @@ function describeOutcome(o) {
     case 'watch-removed-list':     return 'Removed from list';
     case 'watch-added-list':       return 'Added to list';
     case 'watchgroup-created':     return `List "${d.name}" created`;
+    case 'watchgroup-exists':      return `You already have a list called "${d.name}"`;
     case 'watchgroup-deleted':     return 'List deleted';
     // alerts
     case 'alert-set':              return 'Alert set';
@@ -2927,6 +3008,40 @@ function describeOutcome(o) {
 // wrapper identities never change (latest-ref / useEffectEvent pattern). Built once,
 // so the wrappers are safe to hand to React.memo'd children. Async impls toast after
 // they resolve and the wrapper returns the impl's own value unchanged.
+// Share-split records per holding ({ 'JSE:NPN': { at, from, splits } }), for the
+// "split since you bought" offer. One small request per holding, at most daily, one at
+// a time and only once the launch price sweep has had its turn: a split is not urgent.
+// A failed request is not stored, so the next launch asks again.
+const SPLIT_EVENTS_KEY = 'pb.splitEvents.v1';
+const SPLIT_CHECK_MS = 20 * 3600 * 1000;
+const SPLIT_CHECK_DELAY_MS = 15000;
+function useSplitEvents(positions, off) {
+  const [events, setEvents] = useState(() => LS.get(SPLIT_EVENTS_KEY, {}) || {});
+  const eventsRef = useRef(events); eventsRef.current = events;
+  const listKey = positions.map(p => p.market + ':' + p.ticker + '@' + (p.purchaseDate || '')).sort().join(',');
+  useEffect(() => {
+    if (off) return;
+    let stop = false;
+    const run = async () => {
+      for (const p of positions) {
+        if (stop) return;
+        if (p.market === 'CRYPTO' || !p.purchaseDate || isUnitTrustId(p.ticker)) continue;
+        const key = priceKey(p.market, p.ticker);
+        const had = eventsRef.current[key];
+        if (had && had.from <= p.purchaseDate && Date.now() - had.at < SPLIT_CHECK_MS) continue;
+        const splits = await PBData.fetchSplitEvents(p.ticker, p.market, p.purchaseDate).catch(() => null);
+        if (stop) return;
+        if (!splits) continue;
+        eventsRef.current = { ...eventsRef.current, [key]: { at: Date.now(), from: p.purchaseDate, splits } };
+        LS.set(SPLIT_EVENTS_KEY, eventsRef.current);
+        setEvents(eventsRef.current);
+      }
+    };
+    const t = setTimeout(run, SPLIT_CHECK_DELAY_MS);
+    return () => { stop = true; clearTimeout(t); };
+  }, [listKey, off]);
+  return events;
+}
 function useToastEvents(impls, toast) {
   const implsRef = useRef(impls); useLayoutEffect(() => { implsRef.current = impls; });
   const toastRef = useRef(toast); useLayoutEffect(() => { toastRef.current = toast; });
@@ -3245,13 +3360,14 @@ function App() {
     positions, watchlist, watchlistGroups, alerts, contributions, transactions,
     tfsaDeposits, sectorCache, sectorWeights, previewLoadError, inPreview,
   } = _p;
+  const splitEvents = useSplitEvents(positions, inPreview);
   // Stable-identity action wrappers (built once) so memo'd leaves skip re-render on
   // unrelated App renders. Each wrapper toasts describeOutcome at the edge and always
   // calls the latest underlying mutator. Push + backup get the same treatment below.
   const {
     setPositions, setWatchlist, setWatchlistGroups, setContributions, setTransactions,
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
-    addPosition, updatePosition, removePosition, removePositions, sellPosition, importPositions,
+    addPosition, updatePosition, removePosition, removePositions, answerSplit, sellPosition, importPositions,
     importCryptoTrades,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
@@ -3263,7 +3379,7 @@ function App() {
     setSectorWeights: _p.setSectorWeights, setSectorWeightsFor: _p.setSectorWeightsFor,
     setAlerts: _p.setAlerts, setSectorCache: _p.setSectorCache,
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
-    removePosition: _p.removePosition, removePositions: _p.removePositions,
+    removePosition: _p.removePosition, removePositions: _p.removePositions, answerSplit: _p.answerSplit,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
     importCryptoTrades: _p.importCryptoTrades,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
@@ -3509,10 +3625,10 @@ function App() {
       // unit (US10Y "4.50%", not "$4.50").
       const ind = indicatorFor(trig.market, trig.ticker);
       const sym = (MARKET_CURRENCY[trig.market] || MARKET_CURRENCY.US).sym;
-      const money = v => ind ? fmtIndicator(ind, v) : sym + v.toFixed(2);
+      const money = v => ind ? fmtIndicator(ind, v) : sym + PBCore.fmtPrice(v);
       return {
         tag: 'alert-' + trig.id,
-        title: `${trig.ticker} ${trig.direction} ${money(trig.targetPrice)}`,
+        title: `${ind ? ind.label : trig.ticker} ${trig.direction} ${money(trig.targetPrice)}`,
         body: `Now at ${money(trig.triggerPrice)}${trig.note ? ` — ${trig.note}` : ''}`
       };
     });
@@ -3672,7 +3788,11 @@ function App() {
     const reader = new FileReader();
     reader.onload = e => {
       try {
-        const n = applyBackup(JSON.parse(e.target.result));
+        const payload = JSON.parse(e.target.result);
+        const holds = backupSummary(payload);
+        if (!holds) { toast('Invalid backup file'); return; }
+        if (!window.confirm(`Restore this backup? It replaces what is on this device now:\n\n${holds}\n\nAnything the file does not contain stays as it is. This can't be undone, so save a backup first if you are not sure.`)) return;
+        const n = applyBackup(payload);
         if (n < 0) { toast('Invalid backup file'); return; }
         // The simplest, race-free way to adopt a wholesale restore is to let every
         // usePersistedState re-initialise from the freshly written localStorage.
@@ -3711,7 +3831,8 @@ function App() {
   // Stable modal-openers shared by every view's HoldingRow (close over stable setters only),
   // so HoldingRow's React.memo skips rows whose data is unchanged.
   const onEditPosition = useCallback(pos => { setPosModalEditId(pos.id); setPosModalOpen(true); }, []);
-  const onBuyPosition = useCallback(pos => setBuyModalPos(pos), []);
+  // planShares: what the TFSA planner worked out, so Buy opens with it filled in.
+  const onBuyPosition = useCallback((pos, planShares) => setBuyModalPos(planShares > 0 ? { ...pos, planShares } : pos), []);
   const onSellPosition = useCallback(pos => setSellModalPos(pos), []);
   const views = {
     dashboard: React.createElement(DashboardView, {
@@ -3870,7 +3991,9 @@ function App() {
   }))), React.createElement("main", {
     ref: mainRef,
     className: viewTransDir ? `view-slide-${viewTransDir}` : ''
-  }, views[view]), selected && React.createElement(DetailModal, {
+  }, (view === 'dashboard' || view === 'current' || view === 'tfsa') && !inPreview ? React.createElement(PBViews.SplitNotice, {
+    positions: positions, transactions: transactions, splitEvents: splitEvents, onAnswer: answerSplit
+  }) : null, views[view]), selected && React.createElement(DetailModal, {
     selected: selected,
     positions: positions,
     watchlist: watchlist,
@@ -3931,6 +4054,7 @@ function App() {
       const ex = posModalEditId ? positions.find(p => p.id === posModalEditId) : null;
       return ex ? (sectorWeights[priceKey(ex.market, ex.ticker)] || null) : null;
     })(),
+    transactions: transactions,
     onClose: () => setPosModalOpen(false),
     onSave: (data, quote) => {
       if (posModalEditId) {
@@ -3940,7 +4064,7 @@ function App() {
         if (quote) mergePrices({ [priceKey(data.market, data.ticker)]: quote });
         else seedQuote(data.ticker, data.market);
       } else {
-        addPosition(data.ticker, data.market, data.shares, data.costBasis, data.notes, data.purchaseDate, data.costCurrency);
+        addPosition(data.ticker, data.market, data.shares, data.costBasis, data.notes, data.purchaseDate, data.costCurrency, { fromSales: !!data.fromSales });
         if (quote) mergePrices({ [priceKey(data.market, data.ticker)]: quote });
         else seedQuote(data.ticker, data.market);
       }
@@ -3976,8 +4100,8 @@ function App() {
     positions: positions,
     transactions: transactions,
     onClose: () => setShowImport(false),
-    onImport: async (holdings) => {
-      await importPositions(holdings);
+    onImport: async (holdings, opts) => {
+      await importPositions(holdings, opts);
       // Seed the imported symbols so the dashboard reflects them immediately.
       holdings.forEach(h => seedQuote(h.ticker, h.market));
     },
@@ -3998,8 +4122,10 @@ function App() {
     position: buyModalPos,
     fxRates: fxRates,
     onClose: () => setBuyModalPos(null),
-    onBuy: (ticker, market, shares, price, date, notes, costCurrency) => {
-      addPosition(ticker, market, shares, price, notes, date, costCurrency);
+    transactions: transactions,
+    initialShares: buyModalPos.planShares,
+    onBuy: (ticker, market, shares, price, date, notes, costCurrency, opts) => {
+      addPosition(ticker, market, shares, price, notes, date, costCurrency, opts);
       setBuyModalPos(null);
     }
   }), showInstallBanner && React.createElement(InstallBanner, {
@@ -4334,7 +4460,7 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     className: "flex items-baseline gap-2"
   }, React.createElement("span", {
     className: klass
-  }, sym, fmtNum(quote.price)),
+  }, sym, PBCore.fmtPrice(quote.price)),
   // When the "Today" row is shown it carries the day's move (with the cash
   // amount), so omit the inline chip here to avoid showing the % twice.
   // hideChange renders the price alone (the caller shows the move elsewhere).
@@ -4355,14 +4481,14 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
         React.createElement("span", { className: "daily-label" }, dayAtClose ? "At close" : "Today"),
         React.createElement("span", { className: `daily-val mono ${hasChg ? (up ? 'up' : 'down') : 'text-dim'}` },
           hasChg ? (up ? '+' : '') + quote.changePct.toFixed(2) + '%' : '\u2014',
-          chgAbs != null ? ' · ' + (up ? '+' : '-') + sym + fmtNum(Math.abs(chgAbs)) : ''
+          chgAbs != null ? ' · ' + (up ? '+' : '-') + sym + PBCore.fmtPrice(Math.abs(chgAbs), quote.price) : ''
         )
       ),
       // The previous close is the reference every daily/intraday move is measured
       // from, so surface it explicitly alongside the "Today" move.
       prevClose != null && React.createElement("div", { className: "daily-row prevclose-row" },
         React.createElement("span", { className: "daily-label" }, "Prev close"),
-        React.createElement("span", { className: "daily-val mono prevclose-val" }, sym + fmtNum(prevClose))
+        React.createElement("span", { className: "daily-val mono prevclose-val" }, sym + PBCore.fmtPrice(prevClose))
       )
     ),
     hasExt && React.createElement("div", { className: "daily-divider" + (extFinal ? " ext-closed" : "") }),
@@ -4372,13 +4498,13 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     hasExt && React.createElement("div", { className: "daily-col" + (extFinal ? " ext-closed" : "") },
       React.createElement("div", { className: "daily-row" },
         React.createElement("span", { className: "daily-label" }, extLabel),
-        React.createElement("span", { className: "daily-val mono" }, sym + fmtNum(quote.extPrice))
+        React.createElement("span", { className: "daily-val mono" }, sym + PBCore.fmtPrice(quote.extPrice))
       ),
       React.createElement("div", { className: "daily-row prevclose-row" },
         React.createElement("span", { className: "daily-label" }, "vs close"),
         React.createElement("span", { className: `daily-val mono ${extUp ? 'up' : 'down'}` },
           (extUp ? '+' : '') + quote.extChangePct.toFixed(2) + '%' +
-          (extChgAbs != null ? ' · ' + (extUp ? '+' : '-') + sym + fmtNum(Math.abs(extChgAbs)) : '')
+          (extChgAbs != null ? ' · ' + (extUp ? '+' : '-') + sym + PBCore.fmtPrice(Math.abs(extChgAbs), quote.extPrice) : '')
         )
       )
     )
@@ -4397,10 +4523,10 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     className: "ext-label"
   }, extLabel), React.createElement("span", {
     className: "ext-price mono"
-  }, sym, fmtNum(quote.extPrice)), React.createElement("span", {
+  }, sym, PBCore.fmtPrice(quote.extPrice)), React.createElement("span", {
     className: `ext-chg mono ${extUp ? 'up' : 'down'}`
   }, (extUp ? '+' : '') + quote.extChangePct.toFixed(2) + '%' +
-     (extChgAbs != null ? ' · ' + (extUp ? '+' : '-') + sym + fmtNum(Math.abs(extChgAbs)) : ''))));
+     (extChgAbs != null ? ' · ' + (extUp ? '+' : '-') + sym + PBCore.fmtPrice(Math.abs(extChgAbs), quote.extPrice) : ''))));
 });
 // PortfolioLineChart (+ CHART_MONTHS / chartDayLabel / buildTimeAxisTicks axis helpers) moved to
 // pb-views.js (Phase 4 inc 24) as DashboardView's single-caller growth-chart subtree.
@@ -4514,7 +4640,7 @@ const splitLine            = PBImport.splitLine;
 const IMPORT_SYNONYMS      = PBImport.IMPORT_SYNONYMS;
 
 async function fetchYahooSearch(query) {
-  const q = String(query || '').trim();
+  const q = PBCore.usClassTicker(String(query || '').trim(), 'US');   // BRK.B -> BRK-B
   if (!q) return [];
   // Route through the shared, self-healing proxy chain (same one the price feed
   // uses) and try both Yahoo hosts — the old hard-coded 3-proxy list failed
@@ -4539,7 +4665,7 @@ async function fetchYahooSearch(query) {
       if (qt === 'CRYPTOCURRENCY') {
         const m = String(item.symbol).match(/^([A-Za-z0-9]+)-USD$/);
         if (!m) continue;
-        const tk = m[1].toUpperCase();
+        const tk = PBCore.cryptoTickerFromYahoo(m[1]);
         const nm = item.shortname || item.longname || tk;
         cacheName('CRYPTO', tk, nm);
         out.push({ ticker: tk, market: 'CRYPTO', name: nm, exchange: 'Crypto' });
@@ -4898,14 +5024,23 @@ function parseAmountCell(c) {
   if (!isFinite(v) || v === 0) return null;
   return { value: Math.abs(v), negative: negative || v < 0, currency: currencyInString(trimmed) };
 }
+const readsAsCashRow = (cells) => cells.some(c => parseFlexibleDate(c)) && cells.some(c => !parseFlexibleDate(c) && parseAmountCell(c));
 const _WITHDRAW_RE = /\b(withdraw|withdrawal|withdrawn|outflow|debit|redeem|redemption|disburse|disbursement|cash[\s-]?out)\b/i;
 const _DEPOSIT_RE = /\b(deposit|contribution|contribute|inflow|credit|top[\s-]?up|funding|paid[\s-]?in)\b/i;
+// `flows.skipped` = the lines with a figure in them that could not be read.
 function parseCashFlowRows(rows) {
   const flows = [];
+  const skipped = flows.skipped = [];
   for (const cells of rows) {
     if (!cells) continue;
-    const clean = cells.map(c => String(c == null ? '' : c).trim()).filter(c => c !== '');
+    let clean = cells.map(c => String(c == null ? '' : c).trim()).filter(c => c !== '');
     if (clean.length === 0) continue;
+    // "15/03/2024 R2,500.00 deposit": single spaces, and the comma inside the amount
+    // had been taken for the separator. Read it again by spaces.
+    if (!readsAsCashRow(clean)) {
+      const words = clean.join(',').split(/\s+/).filter(Boolean);
+      if (words.length >= 2 && readsAsCashRow(words)) clean = words;
+    }
     const joined = clean.join(' ');
     let date = null, amount = null, amountNeg = false, currency = null;
     const noteParts = [];
@@ -4916,7 +5051,12 @@ function parseCashFlowRows(rows) {
       if (ccy && !currency) { currency = ccy; continue; }
       noteParts.push(c);
     }
-    if (date == null || amount == null) continue; // header row or unparseable
+    if (date == null || amount == null) {
+      // Neither a date nor a figure is a heading. Anything else is a line the user
+      // meant, so it is handed back to be shown instead of vanishing.
+      if (/\d/.test(joined)) skipped.push(joined.slice(0, 80));
+      continue;
+    }
     const isWithdraw = _WITHDRAW_RE.test(joined) && !_DEPOSIT_RE.test(joined);
     const negative = amountNeg || isWithdraw;
     const note = noteParts.join(' ').replace(/\s+/g, ' ').trim();
@@ -5031,7 +5171,7 @@ function recordSearchPick(s) {
 // The curated-universe match TickerSearch has always run: ticker prefix or name
 // substring, ticker-prefix hits first. Shared with useStockSearch below.
 function searchLocalTickers(q, limit) {
-  const lower = String(q || '').toLowerCase();
+  const lower = PBCore.usClassTicker(String(q || ''), 'US').toLowerCase();
   if (!lower) return [];
   return ALL_TICKERS.filter(t =>
     t.ticker.toLowerCase().startsWith(lower) || t.name.toLowerCase().includes(lower)
@@ -5318,6 +5458,8 @@ function prettyName(raw) {
   s = s.replace(/\s*[-–—]\s*[A-Za-z]\s*[-–—]\s*$/, '');      // "Naspers -N-"
   s = s.replace(/\s*\([A-Za-z]\)\s*$/, '');                   // "Foo (N)"
   s = s.replace(/[,\s]+class\s+[a-z]$/i, '');                 // "Foo Class A"
+  if (!/\b(ETF|UCITS|Fund|Bond|Note)\b/i.test(s)) s = s.replace(/\s+USD$/, '');   // "Bitcoin USD"
+  s = s.replace(/\s+ord(?:inary)?(?:\s+(?:shares?|shs))?(?:\s+[A-Z]{2,3}\s?[\d./]+p?)?$/i, ''); // "Shell plc Ord EUR0.07"
   // 2) Strip the redundant "Limited"/"Ltd" legal-form suffix that feeds append
   //    and curated names omit. "Corporation"/"Inc"/"plc" are left alone — they're
   //    often part of the recognised name ("Bid Corporation", "BP plc").

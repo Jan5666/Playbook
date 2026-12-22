@@ -1191,6 +1191,9 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .seg-toggle .seg-opt.active {
   background: var(--accent, #6366f1); color: #fff;
 }
+.split-notice { display: flex; flex-direction: column; gap: 8px; border-color: var(--accent); }
+.split-notice-title { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.split-notice-more { margin-right: auto; align-self: center; }
 .form-actions {
   display: flex; gap: 8px; justify-content: flex-end;
   padding-top: 4px; flex-wrap: wrap;
@@ -3369,6 +3372,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .chart-line-wrap { width: 100%; }
 .chart-line-svg {
   width: 100%; height: auto;
+  /* On a wide screen the 560x220 drawing blew up, labels and all. Cap the WIDTH: a
+     max-height letterboxes the drawing inside its box, and the hover handler maps the
+     pointer across the whole box, so it would name the wrong day. */
+  max-width: 760px; margin: 0 auto;
   display: block;
   /* Eases the line in where the skeleton stood, rather than popping. Runs once
      per mount only - range changes reuse the same <svg> and don't replay it. */
@@ -3377,7 +3384,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 /* Launch skeleton for the growth chart: the SVG's own viewBox aspect (560x220)
    instead of .chart-skeleton's fixed 180px, so the card is exactly as tall
    before the line arrives as after it and nothing below the chart moves. */
-.chart-skeleton.chart-skeleton--line { height: auto; aspect-ratio: 560 / 220; }
+.chart-skeleton.chart-skeleton--line { height: auto; aspect-ratio: 560 / 220; max-width: 760px; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) {
   .chart-line-svg { animation: none; }
 }
@@ -5080,4 +5087,12 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .calc-disclaimer { font-size: 11px; color: var(--text-dim); text-align: center; margin: 4px 0 12px; }
 @media (min-width: 640px) {
   .calc-stats { grid-template-columns: repeat(3, 1fr); }
+}
+.worker-state.outdated { color: var(--amber); }
+/* 320 px phones: the value column and the gaps left a ticker 23 px ("A...", "N...").
+   Row and header change together, or the column labels slide off their columns. */
+@media (max-width: 340px) {
+  :root { --row-val: 80px; }
+  .holding-row, .holding-list-head { column-gap: 5px; }
+  .holding-row .row-right, .holding-list-head .hlh-val { margin-left: 5px; }
 }
