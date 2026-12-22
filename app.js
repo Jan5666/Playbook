@@ -2481,6 +2481,16 @@ function usePortfolio(fxRates) {
   useEffect(() => {
     if (inPreview || !haveRates) return;
     setTransactions(prev => PBCore.fillCoinCurrency(prev, PBStore.getCollection('positions'), PBStore.getCollection('contributions'), fxRates.rates));
+    // A coin sold out before that has no holding left to tell by, so those go by what the coin
+    // cost that day. Asked for once; a trade it settles says its currency from then on.
+    const open = (PBStore.getCollection('transactions') || []).filter(t => t && t.market === 'CRYPTO' && !t.currency && t.price > 0 && (t.type === 'buy' || t.type === 'sell') && t.date);
+    if (!open.length) return;
+    const from = PBCore.localDateKey(Date.parse(open.reduce((d, t) => t.date < d ? t.date : d, '9999') + 'T12:00:00') - 10 * 864e5);
+    const coins = [...new Set(open.map(t => t.ticker))], closes = {};
+    Promise.all([PBData.fetchDailyRates('ZAR', from).catch(() => null),
+      ...coins.map(c => PBData.fetchDailyCloses(c, 'CRYPTO', from).then(h => { if (h) closes[c] = h.bars; }).catch(() => {}))]).then(([zar]) => {
+      if (zar) setTransactions(prev => PBCore.settleCoinCurrency(prev, PBStore.getCollection('positions'), PBStore.getCollection('contributions'), fxRates.rates, closes, { ZAR: zar }));
+    });
   }, [haveRates, inPreview]);
   // opts.fromSales: true = paid for with money from an earlier sale, false = new money,
   // undefined = there was nothing to ask about. PBCore.tagBuys records the answer.
@@ -2627,7 +2637,8 @@ function usePortfolio(fxRates) {
     if (Object.keys(learned).length) setSectorCache(prev => ({ ...prev, ...learned }));
     return { ok: true, code: 'positions-imported', added, merged };
   };
-  const sellPosition = (ticker, market, shares, sellPrice, date, notes) => {
+  // `currency`: what the price is in, when that isn't the market's (a coin bought in rand).
+  const sellPosition = (ticker, market, shares, sellPrice, date, notes, currency) => {
     const tickerUp = ticker.toUpperCase();
     const numShares = parseFloat(shares);
     const price = parseFloat(sellPrice);
@@ -2636,12 +2647,14 @@ function usePortfolio(fxRates) {
     // What the sold shares cost, in the sale's currency: the average is gone once the
     // holding is sold out, and realised profit needs it.
     const before = PBStore.getCollection('positions') || [];
-    const cost = PBCore.averageCost(before, tickerUp, market, rates);
+    const ccy = currency && currency !== marketCurrency(market) ? currency : null;
     const sold = PBCore.soldRecord(before, PBCore.applySale(before, tickerUp, market, numShares, rates), tickerUp, market, rates);
+    const cost = ccy && sold.soldFrom && sold.soldFrom.costCurrency === ccy ? sold.soldFrom.costBasis
+      : PBCore.convertCcy(PBCore.averageCost(before, tickerUp, market, rates), marketCurrency(market), ccy || marketCurrency(market), rates);
     setPositions(prev => PBCore.applySale(prev, tickerUp, market, numShares, rates));
     setTransactions(prev => [...prev, {
       id: uid(), type: 'sell', ticker: tickerUp, market,
-      shares: numShares, price, notes: notes || '',
+      shares: numShares, price, notes: notes || '', ...(ccy ? { currency: ccy } : {}),
       ...(cost > 0 ? { costBasis: cost } : {}), ...sold,
       date: date || today, createdAt: new Date().toISOString()
     }]);
@@ -2711,6 +2724,7 @@ function usePortfolio(fxRates) {
     setPositions(res.positions);
     setTransactions(res.transactions);
     if (res.removed.length) setTfsaDeposits(res.tfsaDeposits);
+    setContributions(prev => prev.some(c => c.buyId === id) ? prev.filter(c => c.buyId !== id) : prev);   // its own deposit (reviewRecords)
     // Shares that came instead of a dividend are in the dividend total too.
     if (tx.source === 'ee' && !tx.price) PBStore.setCollection('moneyLines', (PBStore.getCollection('moneyLines') || []).filter(m => !(m.shares && m.market === tx.market && m.ticker === tx.ticker && m.date === tx.date)));
     const need = res.needsRate;
@@ -2753,12 +2767,25 @@ function usePortfolio(fxRates) {
   const importStatements = async (args) => {
     const get = k => PBStore.getCollection(k) || [];
     const plan = PBImport.planEeImport({ ...args, uid, current: { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits'), moneyLines: get('moneyLines') } });
-    setPositions(plan.positions);
-    setTransactions(plan.transactions);
-    setContributions(plan.contributions);
-    setTfsaDeposits(plan.tfsaDeposits);
-    PBStore.setCollection('moneyLines', plan.moneyLines);
+    // What was in the app and no report has: the review's answers about it.
+    saveBook(PBCore.reviewRecords(plan, args.records, recordContext(plan.spans)).book);
     return { ok: true, code: 'statements-imported', trades: plan.added.trades, deposits: plan.added.deposits + plan.added.tfsa };
+  };
+  const recordContext = spans => ({ rates: fxRates?.rates || null, displayCurrency: PBStore.getSetting('displayCurrency'), tfsaInDeposits: !!PBStore.getSetting('tfsaInDeposits'), spans, uid });
+  const saveBook = b => {
+    setPositions(b.positions);
+    setTransactions(b.transactions);
+    setContributions(b.contributions);
+    setTfsaDeposits(b.tfsaDeposits);
+    PBStore.setCollection('moneyLines', b.moneyLines);
+  };
+  // The same answers for a book that was imported before the review asked them (RecordsSheet).
+  const fixRecords = choice => {
+    const get = k => PBStore.getCollection(k) || [], n = b => b.transactions.length;
+    const now = { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits'), moneyLines: get('moneyLines') };
+    const { book } = PBCore.reviewRecords(now, choice, recordContext());
+    saveBook(book);
+    return { ok: true, code: 'records-fixed', removed: n(now) - n(book), deposits: Math.max(0, book.contributions.filter(c => c.buyKey).length - now.contributions.filter(c => c.buyKey).length) };
   };
   const updatePosition = async (id, updates) => {
     const existing = positions.find(p => p.id === id);
@@ -3015,7 +3042,7 @@ function usePortfolio(fxRates) {
     answerSplit: guardPreview(answerSplit), setBuySource: guardPreview(setBuySource), setSaleCost: guardPreview(setSaleCost),
     undoSale: guardPreview(undoSale), undoBuy: guardPreview(undoBuy),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
-    importCryptoTrades: guardPreview(importCryptoTrades), importStatements: guardPreview(importStatements),
+    importCryptoTrades: guardPreview(importCryptoTrades), importStatements: guardPreview(importStatements), fixRecords: guardPreview(fixRecords),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
     importContributions: guardPreview(importContributions),
     addTfsaDeposit: guardPreview(addTfsaDeposit), updateTfsaDeposit: guardPreview(updateTfsaDeposit),
@@ -3058,6 +3085,10 @@ function describeOutcome(o) {
     case 'split-adjusted':         return `${d.ticker} adjusted to ${d.shares} shares`;
     case 'split-kept':             return `${d.ticker} left as it is`;
     case 'buy-source-saved':       return d.count > 1 ? `${d.count} buys updated` : 'Buy updated';
+    case 'records-fixed':          return 'Records updated' + ([
+        d.removed ? `${d.removed} old ${d.removed !== 1 ? 'entries' : 'entry'} removed` : '',
+        d.deposits ? `${d.deposits} deposit${d.deposits !== 1 ? 's' : ''} added` : ''
+      ].filter(Boolean).map((x, i) => (i ? ', ' : ': ') + x).join(''));
     case 'sale-cost-saved':        return 'Cost saved';
     case 'sale-undone':            return `${d.ticker} ${d.fee ? 'fee' : 'sale'} undone`;
     case 'buy-undone':             return `${d.ticker} buy undone`;
@@ -3495,7 +3526,7 @@ function App() {
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
     addPosition, updatePosition, removePosition, removePositions, answerSplit, sellPosition, importPositions,
     setBuySource, setSaleCost, undoSale, undoBuy,
-    importCryptoTrades, importStatements,
+    importCryptoTrades, importStatements, fixRecords,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
     addWatchGroup, renameWatchGroup, removeWatchGroup, addAlert, removeAlert, reorderWatchlist,
@@ -3508,7 +3539,7 @@ function App() {
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
     removePosition: _p.removePosition, removePositions: _p.removePositions, answerSplit: _p.answerSplit,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
-    importCryptoTrades: _p.importCryptoTrades, importStatements: _p.importStatements, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost, undoSale: _p.undoSale, undoBuy: _p.undoBuy,
+    importCryptoTrades: _p.importCryptoTrades, importStatements: _p.importStatements, fixRecords: _p.fixRecords, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost, undoSale: _p.undoSale, undoBuy: _p.undoBuy,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
     importContributions: _p.importContributions, addTfsaDeposit: _p.addTfsaDeposit,
     updateTfsaDeposit: _p.updateTfsaDeposit, removeTfsaDeposit: _p.removeTfsaDeposit,
@@ -3977,6 +4008,8 @@ function App() {
       onSetSaleCost: setSaleCost,
       onUndoSale: undoSale,
       onUndoBuy: undoBuy,
+      onFixRecords: fixRecords,
+      onBackup: inPreview ? null : exportData,
       displayCurrency: displayCurrency,
       onSetDisplayCurrency: setDisplayCurrency,
       fxRates: fxRates,
@@ -4256,8 +4289,8 @@ function App() {
     position: sellModalPos,
     fxRates: fxRates,
     onClose: () => setSellModalPos(null),
-    onSell: (ticker, market, shares, price, date, notes) => {
-      sellPosition(ticker, market, shares, price, date, notes);
+    onSell: (ticker, market, shares, price, date, notes, currency) => {
+      sellPosition(ticker, market, shares, price, date, notes, currency);
       setSellModalPos(null);
     }
   }), buyModalPos && React.createElement(BuyModal, {

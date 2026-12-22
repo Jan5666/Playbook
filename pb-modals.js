@@ -4354,8 +4354,9 @@ function StatementAccounts({ statements, onBack, onDone }) {
 // Rules: docs/superpowers/specs/2026-12-22-ee-statement-import-design.md.
 function StatementReview({ statements, positions, transactions, contributions, tfsaDeposits, fxRates, onBack, onApply, onBackup }) {
   const { Icon, fmtCcy, searchListingsMulti, TickerSearch } = window.PBApp;
-  const { switchRow, linkRow } = window.PBViews;
+  const { switchRow, linkRow, useRecords, RecordRows } = window.PBViews;
   const hidden = PBStore.useSetting('valueHidden');
+  const displayCurrency = PBStore.useSetting('displayCurrency'), tfsaInDeposits = PBStore.useSetting('tfsaInDeposits');
   const moneyLines = PBStore.useCollection('moneyLines');
   const rates = fxRates?.rates || null;
   const today = PBCore.localDateKey();
@@ -4433,22 +4434,27 @@ function StatementReview({ statements, positions, transactions, contributions, t
     });
     return { book, listings: to, splits, daily, rates, today };
   }, [book, daily, matching]);
-  const plan = useMemo(() => {
+  const planned = how => {
     if (!input) return null;
     let n = 0;
-    return PBImport.planEeImport({ ...input, remove, holdings: 'reports', uid: () => 'x' + n++, current: { positions, transactions, contributions, tfsaDeposits, moneyLines } });
-  }, [input, remove, positions, transactions, contributions, tfsaDeposits, moneyLines]);
+    return PBImport.planEeImport({ ...input, remove, holdings: how, uid: () => 'x' + n++, current: { positions, transactions, contributions, tfsaDeposits, moneyLines } });
+  };
+  const plan = useMemo(() => planned('reports'), [input, remove, positions, transactions, contributions, tfsaDeposits, moneyLines]);
+  const inApp = plan ? plan.compare.filter(c => c.app > 0).length : 0;
+  // An old report must not overwrite what is held now unless the user says so.
+  const holdings = choice || (inApp && plan && plan.stale ? 'app' : 'reports');
+  const chosen = useMemo(() => holdings === 'app' ? planned('app') : plan, [plan, holdings]);
+  // The import as it would be saved, checked before it is: what no report has, and money in against money spent.
+  const records = useRecords(chosen, { rates, displayCurrency, tfsaInDeposits: !!tfsaInDeposits, spans: plan ? plan.spans : null });
+  const spentElsewhere = records.review ? PBCore.convertCcy(records.review.missing.spent, displayCurrency, 'ZAR', rates) || 0 : 0;
   const flip = id => setRemove(remove.indexOf(id) < 0 ? [...remove, id] : remove.filter(i => i !== id));
   // Kept deposits should come to about what was spent elsewhere. Much more, and one of them is counted twice.
   const keeping = plan ? plan.extra.filter(x => remove.indexOf(x.id) < 0).reduce((n, x) => n + (PBCore.convertCcy(x.amount, x.currency, 'ZAR', rates) || 0), 0) : 0;
-  const inApp = plan ? plan.compare.filter(c => c.app > 0).length : 0;
   const diffs = plan ? plan.compare.filter(c => !c.agrees).sort((a, b) => (b.app > 0) - (a.app > 0)) : [];
   const changed = diffs.filter(c => c.app > 0).length, absent = diffs.length - changed;
-  // An old report must not overwrite what is held now unless the user says so.
-  const holdings = choice || (inApp && plan && plan.stale ? 'app' : 'reports');
   const apply = async () => {
     setApplying(true);
-    try { await onApply({ ...input, remove, holdings }); } finally { if (alive.current) setApplying(false); }
+    try { await onApply({ ...input, remove, holdings, records: records.choice }); } finally { if (alive.current) setApplying(false); }
   };
 
   const day = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -4533,16 +4539,13 @@ function StatementReview({ statements, positions, transactions, contributions, t
       list((showDiffs ? diffs : diffs.slice(0, 4)).map(c => row(c.market + c.ticker, c.ticker, c.name, c.app > 0 ? h(React.Fragment, null, Q(c.app), " \u2192 ", Q(c.after)) : h(React.Fragment, null, "None \u2192 ", Q(c.after)))),
         diffs.length > 4 ? linkRow(showDiffs ? "Show fewer" : "Show all " + diffs.length, null, null, () => setShowDiffs(!showDiffs)) : null)) : null,
 
-    plan && plan.lonely.length ? h(React.Fragment, null,
-      head("Holdings the reports don’t have", "Keep the ones you hold with another broker. Turn off any you don’t have, or that are in the reports under another code or account."),
-      list(plan.lonely.map(p => h(React.Fragment, { key: p.id }, switchRow(remove.indexOf(p.id) < 0, p.ticker + " \u00B7 " + p.market,
-        h(React.Fragment, null, Q(p.shares), p.shares === 1 ? " share" : " shares", p.name ? " \u00B7 " + p.name : ""), () => flip(p.id)))))) : null,
-
     plan && plan.extra.length ? h(React.Fragment, null,
       head("Deposits the reports don’t have", "Keep the ones that went somewhere else, such as Luno. Turn off any that went to Easy Equities: the reports have the real ones."),
-      h("div", { className: "sheet-help" + (keeping > plan.elsewhere * 1.1 + 100 ? " ees-warn" : "") }, "You’re keeping ", M(keeping, 'ZAR'), ". What you bought outside Easy Equities came to ", M(plan.elsewhere, 'ZAR'), "."),
+      h("div", { className: "sheet-help" + (keeping > spentElsewhere * 1.1 + 100 ? " ees-warn" : "") }, "You’re keeping ", M(keeping, 'ZAR'), ". What you bought outside Easy Equities came to ", M(spentElsewhere, 'ZAR'), "."),
       list(plan.extra.concat().map(x => h(React.Fragment, { key: x.id }, switchRow(remove.indexOf(x.id) < 0, M(x.amount, x.currency),
         day(x.date) + (x.list === 'tfsa' ? ' \u00B7 TFSA' : '') + (x.note ? ' \u00B7 ' + x.note : ''), () => flip(x.id)))))) : null,
+
+    plan && records.review ? h(RecordRows, { records: { ...records, rates }, displayCurrency }) : null,
 
     plan ? h(React.Fragment, null,
       head("What will change"),
@@ -4558,11 +4561,17 @@ function StatementReview({ statements, positions, transactions, contributions, t
       list(totals.map(({ a, t }) => row('t' + a.st.account, "Easy Equities " + a.st.account,
         h(React.Fragment, null, t.income > 0.005 ? h(React.Fragment, null, "Dividends ", M(t.income, a.st.ccy), ", less ", M(t.tax, a.st.ccy), " tax", h("br")) : null, "Fees ", M(t.fees, a.st.ccy), t.interest > 0.005 ? h(React.Fragment, null, " \u00B7 Interest ", M(t.interest, a.st.ccy)) : null))))) : null,
 
+    // The last word before saving: does the whole book add up, not just the reports?
+    plan && records.review ? h(React.Fragment, null,
+      head("Does it all add up?"),
+      list(row('adds', "Deposits and sales against buys", records.asks && !records.ready ? "Answer the question about what isn’t in your reports first" : null,
+        !records.ready ? null : !records.choice.fund && records.review.missing.total > 0 ? h("span", { className: "ees-warn" }, M(records.review.missing.total, displayCurrency), " missing")
+          : records.review.reports && records.review.reports.level === 'bad' ? h("span", { className: "ees-warn" }, M(records.review.reports.gap, displayCurrency), " missing") : h("span", { className: "ees-ok" }, "Adds up")))) : null,
     onBackup ? list(linkRow(saved ? "Backup saved" : "Save a backup first", "If this goes wrong, restore it in Settings", null, () => { onBackup(); setSaved(true); })) : null,
     stuck.length && !matching ? h("div", { className: "import-gate-note" }, `${some(stuck.length, "share")} above still ${stuck.length === 1 ? 'needs' : 'need'} your help before you can import.`) : null,
     h("div", { className: "form-actions ees-actions" },
       h("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
-      h("button", { className: "btn btn-primary", onClick: apply, disabled: !plan || stuck.length > 0 || applying || !plan.added.trades },
+      h("button", { className: "btn btn-primary", onClick: apply, disabled: !plan || stuck.length > 0 || applying || !plan.added.trades || !records.ready },
         applying ? "Importing\u2026" : matching || daily == null ? "Checking\u2026" : "Import")));
 }
 // A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
@@ -4710,19 +4719,16 @@ function SellModal({ position, fxRates, onClose, onSell }) {
   useSwipeDownToClose(panelRef, onClose);
   useBodyScrollLock();
   const q = prices[priceKey(position.market, position.ticker)];
+  const costCcy = positionCostCcy(position), nativeCode = marketCurrency(position.market);
+  const seeded = !q ? null : costCcy === nativeCode ? q.price : convertCcy(q.price, nativeCode, costCcy, fxRates?.rates || null);
   useEffect(() => {
-    if (q && !sellPrice) setSellPrice(PBCore.priceInputValue(q.price));
-  }, [q]);
-  const ccy = (MARKET_CURRENCY[position.market] || MARKET_CURRENCY.US).sym;
-  // The sell price is entered (and recorded) in the market's currency, but a
-  // crypto holding's cost may be booked in ZAR. Compare like with like: the
-  // estimate used to subtract a rand cost from a dollar price (~-$113k on a
-  // small sale), and the header printed the rand average with a "$".
-  const costCcy = positionCostCcy(position);
-  const nativeCode = marketCurrency(position.market);
-  const costSym = costCcy === nativeCode ? ccy : (CURRENCY_SYMBOLS[costCcy] || (costCcy + ' '));
-  const costNative = costCcy === nativeCode ? position.costBasis
-    : convertCcy(position.costBasis, costCcy, nativeCode, fxRates?.rates || null);
+    if (seeded != null && isFinite(seeded) && !sellPrice) setSellPrice(PBCore.priceInputValue(seeded));
+  }, [seeded]);
+  // The price is typed, and recorded, in the currency the holding's cost is in, like "Buy
+  // more". It used to be the market's: a coin bought in rand on Luno asked for dollars, and a
+  // rand price typed there counted 17 times over in Overall Return.
+  const ccy = costCcy === nativeCode ? (MARKET_CURRENCY[position.market] || MARKET_CURRENCY.US).sym : (CURRENCY_SYMBOLS[costCcy] || (costCcy + ' '));
+  const costNative = position.costBasis;
   const numShares = parseDecimal(shares);
   const numPrice = parseDecimal(sellPrice);
   // Sell by % of holding: typing a % (or clicking a chip) fills the share count,
@@ -4762,7 +4768,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
   const pnl = valid && costNative != null && isFinite(costNative) ? (numPrice - costNative) * numShares : null;
   const submit = () => {
     if (!valid) return;
-    onSell(position.ticker, position.market, numShares, numPrice, sellDate, notes);
+    onSell(position.ticker, position.market, numShares, numPrice, sellDate, notes, costCcy);
     onClose();
   };
   return React.createElement("div", { className: "modal" },
@@ -4773,7 +4779,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
         React.createElement("div", null,
           React.createElement("div", { className: "modal-title" }, "Sell ", position.ticker),
           React.createElement("div", { className: "modal-subtitle" },
-            PBCore.fmtQty(position.shares), isCryptoPos ? " held \xB7 avg " : position.shares === 1 ? " share held \xB7 avg " : " shares held \xB7 avg ", costSym, PBCore.fmtPrice(position.costBasis))),
+            PBCore.fmtQty(position.shares), isCryptoPos ? " held \xB7 avg " : position.shares === 1 ? " share held \xB7 avg " : " shares held \xB7 avg ", ccy, PBCore.fmtPrice(position.costBasis))),
         React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
           React.createElement(Icon, { name: "x" }))),
       React.createElement("div", { className: "modal-body" },
@@ -4815,13 +4821,13 @@ function SellModal({ position, fxRates, onClose, onSell }) {
               : null,
             numShares > position.shares && React.createElement("span", { className: "text-down" }, " — exceeds your holding"))),
         React.createElement("div", { className: "form-group" },
-          React.createElement("label", { className: "form-label" }, isCryptoPos ? "Sell price per coin (USD)" : "Sell price per share"),
+          React.createElement("label", { className: "form-label" }, isCryptoPos ? "Sell price per coin (" + costCcy + ")" : "Sell price per share"),
           React.createElement("div", { className: "input-prefix-wrap" },
             React.createElement("span", { className: "prefix" }, ccy),
             React.createElement("input", {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
-              placeholder: q ? PBCore.priceInputValue(q.price) : '0.00',
+              placeholder: seeded != null && isFinite(seeded) ? PBCore.priceInputValue(seeded) : '0.00',
               value: sellPrice, onChange: e => setSellPrice(cleanAmountInput(e.target.value))
             })),
           amountHint(sellPrice, setSellPrice)),
@@ -4844,7 +4850,7 @@ function SellModal({ position, fxRates, onClose, onSell }) {
         },
           React.createElement("div", { className: "text-xs text-dim" }, "Estimated P/L"),
           React.createElement("div", { className: `mono font-semibold ${pnl >= 0 ? 'text-up' : 'text-down'}`, style: { fontSize: 18 } },
-            (pnl >= 0 ? '+' : '\u2212') + fmtUnitPrice(Math.abs(pnl), nativeCode))),
+            (pnl >= 0 ? '+' : '\u2212') + fmtUnitPrice(Math.abs(pnl), costCcy))),
         React.createElement("div", { className: "form-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
           React.createElement("button", {

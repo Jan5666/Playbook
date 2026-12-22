@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v147`), or installed PWAs serve stale assets offline.
+`playbook-shell-v148`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -712,6 +712,12 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Dividends and costs are shown, never added to a return** (`pb.moneyLines.v1` + `costs` on a trade; `PBCore.incomeSummary` / `costSummary`). Overall
   Return already has them, through the shares a dividend bought and a fee didn't. Shares paid instead of a dividend count at that day's close
   (`worth`). Anything that removes a trade paid that way must remove its line too. `dividends-costs.test.mjs`.
+- **Reports adding up is not the book adding up.** What was in the app before an import and no report has (`PBCore.outsideReports`: sold shares
+  too, not just held ones) is checked and asked about by `PBCore.reviewRecords`, in the import review and in the Dashboard's
+  `RecordsSheet`, with the same rows (`useRecords` + `RecordRows`, pb-views.js). Anything that merges into an existing book goes through it, and is
+  tested on a book with old sales in it. `buyKey` on a deposit = logged for a buy no report has. Rules 10-19 of
+  `docs/superpowers/specs/2026-12-22-records-add-up-design.md`; `records-gap.test.mjs` E.
+- **A coin trade without `currency` may be in rand.** `settleCoinCurrency` tells by the coin's price that day; new ones always store it.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in

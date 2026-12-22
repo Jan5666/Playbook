@@ -2117,6 +2117,98 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
           React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo sale")));
     }));
 }
+// ── Records no report has ──
+// Easy Equities' reports prove themselves; what was typed in, scanned or came from Luno before
+// them does not. PBCore.reviewRecords finds what is left over and what has no deposit behind
+// it. The import review and the Dashboard ask the same questions about it, with the hook and
+// the rows below. `book`: { positions, transactions, contributions, tfsaDeposits, moneyLines }.
+function useRecords(book, ctx) {
+  const [choice, setChoice] = useState({ kept: null, drop: [], rand: [], fund: true });
+  const run = c => PBCore.reviewRecords(book, c, ctx);
+  const ready = !!book && !!ctx.rates, deps = [book, ctx.rates, ctx.displayCurrency, ctx.tfsaInDeposits];
+  const base = useMemo(() => ready ? run({}) : null, deps);
+  const review = useMemo(() => ready ? run({ ...choice, fund: false }) : null, [...deps, choice]);
+  // Leftovers are always shown. They must be answered for when the money doesn't add up, or
+  // when one repeats a report's own trades; otherwise they are kept unless turned off.
+  const asks = !!base && base.strays.length > 0 && (base.missing.total > 0 || base.strays.some(r => r.twin));
+  return { base, review, asks, choice: asks || choice.kept != null ? choice : { ...choice, kept: true }, setChoice, ready: ready && (!asks || choice.kept != null) };
+}
+function RecordRows({ records, displayCurrency }) {
+  const { fmtCcy } = window.PBApp;
+  const { base, review, choice, setChoice, ready } = records;
+  const hidden = PBStore.useSetting('valueHidden');
+  const h = React.createElement;
+  const blur = kid => h("span", { className: hidden ? "hsum-blur-inline" : "" }, kid);
+  const M = (n, ccy) => blur(fmtCcy(n, ccy || displayCurrency));
+  const day = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const about = r => {
+    const of = k => r.trades.filter(t => t.type === k), sum = (l, f) => l.reduce((n, t) => n + f(t), 0);
+    const buys = of('buy'), sells = of('sell'), ccy = t => t.currency || marketCurrency(t.market), all = l => sum(l, t => t.shares * t.price);
+    const last = sells.map(t => t.date || '').sort().pop(), bits = [];
+    if (r.held > 0) bits.push(h(React.Fragment, null, "You hold ", blur(PBCore.fmtQty(Number(r.held.toFixed(4))))));
+    if (all(buys) > 0) bits.push(h(React.Fragment, null, bits.length ? "bought for " : "Bought for ", M(all(buys), ccy(buys[0]))));
+    if (sells.length) bits.push(h(React.Fragment, null, bits.length ? "sold for " : "Sold for ", M(all(sells), ccy(sells[0])), last ? (sells.length > 1 ? ", the last on " : " on ") + day(last) : ""));
+    if (sells.length && sum(sells, t => t.shares) > sum(buys, t => t.shares) * 1.0001 + 1e-6) bits.push("no buy on record");
+    return h(React.Fragment, null, bits.map((b, i) => h(React.Fragment, { key: i }, i ? " \u00b7 " : null, b)),
+      r.twin ? h("span", { className: "ees-warn" }, `Same trades as ${r.twin.ticker} in your ${r.twin.market} report`) : null);
+  };
+  const flip = (list, k) => list.indexOf(k) < 0 ? [...list, k] : list.filter(x => x !== k);
+  const size = r => r.trades.reduce((n, t) => Math.max(n, convertCcy(t.shares * t.price, t.currency || marketCurrency(t.market), 'USD', records.rates) || 0), 0);
+  const big = l => l.slice().sort((a, b) => size(b) - size(a));
+  const keep = r => h(React.Fragment, { key: r.key }, switchRow(choice.drop.indexOf(r.key) < 0, r.ticker + " \u00b7 " + r.market, about(r), () => setChoice({ ...choice, drop: flip(choice.drop, r.key) })));
+  const short = new Set(base.missing.entries.map(e => e.key));
+  const others = base.rows.filter(r => !r.stray && short.has(r.key));
+  const undecided = r => r.market === 'CRYPTO' && r.trades.some(t => !t.currency && t.price > 0);
+  const seg = [[true, "Yes, keep them"], [false, "No, take them out"]];
+  const left = ready ? review.missing : null;
+  return h(React.Fragment, null,
+    base.strays.length ? h(React.Fragment, null,
+      h("div", { className: "sheet-title" }, "Not in your Easy Equities reports"),
+      h("div", { className: "sheet-help" }, `Playbook had ${base.strays.length === 1 ? 'this' : 'these ' + base.strays.length} before the import, and no report shows ${base.strays.length === 1 ? 'it' : 'them'}. Did you buy ${base.strays.length === 1 ? 'it' : 'them'} with another broker?`),
+      h("div", { className: "seg-toggle ees-seg" }, seg.map(([v, label]) => h("button", { key: label, type: "button", className: "seg-opt" + (choice.kept === v ? " active" : ""), "aria-pressed": choice.kept === v,
+        onClick: () => setChoice({ ...choice, kept: v, drop: [...choice.drop.filter(k => !base.strays.some(r => r.key === k)), ...(v ? [] : base.strays.map(r => r.key))] }) }, label))),
+      h("div", { className: "opt-list ees-list" }, choice.kept == null
+        ? big(base.strays).map(r => h("div", { key: r.key, className: "opt-row" }, optText(r.ticker + " \u00b7 " + r.market, about(r))))
+        : big(base.strays).map(keep))) : null,
+    others.length ? h(React.Fragment, null,
+      h("div", { className: "sheet-title" }, "Outside Easy Equities"),
+      h("div", { className: "sheet-help" }, "Bought elsewhere, such as Luno, with no deposit in Playbook to pay for it. Turn off anything that isn\u2019t yours."),
+      h("div", { className: "opt-list ees-list" }, big(others).map(r => h(React.Fragment, { key: r.key }, keep(r),
+        undecided(r) && choice.drop.indexOf(r.key) < 0 ? switchRow(choice.rand.indexOf(r.key) >= 0, r.ticker + " prices are in rand", "They\u2019re read as dollars now", () => setChoice({ ...choice, rand: flip(choice.rand, r.key) })) : null)))) : null,
+    left && left.total > 0 ? h(React.Fragment, null,
+      h("div", { className: "sheet-title" }, "Money you put in"),
+      h("div", { className: "opt-list ees-list" }, switchRow(choice.fund, h(React.Fragment, null, "Count ", M(left.total), " as deposits"),
+        "Every buy needs money behind it. This logs a deposit on the day of each buy that has none." + (left.entries.some(e => !e.buyId) ? " Shares with no buy on record count at what they cost or sold for." : ""),
+        () => setChoice({ ...choice, fund: !choice.fund })))) : null);
+}
+// "Check your records", opened from the Dashboard when the money in and the money spent differ.
+function RecordsSheet({ book, ctx, onApply, onBackup, onClose }) {
+  const { fmtCcy } = window.PBApp;
+  const { displayCurrency, rates } = ctx, h = React.createElement;
+  const hidden = PBStore.useSetting('valueHidden');
+  const records = { ...useRecords(book, ctx), rates };
+  const { base, review, choice, ready } = records;
+  const [saved, setSaved] = useState(false);
+  const M = n => h("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, displayCurrency));
+  const cash = b => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, rates), displayCurrency, rates);
+  const was = cash(base.book), now = cash(review.book), open = ready && !choice.fund ? review.missing.total : 0;
+  const row = (label, help, value) => h("div", { className: "opt-row" }, optText(label, help), h("span", { className: "opt-value" }, value));
+  return h(Sheet, { title: "Check your records", subtitle: "What you put in against what you spent", bodyClass: "ees records-sheet", onClose },
+    h("div", { className: "opt-list ees-list" },
+      base.reports ? row("Easy Equities reports", "Deposits and sales against buys", base.reports.level === 'ok' ? h("span", { className: "ees-ok" }, "Adds up") : h(React.Fragment, null, M(base.reports.gap), " missing")) : null,
+      row("Everything else", "Older entries, Luno and what you typed in", base.missing.total > 0 ? h(React.Fragment, null, M(base.missing.total), " missing") : h("span", { className: "ees-ok" }, "Adds up"))),
+    h(RecordRows, { records, displayCurrency }),
+    ready ? h(React.Fragment, null,
+      h("div", { className: "sheet-title" }, "After this"),
+      h("div", { className: "opt-list ees-list" },
+        Math.abs(was - now) > 0.5 ? row("Cash from sales", null, h(React.Fragment, null, M(was), " \u2192 ", M(now))) : null,
+        row("Your records", null, open > 0 ? h("span", { className: "ees-warn" }, M(open), " missing") : h("span", { className: "ees-ok" }, "Add up")))) : null,
+    onBackup ? h("div", { className: "opt-list ees-list" }, linkRow(saved ? "Backup saved" : "Save a backup first", "If this goes wrong, restore it in Settings", null, () => { onBackup(); setSaved(true); })) : null,
+    h("div", { className: "form-actions ees-actions" },
+      h("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
+      h("button", { className: "btn btn-primary", disabled: !ready || (!choice.drop.length && !choice.rand.length && !(choice.fund && review.missing.total > 0)),
+        onClick: () => { onApply(choice); onClose(); } }, "Fix my records")));
+}
 // The two sheets behind "Dividends and costs". What came in and what went out is in the overall return
 // already, through the shares it bought or didn't buy, so these only show it.
 const COST_LABELS = { broker: "Broker fees", vat: "VAT", levy: "Settlement and levies", tax: "Tax on buying shares", fx: "Currency exchange", deposit: "Instant deposit fees", account: "Account fees" };
@@ -2188,6 +2280,8 @@ function DashboardView(_ref6) {
     onSetSaleCost,
     onUndoSale,
     onUndoBuy,
+    onFixRecords,
+    onBackup,
     displayCurrency,
     onSetDisplayCurrency,
     fxRates,
@@ -2347,7 +2441,16 @@ function DashboardView(_ref6) {
   // missing records, so say what is missing instead of printing it.
   const gap = useMemo(() => PBCore.recordGap({ positions, transactions, contributions: allContribs, rates, displayCurrency }),
     [positions, transactions, allContribs, rates, displayCurrency]);
-  const broken = !!gap && gap.level === 'bad' && totalContribDisplay > 0;
+  // Once reports are in, what no report has is checked on its own: an old sale with no buy
+  // behind it is money made up, and `gap` gives that the benefit of the doubt.
+  const tfsaIn = !!tfsaInDeposits;
+  const recordBook = useMemo(() => ({ positions, transactions, contributions, tfsaDeposits: tfsaDeposits || [], moneyLines: moneyLines || [] }), [positions, transactions, contributions, tfsaDeposits, moneyLines]);
+  const recordCtx = { rates, displayCurrency, tfsaInDeposits: tfsaIn };
+  const outside = useMemo(() => rates && transactions.some(t => t && t.source === 'ee' && t.ref) ? PBCore.reviewRecords(recordBook, {}, recordCtx) : null, [recordBook, rates, displayCurrency, tfsaIn]);
+  // Under 2% of the money is not worth a word, as in recordGap.
+  const unexplained = outside && outside.missing.total > (totalValue + salesInfo.cash) * 0.02 ? outside.missing.total : 0;
+  const broken = totalContribDisplay > 0 && ((!!gap && gap.level === 'bad') || unexplained > (totalValue + salesInfo.cash) * 0.1);
+  const [showRecords, setShowRecords] = useState(false);
   const tracked = totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0);
   const recordsRef = useRef(null);
   const checkRecords = () => recordsRef.current && recordsRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2432,10 +2535,14 @@ function DashboardView(_ref6) {
                 React.createElement(Icon, { name: "alert", size: 20 }),
                 React.createElement("div", null,
                   React.createElement("div", { className: "records-gap-title" }, "Your records don't add up yet"),
-                  React.createElement("div", { className: "records-gap-text" }, gapAmount(gap.gap), " of your buys has no deposit or sale behind it, so it would show as profit."))),
+                  unexplained > 0
+                    ? React.createElement("div", { className: "records-gap-text" }, gapAmount(unexplained), " of buys and old sales has no deposit behind it, so it would show as profit.",
+                        outside.reports && outside.reports.level === 'ok' ? " Your Easy Equities reports do add up. This comes from records they don\u2019t have." : "")
+                    : React.createElement("div", { className: "records-gap-text" }, gapAmount(gap.gap), " of your buys has no deposit or sale behind it, so it would show as profit."))),
+              unexplained > 0 ? linkRow("See which ones and fix it", outside.strays.length ? (outside.strays.length === 1 ? "1 share isn\u2019t" : outside.strays.length + " shares aren\u2019t") + " in your reports" : null, null, () => setShowRecords(true)) : null,
               gap.open ? linkRow(gap.open === 1 ? "Say how you paid for 1 buy" : `Say how you paid for ${gap.open} buys`,
                 "With new money, or cash from a sale?", null, () => setShowSales(true)) : null,
-              gap.deposits > gap.gap * 0.02 ? linkRow("Log missing deposits",
+              !(unexplained > 0) && gap.deposits > gap.gap * 0.02 ? linkRow("Log missing deposits",
                 ["About ", React.createElement(React.Fragment, { key: 'm' }, gapAmount(gap.deposits)), gap.open ? ", if sales paid for those buys" : " is missing"],
                 null, () => setContribModalOpen(true)) : null)
             : tracked ? null
@@ -2449,7 +2556,8 @@ function DashboardView(_ref6) {
                 salesInfo.open && !broken ? React.createElement("span", { className: "sales-check" }, salesInfo.open + (salesInfo.open === 1 ? " buy to check" : " buys to check")) : null,
                 React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(salesInfo.cash, displayCurrency)),
                 () => setShowSales(true)) : null) : null,
-            !broken && gap && gap.level === 'note' && totalContribDisplay > 0 ? React.createElement("div", { className: "growth-stat-note" },
+            !broken && unexplained > 0 ? React.createElement("div", { className: "opt-list" }, linkRow("Check your records", ["About ", React.createElement(React.Fragment, { key: 'm' }, gapAmount(unexplained)), " isn\u2019t explained, so your return may be that much too high"], null, () => setShowRecords(true)))
+            : !broken && gap && gap.level === 'note' && totalContribDisplay > 0 ? React.createElement("div", { className: "growth-stat-note" },
               "About ", gapAmount(gap.gap), " of what you bought isn't explained by deposits or sales, so your return may be that much too high. Dividends you bought shares with are fine.") : null),
           salesInfo.sales.length > 0 && React.createElement("div", { className: "growth-stat" },
             React.createElement("div", { className: "growth-stat-header" },
@@ -2473,6 +2581,7 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "opt-list" },
               currencyGroups.map(g => moneyRow(g.code, g.label, g.pnl >= 0, (g.pnl >= 0 ? '+' : '\u2212') + fmt(Math.abs(g.pnl), g.fmtMarket), g.pnlPct, valueHidden)),
               positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
+      showRecords && outside ? React.createElement(RecordsSheet, { book: recordBook, ctx: recordCtx, onApply: onFixRecords, onBackup, onClose: () => setShowRecords(false) }) : null,
       showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
       moneySheet === 'income' ? React.createElement(IncomeSheet, { income, displayCurrency, onClose: () => setMoneySheet(null) }) : null,
       moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
@@ -5817,5 +5926,7 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.AmountHint = AmountHint;
   window.PBViews.switchRow = switchRow;
   window.PBViews.linkRow = linkRow;
+  window.PBViews.useRecords = useRecords;
+  window.PBViews.RecordRows = RecordRows;
   window.PBViews.resetCalculatorMemory = () => { CALC_MEMORY.stock = null; CALC_MEMORY.form = null; CALC_MEMORY.data = null; CALC_MEMORY.activeId = null; };
 })();

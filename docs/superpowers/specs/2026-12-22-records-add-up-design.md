@@ -28,3 +28,33 @@ deposits, without counting any twice.
 8. One bigger normal deposit that covers several TFSA buys cannot be recognised, so Total contributions has a switch:
    "Count them" / "Already in this list" (`pb.tfsaInDeposits.v1`, default count).
 9. In a display currency other than rand, TFSA deposits are valued at the live rate.
+
+## Records no report has (23 Dec 2026)
+**Problem.** After a statement import the graph jumped in one month and "Your records don't add up" came back, although the
+reports add up to the cent. The import replaces the trades of every share a report has. An old sale under another code,
+with nothing held any more, matched no report, was kept, and was never shown: the review only listed shares still held.
+Its proceeds then counted as cash. It was missed in testing because the made-up book had no old sales, and because only
+the reports were checked, never the reports together with what was in the app already.
+
+**Decisions (Jan).** Compare what was put in with what was spent. Fix the book as it is now, and catch this in the next import.
+
+10. **Reports are checked on their own** (`reviewRecords().reports`), the rest separately (`missing`). A fault is then in one or the other.
+11. **Not in the reports** (`outsideReports`): every share, held or sold, that no report trade has. In a market the reports cover it
+    is a `stray`. One first bought after the reports end is not (`later`).
+12. A stray whose trades repeat a report's (same side, four days, half a percent of the shares) names that share (`twin`).
+13. **Missing money** (`unfunded`): what was bought outside the reports less what was put in outside them, oldest first. A buy paid from
+    a sale needs only the rest. The TFSA is left out: a buy there logs its own deposit. Under 2% is rounding.
+14. **Shares sold with no buy on record** need money too: what they cost, or, not known, what they sold for. So no profit is claimed on them.
+    `recordGap` still gives such a sale the benefit of the doubt (rule 5), which is why it alone did not explain this.
+15. **The review asks, never decides.** Strays are always listed. If the money doesn't add up, or one is a twin, it must be answered
+    before Import. Taken out, a share goes with its trades, its TFSA purchase deposits, and the deposits logged for it (`buyKey`).
+16. "Count as deposits" logs one deposit for each buy without money behind it, on its day, at that day's rate (`buyKey`, `buyId`).
+    A later import never takes one for a report's deposit, drops it once a report has that buy, and undoing the buy removes it.
+17. The same questions are on the Dashboard ("Check your records") for a book that was imported before this: a note over 2% of the
+    money, and no return or deposit line over 10%, as in rule 2.
+18. Buys that said they were paid from a sale now taken out are worked out again, never upwards. A report's own are left alone.
+19. **Coins priced in rand and read as dollars.** A coin trade without a currency is told by the coin's price that day (rand is 16 times
+    off, so it can't be confused). Once per trade, at startup. No price that day: left alone, with a switch in the check.
+    A coin is now sold in the currency it was bought in, like "Buy more".
+
+Tests: `backend/test/records-gap.test.mjs` E and F, `ee-statement.test.mjs` J15-J22.

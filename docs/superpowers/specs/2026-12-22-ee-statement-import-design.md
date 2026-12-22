@@ -100,12 +100,16 @@ and behind it the breakdown per market and which shares paid the most.
 32. A backup from before the import has no lines, so restoring its holdings clears them (and says so).
 
 ## What was in the app before
-33. **A holding in a covered market that no report has** is asked about ("Holdings the reports don't have"): another broker's, or the
-    same share under another code. Kept unless turned off; turned off, its history goes too.
-34. **Deposits the reports don't have** are asked about, next to what was spent outside the reports (`elsewhere`): a lump sum typed in
+33. **What no report has** is asked about by `PBCore.reviewRecords`, held or sold: rules 10-18 of the records-add-up spec. The plan itself
+    leaves it alone.
+34. **Deposits the reports don't have** are asked about, next to what was spent outside the reports (`missing.spent`): a lump sum typed in
     for Easy Equities shows up as far more than that.
 35. The app holding fewer shares than the reports is a double entry (rule 9, "comes off a later entry") only for holdings
     typed in by hand. After an earlier import it means shares from before that report, and nothing is cut.
+36. **A share under another code than last time**: its trades from the earlier import are the same trades (same reference, or same
+    day, side, shares and price), so they are replaced, and the holding under the old code goes.
+37. **An older report after a newer one** is not out of date: the two together say what is held, so its share counts are used. "Keep
+    Playbook's" is the default only where a report ended over a week ago and nothing newer from Easy Equities is in the app.
 
 All new fields are optional additions to existing records, plus one new list. No stored format changes.
 

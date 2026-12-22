@@ -129,6 +129,67 @@ console.log('C. The graph without the deposits');
   ok('C5 left as it was when the deposits are used', whole.basis === 'deposits' && whole.points[whole.points.length - 1].value === 3700);
 }
 
+console.log('E. Records no report has');
+{
+  // A report's trades add up. Around them: old shares sold under codes no report has, and a coin.
+  const ee = (type, ticker, shares, price, date, x) => tx(type, ticker, 'JSE', shares, price, date, { source: 'ee', ref: 'R' + n, ...(type === 'buy' ? { fromSales: 0 } : { costBasis: 100 }), ...x });
+  const report = { positions: [pos('A', 'JSE', 80, 100)], moneyLines: [], tfsaDeposits: [],
+    transactions: [ee('buy', 'A', 100, 100, '2026-01-05'), ee('sell', 'A', 20, 150, '2026-09-01'), ee('buy', 'B', 30, 100, '2026-09-02', { fromSales: 3000 }), ee('sell', 'B', 30, 110, '2026-12-01')],
+    contributions: [dep(10000, '2026-01-04', 'ZAR', { source: 'ee', account: 'ZAR' })] };
+  const btc = tx('buy', 'BTC', 'CRYPTO', 0.01, 500000, '2026-05-04', { currency: 'ZAR' }), coin = pos('BTC', 'CRYPTO', 0.01, 500000, { costCurrency: 'ZAR' });
+  const old = [tx('sell', 'OLD', 'JSE', 700, 100, '2026-05-28'), tx('buy', 'GONE', 'JSE', 100, 100, '2026-03-01'), tx('sell', 'GONE', 'JSE', 100, 130, '2026-05-28', { costBasis: 100 })];
+  const book = { ...report, positions: [...report.positions, coin], transactions: [...report.transactions, ...old, btc] };
+  const ctx = { rates, displayCurrency: 'ZAR', today: '2026-12-22' }, look = (c, b = book) => PBCore.reviewRecords(b, c, ctx);
+  const r = look({});
+  ok('E1 the reports are checked on their own and add up', near(r.reports.gap, 0) && r.reports.level === 'ok', r.reports);
+  ok('E2 the days they cover come from their trades', JSON.stringify(PBCore.reportSpans(book.transactions, [])) === '{"JSE":{"from":"2026-01-05","to":"2026-12-01"}}');
+  ok('E3 what no report has is named, sold or not; a coin is no stray', r.strays.map(x => x.key).sort().join() === 'JSE:GONE,JSE:OLD' && r.rows.length === 3, r.rows.map(x => x.key));
+  ok('E4 an old sale with no buy on record needs money behind it: 70,000 + 10,000 + the coin', near(r.missing.total, 85000), r.missing);
+  ok('E5 ...which recordGap alone gives the benefit of the doubt', r.gap.gap < 20000, r.gap);
+  const done = look({ drop: ['JSE:OLD', 'JSE:GONE'], fund: true });
+  ok('E6 taken out: the reports and the coin stay, and a deposit is logged for the coin', done.book.transactions.length === 5 && done.book.positions.length === 2 && done.missing.total === 0 && near(done.gap.gap, 0)
+    && JSON.stringify(done.book.contributions.filter(c => c.buyKey).map(c => [c.amount, c.currency, c.date, c.buyId, c.fxRateAtContrib])) === JSON.stringify([[5000, 'ZAR', '2026-05-04', btc.id, null]]), done.book.contributions);
+  const cash = b => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, rates), 'ZAR', rates);
+  ok('E7 the sale cash that was made up is gone', near(cash(book), 86300) && near(cash(done.book), 3300), [cash(book), cash(done.book)]);
+  ok('E8 doing it again changes nothing', JSON.stringify(look({ fund: true }, done.book).book) === JSON.stringify(done.book));
+  const kept = look({ fund: true });
+  // Overall Return = value + sale cash - deposits. On the reports: 2,300 made on the two sales. On GONE: 3,000. On OLD: nothing.
+  const profit = b => 80 * 100 + 5000 + cash(b) - b.contributions.reduce((s, c) => s + c.amount, 0);
+  ok('E9 kept instead: every buy gets its deposit, and no profit is claimed on what has no buy', kept.missing.total === 0 && near(profit(kept.book), 1300 + 3000) && near(profit(done.book), 1300), [profit(kept.book), profit(done.book)]);
+  ok('E10 a deposit logged for something else pays for it first', near(look({}, { ...book, contributions: [...book.contributions, dep(20000, '2026-01-01')] }).missing.total, 65000));
+  ok('E11 a buy paid from its own sales needs no deposit', look({}, { ...report, transactions: [...report.transactions, tx('buy', 'BTC', 'CRYPTO', 0.01, 500000, '2026-01-06', { currency: 'ZAR' }), tx('sell', 'BTC', 'CRYPTO', 0.01, 600000, '2026-02-06', { currency: 'ZAR', costBasis: 500000 }),
+    tx('buy', 'ETH', 'CRYPTO', 0.1, 60000, '2026-03-01', { currency: 'ZAR', fromSales: 6000 })], positions: [...report.positions, pos('ETH', 'CRYPTO', 0.1, 60000, { costCurrency: 'ZAR' })] }).missing.total === 5000);
+  const twin = look({}, { ...report, transactions: [...report.transactions, tx('buy', 'AX', 'TFSA', 100, 100.2, '2026-01-06')], positions: [...report.positions, pos('AX', 'TFSA', 100, 100.2)] });
+  ok('E12 only markets a report covers have strays', twin.strays.length === 0 && twin.rows.length === 1);
+  const same = look({}, { ...report, transactions: [...report.transactions, tx('buy', 'AX', 'JSE', 100, 100.2, '2026-01-06')], positions: [...report.positions, pos('AX', 'JSE', 100, 100.2)] });
+  ok('E13 the same trade as a report\'s, under another code, says so', same.strays.length === 1 && same.strays[0].twin.ticker === 'A', same.strays);
+  const after = look({}, { ...report, transactions: [...report.transactions, tx('buy', 'NEW', 'JSE', 10, 100, '2026-12-10')], positions: [...report.positions, pos('NEW', 'JSE', 10, 100, { purchaseDate: '2026-12-10' })] });
+  ok('E14 a share first bought after the reports end is not a stray, but does need a deposit', after.strays.length === 0 && after.missing.total === 1000, after);
+  const tf = look({ drop: ['TFSA:OLDT'] }, { ...report, transactions: [...report.transactions.map(t => ({ ...t, market: 'TFSA' })), tx('buy', 'OLDT', 'TFSA', 1, 500, '2026-03-01')], positions: [], tfsaDeposits: [td(500, '2026-03-01', { source: 'purchase', ticker: 'OLDT' }), td(700, '2026-03-02')] });
+  ok('E15 the TFSA deposit a buy logged goes with it', tf.book.tfsaDeposits.length === 1 && tf.book.tfsaDeposits[0].amount === 700, tf.book.tfsaDeposits);
+  ok('E16 without reports nothing is a stray', look({}, { ...book, transactions: book.transactions.map(({ ref, source, ...t }) => t) }).strays.length === 0);
+  const paid = look({ drop: ['JSE:OLD'] }, { ...book, transactions: [...report.transactions, old[0], { ...btc, date: '2026-07-01', fromSales: 5000 }] });
+  ok('E17 a buy that was paid for with a sale now taken out needs money again', near(paid.missing.total, 5000) && paid.book.transactions.find(t => t.id === btc.id).fromSales === 0, paid.missing);
+}
+
+console.log('F. Coins priced in rand and read as dollars');
+{
+  const bars = (a, b) => Array.from({ length: 60 }, (_, i) => ({ day: new Date(Date.UTC(2026, 4, 1) + i * 864e5).toISOString().slice(0, 10), close: a + (b - a) * i / 59 }));
+  const closes = { ETH: bars(2600, 2700), PEPE: [] }, fx = { ZAR: bars(18, 18.2) };
+  const buy = tx('buy', 'ETH', 'CRYPTO', 0.1, 47000, '2026-05-10'), sell = tx('sell', 'ETH', 'CRYPTO', 0.1, 47500, '2026-05-28'), real = tx('buy', 'ETH', 'CRYPTO', 0.2, 2610, '2026-05-11'), odd = tx('buy', 'PEPE', 'CRYPTO', 9e6, 0.0002, '2026-05-11');
+  const list = [buy, sell, real, odd], done = PBCore.settleCoinCurrency(list, [], [], rates, closes, fx);
+  ok('F1 a sold coin with no holding left: told by its price that day', done[0].currency === 'ZAR' && done[1].currency === 'ZAR' && done[2].currency === 'USD' && !done[3].currency, done);
+  ok('F2 the sale is worth R4,750, not $4,750, and its cost is known', near(PBCore.saleCashTotal(PBCore.saleCashPools([done[0], done[1]], [], rates), 'ZAR', rates), 4750) && near(PBCore.saleProfits([done[0], done[1]], [], rates)[0].profit, 50) && near(PBCore.saleCashTotal(PBCore.saleCashPools([buy, sell], [], rates), 'ZAR', rates), 85500));
+  ok('F3 settled once: the second time there is nothing to do', PBCore.settleCoinCurrency(done, [], [], rates, closes, fx) === done);
+  ok('F4 no price from around that day: left alone', PBCore.settleCoinCurrency([{ ...buy, date: '2026-09-10' }], [], [], rates, closes, fx)[0].currency === undefined && PBCore.settleCoinCurrency(list, [], [], rates, {}, fx) === list);
+  const spent = PBCore.settleCoinCurrency([buy, sell, tx('buy', 'BTC', 'CRYPTO', 0.01, 1e6, '2026-06-22', { currency: 'ZAR', fromSales: 10000 })], [], [], rates, closes, fx);
+  ok('F5 a buy paid from that sale takes what there really was', near(spent[2].fromSales, 4750), spent[2]);
+  const stored = PBCore.settleCoinCurrency([{ ...sell, costBasis: 2600 }, { ...sell, id: 'u', costBasis: 47000 }], [], [], rates, closes, fx);
+  ok('F6 a cost worked out in dollars moves to rand with it; one typed in rand stays', near(stored[0].costBasis, 46800) && stored[1].costBasis === 47000, stored);
+  const app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8'), modals = readFileSync(new URL('../../pb-modals.js', import.meta.url), 'utf8');
+  ok('F7 a coin is sold in the currency it was bought in', /onSell\(position\.ticker, position\.market, numShares, numPrice, sellDate, notes, costCcy\)/.test(modals) && /"Sell price per coin \(" \+ costCcy/.test(modals) && /\(ccy \? \{ currency: ccy \} : \{\}\)/.test(app));
+}
+
 console.log('D. On screen');
 {
   const views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1'), app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
@@ -137,6 +198,7 @@ console.log('D. On screen');
   const w = {}; vm.runInNewContext(readFileSync(new URL('../../demo-data.js', import.meta.url), 'utf8'), { window: w });
   const d = w.PB_DEMO, t = PBCore.tfsaContributions(d.tfsaDeposits, d.contributions, d.transactions);
   const g = PBCore.recordGap({ ...d, contributions: [...d.contributions, ...t.entries], rates: { USD: 1, ZAR: 18, GBP: 0.78 }, displayCurrency: 'USD' });
+  ok('D4 the records no report has decide it too, and the sheet to fix them is one tap away', /const broken = totalContribDisplay > 0 && \(\(!!gap && gap\.level === 'bad'\) \|\| unexplained > /.test(views) && /React\.createElement\(RecordsSheet, \{ book: recordBook/.test(views) && /fixRecords: guardPreview\(fixRecords\)/.test(app));
   ok('D3 the demo portfolio adds up', g.level === 'ok', g);
 }
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

@@ -2400,9 +2400,9 @@ async function matchEeListing(l, io) {
 }
 // Work out what the import would do. Pure. `listings`: { 'JSE|Example Limited': { ticker, name, worth } }.
 // `daily`: { ZAR: [{ day, close }] }, units per dollar by day. `holdings`: 'app' or 'reports'.
-// `remove`: ids of deposits and holdings already in the app that the user said to take out.
+// `remove`: ids of deposits already in the app that the user said to take out.
 // `splits`: { 'JSE:EXL': [{ day, ratio, status }] } from the price history.
-// Returns the five new collections plus what to show: { compare, replaced, extra, trimmed, split, lonely, elsewhere }.
+// Returns the five new collections, the days each market is covered (`spans`), and what to show: { compare, replaced, extra, trimmed, split }.
 function planEeImport({ book, listings, current, daily, rates, splits, holdings, remove, today, nowIso, uid }) {
   const cur = { positions: [], transactions: [], contributions: [], tfsaDeposits: [], moneyLines: [], ...(current || {}) };
   const now = today || PBCore.localDateKey(), stamp = nowIso || new Date().toISOString();
@@ -2470,11 +2470,22 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
     Object.assign(t, { shares: x.shares, price: x.price, ref: x.ref });
   });
   // ── What is in the app now ──
+  // A share can get another code than last time (a renamed listing, a search that answered differently).
+  // Its trades from that import are the same trades, so they are replaced, not kept beside the new ones.
+  const moved = new Set(), movedTo = new Set();
+  cur.transactions.forEach(t => {
+    if (!t || t.source !== 'ee' || !t.ref || !span[t.market] || mine.has(key(t.market, t.ticker))) return;
+    const same = made.filter(m => m.market === t.market && m.type === t.type && m.date === day(t) && Math.abs(m.shares - t.shares) <= 1.5e-4 && Math.abs(m.price - t.price) <= 5e-3 * t.price);
+    const m = made.find(x => x.market === t.market && x.type === t.type && x.ref === t.ref) || same[0];
+    if (m) { moved.add(t); movedTo.add(key(m.market, m.ticker)); }
+  });
+  const left = new Set(cur.transactions.filter(t => t && !moved.has(t)).map(t => key(t.market, t.ticker)));
+  const renamed = new Set([...moved].map(t => key(t.market, t.ticker)).filter(k => !left.has(k)));
   const covers = t => t && (t.type === 'buy' || t.type === 'sell') && mine.has(key(t.market, t.ticker));
   const refs = new Set(made.map(t => t.market + t.ref));
   // A report can be made in the middle of its last day. What a later one added to that day stays.
   const more = t => t.source === 'ee' && day(t) === span[t.market].to && !made.some(m => m.market === t.market && m.ticker === t.ticker && m.type === t.type && m.date === day(t) && Math.abs(m.shares - t.shares) <= 1.5e-4);
-  const old = cur.transactions.filter(t => covers(t) && ((day(t) >= span[t.market].from && day(t) <= span[t.market].to && !more(t)) || refs.has(t.market + t.ref)));
+  const old = cur.transactions.filter(t => moved.has(t) || covers(t) && ((day(t) >= span[t.market].from && day(t) <= span[t.market].to && !more(t)) || refs.has(t.market + t.ref)));
   const others = cur.transactions.filter(t => covers(t) && !old.includes(t));
   let later = others.filter(t => day(t) >= span[t.market].to);
   // From before a report that starts part-way. A split in the report changes their share count.
@@ -2520,6 +2531,10 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
   });
   // ── Replay: average cost, rate at cost, first purchase, and what each sale took ──
   const useApp = holdings === 'app', compare = [], rows = new Map(), built = new Map();
+  // `old`: the report ended a while ago and no newer one is in the app, so what is held now may be right
+  // where the report isn't. With a newer one in, the two together say what is held.
+  const newer = new Set([...cur.transactions, ...cur.moneyLines].filter(x => x && x.source === 'ee' && span[x.market] && day(x) > span[x.market].to).map(x => x.market));
+  const oldReport = market => _eesDays(span[market].to, now) > 7 && !newer.has(market);
   mine.forEach((l, k) => {
     const row = appRow(l.market, l.ticker), native = marketCurrency(l.market);
     const base = { id: row ? row.id : uid(), ticker: l.ticker, market: l.market, name: (row && row.name) || l.name, notes: (row && row.notes) || '',
@@ -2558,26 +2573,23 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
     rows.set(k, { row, next: held ? tidy(held) : null, agrees });
     // What later trades were added to or taken from is the reports' holding now.
     if (agrees || !useApp) later = later.map(t => since.get(t) || t);
-    if (app > 0 || after > 0) compare.push({ market: l.market, ticker: l.ticker, name: base.name, app, report: reported, after, agrees });
+    if (app > 0 || after > 0) compare.push({ market: l.market, ticker: l.ticker, name: base.name, app, report: reported, after, agrees, old: !agrees && oldReport(l.market) });
   });
+  // What no report has stays here; PBCore.reviewRecords asks about it.
   const positions = [], gone = new Set(remove || []);
-  // In a market the reports cover, yet not in them: held somewhere else, or the same share under another code.
-  const lonely = cur.positions.filter(p => p && span[p.market] && !mine.has(key(p.market, p.ticker)) && p.shares > 0)
-    .map(p => ({ id: p.id, market: p.market, ticker: p.ticker, name: p.name || '', shares: p.shares }));
-  const dropped = new Set(lonely.filter(p => gone.has(p.id)).map(p => key(p.market, p.ticker)));
   cur.positions.forEach(p => {
     const r = rows.get(key(p.market, p.ticker));
-    if (!r) { if (!dropped.has(key(p.market, p.ticker))) positions.push(p); return; }
+    if (!r) { if (!renamed.has(key(p.market, p.ticker))) positions.push(p); return; }
     if (r.done) return;                 // a second row for the same listing: already folded in
     r.done = true;
     if (useApp && !r.agrees) positions.push(r.row || p);
     else if (r.next) { const { costCurrency, ...kept } = p; positions.push({ ...kept, ...r.next }); }   // the cost is in the market's own currency now
   });
-  if (!useApp) rows.forEach(r => { if (!r.row && r.next) positions.push(r.next); });
+  rows.forEach((r, k) => { if ((!useApp || movedTo.has(k)) && !r.row && r.next) positions.push(r.next); });
   const ledger = [];
   const walk = new Map([...built].map(([k, l]) => [k, l.slice()]));
   made.forEach(t => { const { _ccy, _all, ...tx } = walk.get(key(t.market, t.ticker)).shift(); ledger.push(tx); });
-  const transactions = [...cur.transactions.filter(t => !covers(t) && !(t && dropped.has(key(t.market, t.ticker)))), ...earlier, ...ledger, ...later];
+  const transactions = [...cur.transactions.filter(t => !covers(t) && !moved.has(t)), ...earlier, ...ledger, ...later];
   // ── Dividends, interest and costs (rule 25) ──
   const find = (market, name, code) => {
     const at = listings[market + '|' + name], coded = code && Object.values(listings).find(l => l && l.ticker === code);
@@ -2619,6 +2631,8 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
   const direct = book.tfsa.filter(x => !x.moved);
   let same = 0;
   const kept = cur.contributions.filter(c => {
+    // buyKey: logged for a buy no report had (PBCore.reviewRecords). Once a report has that buy, it has the money too.
+    if (c && c.buyKey) return !(mine.has(c.buyKey) && (!c.buyId || old.some(t => t.id === c.buyId)));
     if (!c || !book.deposits.length) return true;
     if (!(c.date >= start && c.date <= last)) return true;
     if (c.source === 'ee' && accounts.has(c.account)) return c.date === ends[c.account] && !book.deposits.some(d => d.account === c.account && d.day === c.date && Math.abs(d.amount - c.amount) < 0.01);
@@ -2652,11 +2666,9 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
       note: x.moved ? 'From your ZAR account' : x.fee > 0 ? 'Deposit, after a R' + x.fee.toFixed(2) + ' fee' : 'Deposit', ...(x.moved ? { inDeposits: true } : {}) }))]
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   }
-  // New money spent on buys the reports don't cover (Luno), in rand: about what the deposits they don't have should come to.
-  const elsewhere = transactions.filter(t => t && t.type === 'buy' && (!span[t.market] || lonely.some(p => p.market === t.market && p.ticker === t.ticker)))
-    .reduce((n, t) => n + (convertCcy(Math.max(0, t.shares * t.price - (t.fromSales || 0)), t.currency || marketCurrency(t.market), 'ZAR', rates) || 0), 0);
-  return { positions, transactions, contributions, tfsaDeposits, moneyLines, lonely, elsewhere, split, compare: compare.sort((a, b) => a.agrees - b.agrees || a.market.localeCompare(b.market) || a.ticker.localeCompare(b.ticker)),
-    replaced: { trades: old.length, deposits: same, tfsa: sameTfsa }, extra, trimmed, added: { trades: ledger.length, deposits: fresh.length, tfsa: span.TFSA ? book.tfsa.length : 0, lines: paid.length }, to: last, stale: _eesDays(last, now) > 7 };
+  const spans = Object.fromEntries(Object.keys(span).map(m => [m, { from: span[m].from, to: span[m].to }]));
+  return { positions, transactions, contributions, tfsaDeposits, moneyLines, spans, split, compare: compare.sort((a, b) => a.agrees - b.agrees || a.market.localeCompare(b.market) || a.ticker.localeCompare(b.ticker)),
+    replaced: { trades: old.length, deposits: same, tfsa: sameTfsa }, extra, trimmed, added: { trades: ledger.length, deposits: fresh.length, tfsa: span.TFSA ? book.tfsa.length : 0, lines: paid.length }, to: last, stale: compare.some(c => c.old) };
 }
 
   const api = { configure, YAHOO_EXCHANGE_MAP, parseYahooSymbol, normaliseCompanyName,

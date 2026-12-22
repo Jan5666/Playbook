@@ -85,7 +85,7 @@ const views = read('pb-views.js'), app = read('app.js');
 console.log('Wiring');
 {
   ok('the records are a stored list, so they are in every backup', /name: 'moneyLines',\s+key: 'pb\.moneyLines\.v1'/.test(app) && !/BACKUP_SKIP[\s\S]{0,900}pb\.moneyLines/.test(app));
-  ok('the import saves them, and preview never shows the real ones', /setCollection\('moneyLines', plan\.moneyLines\)/.test(app) && /moneyLines: inPreview \? EMPTY_DEMO\.moneyLines : moneyLines/.test(app));
+  ok('the import saves them, and preview never shows the real ones', /setCollection\('moneyLines', b\.moneyLines\)/.test(app) && /moneyLines: inPreview \? EMPTY_DEMO\.moneyLines : moneyLines/.test(app));
   ok('undoing shares that came instead of a dividend takes the dividend out too', /!tx\.price\) PBStore\.setCollection\('moneyLines'/.test(app));
   ok('they stay out of every return', !/moneyLines/.test(views.slice(views.indexOf('const overallReturn ='), views.indexOf('const overallReturn =') + 200)));
 }

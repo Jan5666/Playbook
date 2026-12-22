@@ -431,15 +431,34 @@ console.log('J. Dividends and costs');
   const old = parseEeStatement(statement('ZAR', H, FROM, '2024-08-20')), late = parseEeStatement(history(H, '2024-08-01', TO)), go = (s, current) => plan(s, { listings: L, current });
   const both = go([old, late]), later = go([old], lists(go([late])));
   ok('J15 newest first, then the older one: no buy is cut', !later.trimmed.length && near(pos(later, 'EPS').shares, 7) && near(pos(both, 'EPS').shares, 7) && later.transactions.length === 6 && both.transactions.length === 6, [later.trimmed, later.positions]);
+  ok('J15c ...so the older one is not taken for out of date, and its holdings go in without being asked', later.stale === false && later.compare.every(c => !c.old), later.compare);
+  const typed = go([old], { positions: [{ id: 'h', ticker: 'EPS', market: 'JSE', shares: 9, costBasis: 50 }] });
+  ok('J15d on its own, beside holdings typed in, an old report is: Playbook\'s are kept unless told otherwise', typed.stale === true && typed.compare.find(c => c.ticker === 'EPS').old === true, typed.compare);
   ok('J15b ...and what was sold out in a rounded count stays sold out', !pos(later, 'ZET') && !pos(both, 'ZET'), later.positions);
 }
 {
   const cur = { positions: [{ id: 'q', ticker: 'GMT', market: 'JSE', shares: 5, costBasis: 50 }, { id: 'b', ticker: 'BTC', market: 'CRYPTO', shares: 1, costBasis: 5 }],
     transactions: [{ id: 'x', type: 'buy', ticker: 'GMT', market: 'JSE', shares: 5, price: 50, date: '2024-08-07' }, { id: 'y', type: 'buy', ticker: 'BTC', market: 'CRYPTO', currency: 'ZAR', shares: 1, price: 900, fromSales: 100, date: '2024-08-07' }] };
-  const p = plan(read(ALL), { current: cur }), out = plan(read(ALL), { current: cur, remove: ['q'] });
-  ok('J16 a holding no report has is asked about, and kept', JSON.stringify(p.lonely.map(x => x.id)) === '["q"]' && p.positions.some(x => x.id === 'q') && p.transactions.some(t => t.id === 'x'), p.lonely);
-  ok('J17 ...unless told to take it out, with its history', !out.positions.some(x => x.id === 'q') && !out.transactions.some(t => t.id === 'x') && out.positions.some(x => x.id === 'b'));
-  ok('J18 what the deposits kept should come to: new money spent outside the reports', p.elsewhere === 1050 && out.elsewhere === 800, [p.elsewhere, out.elsewhere]);
+  const p = plan(read(ALL), { current: cur }), review = c => PBCore.reviewRecords(p, c, { rates, displayCurrency: 'ZAR', spans: p.spans, today: '2025-01-05' });
+  const all = review({}), out = review({ drop: ['JSE:GMT'] }).book;
+  ok('J16 what no report has is left alone by the plan and found by the check, and only that', p.positions.some(x => x.id === 'q') && p.transactions.some(t => t.id === 'x') && JSON.stringify(all.strays.map(x => x.key)) === '["JSE:GMT"]', all.strays);
+  ok('J17 taken out, its history goes too, and nothing else', !out.positions.some(x => x.id === 'q') && !out.transactions.some(t => t.id === 'x') && out.positions.length === p.positions.length - 1 && out.transactions.length === p.transactions.length - 1 && out.positions.some(x => x.id === 'b'));
+  ok('J18 what the deposits kept should come to: new money spent outside the reports', near(all.missing.spent, 1050) && near(review({ drop: ['JSE:GMT'] }).missing.spent, 800), all.missing);
+  // Sold before the import, under a code no report has: no holding left, so nothing used to mention it.
+  const sold = { positions: [], transactions: [{ id: 'old', type: 'sell', ticker: 'OLD', market: 'JSE', shares: 10, price: 5000, date: '2024-04-11' }] };
+  const q = plan(read(ALL), { current: sold }), r = PBCore.reviewRecords(q, {}, { rates, displayCurrency: 'ZAR', spans: q.spans, today: '2025-01-05' });
+  ok('J19 an old sale of something no longer held is found too', r.strays.length === 1 && r.strays[0].key === 'JSE:OLD' && near(r.missing.total, 50000), r.missing);
+  // Logged by hand between two reports, deposit and all; the next report has both.
+  const e = made => made.transactions.find(t => t.source === 'ee' && t.type === 'buy' && t.price > 0), b = e(p), k = b.market + ':' + b.ticker;
+  const between = plan(read(ALL), { current: { transactions: [{ id: 'hand', type: 'buy', ticker: b.ticker, market: b.market, shares: b.shares, price: b.price, date: b.date }],
+    contributions: [{ id: 'mine', amount: 1000, currency: 'ZAR', date: b.date, buyKey: k, buyId: 'hand' }, { id: 'other', amount: 9, currency: 'ZAR', date: b.date, buyKey: 'CRYPTO:BTC', buyId: 'z' }] } });
+  ok('J22 a deposit logged for a buy goes when a report brings that buy and its real deposit', !between.contributions.some(c => c.id === 'mine') && between.contributions.some(c => c.id === 'other') && !between.transactions.some(t => t.id === 'hand'));
+  // The same report again, but a share came out under another code this time.
+  const first = plan(read(ALL)), to = first.positions[0], name = Object.keys(listings).find(k => listings[k] && listings[k].ticker === to.ticker && k.startsWith(to.market + '|'));
+  const again = plan(read(ALL), { current: lists(first), listings: { ...listings, [name]: { ...listings[name], ticker: 'NEWCODE' } } });
+  ok('J21 a share that gets another code than last time is not counted twice', again.transactions.length === first.transactions.length && again.positions.length === first.positions.length && !again.transactions.some(t => t.ticker === to.ticker && t.market === to.market)
+    && near(again.positions.find(x => x.ticker === 'NEWCODE').shares, to.shares), [first.transactions.length, again.transactions.length, again.positions.map(x => x.ticker)]);
+  ok('J20 a deposit logged for a buy no report has is never taken for a report\'s own', plan(read(ALL), { current: { contributions: [{ id: 'k', amount: 1000, currency: 'ZAR', date: p.contributions.find(c => c.amount > 0).date, buyKey: 'CRYPTO:BTC' }] } }).contributions.some(c => c.id === 'k'));
 }
 
 console.log('I. Wiring');
@@ -452,6 +471,8 @@ console.log('I. Wiring');
   ok('I4 "Hide values": every amount and share count goes through M or Q', review.length > 5000 && (review.match(/fmtCcy\(/g) || []).length === 1 && (review.match(/fmtQty\(/g) || []).length === 1 && /M = \(n, ccy\) => h\("span", \{ className: hidden/.test(review) && /Q = n => h\("span", \{ className: hidden/.test(review));
   ok('I7 an account that can\'t be worked out is asked for before the review', /statements\.some\(s => !s\.market\) \? React\.createElement\(StatementAccounts/.test(modals) && /PBImport\.eeForAccount\(s, picked\[i\]\)/.test(modals));
   ok('I8 the review counts a share under two names once', /buildEeBook\(statements, pools, found\)/.test(review) && /const shares = found\.same \?/.test(review) && /past: transactions/.test(review));
+  ok('I9 the whole book is checked before it is saved, and Import waits for the answer', /useRecords\(chosen, /.test(review) && /h\(RecordRows, /.test(review) && /\|\| !records\.ready \}/.test(review) && /records: records\.choice/.test(review)
+    && /PBCore\.reviewRecords\(plan, args\.records, recordContext\(plan\.spans\)\)/.test(app));
   ok('I5 leaving the review asks first', /stage === 'crypto' \|\| stage === 'statement'\) setConfirmClose\(true\)/.test(modals));
   ok('I6 no real statement is in the repo', !/EasyEquities (ZAR|USD|GBP)-\d{5,}|EE-\d{6,}/.test(text('backend/test/ee-statement.test.mjs').replace(/ok\('I6.*/, '')));
 }
