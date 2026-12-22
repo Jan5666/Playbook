@@ -1120,6 +1120,77 @@
     }).sort((a, b) => txDay(b.tx).localeCompare(txDay(a.tx)));
   }
 
+  // ─── Dividends and costs ─────────────────────────────────────────────────────
+  // `lines` (pb.moneyLines.v1): { kind: 'dividend'|'interest'|'cost'|'other', market, currency, date, amount, tax,
+  // ticker, name, type, worth }. `worth` = a dividend paid in shares, at that day's price; its amount is 0. None
+  // of this goes into a return: the money is in the holdings it bought, and what was paid out of it is not.
+  const inCcy = (n, from, to, rates) => convertCcy(n, from, to, rates) || 0;
+  const biggest = (a, b) => b.total - a.total;
+  const lastDay = list => list.reduce((d, x) => x > d ? x : d, '');
+  // { total, cash, tax, shares, interest, other, count, unpriced, byMarket, byShare, to }: cash is before tax, total is
+  // after it and includes what came as shares. byMarket's cash/tax/shares are in the market's own currency.
+  function incomeSummary(lines, ccy, rates) {
+    const out = { total: 0, cash: 0, tax: 0, shares: 0, interest: 0, other: 0, count: 0, unpriced: 0 }, markets = new Map(), shares = new Map();
+    const all = (lines || []).filter(m => m && m.currency);
+    all.forEach(m => {
+      if (m.kind === 'interest' || m.kind === 'other') { out[m.kind] += inCcy(m.amount, m.currency, ccy, rates); return; }
+      if (m.kind !== 'dividend') return;
+      const cash = m.amount || 0, tax = m.tax || 0, worth = m.worth || 0, net = inCcy(cash - tax + worth, m.currency, ccy, rates);
+      out.count++; out.total += net;
+      if (m.shares && !worth) out.unpriced++;
+      out.cash += inCcy(cash, m.currency, ccy, rates); out.tax += inCcy(tax, m.currency, ccy, rates); out.shares += inCcy(worth, m.currency, ccy, rates);
+      if (!markets.has(m.market)) markets.set(m.market, { market: m.market, currency: m.currency, total: 0, cash: 0, tax: 0, shares: 0 });
+      const a = markets.get(m.market);
+      a.total += net; a.cash += cash; a.tax += tax; a.shares += worth;
+      // One share in the ZAR account and in the TFSA is one share.
+      const k = (m.market === 'TFSA' ? 'JSE' : m.market) + ':' + (m.ticker || m.name);
+      if (!shares.has(k)) shares.set(k, { key: k, ticker: m.ticker || '', name: m.name || m.ticker, markets: [], total: 0, shares: 0, days: new Set() });
+      const b = shares.get(k);
+      if (!b.markets.includes(m.market)) b.markets.push(m.market);
+      b.total += net; b.shares += inCcy(worth, m.currency, ccy, rates);
+      if (cash > 0 || worth > 0 || m.shares) b.days.add(m.market + m.date);
+    });
+    return { ...out, byMarket: [...markets.values()].sort(biggest), byShare: [...shares.values()].map(({ days, ...x }) => ({ ...x, payments: days.size })).sort(biggest), to: lastDay(all.map(m => m.date)) };
+  }
+  // What a trade cost on top of its price, in its own currency: { broker, tax, levy, vat }, or null when it isn't
+  // known. A Luno import keeps its fee in the note: "Luno - fee 0.0001 BTC, fee 1.20 ZAR (not in cost)".
+  function tradeCosts(tx, all) {
+    if (tx.costs) return tx.costs;
+    if (tx.source !== 'luno') return null;
+    if (tx.type === 'fee') {   // coins taken for a trade that wasn't imported: at the price of the nearest one that was
+      const gap = t => Math.abs(Date.parse(txDay(t)) - Date.parse(txDay(tx)));
+      const near = (all || []).filter(t => t && t.ticker === tx.ticker && t.market === tx.market && t.price > 0 && txCcy(t) === txCcy(tx)).sort((a, b) => gap(a) - gap(b))[0];
+      return near ? { broker: tx.shares * near.price } : null;
+    }
+    let n = 0;
+    for (const m of String(tx.notes || '').matchAll(/\bfee (\d*\.?\d+) ([A-Z0-9]+)/g)) n += m[2] === tx.ticker ? m[1] * tx.price : m[2] === txCcy(tx) ? +m[1] : 0;
+    return n > 0 ? { broker: n } : null;
+  }
+  // { total, byType: [{ type, total }], byMarket: [{ market, currency, total, own, traded, onTrades }], to }.
+  // `traded` = what was bought and sold in the trades whose costs are known, `onTrades` = their costs, own currency.
+  function costSummary(transactions, lines, ccy, rates) {
+    const types = {}, markets = new Map(), days = [];
+    let total = 0;
+    const add = (market, currency, type, n) => {
+      const v = inCcy(n, currency, ccy, rates);
+      if (!markets.has(market)) markets.set(market, { market, currency, total: 0, own: 0, traded: 0, onTrades: 0 });
+      const a = markets.get(market);
+      total += v; types[type] = (types[type] || 0) + v; a.total += v; a.own += inCcy(n, currency, a.currency, rates);
+      return a;
+    };
+    (transactions || []).forEach(t => {
+      const c = t && tradeCosts(t, transactions);
+      if (!c) return;
+      let a, sum = 0;
+      Object.keys(c).forEach(k => { sum += c[k]; a = add(t.market, txCcy(t), k, c[k]); });
+      if (!a) return;
+      a.onTrades += inCcy(sum, txCcy(t), a.currency, rates); a.traded += inCcy(t.shares * t.price, txCcy(t), a.currency, rates);
+      days.push(txDay(t));
+    });
+    (lines || []).filter(m => m && m.kind === 'cost').forEach(m => { add(m.market, m.currency, m.type || 'account', m.amount); days.push(m.date); });
+    return { total, byType: Object.keys(types).map(type => ({ type, total: types[type] })).filter(x => Math.abs(x.total) >= 0.005).sort(biggest), byMarket: [...markets.values()].sort(biggest), to: lastDay(days) };
+  }
+
   // ─── Undoing a sale ──────────────────────────────────────────────────────────
   // What a sale took off the holding, stored on the sale so undoing it can put back
   // exactly that: the row as it was, and how much really went (a sell-out also drops
@@ -4573,7 +4644,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

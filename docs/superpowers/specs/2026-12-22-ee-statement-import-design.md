@@ -47,7 +47,7 @@ counts against "Open positions". Anything that does not add up is shown in the r
     have been made in the middle of its last day. A gap between them is reported.
 14. Fees paid out of sale money use up sale cash too (`saleCashUsed` can be more than `fromSales`), so what is left
     matches the closing balance.
-15. Dividends, interest, tax and fees are read and totalled in the review, not stored: nothing in the app uses them yet.
+15. Dividends, interest, tax and fees are stored and shown on the Dashboard (rules 25 to 31).
 
 ## The other report: "Transaction history"
 Easy Equities also exports a plain list per account: date and time, comment, amount, newest first. It covers what a
@@ -77,7 +77,37 @@ becomes "BestSold"). `_eesHistory` turns it into the same shape as a statement, 
 24. Money leaves one account before it reaches another, also on the same day and whichever file is read first. The
     costs of a sale leave with the money that is moved on.
 
-All new fields are optional additions to existing records. No stored format changes.
+## Dividends and costs
+Jan, 2026-12-22: keep what the reports say about dividends and transaction costs, show the total of each on the Dashboard,
+and behind it the breakdown per market and which shares paid the most.
 
-Tests: `backend/test/ee-statement.test.mjs`, on invented reports. The repo is public: no real statement, amount or
+25. **A trade's own costs are on the trade**: `costs: { broker, tax, levy, vat }` in the market's currency. Undoing or
+    replacing the trade takes them with it. They stay out of the cost basis.
+26. **Everything else is a line in `pb.moneyLines.v1`** (`PORTFOLIO_SCHEMA.moneyLines`), one per day, kind and share:
+    `{ id, market, currency, kind, date, amount, source: 'ee', tax?, ticker?, name?, type?, shares?, worth? }`. Kinds: `dividend`
+    (`amount` before `tax`; special and foreign dividends and capital distributions too), `interest`, `cost` (`type`: `fx`, `deposit`, `account`; its
+    VAT is in it) and `other`. A dividend on a share that can't be placed keeps its name.
+27. **Shares instead of a dividend** (scrip) are a dividend with `amount: 0`, `shares`, and `worth` = those shares at that day's close.
+    Without a price they are counted as "no price", never guessed. The shares themselves are in the holding, at no cost.
+28. **Money from an account that isn't in the files** is `other` ("such as rewards") only when the account it would normally come
+    from is in the same import and did not send it. It was never a deposit, so it counts as profit.
+29. **Importing again** replaces the lines of the days a report covers, like the trades. On its last day the larger of two
+    lines for the same thing stays. Any order gives the same lines.
+30. **None of this goes into a return.** Overall Return is value + cash from sales - deposits, so a dividend is in it through the
+    shares it bought, and a cost through the shares it didn't. The Dashboard only shows them. Money still lying in the
+    account is in neither. The profit on one holding or one sale leaves both out.
+31. **Luno**: a fee kept in the note of an imported trade counts as a broker fee, a coin fee at that trade's price.
+32. A backup from before the import has no lines, so restoring its holdings clears them (and says so).
+
+## What was in the app before
+33. **A holding in a covered market that no report has** is asked about ("Holdings the reports don't have"): another broker's, or the
+    same share under another code. Kept unless turned off; turned off, its history goes too.
+34. **Deposits the reports don't have** are asked about, next to what was spent outside the reports (`elsewhere`): a lump sum typed in
+    for Easy Equities shows up as far more than that.
+35. The app holding fewer shares than the reports is a double entry (rule 9, "comes off a later entry") only for holdings
+    typed in by hand. After an earlier import it means shares from before that report, and nothing is cut.
+
+All new fields are optional additions to existing records, plus one new list. No stored format changes.
+
+Tests: `backend/test/ee-statement.test.mjs` and `dividends-costs.test.mjs`, on invented reports. The repo is public: no real statement, amount or
 name list goes into it.

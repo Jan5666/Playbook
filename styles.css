@@ -1252,8 +1252,12 @@ button.opt-row:active { opacity: 0.6; }
 
 /* Sales and cash, and the deposits list. The sheet's own gap would come on top of these
    margins, and a flex column would squash a list to nothing. */
-.modal-body.sales-sheet, .modal-body.cash-sheet { gap: 0; }
-.sales-sheet > *, .cash-sheet > * { flex-shrink: 0; }
+.modal-body.sales-sheet, .modal-body.cash-sheet, .modal-body.income-sheet, .modal-body.costs-sheet { gap: 0; }
+.sales-sheet > *, .cash-sheet > *, .income-sheet > *, .costs-sheet > * { flex-shrink: 0; }
+.income-sheet .opt-list, .costs-sheet .opt-list { margin-top: 8px; }
+.income-sheet .opt-list:first-child, .costs-sheet .opt-list:first-child { margin-top: 0; }
+.income-sheet .opt-pct, .costs-sheet .opt-pct { color: var(--text-muted); }
+.opt-row.is-total .opt-label { font: var(--t-row-strong); }
 .sheet-title { font: var(--t-title); margin-top: 24px; }
 .sheet-help { font: var(--t-note); color: var(--text-muted); margin-top: 8px; }
 .sheet-title + .sheet-help { margin-top: 4px; }

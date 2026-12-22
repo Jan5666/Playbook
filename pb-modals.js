@@ -4356,6 +4356,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
   const { Icon, fmtCcy, searchListingsMulti, TickerSearch } = window.PBApp;
   const { switchRow, linkRow } = window.PBViews;
   const hidden = PBStore.useSetting('valueHidden');
+  const moneyLines = PBStore.useCollection('moneyLines');
   const rates = fxRates?.rates || null;
   const today = PBCore.localDateKey();
   const h = React.createElement;
@@ -4411,7 +4412,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
     setMatch(prev => ({ ...prev, [l.key]: { ticker: sel.ticker, name: sel.name || l.name, splits: [], fit: null, how: 'manual' } }));
     const got = await closes(l)(sel.ticker, l.market).catch(() => null);
     if (!alive.current) return;
-    setMatch(prev => prev[l.key].ticker !== sel.ticker ? prev : { ...prev, [l.key]: { ...prev[l.key], splits: (got && got.splits) || [], fit: got ? PBImport.eePriceFit(l.trades, got.bars, got.splits) : { n: 0, fit: 0 } } });
+    setMatch(prev => prev[l.key].ticker !== sel.ticker ? prev : { ...prev, [l.key]: { ...prev[l.key], splits: (got && got.splits) || [], worth: PBImport.eeFreeCloses(l, got && got.bars), fit: got ? PBImport.eePriceFit(l.trades, got.bars, got.splits) : { n: 0, fit: 0 } } });
   };
 
   const done = listings.filter(l => match[l.key]).length, matching = done < listings.length;
@@ -4427,7 +4428,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
     listings.forEach(l => {
       const m = match[l.key];
       if (!m.ticker || m.skip) return;
-      to[l.key] = { ticker: m.ticker, name: m.name };
+      to[l.key] = { ticker: m.ticker, name: m.name, worth: m.worth };
       if (m.splits.length) splits[l.market + ':' + m.ticker] = m.splits;
     });
     return { book, listings: to, splits, daily, rates, today };
@@ -4435,8 +4436,11 @@ function StatementReview({ statements, positions, transactions, contributions, t
   const plan = useMemo(() => {
     if (!input) return null;
     let n = 0;
-    return PBImport.planEeImport({ ...input, remove, holdings: 'reports', uid: () => 'x' + n++, current: { positions, transactions, contributions, tfsaDeposits } });
-  }, [input, remove, positions, transactions, contributions, tfsaDeposits]);
+    return PBImport.planEeImport({ ...input, remove, holdings: 'reports', uid: () => 'x' + n++, current: { positions, transactions, contributions, tfsaDeposits, moneyLines } });
+  }, [input, remove, positions, transactions, contributions, tfsaDeposits, moneyLines]);
+  const flip = id => setRemove(remove.indexOf(id) < 0 ? [...remove, id] : remove.filter(i => i !== id));
+  // Kept deposits should come to about what was spent elsewhere. Much more, and one of them is counted twice.
+  const keeping = plan ? plan.extra.filter(x => remove.indexOf(x.id) < 0).reduce((n, x) => n + (PBCore.convertCcy(x.amount, x.currency, 'ZAR', rates) || 0), 0) : 0;
   const inApp = plan ? plan.compare.filter(c => c.app > 0).length : 0;
   const diffs = plan ? plan.compare.filter(c => !c.agrees).sort((a, b) => (b.app > 0) - (a.app > 0)) : [];
   const changed = diffs.filter(c => c.app > 0).length, absent = diffs.length - changed;
@@ -4462,12 +4466,12 @@ function StatementReview({ statements, positions, transactions, contributions, t
   };
   const faults = a => {
     const mine = book.problems.filter(p => p.account === a.st.account), of = k => mine.filter(p => p.kind === k);
-    const early = [...new Set(of('early').map(p => p.name))], unread = of('unread'), came = of('transfer').reduce((n, p) => n + p.amount, 0);
+    const early = [...new Set(of('early').map(p => p.name))], unread = of('unread');
     return [...new Set(mine.map(p => p.kind))].filter(k => PROBLEMS[k]).map(k => PROBLEMS[k]).concat(
       early.length && !matching ? [`It sells ${early[0]}${early.length > 1 ? ` and ${some(early.length - 1, "other")}` : ''}, bought before it starts, so what you paid is missing. Choose the older report too`] : [],
-      unread.length ? [`${some(unread.length, "line")} Playbook doesn’t know, such as “${unread[0].text}”`] : [],
-      came ? [h(React.Fragment, null, M(came, a.st.ccy), " came from an Easy Equities account that isn’t in these reports")] : []);
+      unread.length ? [`${some(unread.length, "line")} Playbook doesn’t know, such as “${unread[0].text}”`] : []);
   };
+  const cameIn = a => book.problems.filter(p => p.account === a.st.account && p.kind === 'transfer').reduce((n, p) => n + p.amount, 0);
   // A history does not list what you hold, so the counts are checked up to the last statement only.
   const until = book.accounts.filter(a => a.st.checked && a.st.to > a.st.checked).map(a => a.st.checked).sort()[0], bare = book.accounts.filter(a => !a.st.checked);
   const how = m => m.skip ? 'Left out' : m.how === 'sold' ? 'No price history. You’ve sold it, so its buys and sells are kept as they are'
@@ -4504,6 +4508,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
       const bad = faults(a);
       return row(a.st.account, "Easy Equities " + a.st.account,
         h(React.Fragment, null, day(a.st.from), " to ", day(a.st.to), h("br"), some(a.trades.length, "buy or sell", "buys and sells"), ", ", a.holds ? some(a.holds, "holding") : "no holdings", " at the end",
+          cameIn(a) ? h(React.Fragment, null, h("br"), M(cameIn(a), a.st.ccy), " came from an Easy Equities account that isn’t in these reports", book.money.some(m => m.kind === 'other' && m.account === a.st.account) ? ", such as rewards. It counts as profit, not as a deposit" : "") : null,
           bad.map((b, i) => h("span", { key: i, className: "ees-warn" }, b))),
         bad.length || matching ? null : h("span", { className: "ees-ok" }, "Adds up"));
     })),
@@ -4528,22 +4533,28 @@ function StatementReview({ statements, positions, transactions, contributions, t
       list((showDiffs ? diffs : diffs.slice(0, 4)).map(c => row(c.market + c.ticker, c.ticker, c.name, c.app > 0 ? h(React.Fragment, null, Q(c.app), " \u2192 ", Q(c.after)) : h(React.Fragment, null, "None \u2192 ", Q(c.after)))),
         diffs.length > 4 ? linkRow(showDiffs ? "Show fewer" : "Show all " + diffs.length, null, null, () => setShowDiffs(!showDiffs)) : null)) : null,
 
+    plan && plan.lonely.length ? h(React.Fragment, null,
+      head("Holdings the reports don’t have", "Keep the ones you hold with another broker. Turn off any you don’t have, or that are in the reports under another code or account."),
+      list(plan.lonely.map(p => h(React.Fragment, { key: p.id }, switchRow(remove.indexOf(p.id) < 0, p.ticker + " \u00B7 " + p.market,
+        h(React.Fragment, null, Q(p.shares), p.shares === 1 ? " share" : " shares", p.name ? " \u00B7 " + p.name : ""), () => flip(p.id)))))) : null,
+
     plan && plan.extra.length ? h(React.Fragment, null,
-      head("Deposits the reports don’t have", "Keep the ones that went somewhere else, such as Luno. Turn off any you typed in for Easy Equities."),
+      head("Deposits the reports don’t have", "Keep the ones that went somewhere else, such as Luno. Turn off any that went to Easy Equities: the reports have the real ones."),
+      h("div", { className: "sheet-help" + (keeping > plan.elsewhere * 1.1 + 100 ? " ees-warn" : "") }, "You’re keeping ", M(keeping, 'ZAR'), ". What you bought outside Easy Equities came to ", M(plan.elsewhere, 'ZAR'), "."),
       list(plan.extra.concat().map(x => h(React.Fragment, { key: x.id }, switchRow(remove.indexOf(x.id) < 0, M(x.amount, x.currency),
-        day(x.date) + (x.list === 'tfsa' ? ' \u00B7 TFSA' : '') + (x.note ? ' \u00B7 ' + x.note : ''), () => setRemove(remove.indexOf(x.id) < 0 ? [...remove, x.id] : remove.filter(i => i !== x.id))))))) : null,
+        day(x.date) + (x.list === 'tfsa' ? ' \u00B7 TFSA' : '') + (x.note ? ' \u00B7 ' + x.note : ''), () => flip(x.id)))))) : null,
 
     plan ? h(React.Fragment, null,
       head("What will change"),
       list(row('trades', "Buys and sells added", plan.replaced.trades ? `${some(plan.replaced.trades, "entry", "entries")} for the same period will be replaced` : null, plan.added.trades),
-        plan.added.deposits ? row('deposits', "Deposits and withdrawals added", plan.replaced.deposits ? `${plan.replaced.deposits} of them replace ones you logged` : null, plan.added.deposits) : null,
+        plan.added.deposits ? row('deposits', "Deposits and withdrawals added", plan.replaced.deposits ? `${plan.replaced.deposits} of them ${plan.replaced.deposits === 1 ? "replaces one" : "replace ones"} you logged` : null, plan.added.deposits) : null,
         plan.added.tfsa ? row('tfsa', "TFSA deposits added", "The real ones, after fees. Buys no longer count as deposits for this period", plan.added.tfsa) : null,
         plan.split.map(s => row('split' + s.market + s.ticker, `${s.name} ${s.ratio < 1 ? 'combined' : 'split'} its shares`,
           h(React.Fragment, null, "On ", day(s.day), ", after the report. Saved as today’s count: ", Q(s.before), " \u2192 ", Q(s.after)))),
         plan.trimmed.map(t => row('trim' + t.market + t.ticker + t.date, `${t.ticker} buy on ${day(t.date)}`, h(React.Fragment, null, Q(t.shares), " of its shares are in the reports already, so they come off"))))) : null,
 
     totals.length ? h(React.Fragment, null,
-      head("Also in the reports", "Playbook has no place for these yet, so they are only shown here."),
+      head("Dividends and costs", "These go on your Dashboard, under Growth Tracker."),
       list(totals.map(({ a, t }) => row('t' + a.st.account, "Easy Equities " + a.st.account,
         h(React.Fragment, null, t.income > 0.005 ? h(React.Fragment, null, "Dividends ", M(t.income, a.st.ccy), ", less ", M(t.tax, a.st.ccy), " tax", h("br")) : null, "Fees ", M(t.fees, a.st.ccy), t.interest > 0.005 ? h(React.Fragment, null, " \u00B7 Interest ", M(t.interest, a.st.ccy)) : null))))) : null,
 

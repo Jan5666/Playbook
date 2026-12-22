@@ -2117,6 +2117,59 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
           React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo sale")));
     }));
 }
+// The two sheets behind "Dividends and costs". What came in and what went out is in the overall return
+// already, through the shares it bought or didn't buy, so these only show it.
+const COST_LABELS = { broker: "Broker fees", vat: "VAT", levy: "Settlement and levies", tax: "Tax on buying shares", fx: "Currency exchange", deposit: "Instant deposit fees", account: "Account fees" };
+const reportDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function IncomeSheet({ income, displayCurrency, onClose }) {
+  const { fmtCcy, MARKET_LABELS } = window.PBApp;
+  const hidden = PBStore.useSetting('valueHidden');
+  const [all, setAll] = useState(false);
+  const M = (n, ccy) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, ccy || displayCurrency));
+  const row = (key, label, help, value, pct) => React.createElement("div", { key, className: "opt-row" }, optText(label, help),
+    React.createElement("span", { className: "opt-value" }, value), pct == null ? null : React.createElement("span", { className: "opt-pct" }, Math.round(pct) + '%'));
+  const share = n => income.total > 0 ? n / income.total * 100 : null;
+  const shares = income.byShare.filter(x => Math.abs(x.total) >= 0.005), top = all ? shares : shares.slice(0, 10);
+  return React.createElement(Sheet, { title: "Dividends", subtitle: "From your Easy Equities reports, up to " + reportDay(income.to), bodyClass: "income-sheet", onClose },
+    React.createElement("div", { className: "opt-list" },
+      row('cash', "Paid in cash", null, M(income.cash)),
+      income.tax > 0.005 ? row('tax', "Dividend tax held back", null, React.createElement(React.Fragment, null, "\u2212", M(income.tax))) : null,
+      income.shares > 0.005 || income.unpriced ? row('shares', "Paid in shares", "At the price on the day you got them" + (income.unpriced ? ". No price for " + income.unpriced + " of them, so not counted" : ""), M(income.shares)) : null,
+      React.createElement("div", { className: "opt-row is-total" }, optText("Total"), React.createElement("span", { className: "opt-value" }, M(income.total)))),
+    React.createElement("p", { className: "sheet-help" }, "Already part of your overall return, once you bought shares with it. A new report adds what came in since."),
+    React.createElement("div", { className: "sheet-title" }, "By market"),
+    React.createElement("div", { className: "opt-list" }, income.byMarket.map(m => row(m.market, MARKET_LABELS[m.market] || m.market,
+      React.createElement(React.Fragment, null, M(m.cash, m.currency), " in cash", m.tax > 0.005 ? React.createElement(React.Fragment, null, ", less ", M(m.tax, m.currency), " tax") : null,
+        m.shares > 0.005 ? React.createElement(React.Fragment, null, ", ", M(m.shares, m.currency), " in shares") : null), M(m.total), share(m.total)))),
+    React.createElement("div", { className: "sheet-title" }, "By share"),
+    React.createElement("p", { className: "sheet-help" }, "Most first, after tax."),
+    React.createElement("div", { className: "opt-list" }, top.map(x => row(x.key, x.name,
+        [x.ticker, x.markets.map(m => MARKET_LABELS[m] || m).join(' and '), x.payments + (x.payments === 1 ? ' payment' : ' payments')].filter(Boolean).join(' \u00b7 '), M(x.total), share(x.total))),
+      shares.length > 10 ? linkRow(all ? "Show the top 10" : "Show all " + shares.length, null, null, () => setAll(!all)) : null),
+    income.interest > 0.005 || income.other > 0.005 ? React.createElement(React.Fragment, null,
+      React.createElement("div", { className: "sheet-title" }, "Also received"),
+      React.createElement("p", { className: "sheet-help" }, "Not in the total above."),
+      React.createElement("div", { className: "opt-list" },
+        income.interest > 0.005 ? row('interest', "Interest on cash", null, M(income.interest)) : null,
+        income.other > 0.005 ? row('other', "From another Easy Equities account", "Such as rewards", M(income.other)) : null)) : null);
+}
+function CostsSheet({ costs, displayCurrency, fromReports, onClose }) {
+  const { fmtCcy, MARKET_LABELS } = window.PBApp;
+  const hidden = PBStore.useSetting('valueHidden');
+  const M = (n, ccy) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, ccy || displayCurrency));
+  const row = (key, label, help, value, pct) => React.createElement("div", { key, className: "opt-row" }, optText(label, help),
+    React.createElement("span", { className: "opt-value" }, value), pct == null ? null : React.createElement("span", { className: "opt-pct" }, Math.round(pct) + '%'));
+  const share = n => costs.total > 0 ? n / costs.total * 100 : null;
+  return React.createElement(Sheet, { title: "Transaction costs", subtitle: fromReports ? "From your imports, up to " + reportDay(costs.to) : "From your Luno imports", bodyClass: "costs-sheet", onClose },
+    React.createElement("div", { className: "opt-list" },
+      costs.byType.map(x => row(x.type, COST_LABELS[x.type] || "Other", x.type === 'account' ? "Cash management, live prices and other charges" : null, M(x.total), share(x.total))),
+      React.createElement("div", { className: "opt-row is-total" }, optText("Total"), React.createElement("span", { className: "opt-value" }, M(costs.total)))),
+    React.createElement("p", { className: "sheet-help" }, fromReports ? "Already taken off your overall return. The profit on each holding and each sale leaves them out."
+      : "Easy Equities costs show here once you import its reports."),
+    React.createElement("div", { className: "sheet-title" }, "By market"),
+    React.createElement("div", { className: "opt-list" }, costs.byMarket.map(m => row(m.market, MARKET_LABELS[m.market] || m.market,
+      m.traded > 0 ? React.createElement(React.Fragment, null, "Buying and selling cost ", (m.onTrades / m.traded * 100).toFixed(2), "% of ", M(m.traded, m.currency), " traded") : null, M(m.total), share(m.total)))));
+}
 function DashboardView(_ref6) {
   const { Icon, fmt, fmtCcy, fmtCcySigned, computeFxSnapshot, fmtNum } = window.PBApp;
   const ContributionModal = PBModals.ContributionModal;
@@ -2126,6 +2179,7 @@ function DashboardView(_ref6) {
     onOpenDetail,
     contributions,
     tfsaDeposits,
+    moneyLines,
     onAddContribution,
     onRemoveContribution,
     onImportContributions,
@@ -2284,6 +2338,9 @@ function DashboardView(_ref6) {
       unknown: sales.filter(x => x.profit == null).length,
       open: buys.filter(b => !b.answered).length };
   }, [transactions, contributions, positions, rates, displayCurrency]);
+  const [moneySheet, setMoneySheet] = useState(null);   // 'income' | 'costs'
+  const income = useMemo(() => PBCore.incomeSummary(moneyLines, displayCurrency, rates), [moneyLines, displayCurrency, rates]);
+  const costs = useMemo(() => PBCore.costSummary(transactions, moneyLines, displayCurrency, rates), [transactions, moneyLines, displayCurrency, rates]);
   const overallReturn = totalValue + salesInfo.cash - totalContribDisplay;
   const overallReturnPct = totalContribDisplay > 0 ? (overallReturn / totalContribDisplay * 100) : 0;
   // Spent more than the deposits and sales on record can explain: the profit is made up of
@@ -2401,6 +2458,13 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "opt-list" },
               salesInfo.unknown < salesInfo.sales.length ? moneyRow('p', salesInfo.profit >= 0 ? "Profit" : "Loss", salesInfo.profit >= 0, fmtCcySigned(salesInfo.profit, displayCurrency), null, valueHidden) : null,
               salesInfo.unknown ? linkRow(salesInfo.unknown === 1 ? "1 sale left out" : salesInfo.unknown + " sales left out", "Their cost isn't known yet", null, () => setShowSales(true)) : null)),
+          (income.count > 0 || costs.total > 0) && React.createElement("div", { className: "growth-stat" },
+            React.createElement("div", { className: "growth-stat-header" },
+              React.createElement("div", { className: "growth-stat-label" }, income.count > 0 ? "Dividends and costs" : "Costs"),
+              React.createElement("div", { className: "growth-stat-sub" }, "already in overall return")),
+            React.createElement("div", { className: "opt-list" },
+              income.count > 0 ? linkRow("Dividends", "After tax", React.createElement("span", { className: "opt-value text-up" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcySigned(income.total, displayCurrency)), () => setMoneySheet('income')) : null,
+              costs.total > 0 ? linkRow("Transaction costs", null, React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcySigned(-costs.total, displayCurrency)), () => setMoneySheet('costs')) : null)),
           React.createElement("div", { className: "growth-stat" },
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Position P/L"),
@@ -2410,6 +2474,8 @@ function DashboardView(_ref6) {
               currencyGroups.map(g => moneyRow(g.code, g.label, g.pnl >= 0, (g.pnl >= 0 ? '+' : '\u2212') + fmt(Math.abs(g.pnl), g.fmtMarket), g.pnlPct, valueHidden)),
               positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
       showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
+      moneySheet === 'income' ? React.createElement(IncomeSheet, { income, displayCurrency, onClose: () => setMoneySheet(null) }) : null,
+      moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
       // Contribution history modal
       showContribHistory && React.createElement(Sheet, { title: "Transaction History", subtitle: "All deposits and withdrawals", bodyClass: "cash-sheet", onClose: () => setShowContribHistory(false) },
         tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },

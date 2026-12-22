@@ -119,6 +119,10 @@ function applyBackup(payload) {
     }
     if (Object.keys(keys).length === 0) return -1;
   }
+  // Holdings from before a report import: its dividends and costs belong to the book being replaced.
+  if (keys['pb.positions.v2'] !== undefined && keys['pb.moneyLines.v1'] === undefined) {
+    try { localStorage.removeItem('pb.moneyLines.v1'); } catch (_e) {}
+  }
   let n = 0;
   for (const k in keys) {
     if (!k.startsWith(BACKUP_PREFIX)) continue;
@@ -2376,7 +2380,7 @@ function usePushBackend(pushBackend, setPushBackend, alerts, notifPerm) {
 // never the real one. Frozen so nothing can mutate the shared fallback.
 const EMPTY_DEMO = Object.freeze({
   positions: Object.freeze([]), watchlist: Object.freeze([]), contributions: Object.freeze([]),
-  transactions: Object.freeze([]), tfsaDeposits: Object.freeze([])
+  transactions: Object.freeze([]), tfsaDeposits: Object.freeze([]), moneyLines: Object.freeze([])
 });
 // Owns positions/watchlist/contributions/alerts + CRUD. fxRates is needed for
 // purchase-date FX resolution. Mutators return { ok, code, ...data } outcomes
@@ -2408,6 +2412,7 @@ function usePortfolio(fxRates) {
   // editable/removable so the user can correct double-counts.
   const tfsaDeposits = PBStore.useCollection('tfsaDeposits');
   const setTfsaDeposits = useCallback(v => PBStore.setCollection('tfsaDeposits', v), []);
+  const moneyLines = PBStore.useCollection('moneyLines');
   // Background-resolved sectors for holdings the static map can't classify,
   // keyed "MARKET:TICKER" → { sector, industry, at }. Persisted so the dashboard
   // allocation stays accurate across reloads without re-fetching.
@@ -2706,6 +2711,8 @@ function usePortfolio(fxRates) {
     setPositions(res.positions);
     setTransactions(res.transactions);
     if (res.removed.length) setTfsaDeposits(res.tfsaDeposits);
+    // Shares that came instead of a dividend are in the dividend total too.
+    if (tx.source === 'ee' && !tx.price) PBStore.setCollection('moneyLines', (PBStore.getCollection('moneyLines') || []).filter(m => !(m.shares && m.market === tx.market && m.ticker === tx.ticker && m.date === tx.date)));
     const need = res.needsRate;
     if (need && need.date) fetchHistoricalFx(need.date, need.currency).then(rate => {
       if (rate > 0) setPositions(prev => prev.map(p => p.id === need.id ? { ...p, fxRateAtCost: rate } : p));
@@ -2745,11 +2752,12 @@ function usePortfolio(fxRates) {
   // worked out again from the live store, so anything logged while it was open is kept.
   const importStatements = async (args) => {
     const get = k => PBStore.getCollection(k) || [];
-    const plan = PBImport.planEeImport({ ...args, uid, current: { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits') } });
+    const plan = PBImport.planEeImport({ ...args, uid, current: { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits'), moneyLines: get('moneyLines') } });
     setPositions(plan.positions);
     setTransactions(plan.transactions);
     setContributions(plan.contributions);
     setTfsaDeposits(plan.tfsaDeposits);
+    PBStore.setCollection('moneyLines', plan.moneyLines);
     return { ok: true, code: 'statements-imported', trades: plan.added.trades, deposits: plan.added.deposits + plan.added.tfsa };
   };
   const updatePosition = async (id, updates) => {
@@ -2996,6 +3004,7 @@ function usePortfolio(fxRates) {
     contributions: inPreview ? DEMO.contributions : contributions, setContributions,
     transactions: inPreview ? DEMO.transactions : transactions, setTransactions,
     tfsaDeposits: inPreview ? DEMO.tfsaDeposits : tfsaDeposits, setTfsaDeposits,
+    moneyLines: inPreview ? EMPTY_DEMO.moneyLines : moneyLines,
     sectorCache, setSectorCache,
     sectorWeights, setSectorWeights, setSectorWeightsFor,
     previewLoadError,
@@ -3271,6 +3280,9 @@ const PORTFOLIO_SCHEMA = [
   { name: 'transactions',    key: 'pb.transactions.v1',    default: [] },
   { name: 'contributions',   key: 'pb.contributions.v1',   default: [] },
   { name: 'tfsaDeposits',    key: 'pb.tfsa.deposits.v1',   default: [] },
+  // Dividends, interest and the costs that belong to no trade, from the broker's reports
+  // (PBCore.incomeSummary / costSummary). Shown on the Dashboard; never part of a return.
+  { name: 'moneyLines',      key: 'pb.moneyLines.v1',      default: [] },
   // TFSA contribution-planner state. User-ENTERED planning data, not view-local UI
   // state: target weights per holding and the amount being allocated. Both were
   // written through raw usePersistedState from pb-views.js, so they rode cloud backup
@@ -3472,7 +3484,7 @@ function App() {
   // Reactive reads pass straight through — they must change every render.
   const {
     positions, watchlist, watchlistGroups, alerts, contributions, transactions,
-    tfsaDeposits, sectorCache, sectorWeights, previewLoadError, inPreview,
+    tfsaDeposits, moneyLines, sectorCache, sectorWeights, previewLoadError, inPreview,
   } = _p;
   const splitEvents = useSplitEvents(positions, inPreview);
   // Stable-identity action wrappers (built once) so memo'd leaves skip re-render on
@@ -3906,7 +3918,8 @@ function App() {
         const payload = JSON.parse(e.target.result);
         const holds = backupSummary(payload);
         if (!holds) { toast('Invalid backup file'); return; }
-        if (!window.confirm(`Restore this backup? It replaces what is on this device now:\n\n${holds}\n\nAnything the file does not contain stays as it is. This can't be undone, so save a backup first if you are not sure.`)) return;
+        const cleared = (PBStore.getCollection('moneyLines') || []).length > 0 && !(payload.keys && payload.keys['pb.moneyLines.v1']);
+        if (!window.confirm(`Restore this backup? It replaces what is on this device now:\n\n${holds}\n\n${cleared ? 'It was made before you imported reports, so the dividends and costs from them are cleared. Anything else' : 'Anything'} the file does not contain stays as it is. This can't be undone, so save a backup first if you are not sure.`)) return;
         const n = applyBackup(payload);
         if (n < 0) { toast('Invalid backup file'); return; }
         // The simplest, race-free way to adopt a wholesale restore is to let every
@@ -3955,6 +3968,7 @@ function App() {
       onOpenDetail: openDetail,
       contributions: contributions,
       tfsaDeposits: tfsaDeposits,
+      moneyLines: moneyLines,
       onAddContribution: addContribution,
       onRemoveContribution: removeContribution,
       onImportContributions: importContributions,

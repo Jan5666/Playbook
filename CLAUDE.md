@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (74)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (75)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement
@@ -709,6 +709,9 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Easy Equities has a second export, "Transaction history"** (date, comment, amount; no account, trade numbers or holdings).
   `_eesHistory` gives it the statement's shape. Each day comes from ONE report (`_eesJoin`: statement first), so overlapping files never
   count twice, and importing them again in any order gives the same records. Keep it so: `ee-statement.test.mjs` H8-H21.
+- **Dividends and costs are shown, never added to a return** (`pb.moneyLines.v1` + `costs` on a trade; `PBCore.incomeSummary` / `costSummary`). Overall
+  Return already has them, through the shares a dividend bought and a fee didn't. Shares paid instead of a dividend count at that day's close
+  (`worth`). Anything that removes a trade paid that way must remove its line too. `dividends-costs.test.mjs`.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in

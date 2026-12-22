@@ -8,7 +8,7 @@ process.env.TZ = 'Africa/Johannesburg';
 import { readFileSync } from 'node:fs';
 import PBCore from '../../pb-core.js';
 import PBImport from '../../pb-import.js';
-const { parseEeStatement, eeForAccount, buildEeBook, eeListings, eeAfterMatch, eeSearchName, eePriceFit, matchEeListing, planEeImport } = PBImport;
+const { parseEeStatement, eeForAccount, buildEeBook, eeListings, eeAfterMatch, eeSearchName, eePriceFit, eeFreeCloses, matchEeListing, planEeImport } = PBImport;
 
 let failures = 0;
 const ok = (n, c, got) => { console.log(`${c ? '  ok  ' : ' FAIL '} ${n}${c ? '' : '  — got ' + JSON.stringify(got)}`); if (!c) failures++; };
@@ -87,7 +87,7 @@ const daily = { ZAR: [{ day: '2023-12-01', close: 18 }] };   // R18 to the dolla
 let ids = 0;
 const plan = (statements, x = {}) => planEeImport({ book: buildEeBook(statements, x.pools), listings, daily, rates, holdings: 'reports', today: '2025-01-05', nowIso: '2025-01-05T08:00:00Z', uid: () => 'n' + ++ids, ...x });
 const pos = (p, t) => p.positions.find(x => x.ticker === t);
-const lists = p => ({ positions: p.positions, transactions: p.transactions, contributions: p.contributions, tfsaDeposits: p.tfsaDeposits });
+const lists = p => ({ positions: p.positions, transactions: p.transactions, contributions: p.contributions, tfsaDeposits: p.tfsaDeposits, moneyLines: p.moneyLines });
 
 console.log('A. Reading the file');
 {
@@ -391,6 +391,55 @@ console.log('H. The transaction history');
   ok('H30 nothing found: one more search with the first two words', JSON.stringify(asked) === '["Iota Heavy Works Limited","Iota Heavy"]', asked);
   const code = async name => (await matchEeListing({ ...l, name }, io)).ticker;
   ok('H31 two sold funds of one house get two codes', await code('Example House Global Equity Feeder Fund') !== await code('Example House Global Balanced Feeder Fund'));
+}
+
+console.log('J. Dividends and costs');
+{
+  const lines = full.moneyLines, kind = k => lines.filter(m => m.kind === k);
+  const [d] = kind('dividend');
+  ok('J1 a dividend and its tax are one line, on the share', kind('dividend').length === 1 && d.amount === 30 && d.tax === 6 && d.ticker === 'ALM' && d.market === 'JSE' && d.currency === 'ZAR' && d.date === '2024-09-10' && d.source === 'ee', kind('dividend'));
+  ok('J2 a trade carries its own costs', JSON.stringify(full.transactions.find(t => t.ref === '101').costs) === '{"broker":2.5}', full.transactions.find(t => t.ref === '101'));
+  ok('J3 a cost of no trade is a line, with its VAT', JSON.stringify(kind('cost').map(m => [m.market, m.type, m.amount])) === '[["TFSA","deposit",20.01]]', kind('cost'));
+  const cost = m => full.transactions.filter(t => t.market === m).reduce((n, t) => n + Object.values(t.costs || {}).reduce((a, b) => a + b, 0), 0) + kind('cost').filter(x => x.market === m).reduce((n, x) => n + x.amount, 0);
+  ok('J4 together they are every cost in the reports', near(cost('JSE'), 7.5) && near(cost('TFSA'), 22) && near(cost('US'), 0.5), [cost('JSE'), cost('TFSA'), cost('US')]);
+  const E = [cash('2024-01-08', 'EE-1', 'Bank Deposit', 1000), { ...trade(1, '2024-01-09', 'Epsilon Limited', 'buy', 10, 5000, 2), also: [['Securities Transfer Tax', -1.25]] },
+    cash('2024-01-31', 'Interest', 'Interest on Uninvested Funds', 1.1), cash('2024-02-20', 'Epsilon Limited-Special Dividends @10', 'Special Dividends', 1), cash('2024-02-20', 'Epsilon Limited-Dividends @10', 'Dividends', 2),
+    corp(5, '2024-03-02', 'EPS', 'Epsilon Limited', 'buy', 0.5, 0, 'Dividend Option'), cash('2024-04-01', 'Theta PLC-Foreign Dividends @1', 'Foreign Dividends', 4), cash('2024-05-01', 'Forex Transfer @ 0.055', 'Forex Transfer In', 15)];
+  const st = read([['ZAR', E], ['USD', USD.slice(0, 0).concat(cash('2024-01-08', 'EE-1', 'Bank Deposit', 5))]]), book = buildEeBook(st), l = eeListings(book).find(x => x.name === 'Epsilon Limited');
+  const worth = eeFreeCloses(l, [{ day: '2024-02-28', close: 48 }, { day: '2024-03-01', close: 52 }, { day: '2024-03-04', close: 99 }]);
+  ok('J5 shares instead of a dividend: the last close up to that day', JSON.stringify([l.free, worth]) === '[["2024-03-02"],{"2024-03-02":52}]' && JSON.stringify(eeFreeCloses(l, [{ day: '2024-01-01', close: 9 }])) === '{}', [l.free, worth]);
+  const eps = { 'JSE|Epsilon Limited': { ticker: 'EPS', name: 'Epsilon', worth } };
+  const p = plan(st, { listings: eps }), of = k => p.moneyLines.filter(m => m.kind === k);
+  ok('J6 ...is a dividend worth that much, not cash', of('dividend').some(m => m.shares === 0.5 && m.worth === 26 && m.amount === 0 && m.ticker === 'EPS'), of('dividend'));
+  ok('J7 a special and a normal dividend on one day are one payment', of('dividend').filter(m => m.date === '2024-02-20').length === 1 && of('dividend').find(m => m.date === '2024-02-20').amount === 3);
+  ok('J8 a dividend on a share it can\'t place keeps its name', of('dividend').some(m => m.name === 'Theta PLC' && !m.ticker && m.amount === 4));
+  ok('J9 interest, and money the other account didn\'t send (rewards)', near(of('interest')[0].amount, 1.1) && of('other').length === 1 && of('other')[0].amount === 15, p.moneyLines);
+  ok('J10 tax on the trade is told from the broker\'s fee', JSON.stringify(p.transactions.find(t => t.ref === '1').costs) === '{"broker":2,"tax":1.25}', p.transactions[0]);
+  const alone = plan(st.slice(0, 1), { listings: eps });
+  ok('J11 without the other account it can\'t be known, so it isn\'t called one', !alone.moneyLines.some(m => m.kind === 'other') && alone.contributions.length === 1);
+  ok('J12 ...and an import that can\'t know leaves what a fuller one found', same(plan(st.slice(0, 1), { listings: eps, current: lists(p) }).moneyLines, p.moneyLines));
+  const blind = plan(st, { listings: { 'JSE|Epsilon Limited': { ticker: 'EPS', name: 'Epsilon' } }, current: lists(p) });
+  ok('J13 no price this time: the worth from last time stays', same(blind.moneyLines, p.moneyLines));
+  ok('J14 an import that covers part of it leaves the rest', plan(read([['ZAR', E]], '2024-03-15', TO), { listings: eps, current: lists(p) }).moneyLines.filter(m => m.date < '2024-03-15').length === p.moneyLines.filter(m => m.date < '2024-03-15').length);
+}
+{
+  // The new report first, the old one after it. The app has less than the two together, which is not a double entry.
+  const zeta = (n, day) => trade(n, day, 'Zeta Limited', 'buy', 1.00004, 2000);   // a history has 1.0000 of it
+  const H = [cash('2024-01-08', 'EE-1', 'Bank Deposit', 1000), trade(1, '2024-02-02', 'Epsilon Limited', 'buy', 5, 5000), zeta(2, '2024-08-05'), zeta(3, '2024-08-06'), zeta(4, '2024-08-07'),
+    { ...trade(5, '2024-09-02', 'Epsilon Limited', 'buy', 2, 6000, 1), also: [['Securities transfer tax and administration', -0.3]] }, trade(6, '2024-11-02', 'Zeta Limited', 'sell', 3.00012, 2500)];
+  const L = { 'JSE|Epsilon Limited': { ticker: 'EPS', name: 'Epsilon' }, 'JSE|Zeta Limited': { ticker: 'ZET', name: 'Zeta' } };
+  const old = parseEeStatement(statement('ZAR', H, FROM, '2024-08-20')), late = parseEeStatement(history(H, '2024-08-01', TO)), go = (s, current) => plan(s, { listings: L, current });
+  const both = go([old, late]), later = go([old], lists(go([late])));
+  ok('J15 newest first, then the older one: no buy is cut', !later.trimmed.length && near(pos(later, 'EPS').shares, 7) && near(pos(both, 'EPS').shares, 7) && later.transactions.length === 6 && both.transactions.length === 6, [later.trimmed, later.positions]);
+  ok('J15b ...and what was sold out in a rounded count stays sold out', !pos(later, 'ZET') && !pos(both, 'ZET'), later.positions);
+}
+{
+  const cur = { positions: [{ id: 'q', ticker: 'GMT', market: 'JSE', shares: 5, costBasis: 50 }, { id: 'b', ticker: 'BTC', market: 'CRYPTO', shares: 1, costBasis: 5 }],
+    transactions: [{ id: 'x', type: 'buy', ticker: 'GMT', market: 'JSE', shares: 5, price: 50, date: '2024-08-07' }, { id: 'y', type: 'buy', ticker: 'BTC', market: 'CRYPTO', currency: 'ZAR', shares: 1, price: 900, fromSales: 100, date: '2024-08-07' }] };
+  const p = plan(read(ALL), { current: cur }), out = plan(read(ALL), { current: cur, remove: ['q'] });
+  ok('J16 a holding no report has is asked about, and kept', JSON.stringify(p.lonely.map(x => x.id)) === '["q"]' && p.positions.some(x => x.id === 'q') && p.transactions.some(t => t.id === 'x'), p.lonely);
+  ok('J17 ...unless told to take it out, with its history', !out.positions.some(x => x.id === 'q') && !out.transactions.some(t => t.id === 'x') && out.positions.some(x => x.id === 'b'));
+  ok('J18 what the deposits kept should come to: new money spent outside the reports', p.elsewhere === 1050 && out.elsewhere === 800, [p.elsewhere, out.elsewhere]);
 }
 
 console.log('I. Wiring');

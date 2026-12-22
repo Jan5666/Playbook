@@ -191,6 +191,25 @@ test('restore leaves untouched local keys alone (skip-set caches survive)', () =
   assert.equal(device.localStorage.getItem('theme'), 'light', 'foreign keys are untouched');
 });
 
+test('dividends and costs from a report go with the book they came with', () => {
+  const lines = '[{"id":"a","kind":"dividend","amount":5}]';
+  const { gatherBackup } = load(seedRealistic());
+  const before = gatherBackup();   // made before any report was imported
+  const device = load({ 'pb.moneyLines.v1': lines });
+  device.applyBackup(before);
+  assert.equal(device.localStorage.getItem('pb.moneyLines.v1'), null, 'cleared by a book that never had them');
+  const legacy = load({ 'pb.moneyLines.v1': lines });
+  legacy.applyBackup({ positions: [] });
+  assert.equal(legacy.localStorage.getItem('pb.moneyLines.v1'), null, 'also by an old flat export');
+  const settings = load({ 'pb.moneyLines.v1': lines });
+  settings.applyBackup({ keys: { 'pb.theme.v2': '"dark"' } });
+  assert.equal(settings.localStorage.getItem('pb.moneyLines.v1'), lines, 'a file without holdings leaves them');
+  const after = load({ ...seedRealistic(), 'pb.moneyLines.v1': lines }).gatherBackup();
+  const fresh = load({});
+  fresh.applyBackup(after);
+  assert.equal(fresh.localStorage.getItem('pb.moneyLines.v1'), lines, 'and a backup that has them brings them back');
+});
+
 // ─── applyBackup: legacy (v3) flat format ────────────────────────────────────
 
 test('applyBackup migrates every LEGACY_KEY_MAP field from a flat v3 export', () => {
