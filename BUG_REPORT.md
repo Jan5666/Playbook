@@ -10,6 +10,29 @@ at iPhone size (402x874), plus 320 px and desktop. Quotes were live from Yahoo; 
 - **LIKELY**: seen, but part of the cause could not be proven from here.
 - Severity: **HIGH** = wrong money, lost trust in a number, or a broken promise. **MEDIUM** = wrong or misleading, limited reach. **LOW** = annoyance or cosmetic.
 
+## Fixed so far
+
+**22 December 2026: #1, #2, #5, #6** (cache `playbook-shell-v135`). #6 also needs a Worker redeploy
+(`cd backend && npx wrangler deploy`) before background alerts stop checking the wrong instrument.
+Two faults behind #5 were not in this report: messages appeared *behind* the alert popup, and a message
+shown about 3 seconds after another one was already faded out. Both are fixed.
+Existing duplicate rows combine at the next launch. Amounts already saved 1,000 times too small are **not**
+repaired: the app cannot tell them from real small numbers, so check them by hand.
+
+**22 December 2026: #13, #16, #12** (cache `playbook-shell-v136`).
+- **#13**: 2027 dates for the Fed, ECB, BoE, BoJ and SARB. The Fed moved its last 2027 decision to 17 November
+  and made October a strategy meeting with no rate decision.
+- **#16**: renamed: MMC to MRSH, LSE to LSEG, PHNX to SDLF, AMS to VAL, RMI to OUT, PORS to P911, STM to STMPA.
+  Removed, because they left the index: AHT, CRH, GLPG. The Dow list is current (GOOGL, SHW and CRM in; VZ, DOW
+  and WBA out). Two more had stopped trading since: Magellan (MFG) is now BJY, and Covestro (1COV) was bought out.
+- **#12**: also hidden now: the stock card's position, deposit and trade history, the TFSA room, and the
+  allocation popup. All of them still showed amounts. Percentages, prices and average cost stay readable.
+
+**New, not fixed (#33, MEDIUM):** some add-ticker suggestions have no price on Yahoo, so picking one gives a holding
+with no price. Crypto: UNI, MATIC, APT, SUI, GRT, PEPE, RNDR, STX, IMX. JSE and TFSA: DIVTRX, STXID. ASX: APT.
+
+**Next in the suggested order:** 11, 9, 8, 10, 7, then 3 and 4.
+
 ## Summary
 
 | # | Severity | Area | Problem |

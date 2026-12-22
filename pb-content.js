@@ -92,48 +92,55 @@ const INDICATOR_INFO = {
   }
 };
 
-// Scheduled 2026 central-bank decision days + recurring data, as an offline
-// baseline. Dates are published a year ahead; refresh this list annually. When a
-// Perplexity key is set, live AI events are merged in and take precedence.
-const BUILTIN_MACRO_2026 = [
-  { date: '2026-01-28', title: 'FOMC rate decision', type: 'Fed' },
-  { date: '2026-03-18', title: 'FOMC rate decision + projections', type: 'Fed' },
-  { date: '2026-04-29', title: 'FOMC rate decision', type: 'Fed' },
-  { date: '2026-06-17', title: 'FOMC rate decision + projections', type: 'Fed' },
-  { date: '2026-07-29', title: 'FOMC rate decision', type: 'Fed' },
-  { date: '2026-09-16', title: 'FOMC rate decision + projections', type: 'Fed' },
-  { date: '2026-10-28', title: 'FOMC rate decision', type: 'Fed' },
-  { date: '2026-12-09', title: 'FOMC rate decision + projections', type: 'Fed' },
-  { date: '2026-01-23', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-03-19', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-04-28', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-06-16', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-07-31', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-09-18', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-10-30', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-12-18', title: 'Bank of Japan policy decision', type: 'BOJ' },
-  { date: '2026-01-29', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-03-12', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-04-30', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-06-04', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-07-16', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-09-10', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-10-29', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-12-17', title: 'ECB monetary policy decision', type: 'ECB' },
-  { date: '2026-02-05', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-03-19', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-05-07', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-06-18', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-08-06', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-09-17', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-11-05', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-12-17', title: 'Bank of England Bank Rate decision', type: 'BOE' },
-  { date: '2026-01-29', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
-  { date: '2026-03-19', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
-  { date: '2026-05-21', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
-  { date: '2026-07-23', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
-  { date: '2026-09-17', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
-  { date: '2026-11-19', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' }
+// Scheduled central-bank decision days, as an offline baseline. Each date is the
+// day the decision is ANNOUNCED (day two of a two-day meeting). When a Perplexity
+// key is set, live AI events are merged in and take precedence.
+//
+// 2027 dates checked 2026-12-22 against each bank's own published schedule. The Fed
+// revised its 2027 calendar on 12 Nov 2026: October is a strategy meeting with no
+// rate decision, and the last decision moved from December to 17 November.
+//
+// Add the next year's dates every autumn. content.test.mjs goes red once the newest
+// date is less than 45 days away, because past that the list starts showing empty.
+const BUILTIN_MACRO = [
+  { date: '2027-01-27', title: 'FOMC rate decision', type: 'Fed' },
+  { date: '2027-03-17', title: 'FOMC rate decision + projections', type: 'Fed' },
+  { date: '2027-04-28', title: 'FOMC rate decision', type: 'Fed' },
+  { date: '2027-06-09', title: 'FOMC rate decision + projections', type: 'Fed' },
+  { date: '2027-07-28', title: 'FOMC rate decision', type: 'Fed' },
+  { date: '2027-09-15', title: 'FOMC rate decision + projections', type: 'Fed' },
+  { date: '2027-10-27', title: 'FOMC strategy meeting (no rate decision)', type: 'Fed' },
+  { date: '2027-11-17', title: 'FOMC rate decision + projections', type: 'Fed' },
+  { date: '2027-01-22', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-03-18', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-04-28', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-06-11', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-07-22', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-09-22', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-10-29', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-12-17', title: 'Bank of Japan policy decision', type: 'BOJ' },
+  { date: '2027-02-04', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-03-18', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-04-29', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-06-10', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-07-22', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-09-09', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-10-28', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-12-16', title: 'ECB monetary policy decision', type: 'ECB' },
+  { date: '2027-02-04', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-03-18', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-04-29', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-06-17', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-07-29', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-09-16', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-11-04', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-12-16', title: 'Bank of England Bank Rate decision', type: 'BOE' },
+  { date: '2027-01-28', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
+  { date: '2027-03-18', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
+  { date: '2027-05-27', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
+  { date: '2027-07-22', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
+  { date: '2027-09-29', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' },
+  { date: '2027-11-25', title: 'SARB MPC rate decision (South Africa)', type: 'SARB' }
 ];
 
   // The Rules tab's content (RULES: trim rules, thesis-break triggers, SA tax-year
@@ -6237,5 +6244,5 @@ function logoFor(ticker, market) {
   return entry;
 }
 
-return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO_2026, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, LOGO_MANIFEST, logoFor };
+return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, LOGO_MANIFEST, logoFor };
 });

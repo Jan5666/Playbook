@@ -67,7 +67,7 @@ You must reopen from the home-screen icon, not Safari. iOS 16.4 or newer require
 
 - **Prices**: Yahoo Finance chart API via multiple CORS proxies (corsproxy.io, allorigins, codetabs). JSE tickers use `.JO` suffix with automatic cents→rand conversion.
 - **News**: Yahoo Finance RSS via api.rss2json.com (free tier, subject to rate limits).
-- **Hot Topics**: Perplexity (`sonar`) for the live earnings calendar, macro events and market-moving news when an API key is set (Alerts → AI news); always falls back to a built-in 2026 central-bank calendar and any earnings dates already cached for your holdings. The central-bank dates are scheduled a year ahead — refresh `BUILTIN_MACRO_2026` in `app.js` annually.
+- **Hot Topics**: Perplexity (`sonar`) for the live earnings calendar, macro events and market-moving news when an API key is set (Alerts → AI news); always falls back to a built-in 2027 central-bank calendar and any earnings dates already cached for your holdings. The central-bank dates are scheduled a year ahead — add the next year to `BUILTIN_MACRO` in `pb-content.js` every autumn.
 
 ## Your data
 

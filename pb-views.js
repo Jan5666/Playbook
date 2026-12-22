@@ -2406,17 +2406,17 @@ function DashboardView(_ref6) {
                 React.createElement("div", { key: c.id || i, className: "transaction-row" },
                   React.createElement("div", { className: "transaction-info" },
                     React.createElement("div", { className: "transaction-date" }, new Date(c.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })),
-                    c.usdLanded ? React.createElement("div", { className: "transaction-note" },
+                    c.usdLanded ? React.createElement("div", { className: "transaction-note" + (valueHidden ? " val-blur" : "") },
                       "→ $" + c.usdLanded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " landed"
                       + (c.fxRateAtContrib ? " · " + (CURRENCY_SYMBOLS[c.currency] || '') + c.fxRateAtContrib.toFixed(2) + "/$" : "")) : null,
                     c.note && React.createElement("div", { className: "transaction-note" }, c.note)),
-                  React.createElement("div", { className: `transaction-amount ${c.amount >= 0 ? 'up' : 'down'}` },
+                  React.createElement("div", { className: `transaction-amount ${c.amount >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
                     (c.amount >= 0 ? '+' : '\u2212') + (CURRENCY_SYMBOLS[c.currency] || '') + Math.abs(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
                   React.createElement("button", { className: "btn btn-ghost btn-xs", onClick: () => { onRemoveContribution(c.id); } },
                     React.createElement(Icon, { name: "x", size: 10 })))),
             React.createElement("div", { className: "transaction-summary" },
               React.createElement("span", null, "Total: "),
-              React.createElement("span", { className: "mono" }, fmtCcy(totalContribDisplay, displayCurrency)))))),
+              React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)))))),
       // Transaction history modal
       showTxHistory && (() => {
         const txMarkets = ['all', ...Array.from(new Set(transactions.map(t => t.market)))];
@@ -2458,10 +2458,11 @@ function DashboardView(_ref6) {
                         React.createElement("span", { style: { fontWeight: 600, fontSize: 13 } }, tx.ticker),
                         React.createElement("span", { className: "market-badge" }, tx.market)),
                       React.createElement("div", { className: "text-xs text-dim" },
-                        isFee ? [tx.shares, ' ', tx.ticker, ' taken as a fee'] : [tx.shares, unit, ccy, fmtNum(tx.price)],
+                        React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, tx.shares),
+                        isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, fmtNum(tx.price)],
                         tx.notes ? ' \xB7 ' + tx.notes : '')),
                     React.createElement("div", { style: { textAlign: 'right' } },
-                      React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` },
+                      React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
                         isFee ? '-' + tx.shares + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),
                       React.createElement("div", { className: "text-xs text-dim" },
                         new Date(tx.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }))));
@@ -2563,7 +2564,7 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
   // viewCcy: optional currency to SHOW the row's money in (the Holdings tab's
   // spot-rate flip). The row still values itself in its cost currency below;
   // only the printed value and gain are re-expressed, at today's rate.
-  let { position: p, market, quote: q, rates, showExt, viewCcy, onOpenDetail, onBuyPosition, onSellPosition, onEditPosition } = _refHR;
+  let { position: p, market, quote: q, rates, showExt, viewCcy, valueHidden, onOpenDetail, onBuyPosition, onSellPosition, onEditPosition } = _refHR;
   // Buy/Sell/Edit are collapsed behind the trailing chevron. Row-local state: the
   // rows are React.memo'd on props, so this neither leaks nor defeats the memo.
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -2665,11 +2666,11 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
     // .holding-gl-amt) so the row has one primary figure, not two competing ones —
     // the colours are what keep the P/L readable at a glance.
     React.createElement("div", { className: "row-right" },
-      React.createElement("div", { className: "holding-value mono" }, marketValue != null ? fmtCcy(inShow(marketValue), showCcy) : "—"),
+      React.createElement("div", { className: "holding-value mono" + (valueHidden ? " val-blur" : "") }, marketValue != null ? fmtCcy(inShow(marketValue), showCcy) : "—"),
       React.createElement("div", { className: "holding-gl" },
         gain != null
           ? React.createElement(React.Fragment, null,
-              React.createElement("div", { className: `holding-gl-amt mono ${gainUp ? 'text-up' : 'text-down'}` },
+              React.createElement("div", { className: `holding-gl-amt mono ${gainUp ? 'text-up' : 'text-down'}` + (valueHidden ? " val-blur" : "") },
                 (gainUp ? '+' : '−') + fmtCcy(inShow(gain), showCcy)),
               growthPct != null ? React.createElement("div", { className: `holding-gl-pct mono ${gainUp ? 'text-up' : 'text-down'}` },
                 (gainUp ? '+' : '') + growthPct.toFixed(2) + '%') : null)
@@ -3081,6 +3082,7 @@ function CurrentView(_ref7) {
       rates: fxRates?.rates || null,
       showExt: showExt,
       viewCcy: isFlipped(market) ? flipTarget(market) : null,
+      valueHidden: valueHidden,
       onOpenDetail: onOpenDetail,
       onBuyPosition: onBuyPosition,
       onSellPosition: onSellPosition,
@@ -3175,7 +3177,7 @@ function WatchlistView(_ref8) {
     onRemoveAlert,
     childSwipeLockRef
   } = _ref8;
-  const { SessionBadge, PriceBlock, Icon, fmt, fmtNum, sanitizeDecimalInput, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
+  const { SessionBadge, PriceBlock, Icon, fmt, fmtNum, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const [showSuggestions, setShowSuggestions] = usePersistedState('pb.watchlist.showSuggestions.v1', true);
   // Multiple named watchlists + per-list filtering. activeList 'all' shows every
@@ -3989,9 +3991,10 @@ function WatchlistView(_ref8) {
                 type: "text", inputMode: "decimal",
                 autoComplete: "off", autoCorrect: "off", spellCheck: false,
                 placeholder: "Target price", value: alertTarget,
-                onChange: e => setAlertTarget(sanitizeDecimalInput(e.target.value)),
+                onChange: e => setAlertTarget(PBCore.cleanAmountInput(e.target.value)),
                 className: "alert-target-input"
               }))),
+          React.createElement(AmountHint, { value: alertTarget, onUse: setAlertTarget }),
           React.createElement("input", {
             type: "text", placeholder: "Note (optional)",
             value: alertNote, onChange: e => setAlertNote(e.target.value),
@@ -4110,6 +4113,8 @@ function Collapsible({ title, subtitle, icon, defaultOpen, badge, children, clas
 // both can be edited or removed to fix mistakes/double-counts.
 function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }) {
   const { Icon } = window.PBApp;
+  const valueHidden = PBStore.useSetting('valueHidden');
+  const blur = valueHidden ? " val-blur" : "";
   const [adding, setAdding] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [editId, setEditId] = useState(null);
@@ -4166,7 +4171,7 @@ function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }
   const deleteSelected = () => {
     if (selectedIds.length === 0) return;
     const n = selectedIds.length;
-    if (window.confirm(`Remove ${n} deposit${n === 1 ? '' : 's'} (${fmtRand(selectedTotal, 2)}) from your tax-year and lifetime totals?`)) {
+    if (window.confirm(`Remove ${n} deposit${n === 1 ? '' : 's'} (${valueHidden ? 'R••••' : fmtRand(selectedTotal, 2)}) from your tax-year and lifetime totals?`)) {
       if (onRemoveMany) onRemoveMany(selectedIds);
       else selectedIds.forEach(id => onRemove(id));
       exitSelect();
@@ -4179,7 +4184,7 @@ function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }
         React.createElement("span", null, label),
         yr ? React.createElement("span", { className: "tfsa-limit-yr" }, yr) : null),
       React.createElement("div", { className: "tfsa-limit-fig" },
-        React.createElement("span", { className: "tfsa-limit-used" }, fmtRand(used)),
+        React.createElement("span", { className: "tfsa-limit-used" + blur }, fmtRand(used)),
         React.createElement("span", { className: "tfsa-limit-of" }, " / ", fmtRand(limit)))),
     React.createElement("div", { className: "tfsa-limit-bar" },
       React.createElement("div", {
@@ -4218,7 +4223,7 @@ function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }
       ? React.createElement(React.Fragment, null,
           React.createElement("div", { className: "tfsa-dep-sel-info" },
             React.createElement("span", { className: "tfsa-dep-sel-count" }, selectedIds.length, " selected"),
-            selectedIds.length > 0 ? React.createElement("span", { className: "tfsa-dep-sel-sum" }, fmtRand(selectedTotal, 2)) : null),
+            selectedIds.length > 0 ? React.createElement("span", { className: "tfsa-dep-sel-sum" + blur }, fmtRand(selectedTotal, 2)) : null),
           React.createElement("div", { className: "tfsa-dep-sel-quick" },
             React.createElement("button", { className: "tfsa-dep-sel-link", type: "button", onClick: selectThisYear }, "This tax year"),
             React.createElement("button", { className: "tfsa-dep-sel-link", type: "button", onClick: selectAll }, "All"),
@@ -4250,7 +4255,7 @@ function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }
           const checked = selectedSet.has(d.id);
           const main = React.createElement("div", { className: "tfsa-dep-main" },
             React.createElement("div", { className: "tfsa-dep-line1" },
-              React.createElement("span", { className: "tfsa-dep-amount" }, "+", fmtRand(d.amount, 2)),
+              React.createElement("span", { className: "tfsa-dep-amount" + blur }, "+", fmtRand(d.amount, 2)),
               React.createElement("span", { className: "tfsa-dep-tag " + (d.source === 'purchase' ? "buy" : "manual") }, d.source === 'purchase' ? "Buy" : "Deposit"),
               inYear ? null : React.createElement("span", { className: "tfsa-dep-tag past" }, tfsaTaxYearLabel(tfsaTaxYearStart(d.date)))),
             React.createElement("div", { className: "tfsa-dep-line2" },
@@ -4280,11 +4285,12 @@ function TFSAContributions({ deposits, onAdd, onUpdate, onRemove, onRemoveMany }
   return React.createElement("div", { className: "tfsa-room-inner" },
     bar("This tax year", tfsaTaxYearLabel(curStart), annualUsed, TFSA_ANNUAL_LIMIT, annualPct,
       React.createElement("div", { className: "tfsa-limit-sub" + (annualLeft < 0 ? " warn" : "") },
-        annualLeft >= 0 ? fmtRand(annualLeft) + " left this tax year" : fmtRand(-annualLeft) + " over the annual limit (40% penalty applies)")),
+        React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtRand(Math.abs(annualLeft))),
+        annualLeft >= 0 ? " left this tax year" : " over the annual limit (40% penalty applies)")),
     bar("Lifetime", null, lifetimeUsed, TFSA_LIFETIME_LIMIT, lifePct,
       React.createElement("div", { className: "tfsa-limit-sub" + (lifeLeft <= 0 ? " ok" : "") },
         lifeLeft > 0
-          ? fmtRand(lifeLeft) + " left · ≈ " + yearsLeft + (yearsLeft === 1 ? " year" : " years") + " at the max to fill it"
+          ? React.createElement(React.Fragment, null, React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtRand(lifeLeft)), " left · ≈ " + yearsLeft + (yearsLeft === 1 ? " year" : " years") + " at the max to fill it")
           : "Lifetime limit reached")),
     React.createElement("div", { className: "tfsa-room-actions" },
       React.createElement("button", { className: "btn btn-primary btn-sm", type: "button", onClick: () => { setAdding(a => !a); setEditId(null); } },
@@ -4569,6 +4575,7 @@ function TFSAView({ positions, onOpenDetail, onAddPosition, onEditPosition, onBu
             position: p,
             market: 'TFSA',
             quote: prices['TFSA:' + p.ticker],
+            valueHidden: valueHidden,
             onOpenDetail: onOpenDetail,
             onBuyPosition: onBuyPosition,
             onSellPosition: onSellPosition,
@@ -4584,7 +4591,7 @@ function TFSAView({ positions, onOpenDetail, onAddPosition, onEditPosition, onBu
     //    collapsible dropdown sitting under the planner ──
     React.createElement(Collapsible, {
       title: "Contribution room", icon: "activity",
-      subtitle: fmtRand(annualUsed) + " of " + fmtRand(TFSA_ANNUAL_LIMIT) + " used this tax year"
+      subtitle: (valueHidden ? "R••••" : fmtRand(annualUsed)) + " of " + fmtRand(TFSA_ANNUAL_LIMIT) + " used this tax year"
     }, React.createElement(TFSAContributions, {
       deposits: deposits,
       onAdd: onAddTfsaDeposit, onUpdate: onUpdateTfsaDeposit, onRemove: onRemoveTfsaDeposit,
@@ -4972,6 +4979,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
 // that stock. Mirrors the heatmap's SectorDetailModal pop-in animation.
 function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal, displayCurrency, onOpenDetail, onEditWeights, onClose, kind }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
+  const valueHidden = PBStore.useSetting('valueHidden');
   const isMarket = kind === 'market';
   const [closing, setClosing] = useState(false);
   const close = useCallback(() => { setClosing(true); setTimeout(onClose, 200); }, [onClose]);
@@ -5000,7 +5008,7 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
         React.createElement("div", { className: "sh-summary" },
           React.createElement("div", { className: "sh-summary-cell" },
             React.createElement("div", { className: "sh-summary-label" }, isMarket ? "Market value" : "Sector value"),
-            React.createElement("div", { className: "sh-summary-val" }, fmtMoney(sectorValue))),
+            React.createElement("div", { className: "sh-summary-val" + (valueHidden ? " val-blur" : "") }, fmtMoney(sectorValue))),
           React.createElement("div", { className: "sh-summary-cell" },
             React.createElement("div", { className: "sh-summary-label" }, "Holdings"),
             React.createElement("div", { className: "sh-summary-val" }, members.length)),
@@ -5024,7 +5032,7 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
                       React.createElement("span", { className: "sh-row-tkr" }, m.ticker),
                       hasName ? React.createElement("span", { className: "sh-row-name" }, m.name) : null),
                     React.createElement("div", { className: "sh-row-figs" },
-                      React.createElement("span", { className: "sh-row-val" }, fmtMoney(m.value)),
+                      React.createElement("span", { className: "sh-row-val" + (valueHidden ? " val-blur" : "") }, fmtMoney(m.value)),
                       React.createElement("span", { className: "sh-row-wt" }, wSector.toFixed(1), "%"))),
                   React.createElement("div", { className: "sh-bar" },
                     React.createElement("div", { className: "sh-bar-fill", style: { width: Math.max(2, Math.min(100, wSector)) + '%' } })));
@@ -5369,6 +5377,18 @@ function CalcSaved({ saved, activeId, onLoad, onRemove }) {
     })));
 }
 
+// Under an amount box: how the typed number was understood, only when it could be
+// taken another way (PBCore.amountInputHint). "1,500" is read as 1,500, and one tap
+// makes it 1.500 for someone whose keypad only has a comma.
+function AmountHint({ value, onUse }) {
+  const h = PBCore.amountInputHint(value);
+  if (!h) return null;
+  return React.createElement("div", { className: "amount-hint", role: "status" },
+    "Read as ", React.createElement("span", { className: "mono" }, h.value.toLocaleString('en-US', { maximumFractionDigits: 8 })),
+    h.alt ? React.createElement("button", { type: "button", className: "amount-hint-use", onClick: () => onUse(h.alt) },
+      "Use " + h.alt + " instead") : null);
+}
+
 function CalculatorView({ onOpenDetail }) {
   const { Icon, prettyName, useStockSearch, sanitizeDecimalInput, uid } = window.PBApp;
   const nowMs = Date.now();
@@ -5513,7 +5533,8 @@ function CalculatorView({ onOpenDetail }) {
     React.createElement("div", { className: "calc-input-wrap" },
       React.createElement("span", { className: "calc-input-pre mono" }, sym.trim()),
       React.createElement("input", { type: "text", inputMode: "decimal", value: form[k], placeholder: placeholder || '0',
-        "aria-label": label, onChange: e => set(k, sanitizeDecimalInput(e.target.value)) })));
+        "aria-label": label, onChange: e => set(k, PBCore.cleanAmountInput(e.target.value)) })),
+    React.createElement(AmountHint, { value: form[k], onUse: v => set(k, v) }));
   const pctField = (label, k, disabled, hint) => React.createElement("div", { className: "calc-field" },
     React.createElement("label", { className: "kv-label" }, label),
     React.createElement("div", { className: "calc-input-wrap" + (disabled ? " disabled" : "") },
@@ -5702,5 +5723,6 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.PortfolioPieChart = PortfolioPieChart;
   window.PBViews.SectorHoldingsPopup = SectorHoldingsPopup;
   window.PBViews.CalculatorView = CalculatorView;
+  window.PBViews.AmountHint = AmountHint;
   window.PBViews.resetCalculatorMemory = () => { CALC_MEMORY.stock = null; CALC_MEMORY.form = null; CALC_MEMORY.data = null; CALC_MEMORY.activeId = null; };
 })();

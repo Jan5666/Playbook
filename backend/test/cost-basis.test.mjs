@@ -67,13 +67,16 @@ if (typeof PBCore.mergeCostBasis === 'function') {
   ok('cross-ccy top-up composes to 15@116', blended.shares === 15 && near(blended.costBasis, 116));
 
   // ── Anti-drift guard: app.js delegates and no longer inlines the formula ─────
-  ok('app.js binds mergeCostBasis from PBCore', /const\s+mergeCostBasis\s*=\s*PBCore\.mergeCostBasis/.test(src));
-  // 1 binding + the startup-dedup call site use mergeCostBasis directly; since
-  // 2026-10-31 addPosition + importPositions route through PBCore.mergeTopUp,
-  // which wraps it (and handles the cost-currency/FX-rate glue; top-up.test.mjs).
-  ok('app.js routes all 3 sites through mergeCostBasis', (src.match(/mergeCostBasis\(/g) || []).length >= 1
-    && (src.match(/PBCore\.mergeTopUp\(/g) || []).length === 2
-    && /mergeCostBasis\(existing\.shares/.test(String(PBCore.mergeTopUp)));
+  // No site in app.js averages on its own: a buy and an import go through
+  // PBCore.mergeTopUp, the startup fold through mergeDuplicatePositions, an edit
+  // through applyPositionEdit and a sale through applySale (one-holding.test.mjs).
+  ok('app.js never calls mergeCostBasis itself', !/mergeCostBasis\(/.test(src));
+  ok('app.js: 2 top-up sites, 1 startup fold, edit + sale delegated',
+    (src.match(/PBCore\.mergeTopUp\(/g) || []).length === 2
+    && (src.match(/PBCore\.mergeDuplicatePositions\(/g) || []).length === 1
+    && /PBCore\.applyPositionEdit\(/.test(src) && /PBCore\.applySale\(/.test(src));
+  ok('every one of them averages through mergeCostBasis', /mergeCostBasis\(existing\.shares/.test(String(PBCore.mergeTopUp))
+    && /mergeCostBasis\(/.test(String(PBCore.mergeDuplicatePositions)) && /mergeTopUp\(/.test(String(PBCore.applyPositionEdit)));
   // The old inlined blend divided a costBasis-weighted sum by a running total —
   // it must be gone from all three sites.
   ok('app.js no longer inlines the avgCost formula', !/costBasis\s*\)\s*\/\s*totalShares/.test(src));

@@ -375,10 +375,6 @@ const cachedName = PBData.cachedName;
 // before any call site below, so these const bindings are TDZ-safe.
 const centDivisor = PBCore.centDivisor;
 const yahooSymbol = PBCore.yahooSymbol;
-// Blended-average-cost merge (the one true copy of the formula three call sites
-// below — startup dedup, addPosition, importPositions — used to inline). Pure
-// arithmetic; FX conversion of the incoming lot stays at the call site.
-const mergeCostBasis = PBCore.mergeCostBasis;
 // Build a [{t, p}] daily-bar series from a Yahoo chart result, applying the
 // cent-unit divisor so callers can reason in natural units (rand, pound).
 // The Yahoo chart parsers (buildDailyBars, marketDayKey, derivePrevClose,
@@ -1047,7 +1043,7 @@ const HOT_MEGACAPS = [
   'CRM','ADBE','PLTR','MU','INTC','DIS','BA','CAT','GE','TSM','ASML','MSTR'
 ];
 const HOT_JSE = ['NPN','PRX','FSR','SBK','CPI','BTI','AGL','BHG','SOL','MTN','SHP','CFR','GFI','ANG'];
-const BUILTIN_MACRO_2026 = PBContent.BUILTIN_MACRO_2026;
+const BUILTIN_MACRO = PBContent.BUILTIN_MACRO;
 // Normalize a date-only 'YYYY-MM-DD' string or a ms timestamp to local midnight.
 function hotToDate(v) {
   if (v == null) return null;
@@ -1211,7 +1207,7 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
     macro.push({ date: hotDateKey(m.date), title: m.title || '', type: (m.type || 'Event'), detail: m.detail || '' });
   };
   if (ai && Array.isArray(ai.macro)) ai.macro.forEach(pushMacro);
-  BUILTIN_MACRO_2026.forEach(pushMacro);
+  BUILTIN_MACRO.forEach(pushMacro);
   macro.sort((a, b) => hotToDate(a.date) - hotToDate(b.date));
 
   // ── News ──
@@ -1234,7 +1230,7 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
 const fetchFxRates = PBData.fetchFxRates;
 const fetchHistoricalFx = PBData.fetchHistoricalFx;
 // The money helpers (convertCcy, contribInDisplay, marketCurrency, positionCostCcy,
-// valuePositionInCostCcy, resolvePositionUpdates) now live in pb-core.js — pure,
+// valuePositionInCostCcy) now live in pb-core.js — pure,
 // unit-tested in isolation (backend/test/money-math.test.mjs). Bound to local
 // names here so the ~20 call sites below are unchanged. PBCore is initialized at
 // the top of this file, well before any of these run, so the bindings are TDZ-safe.
@@ -1243,7 +1239,6 @@ const contribInDisplay = PBCore.contribInDisplay;
 const marketCurrency = PBCore.marketCurrency;
 const positionCostCcy = PBCore.positionCostCcy;
 const valuePositionInCostCcy = PBCore.valuePositionInCostCcy;
-const resolvePositionUpdates = PBCore.resolvePositionUpdates;
 function fmtCcy(n, code) {
   const sym = CURRENCY_SYMBOLS[code] || '$';
   if (n == null || !isFinite(n)) return sym + '—';
@@ -2043,7 +2038,7 @@ function useAlertEngine(alerts, fireNotification) {
       }
       if (newTriggers.length) {
         setTriggered(prev => [...newTriggers, ...prev].slice(0, MAX_TRIGGER_HISTORY));
-        newTriggers.forEach(t => fireNotification(t));
+        fireNotification(newTriggers);
       }
     };
     run();                              // evaluate immediately on alerts change
@@ -2443,23 +2438,8 @@ function usePortfolio(fxRates) {
     return fn(...args);
   };
   useEffect(() => {
-    setPositions(prev => {
-      const merged = [];
-      const seen = {};
-      for (const p of prev) {
-        const key = p.ticker + ':' + p.market;
-        if (seen[key] != null) {
-          const e = merged[seen[key]];
-          const { shares, costBasis } = mergeCostBasis(e.shares, e.costBasis, p.shares, p.costBasis);
-          merged[seen[key]] = { ...e, shares, costBasis,
-            notes: p.notes ? (e.notes ? e.notes + '; ' + p.notes : p.notes) : e.notes };
-        } else {
-          seen[key] = merged.length;
-          merged.push(p);
-        }
-      }
-      return merged.length === prev.length ? prev : merged;
-    });
+    // One row per listing (PBCore keeps the first row's identity).
+    setPositions(prev => PBCore.mergeDuplicatePositions(prev, fxRates?.rates || null));
   }, []);
   const addPosition = async (ticker, market, shares, costBasis, notes, purchaseDate, costCurrency) => {
     const nativeCode = marketCurrency(market);
@@ -2597,12 +2577,7 @@ function usePortfolio(fxRates) {
     const numShares = parseFloat(shares);
     const price = parseFloat(sellPrice);
     const today = PBCore.localDateKey();
-    setPositions(prev => prev.map(p => {
-      if (p.ticker !== tickerUp || p.market !== market) return p;
-      const remaining = p.shares - numShares;
-      if (remaining <= 0.0001) return null;
-      return { ...p, shares: remaining };
-    }).filter(Boolean));
+    setPositions(prev => PBCore.applySale(prev, tickerUp, market, numShares, fxRates?.rates || null));
     setTransactions(prev => [...prev, {
       id: uid(), type: 'sell', ticker: tickerUp, market,
       shares: numShares, price, notes: notes || '',
@@ -2654,12 +2629,11 @@ function usePortfolio(fxRates) {
     if (existing && (marketChanged || dateChanged || costCcyChanged) && nextDate && nextDate !== today) {
       historicalFx = await fetchHistoricalFx(nextDate, nextCostCode);
     }
-    setPositions(prev => prev.map(p => {
-      if (p.id !== id) return p;
-      const nextUpdates = resolvePositionUpdates(p, updates, { fxRates, today, historicalFx });
-      return { ...p, ...nextUpdates };
-    }));
-    return { ok: true, code: 'position-updated' };
+    // Re-pointed at a listing already held: the two become one holding.
+    const ctx = { fxRates, today, historicalFx };
+    const { merged } = PBCore.applyPositionEdit(PBStore.getCollection('positions') || [], id, updates, ctx);
+    setPositions(prev => PBCore.applyPositionEdit(prev, id, updates, ctx).positions);
+    return merged ? { ok: true, code: 'positions-combined', ticker: merged.ticker } : { ok: true, code: 'position-updated' };
   };
   const removePosition = id => {
     setPositions(prev => prev.filter(p => p.id !== id));
@@ -2892,6 +2866,7 @@ function describeOutcome(o) {
         d.fees ? `${d.fees} fee${d.fees !== 1 ? 's' : ''}` : '',
       ].filter(Boolean).join(', ') || 'nothing') + ' recorded' + (d.skipped ? ` (${d.skipped} skipped)` : '');
     case 'position-updated':       return 'Position updated';
+    case 'positions-combined':     return `Combined into one ${d.ticker} holding`;
     case 'position-removed':       return 'Position removed';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
     // contributions
@@ -2978,7 +2953,10 @@ function ToastProvider(_ref2) {
   const [toast, setToast] = useState(null);
   const timerRef = useRef(null);
   const show = useCallback(msg => {
-    setToast(msg);
+    // A new id per message remounts the box, which restarts its CSS fade. Reusing the
+    // element kept the FIRST message's fade-out, so one shown ~3s after another was
+    // already transparent.
+    setToast(prev => ({ msg, id: (prev ? prev.id : 0) + 1 }));
     // Restart the clock: the previous toast's timer used to clear the new one early.
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setToast(null), 3600);
@@ -2986,8 +2964,9 @@ function ToastProvider(_ref2) {
   return React.createElement(ToastContext.Provider, {
     value: show
   }, children, toast && React.createElement("div", {
+    key: toast.id,
     className: "toast"
-  }, toast));
+  }, toast.msg));
 }
 const useToast = () => React.useContext(ToastContext);
 // A recoverable error boundary scoped to a single modal/overlay. If a modal
@@ -3519,49 +3498,44 @@ function App() {
       if (q) mergePrices({ [priceKey(market, ticker)]: q });
     } catch (_e) {}
   }, [mergePrices]);
-  const fireNotification = useCallback(async trig => {
-    // The market's own symbol (not '$' for LSE/ASX/EU), and an indicator's own
-    // unit (US10Y "4.50%", not "$4.50").
-    const ind = indicatorFor(trig.market, trig.ticker);
-    const sym = (MARKET_CURRENCY[trig.market] || MARKET_CURRENCY.US).sym;
-    const money = v => ind ? fmtIndicator(ind, v) : sym + v.toFixed(2);
-    const title = `${trig.ticker} ${trig.direction} ${money(trig.targetPrice)}`;
-    const body = `Now at ${money(trig.triggerPrice)}${trig.note ? ` — ${trig.note}` : ''}`;
-    try {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({
-          type: 'notify',
-          title,
-          body,
-          tag: 'alert-' + trig.id,
-          icon: './brand/icon-192.png',
-          badge: './brand/icon-192.png'
-        });
-        return;
-      }
-    } catch (e) {}
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) {
-        await reg.showNotification(title, {
-          body,
-          tag: 'alert-' + trig.id,
-          icon: './brand/icon-192.png'
-        });
-        return;
-      }
-    } catch (e) {}
-    try {
-      if (Notification.permission === 'granted') {
-        new Notification(title, {
-          body,
-          tag: 'alert-' + trig.id,
-          icon: './brand/icon-192.png'
-        });
-        return;
-      }
-    } catch (e) {}
-    toast(`${title}: ${body}`);
+  // Announce newly fired alerts. While the app is on screen there is ALWAYS a toast:
+  // it used to be the last resort after the service worker, which accepts the message
+  // and then shows nothing without notification permission, so an alert could fire
+  // with no sign of it. The system notification is an extra, only with permission.
+  // One toast per batch, because a second toast replaces the first.
+  const fireNotification = useCallback(async trigs => {
+    const items = trigs.map(trig => {
+      // The market's own symbol (not '$' for LSE/ASX/EU), and an indicator's own
+      // unit (US10Y "4.50%", not "$4.50").
+      const ind = indicatorFor(trig.market, trig.ticker);
+      const sym = (MARKET_CURRENCY[trig.market] || MARKET_CURRENCY.US).sym;
+      const money = v => ind ? fmtIndicator(ind, v) : sym + v.toFixed(2);
+      return {
+        tag: 'alert-' + trig.id,
+        title: `${trig.ticker} ${trig.direction} ${money(trig.targetPrice)}`,
+        body: `Now at ${money(trig.triggerPrice)}${trig.note ? ` — ${trig.note}` : ''}`
+      };
+    });
+    if (!items.length) return;
+    if (document.visibilityState !== 'hidden') {
+      toast(items.length === 1 ? `${items[0].title}: ${items[0].body}`
+        : `${items.length} alerts hit: ${items.map(n => n.title).join(', ')}`);
+    }
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const icon = './brand/icon-192.png';
+    for (const { title, body, tag } of items) {
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'notify', title, body, tag, icon, badge: icon });
+          continue;
+        }
+      } catch (e) {}
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) { await reg.showNotification(title, { body, tag, icon }); continue; }
+      } catch (e) {}
+      try { new Notification(title, { body, tag, icon }); } catch (e) {}
+    }
   }, [toast]);
   const { triggered, setTriggered, alertSeenMap, setAlertSeenMap } = useAlertEngine(alerts, fireNotification);
   // Alerts are not part of the demo book, and the real ones name real tickers and
@@ -3948,6 +3922,8 @@ function App() {
     onOpenDetail: openDetail
   }), posModalOpen && React.createElement(PositionModal, {
     editId: posModalEditId,
+    positions: positions,
+    fxRates: fxRates,
     existing: posModalEditId ? positions.find(p => p.id === posModalEditId) : null,
     defaultMarket: posModalDefaultMarket,
     displayCurrency: displayCurrency,
@@ -3972,6 +3948,12 @@ function App() {
       // why), but the side effects below would not, and would land in the REAL store
       // keyed by a demo ticker. The modal stays open so nothing looks saved.
       if (inPreview) return;
+      // Combined into a holding that already exists: its sector and breakdown stay.
+      // The form was seeded from the OTHER ticker, so saving them would overwrite it.
+      if (posModalEditId && positions.some(p => p.id !== posModalEditId && p.ticker === data.ticker && p.market === data.market)) {
+        setPosModalOpen(false);
+        return;
+      }
       // Remember the sector the user confirmed/picked so the allocation chart uses
       // it (same learned-cache path the import flow writes to).
       if (data.sector) {

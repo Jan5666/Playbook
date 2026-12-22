@@ -944,8 +944,9 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   filter: blur(0);
   transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* Hide-value: blur any money figure marked val-blur (totals only — per-holding
-   rows and percentages stay readable). */
+/* Hide-value: blur every figure that says how much YOU have — totals, each holding's
+   value and profit, share counts, deposits and trades. Percentages, prices and average
+   cost stay readable: none of them gives away the size of a position. */
 .val-blur { filter: blur(10px); user-select: none; -webkit-user-select: none; }
 /* The blur(0) baseline above selects `.total-portfolio-card .stat-value` (0,2,0),
    which outweighs plain `.val-blur` (0,1,0) — without this restatement the big
@@ -956,7 +957,13 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .chart-pie-center-val.val-blur { filter: blur(9px); }
 .hsum-value.val-blur { filter: blur(9px); }
 .hsum-pl-amt.val-blur, .kv-val.val-blur, .growth-val.val-blur { filter: blur(7px); }
-.hsum-blur-inline { filter: blur(6px); }
+.hsum-blur-inline { filter: blur(6px); user-select: none; -webkit-user-select: none; }
+.holding-value.val-blur, .holding-gl-amt.val-blur, .transaction-amount.val-blur,
+.transaction-note.val-blur, .tfsa-limit-used.val-blur, .tfsa-dep-amount.val-blur,
+.tfsa-dep-sel-sum.val-blur, .sh-row-val.val-blur, .sh-summary-val.val-blur { filter: blur(6px); }
+/* filter needs a box: a plain inline span is not reliably blurred in Safari. */
+.hsum-blur-inline, .tfsa-limit-used.val-blur, .tfsa-dep-amount.val-blur,
+.tfsa-dep-sel-sum.val-blur, .sh-row-val.val-blur { display: inline-block; }
 
 /* Portfolio summary row inside the card */
 .portfolio-summary-row {
@@ -1154,6 +1161,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   color: var(--text-dim); font-family: var(--mono); font-weight: 600;
 }
 .form-help { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.amount-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.amount-hint .mono { color: var(--text); }
+.amount-hint-use { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--blue); font-weight: 600; cursor: pointer; }
+.edit-combine-note { margin-top: 12px; }
 .input-prefix-wrap { position: relative; }
 .input-prefix-wrap .prefix {
   position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
@@ -1848,7 +1859,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 /* Toast */
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--safe-bottom) + 20px); z-index: 100;
+  /* Above every sheet, popup and dropdown (only the launch loader is higher). At
+     100 it sat behind the elevated alert popup (110), so "Alert set" and a fired
+     alert were in the page but not on screen. */
+  bottom: calc(var(--safe-bottom) + 20px); z-index: 400; pointer-events: none;
   background: var(--bg-elev); border: 1px solid var(--border-strong);
   padding: 11px 18px; border-radius: 10px;
   font-size: 13px; font-weight: 500;
