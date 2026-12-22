@@ -40,5 +40,8 @@ for (const t of ['dark', 'light']) {
     ok(`${t}: --${fg} on ${on} is at least 4.5:1 (${r.toFixed(1)})`, r >= 4.5, r);
   }
 }
+// Sheets built by hand here could not be swiped shut, and the page scrolled behind them.
+ok('every Dashboard sheet uses Sheet (swipe down to close, page locked)', views.split('className: "modal" }').length === 2 && !/className: "modal",/.test(views)
+  && /function Sheet\([\s\S]{0,400}useSwipeDownToClose\(panelRef, onClose\);\s+useBodyScrollLock\(\);/.test(views));
 if (bad) { console.log(bad + ' failed'); process.exit(1); }
 console.log('all growth-ui checks passed');

@@ -44,7 +44,7 @@ s('other ranges have no previous close', stats([10, 30, 20], 5, '1mo'), { prev: 
 // ── Correcting the cost of a sale ──
 const calls = [];
 const optText = (label, help) => ['opt', label, help];
-const sheet = mount(read('pb-views.js'), 'SalesSheet', { optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
+const sheet = mount(read('pb-views.js'), 'SalesSheet', { Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
   window: { PBApp: { Icon: 'Icon', fmtCcy: v => '$' + v, fmtCcySigned: v => '+$' + v } } });
 const sale = o => ({ tx: { id: 't1', ticker: 'NVDA', market: 'US', shares: 5, price: 150, date: '2026-05-05' }, ccy: 'USD', cost: null, profit: null, ...o });
 const props = x => ({ sales: [x], buys: [], cash: 750, profit: x.profit || 0, unknown: x.cost == null ? 1 : 0, displayCurrency: 'USD', onSetSaleCost: (...a) => calls.push(a), onUndo: t => undone.push(t.id) });

@@ -69,6 +69,8 @@ node --check app.js
 # webpush crypto tests need a dep once:  cd backend/test && npm install
 
 # Deploy: push to main = live site (Pages workflow stages an ALLOWLIST, static.yml).
+# It tries the Pages step three times, because GitHub often can't see a fresh upload yet.
+# A yellow/red first try inside a GREEN run is that, and needs nothing from you.
 # The Worker NEVER auto-deploys — Jan runs:  cd backend && npx wrangler deploy
 ```
 
@@ -687,6 +689,8 @@ Adding a **new runtime file** additionally requires ALL of:
   44px (small controls get an invisible `::after`), and coloured text uses `--link` / `--warn` because `--brand` and
   `--amber` are too faint as small text. Judge it on a screenshot of the WHOLE phone screen, never a cropped card.
   `growth-ui.test.mjs` checks all of it, contrast included.
+- **A new Dashboard sheet is `Sheet` (pb-views.js), never a hand-built `.modal`**: it holds the swipe-down-to-close and the page lock.
+  Three hand-built ones had neither, so on the iPhone the swipe scrolled the page behind. `growth-ui.test.mjs`, `verify-modals.mjs` §8.
 - **Never let iOS draw a date box you care about**: it puts the text at the top edge. `.growth-date` prints the date itself
   and lays the real input over it, invisible.
 - **The transaction log's prices are not proof of what was paid.** Rand coins bought before 22 Dec 2026 have no `currency`

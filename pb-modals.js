@@ -83,8 +83,7 @@ async function fetchSectorTrend(sectorName) {
   return entry;
 }
 // useSwipeDownToClose - iOS-sheet swipe-to-dismiss hook. Moved verbatim from app.js
-// (Phase 4 inc 34); every caller lives in this bucket (modals only, zero pb-views /
-// zero root-App callers). Native useRef/useEffect already IIFE-read above; no lead read.
+// (Phase 4 inc 34); used here and, through window.PBModals, by pb-views' Sheet. Native useRef/useEffect already IIFE-read above; no lead read.
 function useSwipeDownToClose(panelRef, onClose, enabled = true) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -5194,6 +5193,7 @@ function PositionModal(_ref12) {
   window.PBModals.AlertsModal = AlertsModal;
   window.PBModals.ImportModal = ImportModal;
   window.PBModals.BuyModal = BuyModal;
+  window.PBModals.useSwipeDownToClose = useSwipeDownToClose; // pb-views' Sheet
   window.PBModals.SellModal = SellModal;
   window.PBModals.PositionModal = PositionModal;
 })();

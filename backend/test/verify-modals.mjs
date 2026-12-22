@@ -324,6 +324,31 @@ try {
   ok('.modal is not sized with vh/lvh (they over-report on iOS)', modalRule !== '' && !badUnit,
      modalRule === '' ? 'could not find the .modal rule' : (badUnit ? 'found a vh/lvh height' : 'clean'));
 
+  // ── 8. A Dashboard sheet closes on a swipe down, and the page behind it holds still. ──
+  // These sheets had neither: on Jan's iPhone the swipe scrolled the Dashboard behind them.
+  await evals(ws, `document.querySelectorAll('.modal-close').forEach(x=>x.click()); return true;`);
+  await sleep(400);
+  await evals(ws, `document.querySelector('[data-tab="dashboard"]').click(); return true;`);
+  await sleep(500);
+  await cdp(ws, 'Emulation.setTouchEmulationEnabled', { enabled: true });
+  const sheetOpen = await evals(ws, `
+    const b=[...document.querySelectorAll('button')].find(b=>/^Transaction history/.test(b.textContent)); if(!b) return 'no-button';
+    b.scrollIntoView({block:'center'}); b.click(); await new Promise(r=>setTimeout(r,700));
+    const h=document.querySelector('.modal-panel .modal-header'); return h ? JSON.stringify({ y: Math.round(h.getBoundingClientRect().top)+20, locked: document.body.style.position==='fixed', top: document.body.style.top }) : 'no-sheet';`);
+  const sheet = /^\{/.test(sheetOpen) ? JSON.parse(sheetOpen) : {};
+  ok('Transaction history locks the page behind it', sheet.locked === true, sheetOpen);
+  if (sheet.y) {
+    const touch = (type, y) => cdp(ws, 'Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: 120, y }] });
+    await touch('touchStart', sheet.y);
+    for (let i = 1; i <= 10; i++) { await touch('touchMove', sheet.y + i * 45); await sleep(16); }
+    const held = await evals(ws, `return document.body.style.top;`);
+    await touch('touchEnd');
+    await sleep(700);
+    ok('the page does not move during the swipe', held === sheet.top, `${sheet.top} -> ${held}`);
+    ok('swiping down from the top closes the sheet', await evals(ws, `return !document.querySelector('.modal-panel');`), '');
+    ok('and the page is where it was', await evals(ws, `return document.body.style.position === '' && Math.abs(window.scrollY + ${parseFloat(sheet.top) || 0}) < 2;`), '');
+  }
+
   ws.close();
   console.log(failures ? `done — ${failures} FAILED` : 'done');
   if (failures) process.exitCode = 1;
