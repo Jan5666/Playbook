@@ -111,3 +111,15 @@ test('every logos/ sentinel named by the deploy workflow exists on disk', () => 
       'Point Guard 1 at a file that survives, or the deploy fails on a healthy build.');
   }
 });
+
+test('the Pages deploy is retried, and only the last try decides', () => {
+  const steps = ymlCode.split(/\n      - /).slice(1);
+  const deploys = steps.filter(s => /uses: actions\/deploy-pages@/.test(s));
+  assert.strictEqual(deploys.length, 3);
+  // A swallowed failure on the last one would show green over an old site.
+  assert.deepStrictEqual(deploys.map(s => /continue-on-error: true/.test(s)), [true, true, false]);
+  assert.deepStrictEqual(deploys.map(s => (s.match(/if: steps\.(\w+)\.outcome == 'failure'/) || [])[1]), [undefined, 'deploy1', 'deploy2']);
+  // One upload name per attempt, the same one everywhere.
+  const names = [...ymlCode.matchAll(/(?:artifact_name|name): (github-pages-.*)/g)].map(m => m[1]);
+  assert.deepStrictEqual(names, Array(4).fill('github-pages-${{ github.run_attempt }}'));
+});
