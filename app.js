@@ -3186,6 +3186,8 @@ const SETTINGS_SCHEMA = [
   { name: 'donutPalette',    key: 'pb.donutPalette.v1',    default: 'spectrum' },
   { name: 'donutTopN',       key: 'pb.donutTopN.v1',       default: 10 },
   { name: 'valueHidden',     key: 'pb.valueHidden.v1',     default: false },
+  // "My TFSA deposits are in my normal deposits too": then they are not counted again.
+  { name: 'tfsaInDeposits',  key: 'pb.tfsaInDeposits.v1',  default: false },
   { name: 'previewMode',     key: 'pb.previewMode.v1',     default: false },
   { name: 'ribbonItems',     key: 'pb.ribbonItems.v1',     default: DEFAULT_RIBBON_ITEMS },
   { name: 'ribbonMode',      key: 'pb.ribbonMode.v1',      default: 'rows' },
@@ -3893,6 +3895,7 @@ function App() {
       positions: positions,
       onOpenDetail: openDetail,
       contributions: contributions,
+      tfsaDeposits: tfsaDeposits,
       onAddContribution: addContribution,
       onRemoveContribution: removeContribution,
       onImportContributions: importContributions,

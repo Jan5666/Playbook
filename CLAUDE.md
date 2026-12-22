@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (70)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (71)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v141`), or installed PWAs serve stale assets offline.
+`playbook-shell-v142`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -656,6 +656,10 @@ Adding a **new runtime file** additionally requires ALL of:
   the money came from: `fromSales` on the buy (0 = new money, missing = never asked). A TFSA buy is logged as a deposit
   only for the new part. Withdrawals use the cash first. Sales store `costBasis` for Realised Profit. Rules:
   `docs/superpowers/specs/2026-12-22-sale-cash-design.md`; `sale-cash.test.mjs`.
+- **Never print Overall Return without `PBCore.recordGap`.** A deposit not logged, or a buy after a sale not answered, reads as
+  pure profit, which can be more than the whole portfolio. Level 'bad' hides the figure and puts the graph on `sharesOnly`. TFSA deposits count
+  too, through `tfsaContributions`: use the Dashboard's `allContribs`, not raw `contributions`, for any return.
+  Rules: `docs/superpowers/specs/2026-12-22-records-add-up-design.md`; `records-gap.test.mjs`.
 - **Undoing a sale (`PBCore.undoSale`) must equal never having recorded it**, for the holding AND every later sale's cost.
   A sale stores `soldFrom` + `removed` for that; anything new that takes shares off a holding must store them too.
   `undo-sale.test.mjs` replays thousands of random books.

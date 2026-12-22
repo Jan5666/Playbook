@@ -37,3 +37,4 @@ the new money made (R250k put in at a low turned -4.9% into +6.9%), and a time-w
 
 Prices are fetched in the background lane, one dated request per listing ever held plus one per currency, and kept 30
 minutes in memory. Nothing new is stored.
+When the deposits don't add up the graph uses the shares alone: see 2026-12-22-records-add-up-design.md.

@@ -1256,6 +1256,82 @@
     return adjust ? { ...next, shares: pending.shares, costBasis: pending.costBasis } : next;
   }
 
+  // ─── Do the records add up? ──────────────────────────────────────────────────
+  // Rules and reasons: docs/superpowers/specs/2026-12-22-records-add-up-design.md.
+
+  // The TFSA log as deposits Overall Return can take off (it counts the TFSA shares, so it
+  // has to count the money too): { entries, total, twice } in rand. `twice` = left out
+  // because the same amount is in the normal deposits within three days.
+  function tfsaContributions(tfsaDeposits, contributions, transactions) {
+    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date).map(d => ({ d, amount: Number(d.amount) }));
+    // A buy logged in full and later said to be paid from a sale put in only the rest.
+    const groups = new Map();
+    list.forEach(x => {
+      if (x.d.source !== 'purchase') return;
+      const k = x.d.ticker + '|' + x.d.date;
+      groups.set(k, [...(groups.get(k) || []), x]);
+    });
+    groups.forEach(group => {
+      const { ticker, date } = group[0].d;
+      const buys = (transactions || []).filter(t => t && t.type === 'buy' && t.market === 'TFSA' && t.ticker === ticker && txDay(t) === date);
+      if (!buys.some(t => t.fromSales > 0)) return;
+      const due = buys.reduce((n, t) => n + splitBuy(t.shares * t.price, t.fromSales).deposit, 0);
+      const logged = group.reduce((n, x) => n + x.amount, 0);
+      if (due < logged) group.forEach(x => { x.amount *= due / logged; });
+    });
+    const day = s => Date.parse(s + 'T00:00:00Z') / 864e5;
+    const free = (contributions || []).filter(c => c && c.currency === 'ZAR' && c.amount > 0 && c.date);
+    const entries = [];
+    let total = 0, twice = 0;
+    list.forEach(({ d, amount }) => {
+      const i = free.findIndex(c => Math.abs(c.amount - Number(d.amount)) < 0.01 && Math.abs(day(c.date) - day(d.date)) <= 3);
+      if (i >= 0) { free.splice(i, 1); twice += amount; return; }
+      if (!(amount > 0.005)) return;
+      total += amount;
+      entries.push({ id: 'tfsa:' + d.id, amount, currency: 'ZAR', date: d.date, note: d.note || '', fxRateAtContrib: null, tfsa: true });
+    });
+    return { entries, total, twice };
+  }
+
+  // Overall Return cannot be more than what the shares made (unrealised + realised). When it
+  // is, money was spent that no deposit or sale on record explains. Returns null without
+  // rates, else in the display currency:
+  //   gap      what is not explained (0 when the records add up)
+  //   deposits how much of that is still missing if every unanswered buy after a sale was
+  //            paid for with that sale's money
+  //   open     how many such buys there are
+  //   level    'bad' (over a tenth of the money: the profit means nothing), 'note' (over a
+  //            fiftieth) or 'ok'
+  // Added up in dollars at the rate of each purchase and deposit, so a move in the exchange
+  // rate is not mistaken for missing money. The TFSA is rand in, rand out: live rate on both.
+  // A sale of unknown cost counts as all profit, so the gap is never overstated by it.
+  function recordGap({ positions, transactions, contributions, rates, displayCurrency }) {
+    if (!rates || !(rates[displayCurrency] > 1e-6)) return null;
+    const usd = (v, ccy, market, lockedRate) => {
+      const locked = market !== 'TFSA' && lockedRate > 1e-6 && isFinite(lockedRate) ? lockedRate : null;
+      return locked ? v / locked : (convertCcy(v, ccy, 'USD', rates) || 0);
+    };
+    const held = (positions || []).reduce((n, p) => p && p.shares > 0
+      ? n + usd(p.shares * p.costBasis, positionCostCcy(p), p.market, p.fxRateAtCost) : n, 0);
+    const paidIn = (contributions || []).reduce((n, c) => c && isFinite(c.amount) ? n + usd(c.amount, c.currency, c.tfsa ? 'TFSA' : null, c.fxRateAtContrib) : n, 0);
+    const made = saleProfits(transactions, positions, rates).reduce((n, x) => {
+      const from = x.tx.soldFrom, same = from && positionCostCcy(from) === x.ccy;
+      return n + usd(x.proceeds, x.ccy, x.tx.market) - (x.cost > 0 ? usd(x.cost * x.tx.shares, x.ccy, x.tx.market, same ? from.fxRateAtCost : null) : 0);
+    }, 0);
+    const cashIn = txs => saleCashTotal(saleCashPools(txs, contributions, rates), 'USD', rates);
+    const txs = transactions || [], cash = cashIn(txs);
+    const open = buysAfterSales(txs, contributions, rates).filter(b => !b.answered).map(b => b.tx);
+    let answered = cash;
+    if (open.length) {
+      const rest = txs.filter(t => !open.includes(t));
+      answered = cashIn([...rest, ...tagBuys(open, rest, contributions, rates, () => true)]);
+    }
+    const out = n => convertCcy(Math.max(0, n), 'USD', displayCurrency, rates) || 0;
+    const gap = held + cash - paidIn - made, share = held + cash > 0 ? gap / (held + cash) : 0;
+    return { gap: out(gap), deposits: out(held + answered - paidIn - made), open: open.length,
+      level: share > 0.1 ? 'bad' : share > 0.02 ? 'note' : 'ok' };
+  }
+
   // ─── Portfolio growth chart ──────────────────────────────────────────────────
   // What the portfolio was worth on each day: the shares held THAT day x that day's
   // close x that day's exchange rate, plus cash from sales. Rules and reasons:
@@ -1303,7 +1379,7 @@
     return out;
   }
   // The share count over time, worked BACKWARDS from what is held now, so the last step is
-  // always today's holding: [{ day, shares, add, sold, price, ccy, fromSales }]: `add`
+  // always today's holding: [{ day, shares, add, sold, price, ccy }]: `add`
   // shares joined, or `sold` left, at `price`.
   function growthSteps(listing, splits) {
     const held = listing.rows.reduce((n, p) => n + p.shares, 0);
@@ -1321,14 +1397,14 @@
       const x = listing.trades[i], f = factor(x), n = x.t.shares * f;
       const before = Math.max(0, shares - sign(x) * n);
       steps.push({ day: x.day, shares, add: Math.max(0, shares - before), sold: Math.max(0, before - shares), price: x.t.price / f,
-        ccy: txCcy(x.t), fromSales: x.t.fromSales > 0 ? x.t.fromSales : 0 });
+        ccy: txCcy(x.t) });
       shares = before;
     }
     if (shares > eps) {
       const p = listing.rows[0], sold = listing.trades.find(x => x.t.type === 'sell');
       const first = steps.length ? steps[steps.length - 1].day : null;
       const day = listing.entry || listing.from;
-      steps.push({ day: first && day > first ? first : day, shares, add: shares, sold: 0, fromSales: 0,
+      steps.push({ day: first && day > first ? first : day, shares, add: shares, sold: 0,
         price: p ? p.costBasis : sold ? (sold.t.costBasis || sold.t.price) / factor(sold) : 0,
         ccy: p ? positionCostCcy(p) : sold ? txCcy(sold.t) : marketCurrency(listing.market) });
     }
@@ -1342,16 +1418,18 @@
   }
   // history: { 'US:AAPL': { bars: [{ day, close }], splits } }; fx: { ZAR: [{ day, close }] },
   // units per dollar. Returns { points: [{ date, value, contributed }], basis, cash, missing }.
-  // basis 'deposits' = the logged contributions, valued as Overall Return values them;
-  // 'cost' = none are logged, so what was paid for the shares stands in.
+  // basis 'deposits' = value with sale cash over the logged contributions, valued as Overall
+  // Return values them. 'cost' = none are logged, or `sharesOnly` (they don't add up, see
+  // recordGap): the shares alone over what was paid for them less what sales brought in. Its
+  // profit needs no deposit and no answer about where a buy's money came from.
   // `freeze` (a day) adds "if you'd left it alone since": from that day on each point has
   // `frozen`, the worth of the shares and sale cash held at the end of it, and `since`, what
   // the buys and sells after it have made. `since` is counted from the trades, not from the
   // deposits: money deposited and not yet spent is not a loss on a trade.
-  function growthSeries({ positions, transactions, contributions, prices, history, fx, displayCurrency, rates, today, freeze }) {
+  function growthSeries({ positions, transactions, contributions, prices, history, fx, displayCurrency, rates, today, freeze, sharesOnly }) {
     const now = today || localDateKey();
     const hist = history || {}, fxHist = fx || {}, live = prices || {};
-    const deposits = (contributions || []).filter(c => c && c.date && isFinite(c.amount))
+    const deposits = (sharesOnly ? [] : contributions || []).filter(c => c && c.date && isFinite(c.amount))
       .map(c => ({ c, day: c.date > now ? now : c.date })).sort((a, b) => a.day.localeCompare(b.day));
     const listings = growthListings(positions, transactions, now);
     const none = { points: [], basis: deposits.length ? 'deposits' : 'cost', cash: 0, missing: [] };
@@ -1419,14 +1497,14 @@
 
     // Sale cash only changes on a day with a trade or a withdrawal. Today's figure takes
     // everything on record, exactly as the Dashboard's Overall Return does.
-    const tx = transactions || [], hasSale = tx.some(t => t && t.type === 'sell');
+    const tx = transactions || [], hasSale = deposits.length > 0 && tx.some(t => t && t.type === 'sell');
     const cashDays = new Set(!hasSale ? [] : [...tx.filter(Boolean).map(txDay), ...deposits.filter(d => d.c.amount < 0).map(d => d.day)]);
     const poolsOn = day => day >= now ? saleCashPools(tx, contributions, rates)
       : saleCashPools(tx.filter(t => t && txDay(t) <= day), (contributions || []).filter(c => c && c.date <= day), rates);
 
     // What was put in, by day.
     const paidIn = deposits.length ? deposits.map(d => ({ day: d.day, v: contribInDisplay(d.c, displayCurrency, rates) }))
-      : lines.flatMap(l => l.steps.filter(s => s.add > 0).map(s => ({ day: s.day, v: show(Math.max(0, s.add * s.price - s.fromSales), s.ccy, s.day) })))
+      : lines.flatMap(l => l.steps.map(s => ({ day: s.day, v: show((s.add - s.sold) * s.price, s.ccy, s.day) })))
         .sort((a, b) => a.day.localeCompare(b.day));
 
     // Money into and out of shares by the trades after the freeze.
@@ -1468,8 +1546,9 @@
   // The part of the series from `cutoff` to `until` (null = its own first and last day), and
   // what was made in it: the change in value less the change in money put in. Over
   // everything that is Overall Return itself. `frozen` = the change had nothing been
-  // bought or sold (growthSeries' `freeze`), or null.
-  function growthWindow(points, cutoff, until) {
+  // bought or sold (growthSeries' `freeze`), or null. On basis 'cost' the percentage is of the
+  // most money that was in shares at once: selling and buying again is not new money.
+  function growthWindow(points, cutoff, until, basis) {
     const days = (points || []).map(p => ({ day: p.date }));
     let all = points || [];
     if (until) {
@@ -1486,7 +1565,8 @@
     const a = pts[0];
     const profit = end.value - end.contributed - (whole ? 0 : a.value - a.contributed);
     const added = pts.reduce((n, p, j) => j && p.contributed > pts[j - 1].contributed ? n + p.contributed - pts[j - 1].contributed : n, 0);
-    const base = whole ? end.contributed : a.value + added;
+    const most = basis === 'cost' ? pts.reduce((n, p) => Math.max(n, p.contributed), -Infinity) : 0;
+    const base = basis === 'cost' ? (whole ? most : a.value + most - a.contributed) : whole ? end.contributed : a.value + added;
     const frozen = a.frozen == null || end.frozen == null ? null
       : { value: end.frozen, change: end.frozen - a.frozen, pct: a.frozen > 0 ? (end.frozen / a.frozen - 1) * 100 : null };
     return { points: pts, profit, pct: base > 0 ? profit / base * 100 : null, whole, frozen };
@@ -4259,7 +4339,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost, soldRecord, withSaleCost, undoSale,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, saleProfits, averageCost, tfsaContributions, recordGap, soldRecord, withSaleCost, undoSale,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

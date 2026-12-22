@@ -1751,7 +1751,8 @@ const GROWTH_RANGES = [
 const GROWTH_CHART_H = 210;
 // What the portfolio was worth each day against the money put in. PBCore.growthSeries does
 // the sums; this fetches the daily prices and exchange rates, and draws.
-function PortfolioLineChart({ positions, transactions, contributions, displayCurrency, fxRates }) {
+// `sharesOnly`: the deposits don't add up (PBCore.recordGap), so it leaves them out.
+function PortfolioLineChart({ positions, transactions, contributions, sharesOnly, onCheckRecords, displayCurrency, fxRates }) {
   const { fmtCcy, fmtCcySigned } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const valueHidden = PBStore.useSetting('valueHidden');
@@ -1810,17 +1811,17 @@ function PortfolioLineChart({ positions, transactions, contributions, displayCur
   }, [needKey, attempt]);
 
   const series = useMemo(() => PBCore.growthSeries({ positions, transactions, contributions, prices,
-    history: feed.history, fx: feed.fx, displayCurrency, rates, today }),
-    [positions, transactions, contributions, prices, feed, displayCurrency, rates, today]);
+    history: feed.history, fx: feed.fx, displayCurrency, rates, today, sharesOnly }),
+    [positions, transactions, contributions, prices, feed, displayCurrency, rates, today, sharesOnly]);
   const firstDay = series.points.length ? series.points[0].date : today;
   const dates = custom && custom.from >= firstDay && custom.from < custom.to && custom.to <= today ? custom : null;
   const cutoff = custom ? (dates ? dates.from : null) : PBCore.growthCutoff(range, today);
   const until = dates ? dates.to : null;
   const freeze = cutoff && cutoff > firstDay ? cutoff : firstDay;
   const shown = useMemo(() => alone ? PBCore.growthSeries({ positions, transactions, contributions, prices,
-    history: feed.history, fx: feed.fx, displayCurrency, rates, today, freeze }) : series,
+    history: feed.history, fx: feed.fx, displayCurrency, rates, today, freeze, sharesOnly }) : series,
     [alone, freeze, series]);
-  const view = useMemo(() => PBCore.growthWindow(shown.points, cutoff, until), [shown, cutoff, until]);
+  const view = useMemo(() => PBCore.growthWindow(shown.points, cutoff, until, shown.basis), [shown, cutoff, until]);
   // More points than pixels only costs time. The first and last always stay.
   const points = useMemo(() => {
     const all = view.points, step = Math.ceil(all.length / 400);
@@ -1828,7 +1829,7 @@ function PortfolioLineChart({ positions, transactions, contributions, displayCur
   }, [view]);
 
   const blur = valueHidden ? " val-blur" : "";
-  const inLabel = series.basis === 'deposits' ? 'Deposited' : 'Paid for shares';
+  const inLabel = series.basis === 'deposits' ? 'Deposited' : transactions.some(t => t.type === 'sell') ? 'Paid for shares, less sales' : 'Paid for shares';
   const pill = (on, label, onClick) => React.createElement("button", { className: "growth-pill" + (on ? " active" : ""), "aria-pressed": on, onClick }, label);
   const dateBox = (key, label, min, max) => React.createElement("label", { className: "growth-date" }, label,
     React.createElement("input", { type: "date", value: custom[key], min, max, onChange: e => setCustom({ ...custom, [key]: e.target.value }) }));
@@ -1918,7 +1919,7 @@ function PortfolioLineChart({ positions, transactions, contributions, displayCur
   const idx = held.map(d => points.findIndex(p => p.date === d)).filter(i => i >= 0).sort((a, b) => a - b);
   const h = idx.length === 1 || (idx.length === 2 && idx[0] === idx[1]) ? idx[0] : null;
   const pair = idx.length === 2 && idx[0] < idx[1] ? idx : null;
-  const between = pair ? PBCore.growthWindow(shown.points, points[pair[0]].date, points[pair[1]].date) : view;
+  const between = pair ? PBCore.growthWindow(shown.points, points[pair[0]].date, points[pair[1]].date, shown.basis) : view;
   const made = alone ? between.frozen : { change: between.profit, pct: between.pct };
   const up = made.change >= 0;
   const daySpan = (a, b) => chartDayLabel(a, true) + ' \u2013 ' + chartDayLabel(b, true);
@@ -1967,7 +1968,7 @@ function PortfolioLineChart({ positions, transactions, contributions, displayCur
       far ? null : React.createElement("circle", { className: "growth-dot in", cx: xs[i], cy: y(points[i][back]), r: 4 }),
       React.createElement("circle", { className: "growth-dot", cx: xs[i], cy: y(points[i][lead]), r: 5 }))));
   const foot = [
-    React.createElement("span", { key: 'v', className: "growth-key" }, alone ? "Without new deposits" : series.cash > 0.005 ? "Value, with cash from sales" : "Value"),
+    React.createElement("span", { key: 'v', className: "growth-key" }, alone ? "Without new deposits" : series.cash > 0.005 ? "Value, with cash from sales" : sharesOnly ? "Value of your shares" : "Value"),
     alone ? React.createElement("span", { key: 'c', className: "growth-key real" }, "What really happened")
       : React.createElement("span", { key: 'c', className: "growth-key in" }, inLabel,
         far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(rough(points[last].contributed))), cLo > hi ? ' (above this view)' : ' (below this view)'] : null),
@@ -1975,6 +1976,8 @@ function PortfolioLineChart({ positions, transactions, contributions, displayCur
       ? ["Your buys and sells after " + chartDayLabel(points[0].date, true) + " have made ",
         React.createElement("span", { key: 'm', className: `mono growth-since ${points[last].since >= 0 ? 'text-up' : 'text-down'}` + blur }, fmtCcySigned(points[last].since, displayCurrency)), "."]
       : "You didn't buy or sell anything after " + chartDayLabel(points[0].date, true) + ", so both lines are the same.") : null,
+    sharesOnly ? React.createElement("span", { key: 'r', className: "growth-note" }, "Your deposits and sale cash are left out, because they don't add up yet. ",
+      React.createElement("button", { className: "growth-retry", onClick: onCheckRecords }, "See why")) : null,
     loading ? React.createElement("span", { key: 'l', className: "growth-note" }, "Updating\u2026")
       : lost || noRates ? React.createElement("span", { key: 'm', className: "growth-note" },
           lost ? `No price history for ${lost === 1 ? series.missing[0].split(':')[1] : lost + ' holdings'}, so ${lost === 1 ? 'it is' : 'they are'} drawn as a straight line. ` : '',
@@ -2098,6 +2101,7 @@ function DashboardView(_ref6) {
     positions,
     onOpenDetail,
     contributions,
+    tfsaDeposits,
     onAddContribution,
     onRemoveContribution,
     onImportContributions,
@@ -2219,7 +2223,12 @@ function DashboardView(_ref6) {
   // "Money put in" = each deposit valued at the rate locked when it was made
   // (the real rate when USD-landed was recorded), not today's market rate — so
   // overall return compares what you contributed to what you now hold.
-  const totalContribDisplay = contributions.reduce((sum, c) => {
+  // The TFSA has its own log. Its shares are in the value, so its deposits are in here too,
+  // unless the user said they already are.
+  const tfsaInDeposits = PBStore.useSetting('tfsaInDeposits');
+  const tfsa = useMemo(() => PBCore.tfsaContributions(tfsaDeposits, contributions, transactions), [tfsaDeposits, contributions, transactions]);
+  const allContribs = useMemo(() => tfsaInDeposits ? contributions : [...contributions, ...tfsa.entries], [contributions, tfsa, tfsaInDeposits]);
+  const totalContribDisplay = allContribs.reduce((sum, c) => {
     return sum + contribInDisplay(c, displayCurrency, rates);
   }, 0);
   // Sale money still counts until it is spent or withdrawn; leaving it out made every
@@ -2237,6 +2246,14 @@ function DashboardView(_ref6) {
   }, [transactions, contributions, positions, rates, displayCurrency]);
   const overallReturn = totalValue + salesInfo.cash - totalContribDisplay;
   const overallReturnPct = totalContribDisplay > 0 ? (overallReturn / totalContribDisplay * 100) : 0;
+  // Spent more than the deposits and sales on record can explain: the profit is made up of
+  // missing records, so say what is missing instead of printing it.
+  const gap = useMemo(() => PBCore.recordGap({ positions, transactions, contributions: allContribs, rates, displayCurrency }),
+    [positions, transactions, allContribs, rates, displayCurrency]);
+  const broken = !!gap && gap.level === 'bad' && totalContribDisplay > 0;
+  const recordsRef = useRef(null);
+  const checkRecords = () => recordsRef.current && recordsRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const gapAmount = v => React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, (CURRENCY_SYMBOLS[displayCurrency] || '$') + Math.round(v).toLocaleString('en-US'));
   return React.createElement("div", { className: "dashboard-page" },
     // Empty state
     positions.length === 0 ? React.createElement("div", { className: "empty" },
@@ -2284,14 +2301,15 @@ function DashboardView(_ref6) {
                 fmtCcySigned(fxGain, displayCurrency))),
             hasContrib && React.createElement("div", { className: "portfolio-summary-item" },
               React.createElement("span", { className: "portfolio-summary-label" }, "Overall profit"),
-              React.createElement("span", { className: `portfolio-summary-val ${overallProfit >= 0 ? 'up' : 'down'}` },
-                fmtCcySigned(overallProfit, displayCurrency)))
+              broken ? React.createElement("button", { className: "summary-check", onClick: checkRecords }, "Check your records")
+                : React.createElement("span", { className: `portfolio-summary-val ${overallProfit >= 0 ? 'up' : 'down'}` },
+                    fmtCcySigned(overallProfit, displayCurrency)))
           ) : null;
         })()),
       // Portfolio growth chart
       React.createElement("div", { className: "card mb-4" },
         React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Portfolio Growth"),
-        React.createElement(PortfolioLineChart, { positions, transactions, contributions, displayCurrency, fxRates })),
+        React.createElement(PortfolioLineChart, { positions, transactions, contributions: allContribs, sharesOnly: broken, onCheckRecords: checkRecords, displayCurrency, fxRates })),
       // Allocation pie chart
       React.createElement("div", { className: "card mb-4" },
         React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Allocation"),
@@ -2313,7 +2331,15 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Overall Return"),
               React.createElement("div", { className: "growth-stat-sub" }, "vs. contributions")),
-            totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0)
+            broken ? React.createElement("div", { className: "records-gap", ref: recordsRef },
+              React.createElement("div", { className: "records-gap-title" }, "Your records don't add up yet"),
+              React.createElement("div", null, gapAmount(gap.gap), " of what you bought has no deposit or sale matched to it. Until it does, it would count as profit."),
+              gap.open ? React.createElement("button", { className: "btn btn-secondary", onClick: () => setShowSales(true) },
+                gap.open === 1 ? "Say how you paid for 1 buy" : `Say how you paid for ${gap.open} buys`) : null,
+              gap.deposits > gap.gap * 0.02 ? React.createElement(React.Fragment, null,
+                gap.open ? React.createElement("div", null, "If sales paid for all of those, about ", gapAmount(gap.deposits), " of deposits is still missing.") : null,
+                React.createElement("button", { className: "btn btn-secondary", onClick: () => setContribModalOpen(true) }, "Log a deposit")) : null)
+            : totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0)
               ? React.createElement("div", { className: "growth-currency-row" },
                   React.createElement("span", { className: "market-badge" }, displayCurrency),
                   React.createElement("span", { className: `growth-val ${overallReturn >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
@@ -2328,6 +2354,8 @@ function DashboardView(_ref6) {
             }, React.createElement("span", { className: "text-dim" }, "Total contributions"),
               React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)),
               React.createElement(Icon, { name: "chevron", size: 12 })),
+            !broken && gap && gap.level === 'note' && totalContribDisplay > 0 ? React.createElement("div", { className: "form-help" },
+              "About ", gapAmount(gap.gap), " of what you bought isn't explained by deposits or sales, so your return may be that much too high. Dividends you bought shares with are fine.") : null,
             salesInfo.sales.length > 0 && React.createElement("button", { className: "growth-contrib-total", onClick: () => setShowSales(true) },
               React.createElement("span", { className: "text-dim" }, "Cash from sales"),
               React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(salesInfo.cash, displayCurrency)),
@@ -2372,6 +2400,16 @@ function DashboardView(_ref6) {
             React.createElement("button", { className: "modal-close", onClick: () => setShowContribHistory(false) },
               React.createElement(Icon, { name: "x" }))),
           React.createElement("div", { className: "modal-body" },
+            tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "sales-row" },
+              React.createElement("div", { className: "sales-row-top" },
+                React.createElement("b", null, "From your TFSA log"),
+                React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(tfsaInDeposits ? 0 : tfsa.total, 'ZAR'))),
+              React.createElement("p", { className: "form-help" }, tfsaInDeposits ? "Not added, because your TFSA deposits are in the list below."
+                : tfsa.twice > 0 ? "Added to the total below. TFSA deposits that match one in this list are counted once." : "Added to the total below. Are they in this list too, perhaps as one bigger deposit? Then don't count them again."),
+              React.createElement("div", { className: "seg-toggle", style: { display: 'flex' } },
+                [[false, "Count them"], [true, "Already in this list"]].map(([v, label]) => React.createElement("button", {
+                  key: label, type: "button", className: "seg-opt" + (!!tfsaInDeposits === v ? " active" : ""), "aria-pressed": !!tfsaInDeposits === v,
+                  onClick: () => PBStore.setSetting('tfsaInDeposits', v) }, label)))) : null,
             contributions.length === 0
               ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions logged yet.")
               : contributions.slice().sort((a, b) => b.date.localeCompare(a.date)).map((c, i) =>

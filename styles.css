@@ -1200,6 +1200,13 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .sales-cost .input-prefix-wrap { flex: 1; }
 .sales-edit { background: none; border: 0; padding: 8px; margin: -8px 0; color: var(--text); text-decoration: underline; font-size: inherit; }
 .sales-check { color: var(--amber); font-weight: 600; }
+.records-gap {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  font-size: 13px; line-height: 19px; color: var(--text-muted);
+}
+.records-gap-title { font-size: 15px; font-weight: 700; color: var(--amber); }
+.records-gap .mono { color: var(--text); font-weight: 600; }
+.summary-check { background: none; border: 0; padding: 10px 8px; margin: -10px 0; font-size: 12px; font-weight: 600; color: var(--amber); text-decoration: underline; }
 .split-notice { display: flex; flex-direction: column; gap: 8px; border-color: var(--accent); }
 .split-notice-title { display: flex; align-items: center; gap: 7px; font-weight: 700; }
 .split-notice-more { margin-right: auto; align-self: center; }

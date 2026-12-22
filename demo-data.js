@@ -35,7 +35,7 @@
     { id: 'demo-w4', ticker: 'GOOG', market: 'US',  name: 'Alphabet Inc.',          listIds: ['default'], addedAt: '2025-06-01T09:00:00.000Z' },
     { id: 'demo-w5', ticker: 'DSY',  market: 'JSE', name: 'Discovery Limited',      listIds: ['default'], addedAt: '2025-06-01T09:00:00.000Z' }
   ];
-  // ~2 years of deposits ≈ $21k committed, so overall return reads sensibly.
+  // ~2 years of deposits ≈ $22k committed (enough to have paid for the shares, or the app says so), so overall return reads sensibly.
   // ZAR entries carry the locked landed-USD rate the growth tracker expects.
   const contributions = [
     { id: 'demo-c1', amount: 5000,  currency: 'USD', date: '2024-08-15', note: '', fxRateAtContrib: 1,    fxBase: 'USD' },
@@ -44,7 +44,7 @@
     { id: 'demo-c4', amount: 4000,  currency: 'USD', date: '2025-07-21', note: '', fxRateAtContrib: 1,    fxBase: 'USD' },
     { id: 'demo-c5', amount: 30000, currency: 'ZAR', date: '2025-11-05', note: '', fxRateAtContrib: 17.9, fxBase: 'USD', usdLanded: 1675.98 },
     { id: 'demo-c6', amount: 2500,  currency: 'USD', date: '2026-02-16', note: '', fxRateAtContrib: 1,    fxBase: 'USD' },
-    { id: 'demo-c7', amount: 2000,  currency: 'USD', date: '2026-05-04', note: '', fxRateAtContrib: 1,    fxBase: 'USD' }
+    { id: 'demo-c7', amount: 3500,  currency: 'USD', date: '2026-05-04', note: '', fxRateAtContrib: 1,    fxBase: 'USD' }
   ];
   const tfsaDeposits = [
     { id: 'demo-t1', amount: 24000, date: '2025-04-01', note: 'Annual lump sum', source: 'manual' },
