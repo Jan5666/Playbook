@@ -36,7 +36,7 @@ at iPhone size (402x874), plus 320 px and desktop. Quotes were live from Yahoo; 
 | 20 | MEDIUM | Prices | One of the free price proxies is over its daily cap |
 | 21-32 | LOW | Various | See below |
 
-**Suggested order:** 1, 2, 5, 6 (small, contained fixes), then 13, 16, 12, 11, 9, 8, 10, 7, then the ones that need a decision from you: 3 and 4.
+**Suggested order:** 1, 2, 5, 6 (small, contained fixes), then 13, 16, 12, 11, 9, 8, 10, 7, then the two bigger ones: 3 and 4 (both decided, see below).
 
 ---
 
@@ -55,17 +55,19 @@ at iPhone size (402x874), plus 320 px and desktop. Quotes were live from Yahoo; 
 - **Where:** `app.js:2638` `updatePosition` does not merge; `app.js:2595` `sellPosition` changes every matching row.
 - **Fix:** merge on save with the same averaging as Add, and have sell work on one total.
 
-### 3. Selling wipes out the profit you made. CONFIRMED. Needs your decision
+### 3. Selling wipes out the profit you made. CONFIRMED. Decided
 - **Do:** AAPL bought at $195, now $342. Sell half.
 - **Got:** Overall Return went from **+$1,470.10 (+75.4%)** to **-$239.95 (-12.3%)**. Overall Profit follows.
 - **Why:** Overall Return = value of current holdings minus everything deposited. Sale money is treated as gone (`pb-views.js` `DashboardView`, `overallReturn`).
-- **Decide:** track cash from sales, show realised profit separately, or both. Pin today's numbers with a test first (project rule 3).
+- **Decision (Jan, 22 Dec 2026): do both.** Track the cash from sales so Overall Return stays right, and show realised profit separately.
+- **Before coding:** pin today's numbers with a test first (project rule 3). Still to settle in the spec: how later buys and withdrawals use up that cash, and what happens to sales already recorded.
 
-### 4. Share splits are not handled. CONFIRMED. Needs your decision
+### 4. Share splits are not handled. CONFIRMED. Decided
 - **Do:** hold 4 Naspers bought June 2025 at R3,800 (before the 5-for-1 split of 1 Oct 2025).
 - **Got:** 4 shares at about R709: **-81%**. The true position is 20 shares at R760, about -7%. The past value on the growth chart is also too low.
 - **Visible today:** Preview mode's demo book has exactly this, so it shows Naspers at -81.38% (`demo-data.js:22`).
-- **Fix:** Yahoo sends split events and the Calculator already uses them. Offer "Naspers split 5-for-1 since you bought. Adjust?" rather than changing holdings silently. Fix the demo data either way.
+- **Decision (Jan, 22 Dec 2026): ask first.** Never change a holding silently, because some brokers' imports already include the split.
+- **Fix:** Yahoo sends split events and the Calculator already uses them. Offer "Naspers split 5-for-1 since you bought. Adjust?" and remember the answer. Ignore Yahoo's bogus split records (see the Calculator notes in CLAUDE.md). Fix the demo data too.
 
 ### 5. An alert can fire with nothing on screen. CONFIRMED
 - **Do:** installed app (service worker active), notification permission not granted. Set an alert the price already meets.
