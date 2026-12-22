@@ -1,0 +1,434 @@
+{
+ "_note": "Real Yahoo chart responses (interval=1d&range=5d) captured 2026-12-22 ~07:28Z = 09:28 SAST, JSE open, LSE/Xetra/Paris not yet open. Trimmed to the fields the parser reads; nothing altered or added.",
+ "quotes": {
+  "NPN.JO": {
+   "market": "JSE",
+   "capturedAt": 1797924492732,
+   "result": {
+    "meta": {
+     "currency": "ZAc",
+     "symbol": "NPN.JO",
+     "regularMarketTime": 1797923554,
+     "regularMarketPrice": 70648,
+     "regularMarketChangePercent": -0.906,
+     "fulldayPrice": 70648,
+     "fulldayChange": -646,
+     "fulldayChangePercent": -0.906,
+     "chartPreviousClose": 68000,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797318000,
+     1797490800,
+     1797577200,
+     1797836400,
+     1797922800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        68000,
+        66980,
+        67476,
+        null,
+        70648
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "GND.JO": {
+   "market": "JSE",
+   "capturedAt": 1797924492972,
+   "result": {
+    "meta": {
+     "currency": "ZAc",
+     "symbol": "GND.JO",
+     "regularMarketTime": 1797923467,
+     "regularMarketPrice": 3174,
+     "regularMarketChangePercent": 0.411,
+     "fulldayPrice": 3174,
+     "fulldayChange": 13,
+     "fulldayChangePercent": 0.411,
+     "chartPreviousClose": 2792,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797318000,
+     1797490800,
+     1797577200,
+     1797836400,
+     1797922800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        2792,
+        2820,
+        2950,
+        null,
+        3174
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "STX40.JO": {
+   "market": "TFSA",
+   "capturedAt": 1797924493220,
+   "result": {
+    "meta": {
+     "currency": "ZAc",
+     "symbol": "STX40.JO",
+     "regularMarketTime": 1797923474,
+     "regularMarketPrice": 10220,
+     "regularMarketChangePercent": 0.294,
+     "fulldayPrice": 10220,
+     "fulldayChange": 30,
+     "fulldayChangePercent": 0.294,
+     "chartPreviousClose": 10035,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797318000,
+     1797490800,
+     1797577200,
+     1797836400,
+     1797922800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        10035,
+        9998,
+        null,
+        null,
+        10220
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "STXNDQ.JO": {
+   "market": "TFSA",
+   "capturedAt": 1797924493328,
+   "result": {
+    "meta": {
+     "currency": "ZAc",
+     "symbol": "STXNDQ.JO",
+     "regularMarketTime": 1797923273,
+     "regularMarketPrice": 28001,
+     "regularMarketChangePercent": -0.512,
+     "fulldayPrice": 28001,
+     "fulldayChange": -144,
+     "fulldayChangePercent": -0.512,
+     "chartPreviousClose": 26170,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797318000,
+     1797490800,
+     1797577200,
+     1797836400,
+     1797922800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        26170,
+        27231,
+        null,
+        null,
+        28001
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "VOD.L": {
+   "market": "LSE",
+   "capturedAt": 1797924493464,
+   "result": {
+    "meta": {
+     "currency": "GBp",
+     "symbol": "VOD.L",
+     "regularMarketTime": 1797871826,
+     "regularMarketPrice": 125.6,
+     "regularMarketChangePercent": 0.924,
+     "fulldayPrice": 125.6,
+     "fulldayChange": 1.15,
+     "fulldayChangePercent": 0.924,
+     "chartPreviousClose": 119.75,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797321600,
+     1797408000,
+     1797494400,
+     1797580800,
+     1797840000
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        120.25,
+        120.25,
+        123,
+        124.44999694824219,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "AZN.L": {
+   "market": "LSE",
+   "capturedAt": 1797924493616,
+   "result": {
+    "meta": {
+     "currency": "GBp",
+     "symbol": "AZN.L",
+     "regularMarketTime": 1797870996,
+     "regularMarketPrice": 13678,
+     "regularMarketChangePercent": 0.19,
+     "fulldayPrice": 13678,
+     "fulldayChange": 26,
+     "fulldayChangePercent": 0.19,
+     "chartPreviousClose": 14174,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797321600,
+     1797408000,
+     1797494400,
+     1797580800,
+     1797840000
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        13928,
+        13666,
+        13712,
+        13652,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "SAP.DE": {
+   "market": "FRA",
+   "capturedAt": 1797924493788,
+   "result": {
+    "meta": {
+     "currency": "EUR",
+     "symbol": "SAP.DE",
+     "regularMarketTime": 1797871162,
+     "regularMarketPrice": 190.16,
+     "regularMarketChangePercent": 1.581,
+     "fulldayPrice": 190.16,
+     "fulldayChange": 2.96,
+     "fulldayChangePercent": 1.581,
+     "chartPreviousClose": 184.02,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797321600,
+     1797408000,
+     1797494400,
+     1797580800,
+     1797840000
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        183.5800018310547,
+        179.0800018310547,
+        183.33999633789062,
+        187.1999969482422,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "MC.PA": {
+   "market": "PAR",
+   "capturedAt": 1797924493928,
+   "result": {
+    "meta": {
+     "currency": "EUR",
+     "symbol": "MC.PA",
+     "regularMarketTime": 1797871060,
+     "regularMarketPrice": 369.8,
+     "regularMarketChangePercent": 0.475,
+     "fulldayPrice": 369.8,
+     "fulldayChange": 1.75,
+     "fulldayChangePercent": 0.475,
+     "chartPreviousClose": 370.4,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797321600,
+     1797408000,
+     1797494400,
+     1797580800,
+     1797840000
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        370.3999938964844,
+        357.70001220703125,
+        362.95001220703125,
+        368.04998779296875,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ASML.AS": {
+   "market": "AMS",
+   "capturedAt": 1797924494056,
+   "result": {
+    "meta": {
+     "currency": "EUR",
+     "symbol": "ASML.AS",
+     "regularMarketTime": 1797871150,
+     "regularMarketPrice": 1295.4,
+     "regularMarketChangePercent": -2.057,
+     "fulldayPrice": 1295.4,
+     "fulldayChange": -27.2,
+     "fulldayChangePercent": -2.057,
+     "chartPreviousClose": 1197.4,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797321600,
+     1797408000,
+     1797494400,
+     1797580800,
+     1797840000
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        1197.4000244140625,
+        1226,
+        1299,
+        1322.5999755859375,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "AAPL": {
+   "market": "US",
+   "capturedAt": 1797924494328,
+   "result": {
+    "meta": {
+     "currency": "USD",
+     "symbol": "AAPL",
+     "regularMarketTime": 1797886801,
+     "regularMarketPrice": 342.01,
+     "regularMarketChangePercent": 1.258,
+     "fulldayPrice": 344.42,
+     "fulldayChange": 6.66,
+     "fulldayChangePercent": 1.972,
+     "chartPreviousClose": 332.67,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797345000,
+     1797431400,
+     1797517800,
+     1797604200,
+     1797863400
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        327.67999267578125,
+        326.57000732421875,
+        328.7300109863281,
+        337.760009765625,
+        342.010009765625
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "BTC-USD": {
+   "market": "CRYPTO",
+   "capturedAt": 1797924494436,
+   "result": {
+    "meta": {
+     "currency": "USD",
+     "symbol": "BTC-USD",
+     "regularMarketTime": 1797924488,
+     "regularMarketPrice": 44825.56,
+     "regularMarketChangePercent": -2.422,
+     "fulldayPrice": 44825.56,
+     "fulldayChange": -1112.551,
+     "fulldayChangePercent": -2.422,
+     "chartPreviousClose": 45702.83,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797552000,
+     1797638400,
+     1797724800,
+     1797811200,
+     1797897600
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        45702.828125,
+        47046.83984375,
+        46406.328125,
+        44984.3203125,
+        44825.55859375
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1024,8 +1024,49 @@
       const { mins } = localWeekdayMins(s.tz, lastTickMs);
       const regOpen = typeof s.regOpen === 'number' ? s.regOpen : s.open;
       const regClose = typeof s.regClose === 'number' ? s.regClose : s.close;
+      // No pre/post tier -> a print AFTER the nominal close is that session's closing
+      // auction, never extended hours, so there is no upper bound to apply. SESSIONS'
+      // close is a few minutes short of the real last print: measured 2026-12-21, the
+      // LSE's landed 16:36-16:50 (close 16:35) and Xetra/Paris/Amsterdam's 17:37-17:39
+      // (close 17:35). Every one was refused as "extended hours", so with that day's
+      // bar still null the whole session was dropped until the next open.
+      if (!hasExtendedSession(market)) return mins >= regOpen ? tickDay : null;
       return (mins >= regOpen && mins <= regClose) ? tickDay : null;
     } catch (_e) { return null; } // Intl failure → keep the bar, the cautious side
+  }
+  // Yahoo's OWN previous close for the session meta.regularMarketPrice belongs to, in
+  // the bars' units, or null. The evidence deriveDayMove uses to repair a hole in the
+  // daily series, so it must be read from fields Yahoo really sends: measured
+  // 2026-12-22, NO daily (range=5d) chart response in any market carries
+  // regularMarketPreviousClose or previousClose any more. Reading only those two left
+  // the repair permanently disarmed, and the whole SA/TFSA book printed Monday's and
+  // Tuesday's moves added together (Naspers +4.84% for a true -0.77%).
+  //
+  // What every response does carry is the day's change:
+  //   regularMarketChangePercent - about regularMarketPrice's own session, but rounded
+  //                                to 3 decimals, so its close is a cent or so off;
+  //   fulldayPrice - fulldayChange - the same close EXACTLY (70744 + 550 = 71294), but
+  //                                it follows the extended/overnight price in the US,
+  //                                so it may roll to another session first.
+  // So the percentage decides WHICH close and fullday supplies the exact figure when
+  // the two agree. chartPreviousClose is deliberately absent: on range=5d it is the
+  // close before the chart's FIRST bar, five sessions back. CRYPTO never uses the
+  // change: Yahoo's is a rolling 24h one there, not a session's.
+  function yahooPreviousClose(meta, market, divisor = 1) {
+    if (!meta) return null;
+    const num = v => typeof v === 'number' && isFinite(v);
+    const out = v => (num(v) && v > 0 ? v / divisor : null);
+    const explicit = meta.regularMarketPreviousClose != null ? meta.regularMarketPreviousClose : meta.previousClose;
+    if (explicit != null) return out(explicit);
+    if (market === 'CRYPTO') return null;
+    const price = meta.regularMarketPrice, pct = meta.regularMarketChangePercent;
+    if (!num(price) || !(price > 0)) return null;
+    const full = num(meta.fulldayPrice) && num(meta.fulldayChange) ? meta.fulldayPrice - meta.fulldayChange : null;
+    if (num(pct) && pct > -100) {
+      const implied = price / (1 + pct / 100);
+      return out(full != null && Math.abs(full - implied) <= implied * 5e-4 ? full : implied);
+    }
+    return meta.fulldayPrice === price ? out(full) : null;
   }
   // Yahoo's regularMarketPreviousClose is often stale, in the wrong unit, or
   // missing — which produces an inflated %-change. Derive it from the daily bars
@@ -1173,10 +1214,14 @@
     // can never hijack a healthy series. On a genuine market holiday the gap is also
     // non-zero, but meta then EQUALS the candidate — the last real session — so
     // nothing changes and no holiday calendar is needed.
+    // Meta's previous close describes the session of meta's own TICK. When that is not
+    // the session being priced it is the wrong close, so it may not repair anything.
     const metaPrev = opts.metaPrevClose;
+    const tickKnown = typeof lastTick === 'number' && isFinite(lastTick);
     if (candidate != null && picked.day != null && out.sessionDay != null
         && typeof metaPrev === 'number' && isFinite(metaPrev) && metaPrev > 0
         && weekdaysBetween(picked.day, out.sessionDay) > 0
+        && (!tickKnown || tickedOn(lastTick, out.sessionDay))
         // Unit-mismatch guard, and it must be TIGHTER than the 0.01x-100x band the
         // candidate is held to: a ZAc/ZAR divisor flip lands meta at ~98.8x the live
         // price, which slips under 100x and would print a -98.99% day. The bars are
@@ -1185,8 +1230,9 @@
         // is the same 20x kernel guardQuote uses for exactly this failure.
         && plausiblePriceMove(candidate, metaPrev) && plausiblePriceMove(livePrice, metaPrev)
         // Agreement means the series has no hole after all — a holiday, or a bar
-        // whose day key we could not read. Leave the bars in charge.
-        && Math.abs(metaPrev - candidate) > Math.abs(candidate) * 1e-6) {
+        // whose day key we could not read. Leave the bars in charge. (The tolerance
+        // covers a close recovered from Yahoo's 3-decimal percentage.)
+        && Math.abs(metaPrev - candidate) > Math.abs(candidate) * 2e-5) {
       candidate = metaPrev;
       out.prevCloseSource = 'meta';
     }
@@ -1529,9 +1575,10 @@
     let currency = meta.currency || (MARKET_CURRENCY[market]?.code || 'USD');
     const divisor = centDivisor(market, currency);
     let price = meta.regularMarketPrice;
-    let prevClose = meta.regularMarketPreviousClose != null ? meta.regularMarketPreviousClose
-      : (meta.previousClose != null ? meta.previousClose
-      : (meta.chartPreviousClose != null ? meta.chartPreviousClose : price));
+    // chartPreviousClose is a last resort: on range=5d it is five sessions back.
+    const metaPrevRaw = yahooPreviousClose(meta, market);
+    let prevClose = metaPrevRaw != null ? metaPrevRaw
+      : (meta.chartPreviousClose != null ? meta.chartPreviousClose : price);
     let yearHigh = meta.fiftyTwoWeekHigh || null;
     let yearLow = meta.fiftyTwoWeekLow || null;
     let dayHigh = meta.regularMarketDayHigh || null;
@@ -1591,10 +1638,7 @@
     //     it worse.
     //   - it stays null when meta carries nothing, whereas the chain above ends in
     //     `price` (a 0.00% day). A repair must never be built on that.
-    const metaPrevRaw = meta.regularMarketPreviousClose != null ? meta.regularMarketPreviousClose
-      : (meta.previousClose != null ? meta.previousClose : null);
-    const metaPrevClose = (typeof metaPrevRaw === 'number' && isFinite(metaPrevRaw) && metaPrevRaw > 0)
-      ? metaPrevRaw / divisor : null;
+    const metaPrevClose = metaPrevRaw != null ? metaPrevRaw / divisor : null;
     // `price` and `prevClose` are resolved together so they always bracket the
     // SAME regular session; sessionDay records which one, for the "Today" gates.
     let sessionDay = lastBar && lastBar.t != null ? marketDayKey(lastBar.t, market) : null;
@@ -3465,6 +3509,7 @@ function analyzeBacktestSeries(series) {
     marketDayKey,
     weekdaysBetween,
     regularTickAfterBars,
+    yahooPreviousClose,
     derivePrevClose,
     deriveDayMove,
     plausiblePriceMove,
