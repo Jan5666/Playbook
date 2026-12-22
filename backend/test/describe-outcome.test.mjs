@@ -123,7 +123,7 @@ test('every case yields a non-empty string for a plausible payload', () => {
     assert.strictEqual(typeof msg, 'string', `${code} returns a string`);
     assert.ok(msg.length > 0, `${code} returns a non-empty string`);
   }
-  assert.strictEqual(CASES.length, 62, 'case count is 62 (update this if copy is added)');
+  assert.strictEqual(CASES.length, 63, 'case count is 63 (update this if copy is added)');
 });
 
 test('price-server-connected: names the test-quote latency only when it is a number', () => {
@@ -155,6 +155,12 @@ test('positions-imported: pluralizes added, and appends merged only when truthy'
   // merged is gated on truthiness, so 0 and undefined both omit the clause.
   assert.strictEqual(describeOutcome({ code: 'positions-imported', added: 3, merged: 0 }),
     'Imported 3 positions', 'merged 0 omits the clause');
+});
+
+test('statements-imported: trades and deposits, each pluralized', () => {
+  assert.strictEqual(describeOutcome({ code: 'statements-imported', trades: 120, deposits: 14 }), 'Imported 120 trades and 14 deposits');
+  assert.strictEqual(describeOutcome({ code: 'statements-imported', trades: 1, deposits: 1 }), 'Imported 1 trade and 1 deposit');
+  assert.strictEqual(describeOutcome({ code: 'statements-imported', trades: 3, deposits: 0 }), 'Imported 3 trades');
 });
 
 test('crypto-trades-applied: lists only the non-zero kinds, each pluralized', () => {

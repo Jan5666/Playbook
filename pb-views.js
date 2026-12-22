@@ -5760,5 +5760,7 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.SectorHoldingsPopup = SectorHoldingsPopup;
   window.PBViews.CalculatorView = CalculatorView;
   window.PBViews.AmountHint = AmountHint;
+  window.PBViews.switchRow = switchRow;
+  window.PBViews.linkRow = linkRow;
   window.PBViews.resetCalculatorMemory = () => { CALC_MEMORY.stock = null; CALC_MEMORY.form = null; CALC_MEMORY.data = null; CALC_MEMORY.activeId = null; };
 })();

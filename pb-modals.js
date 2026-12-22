@@ -3404,7 +3404,7 @@ function AlertsModal(_ref11) {
     size: 12
   })))))))));
 }
-function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positions, transactions, contributions, fxRates }) {
+function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, onBackup, defaultMarket, positions, transactions, contributions, tfsaDeposits, fxRates }) {
   const { Icon, fmt, uid, resolveTickerName, useBodyScrollLock, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   const todayISO = PBCore.localDateKey();
@@ -3435,6 +3435,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
   // Luno screenshots skip the listing matcher entirely: their trades go to the
   // 'crypto' stage (CryptoTradesReview) as one merged scan.
   const [cryptoScan, setCryptoScan] = useState(null);
+  // Easy Equities trading statements get a stage of their own too (StatementReview).
+  const [statements, setStatements] = useState(null);
   const isCryptoTab = defaultMarket === 'CRYPTO';
   const fileRef = useRef(null);
   const imgRef = useRef(null);
@@ -3445,7 +3447,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
   useBodyScrollLock();
   // The X (and any close intent) prompts when there's a review in flight.
   const requestClose = () => {
-    if ((stage === 'review' && rows.length > 0 && !importing) || stage === 'crypto') setConfirmClose(true);
+    if ((stage === 'review' && rows.length > 0 && !importing) || stage === 'crypto' || stage === 'statement') setConfirmClose(true);
     else onClose();
   };
 
@@ -3492,8 +3494,19 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
     if (isImageFile(file)) return handleScreenshots(files);
     setParsing(true); setParseError('');
     try {
-      const holdings = await parseImportFile(file);
-      handleParsed(holdings);
+      const found = [], holdings = [];
+      for (const f of Array.from(files)) {
+        const got = await parseImportFile(f);
+        if (got.statement) found.push(got.statement); else holdings.push(...got);
+      }
+      if (!found.length) { handleParsed(holdings); return; }
+      const odd = found.find(s => s.unsupported);
+      if (odd) { setParseError(`Playbook can't read the ${odd.unsupported} account yet, only ZAR, TFSA, USD, GBP and AUD.`); return; }
+      if (holdings.length) { setParseError("Some of those files aren't Easy Equities statements. Import those on their own."); return; }
+      if (!found.some(s => s.trades.length)) { setParseError("There are no buys or sells in that statement."); return; }
+      if (!onImportStatements) { setParseError("Statements can't be imported from here."); return; }
+      setStatements(found);
+      setStage('statement');
     } catch (e) {
       setParseError(e?.message || 'Could not read that file. Try CSV, XLSX, or paste the rows instead.');
     } finally {
@@ -3868,10 +3881,12 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
       React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 26, className: parsing ? "spin" : "" }),
       React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading your file…" : "Drop a file or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "CSV · Excel (.xlsx) · PDF · Markdown · plain text"),
+      React.createElement("div", { className: "import-drop-sub" }, "Easy Equities trading statements bring in your full history. Choose all your accounts’ files together."),
       React.createElement("input", {
-        ref: fileRef, type: "file", accept: ".csv,.tsv,.txt,.md,.xls,.xlsx,.pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf",
+        ref: fileRef, type: "file", multiple: true, accept: ".csv,.tsv,.txt,.md,.xls,.xlsx,.pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf",
         style: { display: 'none' },
-        onChange: e => handleFiles(e.target.files)
+        // The list is copied first: clearing the box (so the same file can be chosen again) empties it.
+        onChange: e => { const picked = Array.from(e.target.files || []); e.target.value = ''; handleFiles(picked); }
       })
     ),
     React.createElement("div", { className: "import-or" }, React.createElement("span", null, "or paste your holdings")),
@@ -4113,9 +4128,9 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
       stage === 'input' ? React.createElement("div", { className: "modal-handle" }) : null,
       React.createElement("div", { className: "modal-header" },
         React.createElement("div", null,
-          React.createElement("div", { className: "modal-title" }, stage === 'crypto' ? "Luno trades" : defaultMarket === 'TFSA' ? "Import TFSA holdings" : isCryptoTab ? "Import crypto" : "Import holdings"),
+          React.createElement("div", { className: "modal-title" }, stage === 'crypto' ? "Luno trades" : stage === 'statement' ? "Easy Equities statements" : defaultMarket === 'TFSA' ? "Import TFSA holdings" : isCryptoTab ? "Import crypto" : "Import holdings"),
           React.createElement("div", { className: "modal-subtitle" }, stage === 'input' ? (isCryptoTab ? "Scan Luno screenshots, or match names to live listings" : "Match company names to live listings")
-            : stage === 'crypto' ? "Review the trades before applying them" : "Review matches before importing")
+            : stage === 'crypto' ? "Review the trades before applying them" : stage === 'statement' ? "Nothing is saved until you tap Import" : "Review matches before importing")
         ),
         React.createElement("button", { className: "modal-close", onClick: requestClose, "aria-label": "Close" }, React.createElement(Icon, { name: "x" }))
       ),
@@ -4126,13 +4141,20 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
             contributions, fxRates,
             onApply: async (list, opts) => { await onImportCrypto(list, opts); onClose(); }
           })
+        : stage === 'statement' ? React.createElement(StatementReview, {
+            statements, positions: positions || [], transactions: transactions || [], contributions: contributions || [], tfsaDeposits: tfsaDeposits || [],
+            fxRates, onBackup,
+            onBack: () => { setStage('input'); setStatements(null); },
+            onApply: async (args) => { await onImportStatements(args); onClose(); }
+          })
         : renderReview()
     ),
     confirmClose ? React.createElement("div", { className: "import-confirm" },
       React.createElement("div", { className: "import-confirm-card" },
         React.createElement("div", { className: "import-confirm-title" }, "Discard this import?"),
         React.createElement("div", { className: "import-confirm-body" },
-          stage === 'crypto'
+          stage === 'statement' ? "Closing now leaves Playbook as it is. You can choose the files again later."
+            : stage === 'crypto'
             ? React.createElement(React.Fragment, null, "You're reviewing ", React.createElement("strong", null, (cryptoScan ? cryptoScan.trades.length : 0), " Luno trade", (cryptoScan && cryptoScan.trades.length === 1) ? "" : "s"),
                 ". Closing now discards them — none will be applied to your holdings.")
             : React.createElement(React.Fragment, null, "You're reviewing ", React.createElement("strong", null, rows.length, " holding", rows.length !== 1 ? "s" : ""),
@@ -4302,6 +4324,197 @@ function CryptoTradesReview({ scan, positions, transactions, contributions, fxRa
       React.createElement("button", {
         className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
       }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
+}
+// ── Easy Equities statement review (Import → file) ──────────────────────────
+// The stage the Import sheet switches to when the files are Easy Equities trading statements.
+// Finds the share behind every name (PBImport.matchEeListing: what was paid has to fit that
+// share's closes), then shows what the import would do before anything is saved. The money step
+// is PBImport.planEeImport, which App runs again on the live data when Import is tapped.
+// Rules: docs/superpowers/specs/2026-12-22-ee-statement-import-design.md.
+function StatementReview({ statements, positions, transactions, contributions, tfsaDeposits, fxRates, onBack, onApply, onBackup }) {
+  const { Icon, fmtCcy, searchListingsMulti, TickerSearch } = window.PBApp;
+  const { switchRow, linkRow } = window.PBViews;
+  const hidden = PBStore.useSetting('valueHidden');
+  const rates = fxRates?.rates || null;
+  const today = PBCore.localDateKey();
+  const h = React.createElement;
+  const from = useMemo(() => statements.reduce((d, s) => s.from < d ? s.from : d, '9999'), [statements]);
+  // Sale cash already in the app counts only when the reports start part-way.
+  const book = useMemo(() => PBImport.buildEeBook(statements, statements.some(s => s.opening > 0)
+    ? PBCore.saleCashPools(transactions.filter(t => (t.date || String(t.createdAt || '').slice(0, 10)) < from), contributions.filter(c => c.date < from), rates) : null), [statements]);
+  const listings = useMemo(() => PBImport.eeListings(book), [book]);
+  const [match, setMatch] = useState({});        // listing key -> matchEeListing's answer, + { skip, manual }
+  const [daily, setDaily] = useState(null);      // null = loading, false = failed
+  const [open, setOpen] = useState(null);        // listing key being changed by hand
+  const [wrong, setWrong] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [showDiffs, setShowDiffs] = useState(false);
+  const [choice, setChoice] = useState(null);    // 'app' | 'reports'
+  const [remove, setRemove] = useState([]);
+  const [saved, setSaved] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const back = (day, n) => PBCore.localDateKey(Date.parse(day + 'T12:00:00') - n * 864e5);
+  const closes = (l) => (ticker, market) => PBData.fetchDailyCloses(ticker, market, back(l.from, 10));   // the graph asks for the same days
+
+  const loadRates = async () => {
+    setDaily(null);
+    const codes = [...new Set(statements.map(s => s.ccy).filter(c => c !== 'USD'))], got = {};
+    await Promise.all(codes.map(async c => { got[c] = await PBData.fetchDailyRates(c, back(from, 10)).catch(() => null); }));
+    if (alive.current) setDaily(codes.every(c => got[c] && got[c].length) ? got : false);
+  };
+  useEffect(() => {
+    loadRates();
+    const searches = {};
+    const search = (name, code, market) => {
+      const k = name + '|' + (code || '') + '|' + (market === 'TFSA' ? 'JSE' : market);
+      return searches[k] = searches[k] || searchListingsMulti(name, code, market);
+    };
+    const known = positions.map(p => ({ ticker: p.ticker, market: p.market, name: p.name }));
+    const list = listings.slice().sort((a, b) => (b.held > 1e-6) - (a.held > 1e-6));
+    const worker = async () => {
+      while (list.length && alive.current) {
+        const l = list.shift();
+        const r = await PBImport.matchEeListing(l, { known, search, closes: closes(l) }).catch(() => ({ ticker: '', name: l.name, splits: [], fit: { n: 0, fit: 0 }, how: null }));
+        if (alive.current) setMatch(prev => prev[l.key] ? prev : { ...prev, [l.key]: r });
+      }
+    };
+    [1, 2, 3, 4, 5].forEach(worker);
+  }, []);
+  const pick = async (l, sel) => {
+    // The account decides the market: a share from another exchange can't be what was bought.
+    if (!sameUnderlyingExchange(sel.market, l.market)) { setWrong(`${sel.ticker} is on ${sel.market}, and this account holds ${l.market} shares.`); return; }
+    setOpen(null);
+    setMatch(prev => ({ ...prev, [l.key]: { ticker: sel.ticker, name: sel.name || l.name, splits: [], fit: null, how: 'manual' } }));
+    const got = await closes(l)(sel.ticker, l.market).catch(() => null);
+    if (!alive.current) return;
+    setMatch(prev => prev[l.key].ticker !== sel.ticker ? prev : { ...prev, [l.key]: { ...prev[l.key], splits: (got && got.splits) || [], fit: got ? PBImport.eePriceFit(l.trades, got.bars, got.splits) : { n: 0, fit: 0 } } });
+  };
+
+  const done = listings.filter(l => match[l.key]).length, matching = done < listings.length;
+  const stuck = listings.filter(l => match[l.key] && !match[l.key].ticker && !match[l.key].skip);
+  const skipped = listings.filter(l => match[l.key] && match[l.key].skip);
+  const input = useMemo(() => {
+    if (matching || !daily) return null;
+    const to = {}, splits = {};
+    listings.forEach(l => {
+      const m = match[l.key];
+      if (!m.ticker || m.skip) return;
+      to[l.key] = { ticker: m.ticker, name: m.name };
+      if (m.splits.length) splits[l.market + ':' + m.ticker] = m.splits;
+    });
+    return { book, listings: to, splits, daily, rates, today };
+  }, [match, daily, matching]);
+  const plan = useMemo(() => {
+    if (!input) return null;
+    let n = 0;
+    return PBImport.planEeImport({ ...input, remove, holdings: 'reports', uid: () => 'x' + n++, current: { positions, transactions, contributions, tfsaDeposits } });
+  }, [input, remove, positions, transactions, contributions, tfsaDeposits]);
+  const inApp = plan ? plan.compare.filter(c => c.app > 0).length : 0;
+  const diffs = plan ? plan.compare.filter(c => !c.agrees).sort((a, b) => (b.app > 0) - (a.app > 0)) : [];
+  const changed = diffs.filter(c => c.app > 0).length, absent = diffs.length - changed;
+  // An old report must not overwrite what is held now unless the user says so.
+  const holdings = choice || (inApp && plan && plan.stale ? 'app' : 'reports');
+  const apply = async () => {
+    setApplying(true);
+    try { await onApply({ ...input, remove, holdings }); } finally { if (alive.current) setApplying(false); }
+  };
+
+  const day = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const some = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+  const M = (n, ccy) => h("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, ccy));
+  const Q = n => h("span", { className: hidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(Number(n.toFixed(4))));
+  const row = (key, label, help, value) => h("div", { key, className: "opt-row" },
+    h("span", { className: "opt-text" }, h("span", { className: "opt-label" }, label), help ? h("span", { className: "opt-help" }, help) : null),
+    value != null ? h("span", { className: "opt-value" }, value) : null);
+  const head = (title, help) => h(React.Fragment, null, h("div", { className: "sheet-title" }, title), help ? h("div", { className: "sheet-help" }, help) : null);
+  const list = (...kids) => h("div", { className: "opt-list ees-list" }, ...kids);
+  const PROBLEMS = {
+    cash: 'The cash lines don’t add up to the closing balance', shares: 'The buys and sells don’t add up to the closing holdings',
+    oversold: 'More was sold than bought', hole: 'There is a gap between two of the reports', transfer: 'A transfer has no matching entry in another report', trades: 'Some buys or sells have no matching cash line',
+  };
+  const how = m => m.skip ? 'Left out' : m.how === 'sold' ? 'No price history. You’ve sold it, so its buys and sells are kept as they are'
+    : m.how === 'code' ? 'The code is from the report. No price history to check it with'
+    : !m.fit ? 'Checking the price…' : m.fit.ok ? (m.fit.n === 1 ? 'What you paid fits its price that day' : `What you paid fits its price on ${m.fit.fit} of ${m.fit.n} trades`)
+    : m.fit.n ? `What you paid does not fit its price (${m.fit.fit} of ${m.fit.n} trades)` : 'No price history to check it with';
+  const card = l => {
+    const m = match[l.key], bad = !m.ticker && !m.skip;
+    return h("div", { key: l.key, className: "import-card ees-share" + (bad ? " is-bad" : "") + (m.how === 'manual' && m.fit && !m.fit.ok ? " is-low" : ""), "data-ees": l.key },
+      h("div", { className: "ees-share-top" },
+        h("div", { className: "opt-text" },
+          h("span", { className: "opt-label" }, l.name),
+          h("span", { className: "opt-help" }, m.ticker && !m.skip ? h(React.Fragment, null, h("b", null, m.how === 'sold' ? "No code" : m.ticker), " \u00B7 ", l.market, m.name === l.name || m.how === 'sold' ? null : " \u00B7 " + m.name) : null, m.ticker && !m.skip ? h("br") : null,
+            bad ? h(React.Fragment, null, "Not found. You still hold ", Q(l.held), " of it, so pick the share or leave it out.") : how(m))),
+        h("button", { type: "button", className: "text-btn", onClick: () => { setWrong(''); setOpen(open === l.key ? null : l.key); } }, open === l.key ? "Close" : bad ? "Find it" : "Change")),
+      open === l.key ? h("div", { className: "ees-pick" },
+        h(TickerSearch, { value: '', market: l.market, onChange: () => {}, onMarketChange: () => {}, onSelect: sel => pick(l, sel) }),
+        wrong ? h("div", { className: "opt-help ees-warn" }, wrong) : null,
+        switchRow(!!m.skip, "Leave this one out", "Its buys and sells won’t be imported", () => setMatch(prev => ({ ...prev, [l.key]: { ...m, skip: !m.skip } })))) : null);
+  };
+  // Worth a look: still held, or picked by hand, and the price could not confirm it.
+  const unsure = m => m.how === 'code' || m.how === 'sold' || (m.how === 'manual' && !(m.fit && m.fit.ok));
+  const doubtful = listings.filter(l => { const m = match[l.key]; return m && m.ticker && !m.skip && unsure(m) && (l.held > 1e-6 || m.how === 'manual'); });
+  const sure = listings.filter(l => match[l.key] && !stuck.includes(l) && !doubtful.includes(l) && !skipped.includes(l));
+  const gone = sure.filter(l => unsure(match[l.key]));
+  const byName = arr => arr.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const totals = book.accounts.map(a => ({ a, t: book.totals[a.st.account] })).filter(x => x.t);
+
+  return h("div", { className: "modal-body ees" },
+    head("Your reports"),
+    list(book.accounts.map(a => {
+      const bad = [...new Set(book.problems.filter(p => p.account === a.st.account).map(p => PROBLEMS[p.kind] || 'Something in it doesn’t add up'))];
+      return row(a.st.account, "Easy Equities " + a.st.account,
+        h(React.Fragment, null, day(a.st.from), " to ", day(a.st.to), h("br"), some(a.trades.length, "buy or sell", "buys and sells"), ", ", some(a.st.open.length, "holding"), " at the end",
+          bad.map(b => h("span", { key: b, className: "ees-warn" }, b))),
+        bad.length ? null : h("span", { className: "ees-ok" }, "Adds up"));
+    })),
+    head("Your shares", matching ? `Finding each share by its name and the price you paid. ${done} of ${listings.length} done.`
+      : stuck.length ? `${some(stuck.length, "share")} still ${stuck.length === 1 ? 'needs' : 'need'} your help.` : "Every share is matched."),
+    matching ? h("div", { className: "ee-scan-bar ees-bar" }, h("div", { className: "ee-scan-bar-fill", style: { width: Math.round(done / listings.length * 100) + '%' } })) : null,
+    [...byName(stuck), ...(matching ? [] : byName(doubtful)), ...byName(skipped)].map(card),
+    sure.length && !matching ? list(linkRow(showAll ? "Hide the other shares" : `See ${stuck.length + doubtful.length + skipped.length ? 'the other' : 'all'} ${sure.length} shares`,
+      gone.length ? `${gone.length} ${gone.length === 1 ? 'has' : 'have'} no price history to check. You’ve sold ${gone.length === 1 ? 'it' : 'them all'}` : null, null, () => setShowAll(!showAll))) : null,
+    showAll && !matching ? byName(sure).map(card) : null,
+
+    daily === false ? h("div", { className: "import-gate-note" }, "Couldn’t load past exchange rates, and what you paid in dollars depends on them. ",
+      h("button", { type: "button", className: "text-btn", onClick: loadRates }, "Try again")) : null,
+
+    plan && inApp && diffs.length ? h(React.Fragment, null,
+      head("What you hold", [changed ? `${changed} of your holdings ${changed === 1 ? 'has' : 'have'} a different number of shares in the reports.` : '',
+        absent ? `${absent} in the reports ${absent === 1 ? 'isn’t' : 'aren’t'} in Playbook.` : '', plan.stale ? `The reports end on ${day(plan.to)}.` : ''].filter(Boolean).join(' ')),
+      h("div", { className: "seg-toggle ees-seg" },
+        [['app', "Keep Playbook’s"], ['reports', "Use the reports"]].map(([v, label]) => h("button", { key: v, type: "button", className: "seg-opt" + (holdings === v ? " active" : ""), "aria-pressed": holdings === v, onClick: () => setChoice(v) }, label))),
+      h("div", { className: "sheet-help" }, holdings === 'app' ? "Your holdings stay as they are now and none are added. The history still goes in."
+        : "Your holdings change to what the reports show, plus anything you logged after them."),
+      list((showDiffs ? diffs : diffs.slice(0, 4)).map(c => row(c.market + c.ticker, c.ticker, c.name, c.app > 0 ? h(React.Fragment, null, Q(c.app), " \u2192 ", Q(c.after)) : h(React.Fragment, null, "None \u2192 ", Q(c.after)))),
+        diffs.length > 4 ? linkRow(showDiffs ? "Show fewer" : "Show all " + diffs.length, null, null, () => setShowDiffs(!showDiffs)) : null)) : null,
+
+    plan && plan.extra.length ? h(React.Fragment, null,
+      head("Deposits the reports don’t have", "Keep the ones that went somewhere else, such as Luno. Turn off any you typed in for Easy Equities."),
+      list(plan.extra.concat().map(x => h(React.Fragment, { key: x.id }, switchRow(remove.indexOf(x.id) < 0, M(x.amount, x.currency),
+        day(x.date) + (x.list === 'tfsa' ? ' \u00B7 TFSA' : '') + (x.note ? ' \u00B7 ' + x.note : ''), () => setRemove(remove.indexOf(x.id) < 0 ? [...remove, x.id] : remove.filter(i => i !== x.id))))))) : null,
+
+    plan ? h(React.Fragment, null,
+      head("What will change"),
+      list(row('trades', "Buys and sells added", plan.replaced.trades ? `${some(plan.replaced.trades, "entry", "entries")} for the same period will be replaced` : null, plan.added.trades),
+        plan.added.deposits ? row('deposits', "Deposits and withdrawals added", plan.replaced.deposits ? `${plan.replaced.deposits} of them replace ones you logged` : null, plan.added.deposits) : null,
+        plan.added.tfsa ? row('tfsa', "TFSA deposits added", "The real ones, after fees. Buys no longer count as deposits for this period", plan.added.tfsa) : null,
+        plan.split.map(s => row('split' + s.market + s.ticker, `${s.name} ${s.ratio < 1 ? 'combined' : 'split'} its shares`,
+          h(React.Fragment, null, "On ", day(s.day), ", after the report. Saved as today’s count: ", Q(s.before), " \u2192 ", Q(s.after)))),
+        plan.trimmed.map(t => row('trim' + t.market + t.ticker + t.date, `${t.ticker} buy on ${day(t.date)}`, h(React.Fragment, null, Q(t.shares), " of its shares are in the reports already, so they come off"))))) : null,
+
+    totals.length ? h(React.Fragment, null,
+      head("Also in the reports", "Playbook has no place for these yet, so they are only shown here."),
+      list(totals.map(({ a, t }) => row('t' + a.st.account, "Easy Equities " + a.st.account,
+        h(React.Fragment, null, t.income > 0.005 ? h(React.Fragment, null, "Dividends ", M(t.income, a.st.ccy), ", less ", M(t.tax, a.st.ccy), " tax", h("br")) : null, "Fees ", M(t.fees, a.st.ccy), t.interest > 0.005 ? h(React.Fragment, null, " \u00B7 Interest ", M(t.interest, a.st.ccy)) : null))))) : null,
+
+    onBackup ? list(linkRow(saved ? "Backup saved" : "Save a backup first", "If this goes wrong, restore it in Settings", null, () => { onBackup(); setSaved(true); })) : null,
+    stuck.length && !matching ? h("div", { className: "import-gate-note" }, `${some(stuck.length, "share")} above still ${stuck.length === 1 ? 'needs' : 'need'} your help before you can import.`) : null,
+    h("div", { className: "form-actions ees-actions" },
+      h("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
+      h("button", { className: "btn btn-primary", onClick: apply, disabled: !plan || stuck.length > 0 || applying || !plan.added.trades },
+        applying ? "Importing\u2026" : matching || daily == null ? "Checking\u2026" : "Import")));
 }
 // A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
 // fmt/fmtCcy stay for sums of money).

@@ -3700,6 +3700,26 @@ button.opt-row:active { opacity: 0.6; }
 .import-card.excluded { opacity: 0.45; }
 .import-card.is-bad { border-color: color-mix(in srgb, var(--rose) 45%, var(--border)); }
 .import-card.is-low { border-color: color-mix(in srgb, var(--amber) 45%, var(--border)); }
+/* Easy Equities statement review. The sheet is a flex column, so without this the boxes that
+   clip their corners get squashed to fit instead of the sheet scrolling. */
+.ees { gap: 12px; }
+.ees > * { flex: 0 0 auto; }
+.ees .sheet-title { margin-top: 12px; }
+.ees .sheet-title:first-child { margin-top: 0; }
+.ees .sheet-help { margin-top: -8px; }
+.ees-ok { color: var(--emerald); font: var(--t-note-strong); }
+.ees-warn { display: block; margin-top: 4px; color: var(--warn); }
+.ees-bar { width: 100%; }
+.ees-seg { display: flex; }
+.ees-seg .seg-opt { min-height: 40px; }
+.ees-share { padding: 12px 16px; }
+.ees-share-top { display: flex; align-items: center; gap: 12px; }
+.ees-share .opt-help { overflow-wrap: anywhere; }
+.ees-share .text-btn { flex: 0 0 auto; }
+.ees-share .text-btn::after { content: ''; position: absolute; inset: -14px -8px; }
+.ees-actions .btn:disabled { opacity: 0.45; }
+.ees-pick { display: flex; flex-direction: column; gap: 4px; }
+.ees-pick .opt-row { padding-left: 0; padding-right: 0; }
 /* Hand-forced listing: the user overrode the matcher, so the row imports but is
    visibly marked as unconfirmed rather than styled like a clean live match. */
 .import-card.is-unverified { border-color: color-mix(in srgb, var(--amber) 55%, var(--border)); }

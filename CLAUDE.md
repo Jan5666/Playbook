@@ -18,10 +18,10 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (73)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (74)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
-#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
+#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement
 
 # Browser smoke (spawns local Chrome + HTTP server, mocks Yahoo). THE mount gate:
 node backend/test/verify-refresh-behavior.mjs
@@ -98,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v145`), or installed PWAs serve stale assets offline.
+`playbook-shell-v146`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -693,6 +693,16 @@ Adding a **new runtime file** additionally requires ALL of:
   (R1,800 reads as $1,800), and a cost can be corrected on the holding only. `growthSeries` settles each buy against that
   day's close and the holding's cost (`settleSteps`), so without deposits its profit is unrealised + realised;
   `fillCoinCurrency` repairs the coins in the log itself at startup. `growth-chart.test.mjs` M.
+- **Yahoo's JSE history can change unit part-way.** Some listings' closes are in rand up to a day (2026-05-18 for EASYBF,
+  June for FNBWDM) and in cents after it, under one `ZAc` tag, so older prices came out 100x too small. `btRepairUnits` walks
+  back from the live price and scales each stretch; `quality.unitBars` counts them. Dividends are in cents throughout.
+- **Easy Equities trading statements (.xlsx, or the same saved as CSV)** go through `parseEeStatement` -> `buildEeBook` ->
+  `matchEeListing` -> `planEeImport` (pb-import.js) and `StatementReview` (pb-modals.js). Rules:
+  `docs/superpowers/specs/2026-12-22-ee-statement-import-design.md`; `ee-statement.test.mjs`. Fields it adds, which other
+  code must respect: `source: 'ee'` + `ref`; `splitDay` on a trade (already in that day's share count, never adjust it for an
+  earlier split again); `inDeposits` on a TFSA deposit (counts for the yearly limit, not for any return); `saleCashUsed` on a
+  withdrawal. A share is matched by whether the price paid fits its closes, not by name.
+- **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

@@ -2741,6 +2741,17 @@ function usePortfolio(fxRates) {
     }
     return { ok: true, code: 'crypto-trades-applied', ...res.counts };
   };
+  // Save an Easy Equities statement import. `args` is what the review settled on; the result is
+  // worked out again from the live store, so anything logged while it was open is kept.
+  const importStatements = async (args) => {
+    const get = k => PBStore.getCollection(k) || [];
+    const plan = PBImport.planEeImport({ ...args, uid, current: { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits') } });
+    setPositions(plan.positions);
+    setTransactions(plan.transactions);
+    setContributions(plan.contributions);
+    setTfsaDeposits(plan.tfsaDeposits);
+    return { ok: true, code: 'statements-imported', trades: plan.added.trades, deposits: plan.added.deposits + plan.added.tfsa };
+  };
   const updatePosition = async (id, updates) => {
     const existing = positions.find(p => p.id === id);
     const today = PBCore.localDateKey();
@@ -2995,7 +3006,7 @@ function usePortfolio(fxRates) {
     answerSplit: guardPreview(answerSplit), setBuySource: guardPreview(setBuySource), setSaleCost: guardPreview(setSaleCost),
     undoSale: guardPreview(undoSale), undoBuy: guardPreview(undoBuy),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
-    importCryptoTrades: guardPreview(importCryptoTrades),
+    importCryptoTrades: guardPreview(importCryptoTrades), importStatements: guardPreview(importStatements),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
     importContributions: guardPreview(importContributions),
     addTfsaDeposit: guardPreview(addTfsaDeposit), updateTfsaDeposit: guardPreview(updateTfsaDeposit),
@@ -3026,6 +3037,7 @@ function describeOutcome(o) {
     case 'shares-added':           return 'Shares added to existing position';
     case 'positions-imported':     return `Imported ${d.added} position${d.added !== 1 ? 's' : ''}` + (d.merged ? `, merged ${d.merged}` : '');
     case 'sale-recorded':          return 'Sale recorded';
+    case 'statements-imported':    return `Imported ${d.trades} trade${d.trades !== 1 ? 's' : ''}` + (d.deposits ? ` and ${d.deposits} deposit${d.deposits !== 1 ? 's' : ''}` : '');
     case 'crypto-trades-applied':  return 'Luno: ' + ([
         d.buys ? `${d.buys} buy${d.buys !== 1 ? 's' : ''}` : '',
         d.sells ? `${d.sells} sell${d.sells !== 1 ? 's' : ''}` : '',
@@ -3471,7 +3483,7 @@ function App() {
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
     addPosition, updatePosition, removePosition, removePositions, answerSplit, sellPosition, importPositions,
     setBuySource, setSaleCost, undoSale, undoBuy,
-    importCryptoTrades,
+    importCryptoTrades, importStatements,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
     addWatchGroup, renameWatchGroup, removeWatchGroup, addAlert, removeAlert, reorderWatchlist,
@@ -3484,7 +3496,7 @@ function App() {
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
     removePosition: _p.removePosition, removePositions: _p.removePositions, answerSplit: _p.answerSplit,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
-    importCryptoTrades: _p.importCryptoTrades, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost, undoSale: _p.undoSale, undoBuy: _p.undoBuy,
+    importCryptoTrades: _p.importCryptoTrades, importStatements: _p.importStatements, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost, undoSale: _p.undoSale, undoBuy: _p.undoBuy,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
     importContributions: _p.importContributions, addTfsaDeposit: _p.addTfsaDeposit,
     updateTfsaDeposit: _p.updateTfsaDeposit, removeTfsaDeposit: _p.removeTfsaDeposit,
@@ -4217,6 +4229,14 @@ function App() {
       const out = await importCryptoTrades(trades, opts);
       Array.from(new Set(trades.map(t => t.coin))).forEach(c => seedQuote(c, 'CRYPTO'));
       return out;
+    },
+    tfsaDeposits: tfsaDeposits,
+    onBackup: inPreview ? null : exportData,
+    onImportStatements: async (args) => {
+      const out = await importStatements(args);
+      // Holdings the app didn't have get their price now instead of on the next sweep.
+      if (out && out.ok) (PBStore.getCollection('positions') || []).forEach(p => { if (!PBStore.getPrices()[priceKey(p.market, p.ticker)]) seedQuote(p.ticker, p.market); });
+      return out;
     }
   })), sellModalPos && React.createElement(SellModal, {
     position: sellModalPos,
@@ -4870,6 +4890,9 @@ async function parseXlsxFile(file) {
   if (!XLSX) throw new Error('Spreadsheet reader failed to load.');
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: 'array' });
+  // An Easy Equities trading statement is read as a whole, with its exact numbers (raw).
+  const statement = PBImport.parseEeStatement(wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, blankrows: false, raw: true })));
+  if (statement) return { statement };
   const all = [];
   for (const name of wb.SheetNames) {
     const sheet = wb.Sheets[name];
@@ -4914,6 +4937,8 @@ async function parseImportFile(file) {
     return parsePdfFile(file);
   }
   const text = await file.text();
+  const statement = PBImport.parseEeStatement(text.split(/\r?\n/).map(l => PBImport.splitCsvLine(l, ',')));
+  if (statement) return { statement };
   return parseHoldingsFromText(text);
 }
 

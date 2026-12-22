@@ -992,6 +992,9 @@
       } else if (o === 1) {
         if (t.saleCashUsed) Object.keys(t.saleCashUsed).forEach(k => { pools[k] = Math.max(0, (pools[k] || 0) - t.saleCashUsed[k]); });
         else takeCash(pools, cashKeys(pools, t.market, txCcy(t)), t.fromSales, txCcy(t), rates);
+      } else if (c.saleCashUsed) {
+        // From a statement: what it took is known (nothing, for money that was only passing through).
+        Object.keys(c.saleCashUsed).forEach(k => { pools[k] = Math.max(0, (pools[k] || 0) - c.saleCashUsed[k]); });
       } else {
         // At the withdrawal's own locked rate, the one it counts at in contributions.
         const at = c.fxRateAtContrib > 1e-6 ? { ...(rates || { USD: 1 }), [c.currency]: c.fxRateAtContrib } : rates;
@@ -1227,7 +1230,7 @@
       const bare = withoutSource(t);
       const now = covered > 0.005 ? payFromSales(bare, covered, txs.filter(x => x !== t), contributions, rates) : bare;
       txs = txs.map(x => x === t ? now : x);
-      if (t.market !== 'TFSA') continue;
+      if (t.market !== 'TFSA' || t.source === 'ee') continue;   // a statement logged the real deposits
       // An answer given afterwards never shortened the log, so only add what is missing.
       const day = txDay(t), here = x => x.ticker === t.ticker;
       const logged = [...(tfsaDeposits || []), ...deposits].filter(d => d && d.source === 'purchase' && here(d) && d.date === day).reduce((n, d) => n + (Number(d.amount) || 0), 0);
@@ -1303,7 +1306,8 @@
     const logged = all.filter(t => t && mine(t)).reduce((n, t) => n + (t.type === 'buy' ? t.shares : -tookOff(t)), 0);
     const edited = !untouched && row.shares < logged - slack(logged);
     // A split was answered since: this buy is in the old count, the holding in the new one.
-    if ((row.splitsSeen || []).some(d => d > day)) return ask(false);
+    // (An imported one is in the new count already: `splitDay`.)
+    if ((row.splitsSeen || []).some(d => d > (tx.splitDay || day))) return ask(false);
     if (edited && choice !== 'full') return ask(true);
 
     const ccy = positionCostCcy(row), empties = row.shares - qty <= tiny;
@@ -1403,7 +1407,8 @@
     const done = position.splitsSeen || [];
     const now = today || localDateKey();
     for (const s of splits || []) {
-      if (s.day <= position.purchaseDate || s.day > now || done.indexOf(s.day) >= 0) continue;
+      // A week either way: a broker and Yahoo rarely put the same split on the same day.
+      if (s.day <= position.purchaseDate || s.day > now || done.some(d => Math.abs(Date.parse(d) - Date.parse(s.day)) <= 7 * 864e5)) continue;
       const later = (transactions || []).filter(t => t && t.type === 'buy' && t.ticker === position.ticker
         && t.market === position.market && t.date >= s.day).reduce((n, t) => n + (Number(t.shares) || 0), 0);
       const before = Math.max(0, position.shares - later);
@@ -1429,7 +1434,8 @@
   // has to count the money too): { entries, total, twice } in rand. `twice` = left out
   // because the same amount is in the normal deposits within three days.
   function tfsaContributions(tfsaDeposits, contributions, transactions) {
-    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date).map(d => ({ d, amount: Number(d.amount) }));
+    // Moved in from the Easy Equities ZAR account: that money is in the normal deposits already.
+    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date && !d.inDeposits).map(d => ({ d, amount: Number(d.amount) }));
     // A buy logged in full and later said to be paid from a sale put in only the rest.
     const groups = new Map();
     list.forEach(x => {
@@ -1446,7 +1452,8 @@
       if (due < logged) group.forEach(x => { x.amount *= due / logged; });
     });
     const day = s => Date.parse(s + 'T00:00:00Z') / 864e5;
-    const free = (contributions || []).filter(c => c && c.currency === 'ZAR' && c.amount > 0 && c.date);
+    // One from a statement went into the ZAR account; it cannot be this deposit.
+    const free = (contributions || []).filter(c => c && c.source !== 'ee' && c.currency === 'ZAR' && c.amount > 0 && c.date);
     const entries = [];
     let total = 0, twice = 0;
     list.forEach(({ d, amount }) => {
@@ -1583,7 +1590,9 @@
     // typed in after the split. Take whichever reading adds up to what is held now.
     const ratio = day => (splits || []).reduce((n, s) => s.status !== 'ignored' && s.day > day ? n * s.ratio : n, 1);
     const net = f => listing.trades.reduce((n, x) => n + sign(x) * x.t.shares * f(x), 0);
-    const raw = () => 1, adjusted = x => ratio(x.day);
+    // `splitDay`: put in that day's share count when it was imported. Yahoo may book the split a
+    // few days later, so the week after it does not count again.
+    const raw = () => 1, adjusted = x => ratio(x.t.splitDay > x.day ? localDateKey(Date.parse(x.t.splitDay + 'T12:00:00') + 7 * 864e5) : x.day);
     const eps = 1e-6 * Math.max(1, held);
     const factor = Math.abs(net(adjusted) - held) + eps < Math.abs(net(raw) - held) ? adjusted : raw;
     const steps = [];
