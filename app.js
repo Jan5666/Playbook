@@ -2619,12 +2619,14 @@ function usePortfolio(fxRates) {
     const rates = fxRates?.rates || null;
     // What the sold shares cost, in the sale's currency: the average is gone once the
     // holding is sold out, and realised profit needs it.
-    const cost = PBCore.averageCost(PBStore.getCollection('positions'), tickerUp, market, rates);
+    const before = PBStore.getCollection('positions') || [];
+    const cost = PBCore.averageCost(before, tickerUp, market, rates);
+    const sold = PBCore.soldRecord(before, PBCore.applySale(before, tickerUp, market, numShares, rates), tickerUp, market, rates);
     setPositions(prev => PBCore.applySale(prev, tickerUp, market, numShares, rates));
     setTransactions(prev => [...prev, {
       id: uid(), type: 'sell', ticker: tickerUp, market,
       shares: numShares, price, notes: notes || '',
-      ...(cost > 0 ? { costBasis: cost } : {}),
+      ...(cost > 0 ? { costBasis: cost } : {}), ...sold,
       date: date || today, createdAt: new Date().toISOString()
     }]);
     return { ok: true, code: 'sale-recorded' };
@@ -2642,8 +2644,31 @@ function usePortfolio(fxRates) {
   // What was paid per share, for an old sale the app has no cost for.
   const setSaleCost = (id, cost) => {
     if (!(PBStore.getCollection('transactions') || []).some(t => t.id === id && t.type === 'sell')) return { ok: false, code: 'transaction-gone' };
-    setTransactions(prev => prev.map(t => t.id === id ? { ...t, costBasis: cost } : t));
+    setTransactions(prev => prev.map(t => t.id === id ? PBCore.withSaleCost(t, cost, fxRates?.rates || null) : t));
     return { ok: true, code: 'sale-cost-saved' };
+  };
+  // A sale recorded by mistake: the shares go back and the sale goes (PBCore.undoSale).
+  const undoSale = id => {
+    const res = PBCore.undoSale({
+      positions: PBStore.getCollection('positions'), transactions: PBStore.getCollection('transactions'),
+      contributions: PBStore.getCollection('contributions'), tfsaDeposits: PBStore.getCollection('tfsaDeposits'),
+      rates: fxRates?.rates || null, uid, nowIso: new Date().toISOString()
+    }, id);
+    if (!res.ok) {
+      if (res.reason === 'cost') return { ok: false, code: 'undo-needs-cost' };
+      if (res.reason === 'split') return { ok: false, code: 'undo-after-split' };
+      if (res.reason === 'rate') return { ok: false, code: 'undo-needs-rate' };
+      return { ok: false, code: 'transaction-gone' };
+    }
+    const tx = PBStore.getCollection('transactions').find(t => t.id === id);
+    setPositions(res.positions);
+    setTransactions(res.transactions);
+    if (res.deposits.length) setTfsaDeposits(prev => [...prev, ...res.deposits]);
+    const need = res.needsRate;
+    if (need) fetchHistoricalFx(need.date, need.currency).then(rate => {
+      if (rate > 0) setPositions(prev => prev.map(p => p.id === need.id && !(p.fxRateAtCost > 0) ? { ...p, fxRateAtCost: rate } : p));
+    }).catch(() => {});
+    return { ok: true, code: 'sale-undone', ticker: tx.ticker, fee: tx.type === 'fee' };
   };
   // Apply the trades the user ticked in the Luno screenshot review. The money step
   // is PBCore.applyCryptoTrades (pure, tested): coins net of Luno's coin fee, cost
@@ -2925,6 +2950,7 @@ function usePortfolio(fxRates) {
     addPosition: guardPreview(addPosition), updatePosition: guardPreview(updatePosition),
     removePosition: guardPreview(removePosition), removePositions: guardPreview(removePositions),
     answerSplit: guardPreview(answerSplit), setBuySource: guardPreview(setBuySource), setSaleCost: guardPreview(setSaleCost),
+    undoSale: guardPreview(undoSale),
     sellPosition: guardPreview(sellPosition), importPositions: guardPreview(importPositions),
     importCryptoTrades: guardPreview(importCryptoTrades),
     addContribution: guardPreview(addContribution), removeContribution: guardPreview(removeContribution),
@@ -2969,6 +2995,10 @@ function describeOutcome(o) {
     case 'split-kept':             return `${d.ticker} left as it is`;
     case 'buy-source-saved':       return d.count > 1 ? `${d.count} buys updated` : 'Buy updated';
     case 'sale-cost-saved':        return 'Cost saved';
+    case 'sale-undone':            return `${d.ticker} ${d.fee ? 'fee' : 'sale'} undone`;
+    case 'undo-needs-cost':        return 'Not undone: fill in what those shares cost first, under Cash from sales';
+    case 'undo-after-split':       return 'Not undone: the share has split since. Edit the holding instead';
+    case 'undo-needs-rate':        return 'Not undone: no exchange rate yet. Try again in a moment';
     case 'transaction-gone':       return 'That entry no longer exists. Nothing was changed';
     case 'split-stale':            return 'That holding has changed. Nothing was adjusted';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
@@ -3391,7 +3421,7 @@ function App() {
     setPositions, setWatchlist, setWatchlistGroups, setContributions, setTransactions,
     setTfsaDeposits, setSectorWeights, setSectorWeightsFor, setAlerts, setSectorCache,
     addPosition, updatePosition, removePosition, removePositions, answerSplit, sellPosition, importPositions,
-    setBuySource, setSaleCost,
+    setBuySource, setSaleCost, undoSale,
     importCryptoTrades,
     addContribution, removeContribution, importContributions, addTfsaDeposit, updateTfsaDeposit,
     removeTfsaDeposit, removeTfsaDeposits, addWatch, removeWatch, moveWatch, toggleWatchList,
@@ -3405,7 +3435,7 @@ function App() {
     addPosition: _p.addPosition, updatePosition: _p.updatePosition,
     removePosition: _p.removePosition, removePositions: _p.removePositions, answerSplit: _p.answerSplit,
     sellPosition: _p.sellPosition, importPositions: _p.importPositions,
-    importCryptoTrades: _p.importCryptoTrades, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost,
+    importCryptoTrades: _p.importCryptoTrades, setBuySource: _p.setBuySource, setSaleCost: _p.setSaleCost, undoSale: _p.undoSale,
     addContribution: _p.addContribution, removeContribution: _p.removeContribution,
     importContributions: _p.importContributions, addTfsaDeposit: _p.addTfsaDeposit,
     updateTfsaDeposit: _p.updateTfsaDeposit, removeTfsaDeposit: _p.removeTfsaDeposit,
@@ -3869,6 +3899,7 @@ function App() {
       transactions: transactions,
       onSetBuySource: setBuySource,
       onSetSaleCost: setSaleCost,
+      onUndoSale: undoSale,
       displayCurrency: displayCurrency,
       onSetDisplayCurrency: setDisplayCurrency,
       fxRates: fxRates,

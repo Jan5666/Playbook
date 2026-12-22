@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (69)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (70)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -74,10 +74,12 @@ node --check app.js
 
 ## The rules (non-negotiable)
 
-1. **Jan commits, merges, and pushes — you don't.** Build + verify in the working
-   tree or on a branch off latest `origin/main`; leave landing to him. Never revert
-   tweaks he made between increments.
-2. **A push to main is a production deploy.** Never push unprompted. Never commit
+1. **Small, finished work you may merge to `main` yourself** (Jan, 2026-12-22: "if it's not
+   like a massive job or big feature change, you can merge it"). Big jobs and big feature
+   changes wait for his go-ahead. Build + verify on a branch off latest `origin/main` first;
+   never revert tweaks he made between increments.
+2. **A push to main is a production deploy.** Every suite and browser harness green before it,
+   and check the Pages run after it. Never commit
    anything credential-shaped (scan `git diff --cached`); anything committed can end
    up public.
 3. **Never refactor money or alert code without a characterization test pinning
@@ -96,7 +98,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v140`), or installed PWAs serve stale assets offline.
+`playbook-shell-v141`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -654,6 +656,9 @@ Adding a **new runtime file** additionally requires ALL of:
   the money came from: `fromSales` on the buy (0 = new money, missing = never asked). A TFSA buy is logged as a deposit
   only for the new part. Withdrawals use the cash first. Sales store `costBasis` for Realised Profit. Rules:
   `docs/superpowers/specs/2026-12-22-sale-cash-design.md`; `sale-cash.test.mjs`.
+- **Undoing a sale (`PBCore.undoSale`) must equal never having recorded it**, for the holding AND every later sale's cost.
+  A sale stores `soldFrom` + `removed` for that; anything new that takes shares off a holding must store them too.
+  `undo-sale.test.mjs` replays thousands of random books.
 - **A foreign deposit dated before today is stored with `fxRateAtContrib: null`** until an effect finds that day's
   rate; never fill it with today's.
 - **The live Worker says how old it is.** `/health` returns `PBCore.WORKER_VERSION`; Settings -> Connections compares.

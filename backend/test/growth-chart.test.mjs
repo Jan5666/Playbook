@@ -168,6 +168,16 @@ console.log('F2. If you had left it alone');
   ok('L12 no prices between the two dates: flat, two points', same.points.length === 2 && same.profit === 0, same);
 }
 
+{
+  // Sell 4 of 10 X, then undo it: both lines are what they were before the sale.
+  const before = { ...sold, transactions: sold.transactions.filter(t => t.type !== 'sell'), positions: [pos('X', 'US', 10, 100, '2026-10-05'), pos('T', 'US', 10, 60, '2026-10-05')], prices: { 'US:X': { price: 110 }, 'US:T': { price: 60 } }, freeze: '2026-10-07' };
+  const after = PBCore.applySale(before.positions, 'X', 'US', 4, null);
+  const sale = { ...tx('sell', 'X', 'US', 4, 105, '2026-10-09', { costBasis: 100 }), ...PBCore.soldRecord(before.positions, after, 'X', 'US', null) };
+  const u = PBCore.undoSale({ positions: after, transactions: [...before.transactions, sale], contributions: before.contributions, tfsaDeposits: [], rates: null, uid: () => 'u', nowIso: '' }, sale.id);
+  const a = run({ ...before, positions: after, transactions: [...before.transactions, sale] }).points, b = run(before).points, c = run({ ...before, positions: u.positions, transactions: u.transactions }).points;
+  ok('L13 undoing a sale puts the graph back exactly', u.ok && JSON.stringify(b) === JSON.stringify(c) && JSON.stringify(a) !== JSON.stringify(b), u);
+}
+
 console.log('G. The fetch asks for daily prices');
 {
   const urls = []; const real = globalThis.fetch;

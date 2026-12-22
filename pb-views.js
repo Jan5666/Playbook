@@ -2018,7 +2018,7 @@ function SplitNotice({ positions, transactions, splitEvents, onAnswer }) {
 // Cash from sales and what each sale made (the button under Overall Return). Two things
 // here only the user knows: which buys were paid for with sale money, and what an old
 // sale's shares cost when the app has no record of it.
-function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSetBuySource, onSetSaleCost, onClose }) {
+function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSetBuySource, onSetSaleCost, onUndo, onClose }) {
   const { Icon, fmtCcy, fmtCcySigned } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
   const blur = hidden ? " hsum-blur-inline" : "";
@@ -2078,7 +2078,8 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
               React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
               x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : "",
               asking ? null : React.createElement("button", { className: "sales-edit", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
-                onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change")),
+                onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change"),
+              React.createElement("button", { className: "sales-edit", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo")),
             asking ? React.createElement("div", { className: "sales-cost" },
               React.createElement("div", { className: "input-prefix-wrap" },
                 React.createElement("span", { className: "prefix" }, sym(x.ccy)),
@@ -2103,6 +2104,7 @@ function DashboardView(_ref6) {
     transactions,
     onSetBuySource,
     onSetSaleCost,
+    onUndoSale,
     displayCurrency,
     onSetDisplayCurrency,
     fxRates,
@@ -2111,6 +2113,10 @@ function DashboardView(_ref6) {
     sectorWeights,
     onSetSectorWeights
   } = _ref6;
+  const confirmUndo = tx => {
+    const fee = tx.type === 'fee', what = tx.market === 'CRYPTO' ? 'coins' : 'shares';
+    if (window.confirm(`Undo this ${tx.ticker} ${fee ? 'fee' : 'sale'} of ${tx.date}? The ${what} go back into your holdings and the ${fee ? 'fee is' : 'sale and its cash are'} removed.`)) onUndoSale(tx.id);
+  };
   const prices = PBStore.usePricesMap();
   const computeStats = list => {
     let cost = 0, value = 0, hasAllPrices = true;
@@ -2353,7 +2359,7 @@ function DashboardView(_ref6) {
               onClick: () => setShowTxHistory(true)
             }, React.createElement("span", { className: "text-dim" }, "Transaction history"),
               React.createElement(Icon, { name: "chevron", size: 12 }))))),
-      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onClose: () => setShowSales(false) }) : null,
+      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
       // Contribution history modal
       showContribHistory && React.createElement("div", { className: "modal", onClick: e => { if (e.target.classList.contains('modal-backdrop')) setShowContribHistory(false); } },
         React.createElement("div", { className: "modal-backdrop", onClick: () => setShowContribHistory(false) }),
@@ -2429,7 +2435,8 @@ function DashboardView(_ref6) {
                       React.createElement("div", { className: "text-xs text-dim" },
                         React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, PBCore.fmtQty(tx.shares)),
                         isFee ? [' ', tx.ticker, ' taken as a fee'] : [unit, ccy, PBCore.fmtPrice(tx.price)],
-                        tx.notes ? ' \xB7 ' + tx.notes : '')),
+                        tx.notes ? ' \xB7 ' + tx.notes : '',
+                        isBuy ? null : React.createElement("button", { className: "sales-edit", type: "button", "aria-label": `Undo the ${tx.ticker} ${isFee ? 'fee' : 'sale'}`, onClick: () => confirmUndo(tx) }, "Undo"))),
                     React.createElement("div", { style: { textAlign: 'right' } },
                       React.createElement("div", { className: `transaction-amount ${isBuy || isFee ? '' : 'up'}` + (valueHidden ? " val-blur" : "") },
                         isFee ? '-' + PBCore.fmtQty(tx.shares) + ' ' + tx.ticker : (isBuy ? '-' : '+') + ccy + fmtNum(total)),

@@ -25,6 +25,11 @@ separately, count sales already recorded, and ask on each buy after a sale where
    user can type it. Untagged crypto buys are never replayed (rand top-ups were once saved as dollars).
 10. Buys after a sale recorded before this existed are listed under Sales and cash so they can be answered.
     Until then their sale cash still counts, which can overstate the return, so the app says how many to check.
+11. **Undoing a sale** (Jan, 22 Dec 2026: "a true undo") leaves the book as if it was never recorded. New sales
+    store the holding as it was (`soldFrom`) and what really left it (`removed`). Undo carries those shares forward past
+    everything since, which also corrects the recorded cost of later sales. A buy that said it was paid from that
+    sale falls back to what other sales cover; for a TFSA buy the missing deposit is logged. Older sales use rule 9
+    for the cost, and are refused when it is unknown. Refused too when a split was answered since.
 
 All new fields are optional additions to `pb.transactions`; nothing stored changes format.
 The growth chart followed the same day: see 2026-12-22-growth-chart-design.md.
