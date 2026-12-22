@@ -1748,7 +1748,7 @@ const GROWTH_RANGES = [
   { key: '2y', label: '2Y', name: 'Past 2 years' }, { key: '5y', label: '5Y', name: 'Past 5 years' },
   { key: 'all', label: 'All', name: 'All time' }
 ];
-const GROWTH_CHART_H = 210;
+const GROWTH_CHART_H = 180;
 // What the portfolio was worth each day against the money put in. PBCore.growthSeries does
 // the sums; this fetches the daily prices and exchange rates, and draws.
 // `sharesOnly`: the deposits don't add up (PBCore.recordGap), so it leaves them out.
@@ -1762,6 +1762,11 @@ const switchRow = (on, label, help, onClick) => React.createElement("button", { 
   optText(label, help), React.createElement("span", { className: "opt-switch" + (on ? " on" : "") }));
 const linkRow = (label, help, value, onClick) => React.createElement("button", { type: "button", className: "opt-row", onClick },
   optText(label, help), value, React.createElement(window.PBApp.Icon, { name: "chevron", size: 16, className: "opt-chevron" }));
+
+// A profit or loss, with its percentage after it.
+const moneyRow = (key, label, up, text, pct, hidden) => React.createElement("div", { key, className: "opt-row" }, optText(label),
+  React.createElement("span", { className: `opt-value ${up ? 'text-up' : 'text-down'}` + (hidden ? " hsum-blur-inline" : "") }, text),
+  pct == null ? null : React.createElement("span", { className: `opt-pct ${up ? 'text-up' : 'text-down'}` }, (up ? '+' : '\u2212') + Math.abs(pct).toFixed(1) + '%'));
 
 function PortfolioLineChart({ positions, transactions, contributions, sharesOnly, onCheckRecords, displayCurrency, fxRates }) {
   const { fmtCcy, fmtCcySigned } = window.PBApp;
@@ -1842,31 +1847,33 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   const blur = valueHidden ? " val-blur" : "";
   const inLabel = series.basis === 'deposits' ? 'Deposited' : transactions.some(t => t.type === 'sell') ? 'Paid for shares, less sales' : 'Paid for shares';
   const dateBox = (key, label, min, max) => React.createElement("label", { className: "growth-date" }, label,
+    React.createElement("b", null, custom[key] ? chartDayLabel(custom[key], true) : "Pick a day"),
     React.createElement("input", { type: "date", value: custom[key], min, max, onChange: e => setCustom({ ...custom, [key]: e.target.value }) }));
-  const controls = aloneHelp => React.createElement(React.Fragment, null,
+  const mode = (on, label, onClick) => React.createElement("button", { type: "button", className: "growth-mode" + (on ? " on" : ""), "aria-pressed": on, onClick }, label);
+  const controls = React.createElement(React.Fragment, null,
     React.createElement("div", { className: "growth-ranges" },
       GROWTH_RANGES.map(r => React.createElement("button", {
         key: r.key, className: `chart-range-btn ${!custom && range === r.key ? 'active' : ''}`, "aria-pressed": !custom && range === r.key,
         onClick: () => { setCustom(null); setRange(r.key); } }, r.label))),
-    React.createElement("div", { className: "opt-list plain" },
-      switchRow(alone, "Without new deposits", aloneHelp || "What you'd have if you'd left it alone", () => setAlone(!alone)),
-      switchRow(!!custom, "Compare two days", "Or hold two fingers on the graph", () => setCustom(custom ? null : { from: freeze, to: today }))),
+    React.createElement("div", { className: "growth-modes" },
+      mode(alone, "Without new deposits", () => setAlone(!alone)),
+      mode(!!custom, "Compare days", () => setCustom(custom ? null : { from: freeze, to: today }))),
     custom ? React.createElement("div", { className: "growth-dates" },
       dateBox('from', "From", firstDay, custom.to || today), dateBox('to', "To", custom.from || firstDay, today),
       dates ? null : React.createElement("div", { className: "growth-dates-note" },
         `Pick a From date before the To date, between ${chartDayLabel(firstDay, true)} and today.`)) : null);
   // Every branch lays out the same rows at the same height, so nothing below moves when
   // the skeleton gives way to the line.
-  const frame = (big, sub, body, legend, notes, aloneHelp) => React.createElement("div", { className: "chart-line-wrap", ref: wrapRef },
-    React.createElement("div", { className: "growth-head" },
-      React.createElement("div", { className: "growth-head-main" }, big),
+  const frame = (big, sub, body, legend, notes) => React.createElement("div", { className: "chart-line-wrap", ref: wrapRef },
+    React.createElement("div", { className: "growth-head" + (loading ? " busy" : "") },
+      React.createElement("div", { className: "growth-head-main" }, big, loading ? React.createElement("span", { className: "growth-busy", role: "status" }, "Updating\u2026") : null),
       React.createElement("div", { className: "growth-head-sub" }, sub)),
-    body, React.createElement("div", { className: "growth-legend" }, legend), controls(aloneHelp),
+    body, React.createElement("div", { className: "growth-legend" }, legend), controls,
     notes && notes.some(Boolean) ? React.createElement("div", { className: "growth-notes" }, notes) : null);
 
   // Until the first prices land the only line to draw is a guess, so hold a skeleton.
   if (loading && Object.keys(feed.history).length === 0) {
-    return frame("\u2014", "Loading prices\u2026",
+    return frame("\u2014", "Getting past prices",
       React.createElement("div", { className: "chart-skeleton growth-skeleton", role: "status", "aria-label": "Loading portfolio growth" },
         React.createElement("div", { className: "chart-skeleton-line" }),
         React.createElement("div", { className: "chart-skeleton-shimmer" })), null);
@@ -1876,7 +1883,7 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
       React.createElement("div", { className: "chart-empty growth-empty" }, "Your graph starts the day after your first purchase."), null);
   }
 
-  const W = Math.max(260, width || 340), H = GROWTH_CHART_H, PL = 46, PR = 8, PT = 22, PB = 24;
+  const W = Math.max(260, width || 340), H = GROWTH_CHART_H, PL = 40, PR = 6, PT = 8, PB = 22;
   const plotW = W - PL - PR, plotH = H - PT - PB;
   const last = points.length - 1;
   const span = key => points.reduce((r, p) => [Math.min(r[0], p[key]), Math.max(r[1], p[key])], [Infinity, -Infinity]);
@@ -1888,9 +1895,11 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   // line flat. Then the graph zooms in on the value and the legend says where they are.
   const far = !alone && vHi > vLo && (vHi - vLo) < 0.22 * (Math.max(vHi, cHi) - Math.min(vLo, cLo));
   const lo = far ? vLo : Math.min(vLo, cLo), hi = far ? vHi : Math.max(vHi, cHi);
-  const yStep = calcNiceStep((hi - lo || Math.abs(hi) || 1) / 3);
-  const minV = Math.floor(lo / yStep) * yStep;
-  const maxV = Math.max(minV + yStep, Math.ceil(hi / yStep) * yStep);
+  // The lines fill the height; round amounts are marked where they fall. Stretching the
+  // axis to the next round amount left the top third of the graph empty.
+  const room = hi - lo || Math.abs(hi) * 0.1 || 1;
+  const minV = lo >= 0 ? Math.max(0, lo - room * 0.08) : lo - room * 0.08, maxV = hi + room * 0.06;
+  const yStep = calcNiceStep((maxV - minV) / 5);
   // Placed by date, not by position in the list: days without a price take up room too.
   const ms = day => Date.parse(day + 'T00:00:00Z');
   const t0 = ms(points[0].date), t1 = ms(points[last].date);
@@ -1903,7 +1912,7 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   // Deposits land on a day: steps, not ramps.
   const backPath = 'M' + points.map((p, i) => (i && !alone ? at(i, points[i - 1][back]) + 'L' : '') + at(i, p[back])).join('L');
   const yTicks = [];
-  for (let i = 0, n = Math.round((maxV - minV) / yStep); i <= n; i++) yTicks.push(minV + yStep * i);
+  for (let i = Math.ceil(minV / yStep - 1e-9); i * yStep <= maxV; i++) yTicks.push(i * yStep);
   const sym = CURRENCY_SYMBOLS[displayCurrency] || '$';
   // As many decimals as the step needs, so neighbouring labels never read the same.
   const short = v => {
@@ -1936,21 +1945,15 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   const daySpan = (a, b) => chartDayLabel(a, true) + ' \u2013 ' + chartDayLabel(b, true);
   const period = pair ? daySpan(points[pair[0]].date, points[pair[1]].date) : dates ? daySpan(dates.from, dates.to)
     : view.whole ? 'Since ' + chartDayLabel(points[0].date, true) : GROWTH_RANGES.find(r => r.key === range).name;
-  const amount = (v, key) => React.createElement("span", { key: key || 'm', className: "mono" + blur }, fmtCcy(v, displayCurrency));
-  const big = h != null ? React.createElement("span", { className: "growth-big mono" + blur }, fmtCcy(points[h][lead], displayCurrency))
-    : [React.createElement("span", { key: 'a', className: `growth-big mono ${up ? 'text-up' : 'text-down'}` + blur }, fmtCcySigned(made.change, displayCurrency)),
+  // Cents say nothing on an amount this size.
+  const money = (v, f) => Math.abs(v) >= 1000 ? f(Math.round(v), displayCurrency).replace(/\.00$/, '') : f(v, displayCurrency);
+  const amount = (v, key) => React.createElement("span", { key: key || 'm', className: "mono" + blur }, money(v, fmtCcy));
+  const big = h != null ? React.createElement("span", { className: "growth-big mono" + blur }, money(points[h][lead], fmtCcy))
+    : [React.createElement("span", { key: 'a', className: `growth-big mono ${up ? 'text-up' : 'text-down'}` + blur }, money(made.change, fmtCcySigned)),
       made.pct != null ? React.createElement("span", { key: 'p', className: `growth-pct ${up ? 'up' : 'down'}` }, (up ? '+' : '\u2212') + Math.abs(made.pct).toFixed(1) + '%') : null];
   const sub = h != null ? [chartDayLabel(points[h].date, true) + ' \u00b7 ' + (alone ? 'really ' : inLabel.toLowerCase() + ' '), amount(points[h][back])]
     : alone ? (pair ? period + ', left alone' : [`Left alone ${until && until < today ? period : 'since ' + chartDayLabel(points[0].date, true)}: `, amount(points[last].frozen)])
-    : period + (series.basis === 'deposits' ? ', after deposits' : ', after what you paid') + (loading ? ' \u00b7 Updating\u2026' : '');
-  // The value now, near the end of the line: above it, below it, or over the peak next to
-  // it, whichever is clear of both lines. Left out when nothing close by is.
-  const endY = y(points[last][lead]), endText = short(rough(points[last][lead]));
-  const near = [];
-  points.forEach((p, i) => { if (xs[i] > W - PR - endText.length * 8 - 6) { near.push(y(p[lead])); if (!far) near.push(y(p[back])); } });
-  // The segment that runs in from the left passes through every height in between.
-  const hits = base => near.some((v, i) => { const w = near[i + (far ? 1 : 2)] ?? v; return Math.max(v, w) > base - 12 && Math.min(v, w) < base + 4; });
-  const endAt = [endY - 11, endY + 20, Math.min(...near) - 8].find(b => b >= 11 && b <= PT + plotH - 3 && endY - b < 45 && !hits(b));
+    : period + (series.basis === 'deposits' ? ', after deposits' : ', on your shares');
   const lost = series.missing.length, noRates = need.codes.some(c => !feed.fx[c]);
 
   const chart = React.createElement("svg", {
@@ -1965,16 +1968,13 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
         React.createElement("stop", { offset: "100%", stopColor: "var(--brand)", stopOpacity: "0" }))),
     yTicks.map(v => React.createElement("g", { key: 'y' + v },
       React.createElement("line", { className: "growth-grid", x1: PL, x2: W - PR, y1: y(v), y2: y(v) }),
-      React.createElement("text", { className: "growth-axis", x: PL - 7, y: y(v) + 4, textAnchor: "end" }, short(v)))),
+      React.createElement("text", { className: "growth-axis", x: PL - 7, y: y(v) + 3.5, textAnchor: "end" }, short(v)))),
     xTicks.map(t => React.createElement("text", { key: 'x' + t.day, className: "growth-axis", x: t.x, y: H - 6, textAnchor: "middle" }, t.label)),
     React.createElement("path", { d: areaPath, fill: "url(#areaGrad)" }),
     pair ? React.createElement("rect", { className: "growth-between", x: xs[pair[0]], width: xs[pair[1]] - xs[pair[0]], y: PT, height: plotH }) : null,
     far ? null : React.createElement("path", { className: alone ? "growth-line-real" : "growth-line-in", d: backPath }),
     React.createElement("path", { className: "growth-line", d: valuePath }),
-    !idx.length ? [
-      React.createElement("circle", { key: 'd', className: "growth-dot", cx: xs[last], cy: endY, r: 4.5 }),
-      endAt != null ? React.createElement("text", { key: 't', className: "growth-end", x: W - PR, y: endAt, textAnchor: "end" }, endText) : null
-    ] : (pair || [h]).map(i => React.createElement("g", { key: i },
+    !idx.length ? React.createElement("circle", { className: "growth-dot", cx: xs[last], cy: y(points[last][lead]), r: 4 }) : (pair || [h]).map(i => React.createElement("g", { key: i },
       React.createElement("line", { className: "growth-cursor", x1: xs[i], x2: xs[i], y1: PT, y2: PT + plotH }),
       far ? null : React.createElement("circle", { className: "growth-dot in", cx: xs[i], cy: y(points[i][back]), r: 4 }),
       React.createElement("circle", { className: "growth-dot", cx: xs[i], cy: y(points[i][lead]), r: 5 }))));
@@ -1984,7 +1984,13 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
       : React.createElement("span", { key: 'c', className: "growth-key in" }, inLabel,
         far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(rough(points[last].contributed))), cLo > hi ? ' (above this view)' : ' (below this view)'] : null),
   ];
+  const since = chartDayLabel(points[0].date, true);
   const notes = [
+    !alone ? null : React.createElement("div", { key: 'a' }, `The shares you had on ${since}, left alone. `, points[last].trades > 0
+      ? ["Your buys and sells after that have made ",
+        React.createElement("span", { key: 'm', className: `mono growth-since ${points[last].since >= 0 ? 'text-up' : 'text-down'}` + blur }, money(points[last].since, fmtCcySigned)), "."]
+      : "You didn't buy or sell anything after that, so both lines are the same."),
+    custom && dates && !alone ? React.createElement("div", { key: 'd' }, "Tip: you can also hold two fingers on the graph.") : null,
     sharesOnly ? React.createElement("div", { key: 'r' }, "Deposits and sale cash are left out until your records add up. ",
       React.createElement("button", { className: "text-btn", onClick: onCheckRecords }, "See why")) : null,
     !loading && (lost || noRates) ? React.createElement("div", { key: 'm' },
@@ -1992,11 +1998,7 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
       noRates ? "Past exchange rates didn't load, so today's rate is used throughout. " : '',
       React.createElement("button", { className: "text-btn growth-retry", onClick: () => setAttempt(n => n + 1) }, "Try again")) : null
   ];
-  const aloneHelp = !alone ? null : points[last].trades > 0
-    ? ["Your buys and sells after " + chartDayLabel(points[0].date, true) + " have made ",
-      React.createElement("span", { key: 'm', className: `mono growth-since ${points[last].since >= 0 ? 'text-up' : 'text-down'}` + blur }, fmtCcySigned(points[last].since, displayCurrency))]
-    : "You didn't buy or sell anything after " + chartDayLabel(points[0].date, true) + ", so both lines are the same.";
-  return frame(big, sub, chart, legend, notes, aloneHelp);
+  return frame(big, sub, chart, legend, notes);
 }
 // "This share split since you bought it" (App shows it above the Dashboard, Holdings
 // and TFSA tabs). A split changes the share count, not what was paid, and nobody but
@@ -2264,6 +2266,7 @@ function DashboardView(_ref6) {
   const gap = useMemo(() => PBCore.recordGap({ positions, transactions, contributions: allContribs, rates, displayCurrency }),
     [positions, transactions, allContribs, rates, displayCurrency]);
   const broken = !!gap && gap.level === 'bad' && totalContribDisplay > 0;
+  const tracked = totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0);
   const recordsRef = useRef(null);
   const checkRecords = () => recordsRef.current && recordsRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const gapAmount = v => React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, (CURRENCY_SYMBOLS[displayCurrency] || '$') + Math.round(v).toLocaleString('en-US'));
@@ -2353,16 +2356,10 @@ function DashboardView(_ref6) {
               gap.deposits > gap.gap * 0.02 ? linkRow("Log missing deposits",
                 ["About ", React.createElement(React.Fragment, { key: 'm' }, gapAmount(gap.deposits)), gap.open ? ", if sales paid for those buys" : " is missing"],
                 null, () => setContribModalOpen(true)) : null)
-            : totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0)
-              ? React.createElement("div", { className: "growth-currency-row" },
-                  React.createElement("span", { className: "market-badge" }, displayCurrency),
-                  React.createElement("span", { className: `growth-val ${overallReturn >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
-                    overallReturn >= 0 ? '+' : '\u2212',
-                    fmtCcy(Math.abs(overallReturn), displayCurrency)),
-                  React.createElement("span", { className: `growth-pct ${overallReturnPct >= 0 ? 'up' : 'down'}` },
-                    overallReturnPct >= 0 ? '+' : '\u2212', Math.abs(overallReturnPct).toFixed(1), "%"))
-              : React.createElement("div", { className: "text-dim text-sm", style: { padding: '10px 14px', background: 'var(--bg-elev)', borderRadius: 10 } }, totalContribDisplay > 0 ? "Add a holding to track overall return." : "Log a deposit to track overall return."),
+            : tracked ? null
+              : React.createElement("div", { className: "growth-stat-note" }, totalContribDisplay > 0 ? "Add a holding to track overall return." : "Log a deposit to track overall return."),
             totalContribDisplay > 0 || contributions.length > 0 || salesInfo.sales.length > 0 ? React.createElement("div", { className: "opt-list" },
+              tracked && !broken ? moneyRow('r', overallReturn >= 0 ? "Profit" : "Loss", overallReturn >= 0, fmtCcySigned(overallReturn, displayCurrency), overallReturnPct, valueHidden) : null,
               totalContribDisplay > 0 || contributions.length > 0 ? linkRow("Total contributions", null,
                 React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)),
                 () => setShowContribHistory(true)) : null,
@@ -2376,24 +2373,17 @@ function DashboardView(_ref6) {
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Realised Profit"),
               React.createElement("div", { className: "growth-stat-sub" }, "from shares you sold")),
-            salesInfo.unknown < salesInfo.sales.length ? React.createElement("div", { className: "growth-currency-row" },
-              React.createElement("span", { className: "market-badge" }, displayCurrency),
-              React.createElement("span", { className: `growth-val ${salesInfo.profit >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
-                fmtCcySigned(salesInfo.profit, displayCurrency))) : null,
-            salesInfo.unknown ? React.createElement("div", { className: "opt-list" },
-              linkRow(salesInfo.unknown === 1 ? "1 sale left out" : salesInfo.unknown + " sales left out", "Their cost isn't known yet", null, () => setShowSales(true))) : null),
+            React.createElement("div", { className: "opt-list" },
+              salesInfo.unknown < salesInfo.sales.length ? moneyRow('p', salesInfo.profit >= 0 ? "Profit" : "Loss", salesInfo.profit >= 0, fmtCcySigned(salesInfo.profit, displayCurrency), null, valueHidden) : null,
+              salesInfo.unknown ? linkRow(salesInfo.unknown === 1 ? "1 sale left out" : salesInfo.unknown + " sales left out", "Their cost isn't known yet", null, () => setShowSales(true)) : null)),
           React.createElement("div", { className: "growth-stat" },
             React.createElement("div", { className: "growth-stat-header" },
               React.createElement("div", { className: "growth-stat-label" }, "Position P/L"),
               React.createElement("div", { className: "growth-stat-sub" }, "vs. cost basis")),
-            currencyGroups.length > 0
-              ? currencyGroups.map(g => React.createElement("div", { key: g.code, className: "growth-currency-row" },
-                  React.createElement("span", { className: "market-badge" }, g.label),
-                  React.createElement("span", { className: `growth-val ${g.pnl >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") }, g.pnl >= 0 ? '+' : '\u2212', fmt(Math.abs(g.pnl), g.fmtMarket)),
-                  React.createElement("span", { className: `growth-pct ${g.pnlPct >= 0 ? 'up' : 'down'}` }, g.pnlPct >= 0 ? '+' : '\u2212', Math.abs(g.pnlPct).toFixed(1), "%")))
-              : React.createElement("div", { className: "text-dim text-sm", style: { padding: '10px 14px', background: 'var(--bg-elev)', borderRadius: 10 } }, "Add positions to see P/L."),
-            positions.length > 0 || transactions.length > 0 ? React.createElement("div", { className: "opt-list" },
-              linkRow("Transaction history", null, null, () => setShowTxHistory(true))) : null))),
+            currencyGroups.length > 0 ? null : React.createElement("div", { className: "growth-stat-note" }, "Add positions to see P/L."),
+            React.createElement("div", { className: "opt-list" },
+              currencyGroups.map(g => moneyRow(g.code, g.label, g.pnl >= 0, (g.pnl >= 0 ? '+' : '\u2212') + fmt(Math.abs(g.pnl), g.fmtMarket), g.pnlPct, valueHidden)),
+              positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
       showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
       // Contribution history modal
       showContribHistory && React.createElement("div", { className: "modal", onClick: e => { if (e.target.classList.contains('modal-backdrop')) setShowContribHistory(false); } },

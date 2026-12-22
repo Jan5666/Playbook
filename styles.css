@@ -31,16 +31,16 @@
      the row is deliberately below this weight — the Holdings P/L (which now sits
      under the value, not beside it) and both day-move chips. */
   --row-figure: 12.5px;
-  /* Text sizes for the growth card, the Growth Tracker and their sheets: Apple's iOS
-     text styles (size/line). Pick one of these, not a new number: this screen had seven
-     sizes between 9 and 15px, which is what made it look unfinished. Gaps are 4, 8, 12,
-     16 or 24. */
-  --t-figure: 700 28px/34px var(--mono);
-  --t-title: 600 17px/22px var(--sans);
-  --t-row: 400 15px/20px var(--sans);
-  --t-row-strong: 600 15px/20px var(--sans);
-  --t-note: 400 13px/18px var(--sans);
-  --t-note-strong: 600 13px/18px var(--sans);
+  /* Text sizes for the growth card, the Growth Tracker and their sheets. Pick one of
+     these, not a new number. They follow the rest of THIS app (10-13px, and one 28px
+     figure on the Dashboard: Total Portfolio Value). Apple's 15/17/28px text styles were
+     tried here and read as shouting next to it. Gaps are 4, 8, 12, 16 or 24. */
+  --t-figure: 600 20px/26px var(--mono);
+  --t-title: 600 15px/20px var(--sans);
+  --t-row: 400 13px/18px var(--sans);
+  --t-row-strong: 600 13px/18px var(--sans);
+  --t-note: 400 12px/16px var(--sans);
+  --t-note-strong: 600 12px/16px var(--sans);
   /* Coloured TEXT. --brand and --amber are fills: as small text they miss the 4.5:1
      contrast minimum (brand on both themes, amber on the light one). */
   --link: #a3a3fb;
@@ -972,7 +972,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .portfolio-summary-row.val-blur { filter: blur(6px); }
 .chart-pie-center-val.val-blur { filter: blur(9px); }
 .hsum-value.val-blur { filter: blur(9px); }
-.hsum-pl-amt.val-blur, .kv-val.val-blur, .growth-val.val-blur { filter: blur(7px); }
+.hsum-pl-amt.val-blur, .kv-val.val-blur { filter: blur(7px); }
 .hsum-blur-inline { filter: blur(6px); user-select: none; -webkit-user-select: none; }
 .holding-value.val-blur, .holding-gl-amt.val-blur, .transaction-amount.val-blur,
 .transaction-note.val-blur, .tfsa-limit-used.val-blur, .tfsa-dep-amount.val-blur,
@@ -1210,68 +1210,62 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 /* ── Rows: a label (with one quiet line under it) and a switch or a value. The whole row
    is the button, so it is never under the 44px a thumb needs. ── */
 .opt-list { border-radius: 12px; background: var(--bg-elev); overflow: hidden; }
-.opt-list.plain { border-radius: 0; background: none; border-top: 1px solid var(--border); }
-.opt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 12px 16px; text-align: left; color: var(--text); }
-.opt-list.plain .opt-row { padding-left: 0; padding-right: 0; }
+.opt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; color: var(--text); }
 .opt-row + .opt-row { border-top: 1px solid var(--border-strong); }
-.opt-list.plain .opt-row + .opt-row { border-top-color: var(--border); }
 button.opt-row { cursor: pointer; transition: opacity 0.15s; }
 button.opt-row:active { opacity: 0.6; }
 .opt-text { flex: 1 1 auto; min-width: 0; }
 .opt-label, .opt-help { display: block; }
 .opt-label { font: var(--t-row); }
-.opt-help { font: var(--t-note); color: var(--text-muted); margin-top: 2px; }
+.opt-help { font: var(--t-note); color: var(--text-muted); margin-top: 0; }
 .opt-value { flex: 0 0 auto; font: var(--t-row-strong); font-variant-numeric: tabular-nums; }
 .opt-value.muted, .sales-amount.muted { color: var(--text-muted); font-weight: 400; }
+.opt-pct { flex: 0 0 auto; min-width: 44px; font: var(--t-note-strong); font-variant-numeric: tabular-nums; text-align: right; }
 .opt-chevron { flex: 0 0 auto; color: var(--text-muted); margin-right: -4px; }
-.opt-switch { position: relative; flex: 0 0 auto; width: 44px; height: 26px; border-radius: 13px; background: var(--border-strong); transition: background 0.18s ease; }
+.opt-switch { position: relative; flex: 0 0 auto; width: 36px; height: 22px; border-radius: 11px; background: var(--border-strong); transition: background 0.18s ease; }
 .opt-switch::after {
-  content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .opt-switch.on { background: var(--brand); }
-.opt-switch.on::after { transform: translateX(18px); }
+.opt-switch.on::after { transform: translateX(14px); }
 /* A link inside or under text. The ::after makes the area a finger can hit taller. */
 .text-btn { position: relative; padding: 0; min-height: 0; font: var(--t-note-strong); color: var(--link); cursor: pointer; }
-.text-btn::after { content: ''; position: absolute; inset: -13px -8px; }
+.text-btn::after { content: ''; position: absolute; inset: -14px -8px; }
 .text-btn:active { opacity: 0.6; }
 .transaction-info .text-btn { margin-left: 8px; }
 
 /* A choice between two or three equals: a quiet track, the chosen one raised. */
-.growth-ranges, .seg-toggle.quiet {
-  display: flex; gap: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--bg-elev);
+.seg-toggle.quiet { display: flex; gap: 0; padding: 2px; border: 0; border-radius: 8px; background: var(--bg-elev); }
+.seg-toggle.quiet .seg-opt {
+  position: relative; min-width: 0; min-height: 32px; padding: 0 4px; border-radius: 6px;
+  font: var(--t-note-strong); color: var(--text-muted);
 }
-.growth-ranges .chart-range-btn, .seg-toggle.quiet .seg-opt {
-  position: relative; flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0 4px; border: 0; border-radius: 8px;
-  font: var(--t-note-strong); letter-spacing: 0; color: var(--text-muted); background: none;
-}
-.growth-ranges .chart-range-btn::after, .seg-toggle.quiet .seg-opt::after { content: ''; position: absolute; inset: -5px 0; }
-.growth-ranges .chart-range-btn.active, .seg-toggle.quiet .seg-opt.active {
-  color: var(--text); background: var(--seg-on, #48484f); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-:root[data-theme="light"] .growth-ranges, :root[data-theme="light"] .seg-toggle.quiet { --seg-on: #fff; }
+.seg-toggle.quiet .seg-opt::after { content: ''; position: absolute; inset: -6px 0; }
+.seg-toggle.quiet .seg-opt.active { color: var(--text); background: var(--seg-on, #48484f); }
+:root[data-theme="light"] .seg-toggle.quiet { --seg-on: #fff; }
 
 /* Sales and cash, and the deposits list. The sheet's own gap would come on top of these
    margins, and a flex column would squash a list to nothing. */
 .modal-body.sales-sheet, .modal-body.cash-sheet { gap: 0; }
 .sales-sheet > *, .cash-sheet > * { flex-shrink: 0; }
-.sheet-title { font: var(--t-title); margin-top: 32px; }
+.sheet-title { font: var(--t-title); margin-top: 24px; }
 .sheet-help { font: var(--t-note); color: var(--text-muted); margin-top: 8px; }
 .sheet-title + .sheet-help { margin-top: 4px; }
-.sales-all { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--border); font: var(--t-row); }
-.sales-row { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); font: var(--t-row); }
+.sales-all { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--border); font: var(--t-row); }
+.sales-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--border); font: var(--t-row); }
 .sales-row:last-child { border-bottom: 0; }
 .sales-row b, .sales-all b { font-weight: 600; }
 .sales-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sales-row-head { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
-.sales-row-top + .sales-meta { margin-top: -8px; }
+.sales-row-top + .sales-meta { margin-top: -4px; }
 .sales-meta { font: var(--t-note); color: var(--text-muted); }
 .sales-amount { flex: 0 0 auto; font: var(--t-row-strong); }
 .sales-actions { display: flex; gap: 24px; }
 .sales-cost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sales-cost .input-prefix-wrap { flex: 1; }
 .sales-check { color: var(--warn); }
-.cash-sheet .transaction-row { padding: 12px 0; }
+.cash-sheet .transaction-row { padding: 8px 0; }
 .cash-sheet .transaction-date, .cash-sheet .transaction-amount { font: var(--t-row); }
 .cash-sheet .transaction-amount, .cash-sheet .transaction-summary { font: var(--t-row-strong); }
 .cash-sheet .transaction-note { font: var(--t-note); color: var(--text-muted); }
@@ -1282,16 +1276,14 @@ button.opt-row:active { opacity: 0.6; }
 
 /* "Your records don't add up yet": one notice, with what to do as rows inside it. */
 .records-gap {
-  border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--amber) 6%, var(--bg-raised));
-  border: 1px solid color-mix(in srgb, var(--amber) 24%, transparent);
+  border-radius: 12px; overflow: hidden; background: var(--bg-elev);
 }
-.records-gap-head { display: flex; gap: 12px; padding: 16px; }
+.records-gap-head { display: flex; gap: 8px; padding: 12px; }
 .records-gap-head > svg { flex: 0 0 auto; color: var(--warn); }
 .records-gap-title { font: var(--t-row-strong); }
 .records-gap-text { font: var(--t-note); color: var(--text-muted); margin-top: 4px; }
 .records-gap .mono { color: var(--text); font-weight: 600; }
-.records-gap .opt-row { border-top: 1px solid color-mix(in srgb, var(--amber) 18%, transparent); }
-.records-gap .opt-row .opt-label { font-weight: 600; }
+.records-gap .opt-row { border-top: 1px solid var(--border-strong); }
 .summary-check { position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 0; min-height: 0; font: 600 12px/18px var(--sans); color: var(--warn); }
 .summary-check::after { content: ''; position: absolute; inset: -20px -12px -10px; }
 .summary-check:active { opacity: 0.6; }
@@ -1304,25 +1296,23 @@ button.opt-row:active { opacity: 0.6; }
 }
 
 /* Growth Tracker */
-.growth-tracker-card {
-  padding: 20px;
-}
-.growth-tracker-header { margin-bottom: 0; }
+.growth-tracker-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .growth-tracker-title {
   font: var(--t-title);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 .growth-deposit-btn {
+  position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: 4px;
+  min-height: 32px;
   padding: 0 12px;
   white-space: nowrap;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
   color: var(--text);
@@ -1330,6 +1320,7 @@ button.opt-row:active { opacity: 0.6; }
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
+.growth-deposit-btn::after { content: ''; position: absolute; inset: -7px 0; }
 .growth-deposit-btn:active {
   background: var(--border);
 }
@@ -1339,7 +1330,7 @@ button.opt-row:active { opacity: 0.6; }
   gap: 0;
 }
 .growth-stat {
-  padding: 24px 0;
+  padding: 16px 0;
   position: relative;
 }
 .growth-stat:last-child { padding-bottom: 0; }
@@ -1351,7 +1342,7 @@ button.opt-row:active { opacity: 0.6; }
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .growth-stat-label {
   font: var(--t-row-strong);
@@ -1362,48 +1353,7 @@ button.opt-row:active { opacity: 0.6; }
   font: var(--t-note);
   color: var(--text-muted);
 }
-.growth-currency-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 8px 16px;
-  margin-bottom: 8px;
-  border-radius: 12px;
-  background: var(--bg-elev);
-  transition: background 0.15s;
-}
-.growth-currency-row:last-of-type {
-  margin-bottom: 0;
-}
-.growth-val {
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.growth-pct {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-  padding: 3px 8px;
-  border-radius: 6px;
-}
-.growth-currency-row .market-badge { padding: 0; background: none; border: 0; }
-.growth-val.up { color: var(--emerald); }
-.growth-val.down { color: var(--rose); }
-.growth-pct.up {
-  color: var(--emerald);
-  background: color-mix(in srgb, var(--emerald) 12%, transparent);
-}
-.growth-pct.down {
-  color: var(--rose);
-  background: color-mix(in srgb, var(--rose) 12%, transparent);
-}
-.growth-stat > .opt-list, .growth-stat-note { margin-top: 12px; }
+.records-gap + .opt-list, .growth-stat-note, .growth-stat-note + .opt-list { margin-top: 8px; }
 .growth-stat-note { font: var(--t-note); color: var(--text-muted); }
 .transaction-row {
   display: flex; align-items: center; gap: 10px;
@@ -3460,27 +3410,32 @@ button.opt-row:active { opacity: 0.6; }
 .chart-line-wrap { width: 100%; }
 /* Headline: profit over the period, or the touched day's value. Fixed heights: neither
    touching the graph nor the prices landing may move the cards below. */
-.growth-head { margin-bottom: 4px; }
-.growth-head-main { display: flex; align-items: center; gap: 12px; min-height: 34px; font: var(--t-figure); color: var(--text-dim); }
+.growth-head { margin-bottom: 8px; }
+.growth-head-main { display: flex; align-items: baseline; gap: 8px; min-height: 26px; font: var(--t-figure); color: var(--text-dim); }
 .growth-big { font: var(--t-figure); letter-spacing: -0.02em; color: var(--text); }
 .growth-big.text-up { color: var(--emerald); }
 .growth-big.text-down { color: var(--rose); }
-.growth-big.val-blur, .growth-head-sub .val-blur, .growth-legend .val-blur, .opt-help .val-blur { filter: blur(7px); }
-.growth-head .growth-pct { margin-left: 0; font: var(--t-note-strong); }
-.growth-head-sub { font: var(--t-note); margin-top: 4px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Drawn at its real width in pixels, so labels stay 11px on every screen. pan-y: a
+.growth-big.val-blur, .growth-head-sub .val-blur, .growth-legend .val-blur, .growth-notes .val-blur { filter: blur(7px); }
+.growth-pct { font: var(--t-row-strong); font-variant-numeric: tabular-nums; }
+.growth-pct.up { color: var(--emerald); }
+.growth-pct.down { color: var(--rose); }
+/* Prices still coming in: the figure is not final, so it stays grey until they are. */
+.growth-busy { margin-left: auto; font: var(--t-note); color: var(--text-muted); }
+.growth-head.busy .growth-big, .growth-head.busy .growth-pct { color: var(--text-dim); }
+.growth-head-sub { font: var(--t-note); margin-top: 0; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Drawn at its real width in pixels, so labels stay 10px on every screen. pan-y: a
    sideways drag reads the graph, an up-down one still scrolls the page. */
 .chart-line-svg {
   display: block; overflow: visible; touch-action: pan-y; cursor: crosshair;
   user-select: none; -webkit-user-select: none;
   animation: fade 0.24s ease-out;
 }
-.growth-skeleton, .growth-empty { height: 210px; }
+.growth-skeleton, .growth-empty { height: 180px; }
 @media (prefers-reduced-motion: reduce) {
   .chart-line-svg { animation: none; }
 }
 .growth-grid { stroke: var(--border); stroke-width: 1; }
-.growth-axis { fill: var(--text-muted); font-size: 11px; font-family: var(--mono); }
+.growth-axis { fill: var(--text-muted); font-size: 10px; font-family: var(--mono); }
 .growth-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .growth-line-in { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .growth-line-real { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
@@ -3488,26 +3443,38 @@ button.opt-row:active { opacity: 0.6; }
 .growth-dot { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 2; }
 .growth-dot.in { fill: var(--text-muted); }
 .growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
-/* The card's own colour around the letters keeps them readable over a line. */
-.growth-end {
-  fill: var(--text); font-size: 13px; font-weight: 700; font-family: var(--mono);
-  paint-order: stroke; stroke: var(--bg-raised); stroke-width: 4px; stroke-linejoin: round;
+/* Periods: plain text, the chosen one on a soft pill. */
+.growth-ranges { display: flex; justify-content: space-between; margin: 12px 0; }
+.growth-ranges .chart-range-btn {
+  position: relative; flex: 0 1 40px; min-width: 0; min-height: 28px; padding: 0; border: 0; border-radius: 8px;
+  font: var(--t-note-strong); letter-spacing: 0; color: var(--text-muted);
 }
-.growth-ranges { margin: 16px 0 12px; }
-.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0 8px; }
-.growth-date { display: block; min-width: 0; font: var(--t-note); color: var(--text-muted); }
-/* 16px: iOS zooms the whole page in on a smaller box. */
-.growth-date input {
-  position: relative; display: block; width: 100%; min-width: 0; height: 44px; margin-top: 4px; padding: 0 12px; font: 400 16px/22px var(--sans);
-  color: var(--text); background: var(--bg-elev); border: 1px solid transparent; border-radius: 10px; -webkit-appearance: none; appearance: none;
+.growth-ranges .chart-range-btn::after { content: ''; position: absolute; inset: -8px 0; }
+.growth-ranges .chart-range-btn.active { color: var(--text); background: var(--bg-elev); }
+/* Two ways to look at it, off by default. */
+.growth-modes { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.growth-mode {
+  position: relative; flex: 1 1 auto; min-height: 32px; padding: 0 8px; border-radius: 8px; white-space: nowrap;
+  font: var(--t-note-strong); color: var(--text-muted); background: var(--bg-elev); border: 1px solid transparent;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
-.growth-date input:focus { outline: none; border-color: var(--brand); }
-.growth-date input::-webkit-date-and-time-value { text-align: left; }
+.growth-mode::after { content: ''; position: absolute; inset: -7px -1px; }
+.growth-mode.on { color: var(--text); border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* The date is our own text with the phone's date box laid over it, invisible: iOS draws
+   that box its own way (text at the top edge). 16px in it, or iOS zooms the page in. */
+.growth-date {
+  position: relative; display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 44px; padding: 0 12px;
+  font: var(--t-note); color: var(--text-muted); background: var(--bg-elev); border: 1px solid transparent; border-radius: 8px;
+}
+.growth-date:focus-within { border-color: var(--brand); }
+.growth-date b { font: var(--t-row-strong); color: var(--text); }
+.growth-date input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 /* The whole box opens the calendar, not just a small icon at its end. */
-.growth-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.growth-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
 .growth-dates-note { grid-column: 1 / -1; font: var(--t-note); color: var(--warn); }
-.growth-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 18px; margin-top: 8px; font: var(--t-note); color: var(--text-muted); }
-.growth-notes { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); font: var(--t-note); color: var(--text-muted); }
+.growth-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 16px; margin-top: 4px; font: var(--t-note); color: var(--text-muted); }
+.growth-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; font: var(--t-note); color: var(--text-muted); }
 .growth-key::before {
   content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle;
   border-top: 2px solid var(--brand);
@@ -3515,7 +3482,6 @@ button.opt-row:active { opacity: 0.6; }
 .growth-key.in::before { border-top: 2px dashed var(--text-muted); }
 .growth-key.real::before { border-top-color: var(--text-dim); }
 .growth-since { font-weight: 600; }
-.chart-line-wrap > .opt-list:last-child .opt-row:last-child { padding-bottom: 4px; }
 .chart-empty {
   display: flex; align-items: center; justify-content: center;
   min-height: 120px;
@@ -4076,7 +4042,7 @@ button.opt-row:active { opacity: 0.6; }
 .contrib-import-link:hover { border-color: var(--blue); color: var(--blue); }
 
 /* ── Growth tracker header actions ───────────────────────────────────────── */
-.growth-tracker-actions { display: flex; gap: 8px; margin-top: 12px; }
+.growth-tracker-actions { display: flex; gap: 8px; }
 .growth-deposit-btn.ghost { background: transparent; }
 
 /* ── Cash-flow (deposit/withdrawal) import review ────────────────────────── */

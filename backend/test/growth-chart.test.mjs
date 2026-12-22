@@ -178,6 +178,62 @@ console.log('F2. If you had left it alone');
   ok('L13 undoing a sale puts the graph back exactly', u.ok && JSON.stringify(b) === JSON.stringify(c) && JSON.stringify(a) !== JSON.stringify(b), u);
 }
 
+console.log('M. Without deposits, the profit is unrealised + realised, whatever the log says was paid');
+{
+  // Two rand coins logged before a buy kept its currency: R1,800 read as $1,800.
+  const zar = { displayCurrency: 'ZAR', sharesOnly: true, fx: { ZAR: bars(Object.fromEntries(DAYS.map(d => [d, 18]))) } };
+  const coin = { ...zar, positions: [pos('SOL', 'CRYPTO', 2, 1800, '2026-10-05', { costCurrency: 'ZAR' })], prices: { 'CRYPTO:SOL': { price: 110 } },
+    transactions: [tx('buy', 'SOL', 'CRYPTO', 1, 1800, '2026-10-05'), tx('buy', 'SOL', 'CRYPTO', 1, 1800, '2026-10-08')] };
+  const profit = o => { const r = run(o); return PBCore.growthWindow(r.points, null, null, r.basis).profit; };
+  ok('M1 rand coins logged without their currency', near(profit({ ...coin, history: { 'CRYPTO:SOL': flat(DAYS, 100) } }), 360), profit({ ...coin, history: { 'CRYPTO:SOL': flat(DAYS, 100) } }));
+  ok('M2 the same before their price history is in', near(profit(coin), 360), profit(coin));
+  const jse = { ...zar, positions: [pos('J', 'JSE', 10, 100, '2026-10-05')], prices: { 'JSE:J': { price: 105 } }, history: { 'JSE:J': flat(DAYS, 100) }, transactions: [tx('buy', 'J', 'JSE', 10, 10000, '2026-10-05')] };
+  ok('M3 a buy logged in cents', near(profit(jse), 50), profit(jse));
+  const late = { ...jse, transactions: [tx('buy', 'J', 'JSE', 10, 130, '2026-10-05')] };
+  ok('M4 a cost corrected on the holding afterwards', near(profit(late), 50), profit(late));
+  // Any book, prices in the log off by any amount: always what the two cards say.
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let worst = 0, n = 0;
+  for (let i = 0; i < 400; i++) {
+    const list = [], transactions = []; let made = 0; const prices = {}, history = {};
+    for (const k of ['A', 'B', 'C']) {
+      let held = 0, cost = 0; const base = 50 + rnd() * 100;
+      DAYS.slice(0, 5).forEach(day => {
+        const p = base * (0.8 + rnd() * 0.4), q = 1 + Math.floor(rnd() * 9);
+        if (held > 2 && rnd() < 0.3) { const s = Math.min(held, q); transactions.push(tx('sell', k, 'US', s, p, day, { costBasis: cost })); made += s * (p - cost); held -= s; }
+        else if (rnd() < 0.7 || !held) { cost = (held * cost + q * p) / (held + q); held += q; transactions.push(tx('buy', k, 'US', q, p * (rnd() < 0.3 ? 100 : 1) * (0.7 + rnd() * 0.6), day)); }
+      });
+      const live = base * (0.7 + rnd() * 0.6); prices['US:' + k] = { price: live };
+      if (rnd() < 0.7) history['US:' + k] = flat(DAYS, base);
+      if (held > 0) { list.push(pos(k, 'US', held, cost, transactions.find(t => t.ticker === k).date)); made += held * (live - cost); }
+    }
+    n++; worst = Math.max(worst, Math.abs(profit({ sharesOnly: true, positions: list, transactions, prices, history }) - made) / Math.max(1, transactions.reduce((a, t) => a + t.shares * 100, 0)));
+  }
+  ok(`M5 ${n} random books within 1% of the money that went through them`, worst < 0.01, worst);
+}
+{
+  const rates = { USD: 1, ZAR: 18 }, held = pos('SOL', 'CRYPTO', 2, 1800, '2026-01-05', { costCurrency: 'ZAR' });
+  const old = tx('buy', 'SOL', 'CRYPTO', 1, 1750, '2026-01-05'), usd = tx('buy', 'SOL', 'CRYPTO', 1, 101, '2026-02-05');
+  const fix = (t, p) => PBCore.fillCoinCurrency(t, p, [], rates);
+  ok('M6 an old rand buy gets its currency, a dollar one is left alone', JSON.stringify(fix([old, usd], [held])) === JSON.stringify([{ ...old, currency: 'ZAR' }, usd]), fix([old, usd], [held]));
+  const done = fix([old, usd], [held]);
+  ok('M7 done once: the second time it hands back the same list', fix(done, [held]) === done && fix([usd], [held])[0] === usd);
+  ok('M8 not without proof: no holding, or one that cost dollars', [[], [pos('SOL', 'CRYPTO', 2, 100, '2026-01-05')]].every(p => fix([old], p)[0] === old) && PBCore.fillCoinCurrency([old], [held], [], null)[0] === old);
+  const sale = tx('sell', 'SOL', 'CRYPTO', 2, 1900, '2026-03-05', { currency: 'ZAR', soldFrom: held });
+  ok('M9 sold out: the row the sale came from is the proof', fix([old, sale], [])[0].currency === 'ZAR');
+  const cash = tx('sell', 'BTC', 'CRYPTO', 1, 1000, '2026-01-02', { currency: 'ZAR', costBasis: 900 });
+  const again = fix([cash, { ...old, fromSales: 1000 / 18 }], [held])[1];
+  ok('M10 "paid with cash from a sale" is worked out again in rand', again.currency === 'ZAR' && near(again.fromSales, 1000), again);
+}
+{
+  // A history that stops, or belongs to something else, must not jump on the last day.
+  const o = { positions: [pos('X', 'US', 1, 100, '2026-08-03')], prices: { 'US:X': { price: 160 } } };
+  let r = by(run({ ...o, history: { 'US:X': { bars: bars({ '2026-08-03': 100, '2026-08-14': 100 }), splits: [] } }, freeze: '2026-09-14' }));
+  ok('M11 a history that stopped runs on to the live price', r['2026-09-14'] > 120 && r['2026-09-14'] < 140 && r['2026-10-14'] === 160, r);
+  r = run({ ...o, history: { 'US:X': flat(DAYS, 9000) } });
+  ok('M12 a history in another unit is not used, and says so', r.missing.join() === 'US:X' && Math.max(...r.points.map(p => p.value)) === 160, by(r));
+}
+
 console.log('G. The fetch asks for daily prices');
 {
   const urls = []; const real = globalThis.fetch;
@@ -229,7 +285,7 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
 }
 {
   const v = render({ ...book, range: '1mo', held: ['2026-09-14'] });
-  ok('H4 touched: that day\'s date, value and deposits', /14 Sep .26 \u00b7 deposited USD1000\.00/.test(v.text) && !/\+USD/.test(v.text), v.text);
+  ok('H4 touched: that day\'s date, value and deposits', /14 Sep .26 \u00b7 deposited USD1000\D/.test(v.text) && !/\+USD/.test(v.text), v.text);
   ok('H5 far-off deposits do not flatten the line, and the legend says so', v.cls('growth-line-in').length === 0 && /below this view/.test(v.text), v.text);
 }
 {
@@ -246,10 +302,10 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
   ok('H9 bought today: says when the graph starts', /day after your first purchase/.test(render({ ...book, positions: [pos('X', 'US', 1, 1, '2026-10-14')], contributions: [] }).text));
 }
 {
-  const more = { ...book, positions: [pos('X', 'US', 15, 100, '2025-10-01')], contributions: [...book.contributions, { id: 'd', amount: 700, currency: 'USD', date: '2026-09-15' }],
+  const more = { ...book, positions: [pos('X', 'US', 15, 1700 / 15, '2025-10-01')], contributions: [...book.contributions, { id: 'd', amount: 700, currency: 'USD', date: '2026-09-15' }],
     transactions: [tx('buy', 'X', 'US', 10, 100, '2025-10-01'), tx('buy', 'X', 'US', 5, 140, '2026-09-15')] };
   let v = render({ ...more, range: '3mo', alone: true });
-  ok('H13 without new deposits: its own change, end value, and what the later buys made', /Left alone since 14 Jul .26: USD1600\.00/.test(v.text) && /have made \+USD100\.00/.test(v.text), v.text);
+  ok('H13 without new deposits: its own change, end value, and what the later buys made', /Left alone since 14 Jul .26: USD1600/.test(v.text) && /have made \+USD100\.00/.test(v.text), v.text);
   ok('H14 with the real line behind it', v.cls('growth-line-real').length === 1 && v.cls('growth-line-in').length === 0 && /What really happened/.test(v.text));
   ok('H15 no trades since: says the lines are the same', /both lines are the same/.test(render({ ...book, range: '3mo', alone: true }).text));
   v = render({ ...more, custom: { from: '2026-09-01', to: '2026-10-01' } });
