@@ -1179,8 +1179,8 @@
     return out;
   }
   // The share count over time, worked BACKWARDS from what is held now, so the last step is
-  // always today's holding: [{ day, shares, add, price, ccy, fromSales }]. `add` shares
-  // joined at `price`; a sale has add 0.
+  // always today's holding: [{ day, shares, add, sold, price, ccy, fromSales }]: `add`
+  // shares joined, or `sold` left, at `price`.
   function growthSteps(listing, splits) {
     const held = listing.rows.reduce((n, p) => n + p.shares, 0);
     const sign = x => x.t.type === 'buy' ? 1 : -1;
@@ -1196,7 +1196,7 @@
     for (let i = listing.trades.length - 1; i >= 0; i--) {
       const x = listing.trades[i], f = factor(x), n = x.t.shares * f;
       const before = Math.max(0, shares - sign(x) * n);
-      steps.push({ day: x.day, shares, add: Math.max(0, shares - before), price: x.t.price / f,
+      steps.push({ day: x.day, shares, add: Math.max(0, shares - before), sold: Math.max(0, before - shares), price: x.t.price / f,
         ccy: txCcy(x.t), fromSales: x.t.fromSales > 0 ? x.t.fromSales : 0 });
       shares = before;
     }
@@ -1204,7 +1204,7 @@
       const p = listing.rows[0], sold = listing.trades.find(x => x.t.type === 'sell');
       const first = steps.length ? steps[steps.length - 1].day : null;
       const day = listing.entry || listing.from;
-      steps.push({ day: first && day > first ? first : day, shares, add: shares, fromSales: 0,
+      steps.push({ day: first && day > first ? first : day, shares, add: shares, sold: 0, fromSales: 0,
         price: p ? p.costBasis : sold ? (sold.t.costBasis || sold.t.price) / factor(sold) : 0,
         ccy: p ? positionCostCcy(p) : sold ? txCcy(sold.t) : marketCurrency(listing.market) });
     }
@@ -1220,7 +1220,11 @@
   // units per dollar. Returns { points: [{ date, value, contributed }], basis, cash, missing }.
   // basis 'deposits' = the logged contributions, valued as Overall Return values them;
   // 'cost' = none are logged, so what was paid for the shares stands in.
-  function growthSeries({ positions, transactions, contributions, prices, history, fx, displayCurrency, rates, today }) {
+  // `freeze` (a day) adds "if you'd left it alone since": from that day on each point has
+  // `frozen`, the worth of the shares and sale cash held at the end of it, and `since`, what
+  // the buys and sells after it have made. `since` is counted from the trades, not from the
+  // deposits: money deposited and not yet spent is not a loss on a trade.
+  function growthSeries({ positions, transactions, contributions, prices, history, fx, displayCurrency, rates, today, freeze }) {
     const now = today || localDateKey();
     const hist = history || {}, fxHist = fx || {}, live = prices || {};
     const deposits = (contributions || []).filter(c => c && c.date && isFinite(c.amount))
@@ -1258,18 +1262,21 @@
         // purchase, and now). Holding it at cost made the last day jump by the whole gain.
         const known = new Map();
         steps.forEach(s => {
-          const v = s.add > 0 && s.price > 0 && s.day < now ? convertCcy(s.price, s.ccy, native, ratesOn(s.day)) : null;
+          const v = s.price > 0 && s.day < now ? convertCcy(s.price, s.ccy, native, ratesOn(s.day)) : null;
           if (v > 0) known.set(s.day, v);
         });
         bars = [...known].map(([day, close]) => ({ day, close })).sort((a, b) => a.day.localeCompare(b.day));
         if (steps.some(s => s.day < now)) missing.push(l.key);
       }
       steps.forEach(s => days.add(s.day));
+      const kept = freeze ? lastOnOrBefore(steps, freeze) : -1, frozen = kept >= 0 ? steps[kept].shares : 0;
       const from = steps.length ? steps[0].day : now;
-      const end = steps.length && steps[steps.length - 1].shares === 0 ? steps[steps.length - 1].day : now;
+      const end = !frozen && steps.length && steps[steps.length - 1].shares === 0 ? steps[steps.length - 1].day : now;
       if (real) bars.forEach(b => { if (b.day >= from && b.day <= end) days.add(b.day); });
+      // Shares sold out have no live quote: today's own bar is the best there is.
+      const lastBar = real ? h.bars[h.bars.length - 1] : bars[bars.length - 1];
       const priceOn = day => {
-        if (day >= now) return quote != null ? quote : bars.length ? bars[bars.length - 1].close : 0;
+        if (day >= now) return quote != null ? quote : lastBar ? lastBar.close : 0;
         if (!bars.length) return quote || 0;
         const i = lastOnOrBefore(bars, day);
         if (real || i < 0) return bars[Math.max(0, i)].close;
@@ -1278,10 +1285,11 @@
         const t0 = Date.parse(a.day), t1 = Date.parse(b.day);
         return a.close + (b.close - a.close) * (Date.parse(day) - t0) / (t1 - t0);
       };
-      return { steps, native, priceOn };
+      return { steps, native, priceOn, frozen };
     });
 
     deposits.forEach(d => days.add(d.day));
+    if (freeze && freeze < now) days.add(freeze);
     const start = lines.reduce((a, l) => l.steps.length && l.steps[0].day < a ? l.steps[0].day : a, now);
     const all = [...days].filter(d => d >= start).sort();
 
@@ -1297,18 +1305,30 @@
       : lines.flatMap(l => l.steps.filter(s => s.add > 0).map(s => ({ day: s.day, v: show(Math.max(0, s.add * s.price - s.fromSales), s.ccy, s.day) })))
         .sort((a, b) => a.day.localeCompare(b.day));
 
-    let pools = null, paid = 0, k = 0;
+    // Money into and out of shares by the trades after the freeze.
+    const trades = !freeze ? [] : lines.flatMap(l => l.steps.filter(s => s.day > freeze)
+      .map(s => ({ day: s.day, v: show((s.add - s.sold) * s.price, s.ccy, s.day) }))).sort((a, b) => a.day.localeCompare(b.day));
+    const frozenPools = freeze && hasSale ? poolsOn(freeze) : null;
+
+    let pools = null, paid = 0, k = 0, traded = 0, t = 0;
     const cur = lines.map(() => -1);
     const points = all.map(date => {
       if (hasSale && (!pools || cashDays.has(date) || date === now)) pools = poolsOn(date);
-      let value = pools ? saleCashTotal(pools, displayCurrency, ratesOn(date)) : 0;
+      const cash = pools ? saleCashTotal(pools, displayCurrency, ratesOn(date)) : 0;
+      let value = 0, left = 0;
+      const then = freeze && date >= freeze;
       lines.forEach((l, i) => {
         while (cur[i] + 1 < l.steps.length && l.steps[cur[i] + 1].day <= date) cur[i]++;
         const n = cur[i] >= 0 ? l.steps[cur[i]].shares : 0;
         if (n > 0) value += show(n * l.priceOn(date), l.native, date);
+        if (then && l.frozen > 0) left += show(l.frozen * l.priceOn(date), l.native, date);
       });
       while (k < paidIn.length && paidIn[k].day <= date) paid += paidIn[k++].v;
-      return { date, value, contributed: paid };
+      const point = { date, value: value + cash, contributed: paid };
+      if (!then) return point;
+      while (t < trades.length && trades[t].day <= date) traded += trades[t++].v;
+      return { ...point, frozen: left + (frozenPools ? saleCashTotal(frozenPools, displayCurrency, ratesOn(date)) : 0),
+        since: value - left - traded, trades: t };
     });
     return { ...none, points, missing, cash: pools ? saleCashTotal(pools, displayCurrency, rates) : 0 };
   }
@@ -1321,25 +1341,31 @@
     const last = new Date(y, mo - m, 0).getDate();
     return localDateKey(new Date(y, mo - 1 - m, Math.min(d, last)).getTime());
   }
-  // The part of the series inside a period, and what was made in it: the change in value
-  // less the change in money put in. Over everything that is Overall Return itself.
-  function growthWindow(points, cutoff) {
-    const all = points || [];
-    if (!all.length) return { points: [], profit: 0, pct: null, whole: true };
-    const i = cutoff ? lastOnOrBefore(all.map(p => ({ day: p.date })), cutoff) : -1;
-    const end = all[all.length - 1];
-    if (i < 0) {
-      const profit = end.value - end.contributed;
-      return { points: all, profit, pct: end.contributed > 0 ? profit / end.contributed * 100 : null, whole: true };
+  // The part of the series from `cutoff` to `until` (null = its own first and last day), and
+  // what was made in it: the change in value less the change in money put in. Over
+  // everything that is Overall Return itself. `frozen` = the change had nothing been
+  // bought or sold (growthSeries' `freeze`), or null.
+  function growthWindow(points, cutoff, until) {
+    const days = (points || []).map(p => ({ day: p.date }));
+    let all = points || [];
+    if (until) {
+      const n = lastOnOrBefore(days, until);
+      // Prices don't come every day: the last day takes the value known by then.
+      all = n < 0 ? [] : all[n].date === until || n === all.length - 1 ? all.slice(0, n + 1) : [...all.slice(0, n + 1), { ...all[n], date: until }];
     }
+    if (!all.length) return { points: [], profit: 0, pct: null, whole: true, frozen: null };
+    const i = cutoff ? lastOnOrBefore(days.slice(0, all.length), cutoff) : -1;
+    const whole = i < 0, end = all[all.length - 1];
     // Start on the cutoff itself, at the last value known by then.
-    const pts = [{ ...all[i], date: cutoff }, ...all.slice(i + 1)];
-    if (pts.length === 1) pts.push({ ...end });
+    const pts = whole ? all : [{ ...all[i], date: cutoff }, ...all.slice(i + 1)];
+    if (!whole && pts.length === 1 && end.date > cutoff) pts.push({ ...end });
     const a = pts[0];
-    const profit = (end.value - end.contributed) - (a.value - a.contributed);
+    const profit = end.value - end.contributed - (whole ? 0 : a.value - a.contributed);
     const added = pts.reduce((n, p, j) => j && p.contributed > pts[j - 1].contributed ? n + p.contributed - pts[j - 1].contributed : n, 0);
-    const base = a.value + added;
-    return { points: pts, profit, pct: base > 0 ? profit / base * 100 : null, whole: false };
+    const base = whole ? end.contributed : a.value + added;
+    const frozen = a.frozen == null || end.frozen == null ? null
+      : { value: end.frozen, change: end.frozen - a.frozen, pct: a.frozen > 0 ? (end.frozen / a.frozen - 1) * 100 : null };
+    return { points: pts, profit, pct: base > 0 ? profit / base * 100 : null, whole, frozen };
   }
 
   // Units of `code` per dollar on `day`, from a Yahoo daily chart of "ZAR=X": the last

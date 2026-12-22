@@ -131,6 +131,43 @@ console.log('F. Periods');
   ok('F5 nothing held, nothing thrown', run({ positions: [] }).points.length === 0 && PBCore.growthWindow([], null).points.length === 0);
 }
 
+console.log('F2. If you had left it alone');
+{
+  // 10 X held on 7 Oct. Then: 5 more X at 100, and all of T (10 at 60) sold for 70 each.
+  const o = { ...sold, contributions: [...sold.contributions, { id: 'n', amount: 500, currency: 'USD', date: '2026-10-09' }], positions: [pos('X', 'US', 15, 100, '2026-10-05')],
+    transactions: [...sold.transactions, tx('buy', 'X', 'US', 5, 100, '2026-10-09')], prices: { 'US:X': { price: 130 } } };
+  const plain = run(o), r = run({ ...o, freeze: '2026-10-07' }), at = d => r.points.find(p => p.date === d), end = at('2026-10-14');
+  ok('L1 the real line does not change', r.points.every((p, i) => p.value === plain.points[i].value && p.contributed === plain.points[i].contributed));
+  ok('L2 nothing before the freeze; on the day both lines meet', at('2026-10-06').frozen === undefined && at('2026-10-07').frozen === at('2026-10-07').value && at('2026-10-07').value === 1600, at('2026-10-07'));
+  ok('L3 after it: only what was held that day, later buys and sells both ignored', end.frozen === 10 * 130 + 10 * 60, end);
+  // Trades: 5 X bought at 100, now 130 = +150. 10 T sold at 70, now 60 = +100.
+  ok('L4 what the buys and sells since have made', near(end.since, 250) && end.trades === 2, end);
+  ok('L5 and it ties up with the real profit when every deposit was spent', near(PBCore.growthWindow(r.points, '2026-10-07').profit - PBCore.growthWindow(r.points, '2026-10-07').frozen.change, 250));
+  const idle = run({ ...o, contributions: [...o.contributions, { id: 'i', amount: 900, currency: 'USD', date: '2026-10-12' }], freeze: '2026-10-07' }).points.pop();
+  ok('L6 a deposit not spent yet is not a trading loss', near(idle.since, 250), idle);
+  const w = PBCore.growthWindow(r.points, '2026-10-07').frozen;
+  ok('L7 change and percent of the untouched portfolio', near(w.change, 300) && near(w.pct, 18.75) && w.value === 1900, w);
+}
+{
+  // Sale cash held on the day stays as cash; spending it later is a trade like any other.
+  const o = { ...sold, positions: [pos('X', 'US', 17, 100, '2026-10-05')], transactions: [...sold.transactions, tx('buy', 'X', 'US', 7, 100, '2026-10-12', { fromSales: 700 })], prices: { 'US:X': { price: 110 } } };
+  const end = run({ ...o, freeze: '2026-10-09' }).points.pop();
+  ok('L8 sale cash held then stays cash', end.frozen === 10 * 110 + 700 && end.value === 17 * 110 && near(end.since, 70), end);
+}
+{
+  const h = { 'US:S': { ...flat(DAYS, 100), splits: [{ day: '2026-10-08', ratio: 5, status: 'reflected' }] } };
+  const r = run({ positions: [pos('S', 'US', 10, 100, '2026-10-05')], transactions: [tx('buy', 'S', 'US', 2, 500, '2026-10-05')], history: h, prices: { 'US:S': { price: 100 } }, freeze: '2026-10-06' });
+  ok('L9 a split after the freeze is not a change', r.points.filter(p => p.date >= '2026-10-06').every(p => p.frozen === 1000 && p.since === 0 && p.trades === 0), by(r, 'value'));
+}
+{
+  const pts = [['2026-01-01', 100, 100], ['2026-02-01', 150, 100], ['2026-03-01', 260, 200], ['2026-04-01', 270, 200]].map(([date, value, contributed]) => ({ date, value, contributed }));
+  const w = PBCore.growthWindow(pts, '2026-01-15', '2026-03-10');
+  ok('L10 between two dates: both ends at the value known then', w.points[0].date === '2026-01-15' && w.points.at(-1).date === '2026-03-10' && w.points.at(-1).value === 260 && w.profit === 60, w);
+  ok('L11 an end before the start of everything is empty, not a crash', PBCore.growthWindow(pts, null, '2025-01-01').points.length === 0);
+  const same = PBCore.growthWindow(pts, '2026-02-01', '2026-02-10');
+  ok('L12 no prices between the two dates: flat, two points', same.points.length === 2 && same.profit === 0, same);
+}
+
 console.log('G. The fetch asks for daily prices');
 {
   const urls = []; const real = globalThis.fetch;
@@ -150,12 +187,12 @@ console.log('H. The real component');
 const src = readFileSync(new URL('../../pb-views.js', import.meta.url), 'utf8');
 const code = src.slice(src.indexOf('const CHART_MONTHS'), src.indexOf('// "This share split since you bought it"'))
   + '\n' + src.slice(src.indexOf('function calcNiceStep('), src.indexOf('function calcAxisMoney('));
-function render({ range = '1y', feed, loading = false, hover = null, hidden = false, ...props }) {
-  const preset = [range, feed || { history: {}, fx: {} }, loading, hover, 0]; let n = 0;
+function render({ range = '1y', feed, loading = false, held = [], alone = false, custom = null, hidden = false, ...props }) {
+  const preset = [range, feed || { history: {}, fx: {} }, loading, held, 0, alone, custom]; let n = 0;
   const now = Date.parse('2026-10-14T10:00:00Z');
   class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
-  const ctx = { Date: FDate, React: { createElement: (t, p, ...k) => ({ t, p: p || {}, k }) },
-    useState: () => [preset[n++], () => {}], useEffect: () => {}, useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
+  const ctx = { Date: FDate, React: { Fragment: 'F', createElement: (t, p, ...k) => ({ t, p: p || {}, k }) },
+    useState: () => [preset[n++], () => {}], useEffect: () => {}, useRef: v => ({ current: v }), useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
     window: { PBApp: { fmtCcy: (v, c) => c + v.toFixed(2), fmtCcySigned: (v, c) => (v < 0 ? '\u2212' : '+') + c + Math.abs(v).toFixed(2) } },
     PBStore: { usePricesMap: () => props.prices, useSetting: () => hidden }, marketCurrency: PBCore.marketCurrency,
     PBCore: { ...PBCore, localDateKey: ms => PBCore.localDateKey(ms == null ? now : ms) }, PBData, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' }, out: null };
@@ -181,14 +218,14 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
   ok('H3 weekends take up room on the time axis', near(Math.max(...gaps.slice(0, -1)) / Math.min(...gaps.slice(0, -1)), 3, 0.5), [Math.max(...gaps), Math.min(...gaps)]);
 }
 {
-  const v = render({ ...book, range: '1mo', hover: 0 });
+  const v = render({ ...book, range: '1mo', held: ['2026-09-14'] });
   ok('H4 touched: that day\'s date, value and deposits', /14 Sep .26 \u00b7 deposited USD1000\.00/.test(v.text) && !/\+USD/.test(v.text), v.text);
   ok('H5 far-off deposits do not flatten the line, and the legend says so', v.cls('growth-line-in').length === 0 && /below this view/.test(v.text), v.text);
 }
 {
   const v = render({ ...book, hidden: true });
   const open = v.nodes.filter(x => x.t !== 'svg' && x.k.some(k => typeof k === 'string' && /USD\d|\$\d/.test(k)) && !/val-blur/.test(x.p.className || ''));
-  ok('H6 hidden values: every amount is blurred or dotted, the percent stays', open.length === 0 && /%/.test(v.text) && !/\d/.test((v.nodes.find(x => x.t === 'svg').p['aria-label'].split('today')[1] || '')), open);
+  ok('H6 hidden values: every amount is blurred or dotted, the percent stays', open.length === 0 && /%/.test(v.text) && !/USD/.test(v.nodes.find(x => x.t === 'svg').p['aria-label']), open);
 }
 {
   const v = render({ ...book, feed: { history: {}, fx: {} } });
@@ -197,6 +234,22 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
   ok('H7b so are missing exchange rates', /Past exchange rates didn't load/.test(z({})) && !/exchange rates/.test(z({ ZAR: bars({ '2025-09-20': 18 }) })));
   ok('H8 first load holds the skeleton', render({ ...book, feed: { history: {}, fx: {} }, loading: true }).cls('growth-skeleton').length === 1);
   ok('H9 bought today: says when the graph starts', /day after your first purchase/.test(render({ ...book, positions: [pos('X', 'US', 1, 1, '2026-10-14')], contributions: [] }).text));
+}
+{
+  const more = { ...book, positions: [pos('X', 'US', 15, 100, '2025-10-01')], contributions: [...book.contributions, { id: 'd', amount: 700, currency: 'USD', date: '2026-09-15' }],
+    transactions: [tx('buy', 'X', 'US', 10, 100, '2025-10-01'), tx('buy', 'X', 'US', 5, 140, '2026-09-15')] };
+  let v = render({ ...more, range: '3mo', alone: true });
+  ok('H13 without new deposits: its own change, end value, and what the later buys made', /Left alone since 14 Jul .26: USD1600\.00/.test(v.text) && /have made \+USD100\.00/.test(v.text), v.text);
+  ok('H14 with the real line behind it', v.cls('growth-line-real').length === 1 && v.cls('growth-line-in').length === 0 && /What really happened/.test(v.text));
+  ok('H15 no trades since: says the lines are the same', /both lines are the same/.test(render({ ...book, range: '3mo', alone: true }).text));
+  v = render({ ...more, custom: { from: '2026-09-01', to: '2026-10-01' } });
+  ok('H16 picked dates set the period', /1 Sep .26 \u2013 1 Oct .26, after deposits/.test(v.text) && v.nodes.filter(x => x.t === 'input').length === 2, v.text);
+  ok('H17 dates the wrong way round: says so and shows everything', /From date before the To date/.test(render({ ...more, custom: { from: '2026-10-01', to: '2026-09-01' } }).text));
+  v = render({ ...more, held: ['2026-10-01', '2026-09-01'] });
+  ok('H18 two fingers compare two days, in either order', /1 Sep .26 \u2013 1 Oct .26/.test(v.text) && v.cls('growth-between').length === 1 && v.cls('growth-between')[0].p.width > 0, v.text);
+  v = render({ ...more, range: '3mo', alone: true, hidden: true });
+  const open = v.nodes.filter(x => x.t !== 'svg' && x.k.some(k => typeof k === 'string' && /USD\d|\$\d/.test(k)) && !/val-blur/.test(x.p.className || ''));
+  ok('H19 hidden values cover the new figures', open.length === 0 && !/USD/.test(v.nodes.find(x => x.t === 'svg').p['aria-label']), open);
 }
 ok('H10 a vertical drag on the graph still scrolls the page', /\.chart-line-svg \{[^}]*touch-action: pan-y/.test(readFileSync(new URL('../../styles.css', import.meta.url), 'utf8')));
 ok('H12 history parsers reject non-positive closes', /!isFinite\(c\) \|\| c <= 0/.test(readFileSync(new URL('../../pb-data.js', import.meta.url), 'utf8')));

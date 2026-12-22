@@ -22,5 +22,18 @@ paid for them, and converted past values at today's exchange rate.
    chart says so.
 8. Deposits far from the value are left off a short period, and the legend gives the amount instead, so the line isn't flat.
 
+## Comparing two days, and "Without new deposits"
+**Decision (Jan, 22 Dec 2026).** "If I had not contributed anything since September" means the portfolio frozen on that
+day. Two other readings were tried on the same data and rejected: taking the deposits off today's value keeps the profit
+the new money made (R250k put in at a low turned -4.9% into +6.9%), and a time-weighted return still includes the later buys.
+
+9. Frozen = the shares and sale cash held at the end of the first day shown, priced forward. Every later buy, sale and
+   swap is ignored. Trades made on that first day itself count as held. The real line stays behind it, faded.
+10. "Your buys and sells since" = what the shares are worth now, less what the frozen ones are, less the money the later
+    trades moved in or out. Counted from the trades, so a deposit that has not been spent is not a loss. It can differ
+    a little from the gap between the two headlines, which counts deposits.
+11. "Pick dates" sets any two days; each end takes the last value known by then. Two fingers on the graph compare two
+    days while held. Neither is remembered: the graph opens on 1Y.
+
 Prices are fetched in the background lane, one dated request per listing ever held plus one per currency, and kept 30
 minutes in memory. Nothing new is stored.

@@ -3404,6 +3404,8 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .growth-axis { fill: var(--text-muted); font-size: 11px; font-family: var(--mono); }
 .growth-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .growth-line-in { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.growth-line-real { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.growth-between { fill: var(--brand); opacity: 0.12; }
 .growth-dot { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 2; }
 .growth-dot.in { fill: var(--text-muted); }
 .growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
@@ -3415,13 +3417,26 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .growth-ranges { display: flex; gap: 2px; margin-top: 8px; }
 .growth-ranges .chart-range-btn { flex: 1 1 0; min-height: 36px; padding: 0; font-size: 12px; letter-spacing: 0.02em; color: var(--text-muted); }
 .growth-ranges .chart-range-btn.active { color: var(--text); }
+.growth-pills { display: flex; gap: 8px; margin-top: 10px; }
+.growth-pill {
+  min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 12px; font-weight: 600;
+  color: var(--text-muted); border: 1px solid var(--border-strong);
+}
+.growth-pill.active { color: var(--text); background: color-mix(in srgb, var(--brand) 22%, transparent); border-color: var(--brand); }
+.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.growth-date { display: block; min-width: 0; font-size: 12px; color: var(--text-muted); }
+/* 16px: iOS zooms the whole page in on a smaller box. */
+.growth-date input { display: block; width: 100%; min-width: 0; min-height: 40px; margin-top: 4px; padding: 0 8px; font-size: 16px; }
+.growth-dates-note { grid-column: 1 / -1; font-size: 12px; line-height: 18px; color: var(--text-muted); }
 .growth-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 18px; margin-top: 10px; font-size: 12px; line-height: 18px; color: var(--text-muted); }
 .growth-key::before {
   content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle;
   border-top: 2px solid var(--brand);
 }
 .growth-key.in::before { border-top: 2px dashed var(--text-muted); }
+.growth-key.real::before { border-top-color: var(--text-dim); }
 .growth-note { flex-basis: 100%; }
+.growth-since { font-weight: 600; }
 .growth-retry { padding: 0; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: underline; }
 .chart-empty {
   display: flex; align-items: center; justify-content: center;

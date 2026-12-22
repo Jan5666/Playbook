@@ -661,7 +661,15 @@ Adding a **new runtime file** additionally requires ALL of:
 - **An import must never drop a trade silently.** A buy the Easy Equities reader cannot make out is returned with `shares: null`,
   and the review asks for it. A whole-number quantity counts only if the cash amount confirms it (OCR loses decimal points).
 - **`PriceChart` min/max are the AXIS** (they stretch to the previous close); High / Low read `high`/`low`. `view-figures.test.mjs`.
-- **Growth chart size: cap its width, never its height.** The hover handler maps the pointer over the SVG's box.
+- **Yahoo ignores `interval` on `range=max`**: it sends one price a quarter for US shares and one a month for JSE and
+  crypto. The growth chart ran on that until 2026-12-22. For daily history use `period1`/`period2`
+  (`PBData.fetchDailyCloses`, `fetchDailyRates`, `fetchBacktestSeries`).
+- **Growth chart = `PBCore.growthSeries`**: shares held that day x that day's close x that day's exchange rate, plus cash
+  from sales. Its "All" profit must equal Overall Return. Share counts come from the transactions, worked back from what
+  is held now. Rules: `docs/superpowers/specs/2026-12-22-growth-chart-design.md`; `growth-chart.test.mjs`.
+- **"Without new deposits" on that chart freezes the portfolio** on the first day shown (`growthSeries({ freeze })`): the
+  shares and sale cash held then, priced forward. Later buys AND sells are ignored, by Jan's choice. "Your buys and sells
+  since" is counted from the trades, never from deposits, or money not yet spent would read as a trading loss.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank
