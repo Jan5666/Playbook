@@ -18,7 +18,7 @@ import PBCore from '../pb-core.js';
 // the client (app.js) via pb-core.js, so the foreground app and this always-on
 // server can never drift on "did this alert fire?" or "which instrument/units?".
 // The cron path builds number-keyed prices, exactly what evaluateAlerts expects.
-const { marketOpen, evaluateAlerts: evaluate, SESSIONS, yahooSymbol, centDivisor, MARKET_CURRENCY } = PBCore;
+const { marketOpen, evaluateAlerts: evaluate, backgroundCheckable, SESSIONS, yahooSymbol, centDivisor, MARKET_CURRENCY } = PBCore;
 
 const MAX_TRIGGER_HISTORY = 100;
 const ACTIVE_SUPPRESS_MS = 90 * 1000;        // skip push if app was foreground this recently
@@ -315,7 +315,9 @@ async function checkClient(env, key, now) {
   // Garbage-collect long-silent devices.
   if (rec.updatedAt && now - rec.updatedAt > CLIENT_TTL_MS) { await env.PB.delete(key); return; }
 
-  const active = (rec.alerts || []).filter(a => a.active && marketOpen(a.market));
+  // MACRO indicators are left out: Yahoo has another instrument, or none, under
+  // their names (PBCore.backgroundCheckable). The app checks those while it is open.
+  const active = (rec.alerts || []).filter(a => a.active && backgroundCheckable(a) && marketOpen(a.market));
   if (active.length === 0) return; // nothing to check while every relevant market is closed
 
   // Unique symbols (several alerts can share a ticker).

@@ -3175,7 +3175,7 @@ function WatchlistView(_ref8) {
     onRemoveAlert,
     childSwipeLockRef
   } = _ref8;
-  const { SessionBadge, PriceBlock, Icon, fmt, fmtNum, sanitizeDecimalInput, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
+  const { SessionBadge, PriceBlock, Icon, fmt, fmtNum, usePersistedState, watchListIds, prettyName, resolveTickerName, useHotStocks, buildSuggestions } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const [showSuggestions, setShowSuggestions] = usePersistedState('pb.watchlist.showSuggestions.v1', true);
   // Multiple named watchlists + per-list filtering. activeList 'all' shows every
@@ -3989,9 +3989,10 @@ function WatchlistView(_ref8) {
                 type: "text", inputMode: "decimal",
                 autoComplete: "off", autoCorrect: "off", spellCheck: false,
                 placeholder: "Target price", value: alertTarget,
-                onChange: e => setAlertTarget(sanitizeDecimalInput(e.target.value)),
+                onChange: e => setAlertTarget(PBCore.cleanAmountInput(e.target.value)),
                 className: "alert-target-input"
               }))),
+          React.createElement(AmountHint, { value: alertTarget, onUse: setAlertTarget }),
           React.createElement("input", {
             type: "text", placeholder: "Note (optional)",
             value: alertNote, onChange: e => setAlertNote(e.target.value),
@@ -5369,6 +5370,18 @@ function CalcSaved({ saved, activeId, onLoad, onRemove }) {
     })));
 }
 
+// Under an amount box: how the typed number was understood, only when it could be
+// taken another way (PBCore.amountInputHint). "1,500" is read as 1,500, and one tap
+// makes it 1.500 for someone whose keypad only has a comma.
+function AmountHint({ value, onUse }) {
+  const h = PBCore.amountInputHint(value);
+  if (!h) return null;
+  return React.createElement("div", { className: "amount-hint", role: "status" },
+    "Read as ", React.createElement("span", { className: "mono" }, h.value.toLocaleString('en-US', { maximumFractionDigits: 8 })),
+    h.alt ? React.createElement("button", { type: "button", className: "amount-hint-use", onClick: () => onUse(h.alt) },
+      "Use " + h.alt + " instead") : null);
+}
+
 function CalculatorView({ onOpenDetail }) {
   const { Icon, prettyName, useStockSearch, sanitizeDecimalInput, uid } = window.PBApp;
   const nowMs = Date.now();
@@ -5513,7 +5526,8 @@ function CalculatorView({ onOpenDetail }) {
     React.createElement("div", { className: "calc-input-wrap" },
       React.createElement("span", { className: "calc-input-pre mono" }, sym.trim()),
       React.createElement("input", { type: "text", inputMode: "decimal", value: form[k], placeholder: placeholder || '0',
-        "aria-label": label, onChange: e => set(k, sanitizeDecimalInput(e.target.value)) })));
+        "aria-label": label, onChange: e => set(k, PBCore.cleanAmountInput(e.target.value)) })),
+    React.createElement(AmountHint, { value: form[k], onUse: v => set(k, v) }));
   const pctField = (label, k, disabled, hint) => React.createElement("div", { className: "calc-field" },
     React.createElement("label", { className: "kv-label" }, label),
     React.createElement("div", { className: "calc-input-wrap" + (disabled ? " disabled" : "") },
@@ -5702,5 +5716,6 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.PortfolioPieChart = PortfolioPieChart;
   window.PBViews.SectorHoldingsPopup = SectorHoldingsPopup;
   window.PBViews.CalculatorView = CalculatorView;
+  window.PBViews.AmountHint = AmountHint;
   window.PBViews.resetCalculatorMemory = () => { CALC_MEMORY.stock = null; CALC_MEMORY.form = null; CALC_MEMORY.data = null; CALC_MEMORY.activeId = null; };
 })();

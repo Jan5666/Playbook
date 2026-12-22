@@ -1154,6 +1154,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   color: var(--text-dim); font-family: var(--mono); font-weight: 600;
 }
 .form-help { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.amount-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.amount-hint .mono { color: var(--text); }
+.amount-hint-use { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--blue); font-weight: 600; cursor: pointer; }
+.edit-combine-note { margin-top: 12px; }
 .input-prefix-wrap { position: relative; }
 .input-prefix-wrap .prefix {
   position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
@@ -1848,7 +1852,10 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 /* Toast */
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--safe-bottom) + 20px); z-index: 100;
+  /* Above every sheet, popup and dropdown (only the launch loader is higher). At
+     100 it sat behind the elevated alert popup (110), so "Alert set" and a fired
+     alert were in the page but not on screen. */
+  bottom: calc(var(--safe-bottom) + 20px); z-index: 400; pointer-events: none;
   background: var(--bg-elev); border: 1px solid var(--border-strong);
   padding: 11px 18px; border-radius: 10px;
   font-size: 13px; font-weight: 500;

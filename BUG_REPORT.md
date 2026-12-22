@@ -10,6 +10,17 @@ at iPhone size (402x874), plus 320 px and desktop. Quotes were live from Yahoo; 
 - **LIKELY**: seen, but part of the cause could not be proven from here.
 - Severity: **HIGH** = wrong money, lost trust in a number, or a broken promise. **MEDIUM** = wrong or misleading, limited reach. **LOW** = annoyance or cosmetic.
 
+## Fixed so far
+
+**22 December 2026: #1, #2, #5, #6** (cache `playbook-shell-v135`). #6 also needs a Worker redeploy
+(`cd backend && npx wrangler deploy`) before background alerts stop checking the wrong instrument.
+Two faults behind #5 were not in this report: messages appeared *behind* the alert popup, and a message
+shown about 3 seconds after another one was already faded out. Both are fixed.
+Existing duplicate rows combine at the next launch. Amounts already saved 1,000 times too small are **not**
+repaired: the app cannot tell them from real small numbers, so check them by hand.
+
+**Next in the suggested order:** 13, 16, 12, 11, 9, 8, 10, 7, then 3 and 4.
+
 ## Summary
 
 | # | Severity | Area | Problem |

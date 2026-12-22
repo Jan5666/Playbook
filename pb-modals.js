@@ -4,6 +4,9 @@
 (function () {
   const { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } = React; // UMD global
   const parseDecimal = PBCore.parseDecimal; // PBCore global (loaded before this script)
+  const cleanAmountInput = PBCore.cleanAmountInput; // PBCore global (typed amounts keep their commas)
+  // "Read as 1,500 / Use 1.500 instead" under an amount box. Lives in pb-views (loaded first).
+  const amountHint = (value, onUse) => React.createElement(window.PBViews.AmountHint, { value, onUse });
   const CURRENCY_SYMBOLS = PBContent.CURRENCY_SYMBOLS; // PBContent global (loaded before this script)
   const priceKey = PBCore.priceKey; // PBCore global
   const marketCurrency = PBCore.marketCurrency; // PBCore global
@@ -444,7 +447,7 @@ function SectorDetailModal({ sectorName, rows, exchangeLabel, onClose, onOpenDet
 // deposit/withdraw toggle, currency, amount, optional locked USD-landed rate; delegates
 // the money math to the parent via onSave.
 function ContributionModal({ onClose, onSave, onOpenImport }) {
-  const { Icon, useBodyScrollLock, sanitizeDecimalInput } = window.PBApp;
+  const { Icon, useBodyScrollLock } = window.PBApp;
   const [flow, setFlow] = useState('deposit'); // 'deposit' | 'withdraw'
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState('USD');
@@ -463,7 +466,7 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
     if (!isFinite(a) || a <= 0) return;
     // Withdrawals are stored as negative cash flows so the contribution history
     // and overall-return maths net them out automatically.
-    onSave(isWithdraw ? -a : a, currency, date, note, showLanded ? usdLanded : '');
+    onSave(isWithdraw ? -a : a, currency, date, note, showLanded && usdLanded ? parseDecimal(usdLanded) : '');
   };
   const ccy = CURRENCY_SYMBOLS[currency] || '$';   // GBP/EUR/AUD deposits used to show "$"
   return React.createElement("div", { className: "modal" },
@@ -512,11 +515,12 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
               placeholder: "0.00", value: amount,
-              onChange: e => setAmount(sanitizeDecimalInput(e.target.value)),
+              onChange: e => setAmount(cleanAmountInput(e.target.value)),
               autoFocus: true,
               onKeyDown: e => { if (e.key === 'Enter') submit(); }
             })
-          )
+          ),
+          amountHint(amount, setAmount)
         ),
         showLanded ? React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "USD landed in account"),
@@ -526,10 +530,11 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
               placeholder: "0.00", value: usdLanded,
-              onChange: e => setUsdLanded(sanitizeDecimalInput(e.target.value)),
+              onChange: e => setUsdLanded(cleanAmountInput(e.target.value)),
               onKeyDown: e => { if (e.key === 'Enter') submit(); }
             })
           ),
+          amountHint(usdLanded, setUsdLanded),
           React.createElement("div", { className: "text-dim", style: { fontSize: 12, marginTop: 6, lineHeight: 1.4 } },
             "Optional — the dollars that actually arrived after conversion & fees. Locks in the real rate so overall profit compares what you put in to what you hold now.")
         ) : null,
@@ -556,7 +561,7 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
 // Two stages: paste/drop → an editable review table where each dated amount can
 // be flipped between deposit and withdrawal and re-currencied before committing.
 function ContributionImportModal({ onClose, onImport }) {
-  const { Icon, useBodyScrollLock, sanitizeDecimalInput, uid, parseCashFlowsFromText, parseCashFlowFile } = window.PBApp;
+  const { Icon, useBodyScrollLock, uid, parseCashFlowsFromText, parseCashFlowFile } = window.PBApp;
   const [stage, setStage] = useState('input'); // 'input' | 'review'
   const [rows, setRows] = useState([]);
   const [pasteText, setPasteText] = useState('');
@@ -678,11 +683,12 @@ function ContributionImportModal({ onClose, onImport }) {
             React.createElement("span", { className: "cfi-amount-sym" }, sym(r.currency)),
             React.createElement("input", {
               className: "cfi-amount", type: "text", inputMode: "decimal", value: r.amount, placeholder: "0.00",
-              onChange: e => updateRow(r.id, { amount: sanitizeDecimalInput(e.target.value) })
+              onChange: e => updateRow(r.id, { amount: cleanAmountInput(e.target.value) })
             })),
           React.createElement("select", { className: "cfi-ccy", value: r.currency, onChange: e => updateRow(r.id, { currency: e.target.value }) },
             CCYS.map(c => React.createElement("option", { key: c, value: c }, c))),
-          React.createElement("input", { className: "cfi-note", type: "text", value: r.note, placeholder: "Note", maxLength: 100, onChange: e => updateRow(r.id, { note: e.target.value }) })))),
+          React.createElement("input", { className: "cfi-note", type: "text", value: r.note, placeholder: "Note", maxLength: 100, onChange: e => updateRow(r.id, { note: e.target.value }) })),
+        amountHint(r.amount, v => updateRow(r.id, { amount: v })))),
     ),
     React.createElement("div", { className: "form-actions" },
       React.createElement("button", { className: "btn btn-secondary", onClick: () => setStage('input') }, "Back"),
@@ -2824,7 +2830,7 @@ function IndicatorAbout(_refIA) {
 // position P&L, chart, fundamentals, watchlist, notes, news + a price-alert
 // popup via ReactDOM.createPortal). Display + delegate only; mutations are props.
 function DetailModal(_ref10) {
-  const { Icon, useBodyScrollLock, prettyName, resolveTickerName, fmt, fmtCcy, fmtCcySigned, fmtIndicator, indicatorFor, timeAgo, PriceBlock, sanitizeDecimalInput } = window.PBApp;
+  const { Icon, useBodyScrollLock, prettyName, resolveTickerName, fmt, fmtCcy, fmtCcySigned, fmtIndicator, indicatorFor, timeAgo, PriceBlock } = window.PBApp;
   let {
     selected,
     positions,
@@ -3146,9 +3152,12 @@ function DetailModal(_ref10) {
                   type: "text", inputMode: "decimal",
                   autoComplete: "off", autoCorrect: "off", spellCheck: false,
                   placeholder: isIndicator ? "Target value" : "Target price", value: target,
-                  onChange: e => setTarget(sanitizeDecimalInput(e.target.value)),
+                  onChange: e => setTarget(cleanAmountInput(e.target.value)),
                   className: "alert-target-input"
                 }))),
+            amountHint(target, setTarget),
+            market === 'MACRO' ? React.createElement("div", { className: "text-xs text-dim alert-open-only" },
+              "Checked only while the app is open.") : null,
             React.createElement("input", {
               type: "text", placeholder: "Note (optional)",
               value: note, onChange: e => setNote(e.target.value),
@@ -3354,7 +3363,9 @@ function AlertsModal(_ref11) {
     className: "market-badge"
   }, a.market)), React.createElement("div", {
     className: "mono text-sm"
-  }, a.direction === 'above' ? '↑ above ' : '↓ below ', fmtTarget(a)), a.note && React.createElement("div", {
+  }, a.direction === 'above' ? '↑ above ' : '↓ below ', fmtTarget(a)), !PBCore.backgroundCheckable(a) && React.createElement("div", {
+    className: "text-xs text-dim mt-1"
+  }, "Checked only while the app is open"), a.note && React.createElement("div", {
     className: "text-xs text-dim mt-1"
   }, a.note)), React.createElement("button", {
     className: "btn btn-ghost btn-xs",
@@ -3366,7 +3377,7 @@ function AlertsModal(_ref11) {
   })))))))));
 }
 function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positions, transactions }) {
-  const { Icon, fmt, uid, sanitizeDecimalInput, resolveTickerName, useBodyScrollLock, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti } = window.PBApp;
+  const { Icon, fmt, uid, resolveTickerName, useBodyScrollLock, TickerSearch, parseImportFile, ocrImageFile, searchListingsMulti } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   const todayISO = PBCore.localDateKey();
   const [stage, setStage] = useState('input'); // 'input' | 'review'
@@ -3980,15 +3991,17 @@ function ImportModal({ onClose, onImport, onImportCrypto, defaultMarket, positio
           React.createElement("input", {
             className: "import-input" + (sharesBad ? " bad" : ""),
             inputMode: "decimal", value: r.shares, placeholder: "0",
-            onChange: e => updateRow(r.id, { shares: sanitizeDecimalInput(e.target.value) })
-          })),
+            onChange: e => updateRow(r.id, { shares: cleanAmountInput(e.target.value) })
+          }),
+          amountHint(r.shares, v => updateRow(r.id, { shares: v }))),
         React.createElement("div", { className: "import-qty-field" },
           React.createElement("span", { className: "import-qty-label" }, "Cost/share (", (MARKET_CURRENCY[r.market] || MARKET_CURRENCY.US).code, ")"),
           React.createElement("input", {
             className: "import-input" + (costBad ? " bad" : ""),
             inputMode: "decimal", value: r.costBasis, placeholder: "0.00",
-            onChange: e => updateRow(r.id, { costBasis: sanitizeDecimalInput(e.target.value) })
-          }))),
+            onChange: e => updateRow(r.id, { costBasis: cleanAmountInput(e.target.value) })
+          }),
+          amountHint(r.costBasis, v => updateRow(r.id, { costBasis: v })))),
       amt != null ? React.createElement("div", { className: "import-amount-line" },
         React.createElement("span", null, "Holding amount"),
         React.createElement("span", { className: "mono" }, fmt(amt, r.market))) : null,
@@ -4178,13 +4191,15 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
           React.createElement("input", {
             className: "import-input" + (r.qty > 0 ? "" : " bad"), inputMode: "decimal", value: r.qtyStr,
             onChange: e => edit(r.id, { qtyStr: e.target.value })
-          })),
+          }),
+          amountHint(r.qtyStr, v => edit(r.id, { qtyStr: v }))),
         r.side === 'fee' ? null : React.createElement("div", { className: "import-qty-field" },
           React.createElement("span", { className: "import-qty-label" }, "Price per coin (R)"),
           React.createElement("input", {
             className: "import-input" + (needsPrice(r) ? " bad" : ""), inputMode: "decimal", value: r.priceStr,
             onChange: e => edit(r.id, { priceStr: e.target.value })
-          }))),
+          }),
+          amountHint(r.priceStr, v => edit(r.id, { priceStr: v })))),
       React.createElement("div", { className: "import-amount-line" },
         r.side === 'fee'
           ? React.createElement("span", null, "Takes ", lunoCoinStr(r.coins), " ", r.coin, " off the holding")
@@ -4237,7 +4252,7 @@ function CryptoTradesReview({ scan, positions, transactions, onBack, onApply }) 
 // shared addPosition merge + re-average the position. Previews the resulting
 // share count and blended average cost before committing.
 function BuyModal({ position, fxRates, onClose, onBuy }) {
-  const { Icon, useBodyScrollLock, sanitizeDecimalInput } = window.PBApp;
+  const { Icon, useBodyScrollLock } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const [shares, setShares] = useState('');
   const [buyPrice, setBuyPrice] = useState('');
@@ -4290,8 +4305,9 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
             type: "text", inputMode: "decimal",
             autoComplete: "off", autoCorrect: "off", spellCheck: false,
             placeholder: isCryptoPos ? "0.5" : "10",
-            value: shares, onChange: e => setShares(sanitizeDecimalInput(e.target.value))
-          })),
+            value: shares, onChange: e => setShares(cleanAmountInput(e.target.value))
+          }),
+          amountHint(shares, setShares)),
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, isCryptoPos ? ("Cost per coin (" + costCcy + ")") : "Cost per share"),
           React.createElement("div", { className: "input-prefix-wrap" },
@@ -4300,8 +4316,9 @@ function BuyModal({ position, fxRates, onClose, onBuy }) {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
               placeholder: seededPrice != null && isFinite(seededPrice) ? seededPrice.toFixed(2) : '0.00',
-              value: buyPrice, onChange: e => setBuyPrice(sanitizeDecimalInput(e.target.value))
-            }))),
+              value: buyPrice, onChange: e => setBuyPrice(cleanAmountInput(e.target.value))
+            })),
+          amountHint(buyPrice, setBuyPrice)),
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Purchase date"),
           React.createElement("input", {
@@ -4435,8 +4452,9 @@ function SellModal({ position, fxRates, onClose, onSell }) {
             type: "text", inputMode: "decimal",
             autoComplete: "off", autoCorrect: "off", spellCheck: false,
             placeholder: position.shares.toString(),
-            value: shares, onChange: e => applySharesInput(sanitizeDecimalInput(e.target.value))
+            value: shares, onChange: e => applySharesInput(cleanAmountInput(e.target.value))
           }),
+          amountHint(shares, applySharesInput),
           React.createElement("div", { className: "form-help" },
             "Max: ", position.shares,
             pctOfHolding != null && numShares > 0 && numShares <= position.shares
@@ -4451,8 +4469,9 @@ function SellModal({ position, fxRates, onClose, onSell }) {
               type: "text", inputMode: "decimal",
               autoComplete: "off", autoCorrect: "off", spellCheck: false,
               placeholder: q ? q.price.toFixed(2) : '0.00',
-              value: sellPrice, onChange: e => setSellPrice(sanitizeDecimalInput(e.target.value))
-            }))),
+              value: sellPrice, onChange: e => setSellPrice(cleanAmountInput(e.target.value))
+            })),
+          amountHint(sellPrice, setSellPrice)),
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Sale date"),
           React.createElement("input", {
@@ -4479,11 +4498,13 @@ function SellModal({ position, fxRates, onClose, onSell }) {
           }, "Record sale")))));
 }
 function PositionModal(_ref12) {
-  const { Icon, useBodyScrollLock, TickerSearch, sanitizeDecimalInput, MarketPicker } = window.PBApp;
+  const { Icon, useBodyScrollLock, TickerSearch, MarketPicker } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   let {
     editId,
     existing,
+    positions,
+    fxRates,
     defaultMarket,
     displayCurrency,
     initialSectorWeights,
@@ -4625,7 +4646,13 @@ function PositionModal(_ref12) {
     if (isEdit) {
       const changes = diffChanges(payload);
       if (changes.length === 0) { onClose(); return; }
-      setConfirmEdit({ changes, payload, verifiedQuote });
+      // Re-pointed at a listing already held: say that the two become one, and show
+      // the result, worked out by the same function that saves it.
+      const combined = listingChanged
+        ? PBCore.applyPositionEdit(positions || [], editId, payload, { fxRates, today: todayISO, historicalFx: null }).merged : null;
+      // The holding already there keeps its own sector, split and purchase date.
+      const kept = ['Sector', 'Sector split', 'Purchase date'];
+      setConfirmEdit({ changes: combined ? changes.filter(c => kept.indexOf(c.label) < 0) : changes, payload, verifiedQuote, combined });
       return;
     }
     onSave(payload, verifiedQuote);
@@ -4717,8 +4744,8 @@ function PositionModal(_ref12) {
     spellCheck: false,
     placeholder: isCrypto ? "0.5" : "10",
     value: shares,
-    onChange: e => setShares(sanitizeDecimalInput(e.target.value))
-  }), isCrypto ? React.createElement("div", { className: "form-help" },
+    onChange: e => setShares(cleanAmountInput(e.target.value))
+  }), amountHint(shares, setShares), isCrypto ? React.createElement("div", { className: "form-help" },
       "Number of coins or tokens you hold — fractional amounts are fine.") : null),
   isCrypto ? React.createElement("div", {
     className: "form-group"
@@ -4745,8 +4772,9 @@ function PositionModal(_ref12) {
         type: "text", inputMode: "decimal", autoComplete: "off", autoCorrect: "off", spellCheck: false,
         placeholder: "0.00",
         value: costMode === 'total' ? totalSpent : costBasis,
-        onChange: e => (costMode === 'total' ? setTotalSpent : setCostBasis)(sanitizeDecimalInput(e.target.value))
+        onChange: e => (costMode === 'total' ? setTotalSpent : setCostBasis)(cleanAmountInput(e.target.value))
       })),
+    amountHint(costMode === 'total' ? totalSpent : costBasis, costMode === 'total' ? setTotalSpent : setCostBasis),
     React.createElement("div", { className: "form-help" },
       costMode === 'total'
         ? (isFinite(perUnitCost) && perUnitCost > 0
@@ -4773,8 +4801,8 @@ function PositionModal(_ref12) {
     spellCheck: false,
     placeholder: "0.00",
     value: costBasis,
-    onChange: e => setCostBasis(sanitizeDecimalInput(e.target.value))
-  })), React.createElement("div", {
+    onChange: e => setCostBasis(cleanAmountInput(e.target.value))
+  })), amountHint(costBasis, setCostBasis), React.createElement("div", {
     className: "form-help"
   }, "What you paid per share (your average if you bought in tranches).")), React.createElement("div", {
     className: "form-group"
@@ -4821,12 +4849,16 @@ function PositionModal(_ref12) {
                 React.createElement("span", { className: "edit-diff-from" }, ch.from),
                 React.createElement(Icon, { name: "chevron", size: 13, className: "edit-diff-arrow" }),
                 React.createElement("span", { className: "edit-diff-to" }, ch.to))))),
+          confirmEdit.combined ? React.createElement("div", { className: "import-confirm-body edit-combine-note" },
+            "You already hold ", React.createElement("strong", null, confirmEdit.combined.ticker), ". Saving combines both into one holding: ",
+            React.createElement("strong", null, fmtShares(confirmEdit.combined.shares)), " at an average of ",
+            React.createElement("strong", null, (CURRENCY_SYMBOLS[positionCostCcy(confirmEdit.combined)] || ccy) + confirmEdit.combined.costBasis.toFixed(2)), ".") : null,
           React.createElement("div", { className: "import-confirm-actions" },
             React.createElement("button", { className: "btn btn-secondary", onClick: () => setConfirmEdit(null) }, "Keep editing"),
             React.createElement("button", {
               className: "btn btn-primary",
               onClick: () => { const ce = confirmEdit; setConfirmEdit(null); onSave(ce.payload, ce.verifiedQuote); }
-            }, "Save changes")))),
+            }, confirmEdit.combined ? "Combine holdings" : "Save changes")))),
       document.body) : null);
 }
 

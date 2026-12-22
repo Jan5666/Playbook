@@ -137,10 +137,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const appSrc = readFileSync(join(here, '..', '..', 'app.js'), 'utf8');
 ok('app.js binds MARKET_CURRENCY from PBCore', /const\s+MARKET_CURRENCY\s*=\s*PBCore\.MARKET_CURRENCY/.test(appSrc));
 ok('app.js has no local MARKET_CURRENCY object literal', !/const\s+MARKET_CURRENCY\s*=\s*\{/.test(appSrc));
-for (const fn of ['convertCcy', 'contribInDisplay', 'marketCurrency', 'positionCostCcy', 'valuePositionInCostCcy', 'resolvePositionUpdates']) {
+for (const fn of ['convertCcy', 'contribInDisplay', 'marketCurrency', 'positionCostCcy', 'valuePositionInCostCcy']) {
   ok(`app.js binds ${fn} from PBCore`, new RegExp(`const\\s+${fn}\\s*=\\s*PBCore\\.${fn}`).test(appSrc));
   ok(`app.js has no local function ${fn}`, !new RegExp(`function\\s+${fn}\\s*\\(`).test(appSrc));
 }
+// app.js applies an edit through PBCore.applyPositionEdit, which wraps it.
+ok('app.js has no local function resolvePositionUpdates', !/function\s+resolvePositionUpdates\s*\(/.test(appSrc));
+ok('PBCore.applyPositionEdit wraps resolvePositionUpdates', /resolvePositionUpdates\(/.test(String(PBCore.applyPositionEdit)));
 
 console.log(failures ? `\n${failures} test(s) failed` : '\nAll money-math tests passed');
 process.exit(failures ? 1 : 0);

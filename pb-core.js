@@ -475,6 +475,13 @@
   }
 
   // ─── Price-alert evaluation ──────────────────────────────────────────────────
+  // Can an alert be checked with the app closed? The Worker and the service worker
+  // only know Yahoo. The MACRO indicators (Fear & Greed, CPI, payrolls, Fed rate,
+  // liquidity) are computed in the app from FRED and VIX data, and their names mean
+  // something else on Yahoo: FNG is a leveraged ETF at about $3, so "Fear & Greed
+  // below 20" fired at once while the index stood at 59.
+  function backgroundCheckable(alert) { return !!alert && alert.market !== 'MACRO'; }
+
   // Pure state machine, identical to what both engines already ran:
   //   waiting → (price crosses target) → fire once, record { status:'hit', at }.
   //   hit → stays hit while the condition holds; once it clears it holds the hit
@@ -841,6 +848,75 @@
     const cost = same ? addCost : (convertCcy(addCost, addCcy, exCcy, rates || null) ?? addCost);
     const { shares, costBasis } = mergeCostBasis(existing.shares, existing.costBasis, addShares, cost);
     return { shares, costBasis, fxRateAtCost: same ? (rateAtCost || existing.fxRateAtCost) : existing.fxRateAtCost };
+  }
+
+  // Fold rows for the same listing (ticker + market) into the first one: blended
+  // average cost, notes joined, the first row's identity and FX-at-cost rate kept.
+  // Rows whose costs are booked in different currencies are converted at today's
+  // rate; with no rate they stay separate, because averaging rands with dollars
+  // is worse than two rows. Returns the SAME array when there is nothing to fold.
+  function mergeDuplicatePositions(positions, rates) {
+    const list = positions || [];
+    const merged = [];
+    const at = {};
+    for (const p of list) {
+      const key = p.ticker + ':' + p.market;
+      const e = at[key] != null ? merged[at[key]] : null;
+      const cost = e ? lotCostIn(e, p, rates) : null;
+      if (e && cost != null) {
+        const { shares, costBasis } = mergeCostBasis(e.shares, e.costBasis, p.shares, cost);
+        merged[at[key]] = { ...e, shares, costBasis, notes: joinNotes(e.notes, p.notes) };
+      } else {
+        if (at[key] == null) at[key] = merged.length;
+        merged.push(p);
+      }
+    }
+    return merged.length === list.length ? positions : merged;
+  }
+  function joinNotes(a, b) { return b ? (a ? a + '; ' + b : b) : a; }
+  // `lot`'s cost per share in `into`'s cost currency, or null when it can't be converted.
+  function lotCostIn(into, lot, rates) {
+    const from = positionCostCcy(lot), to = positionCostCcy(into);
+    return from === to ? lot.costBasis : (convertCcy(lot.costBasis, from, to, rates || null) ?? null);
+  }
+
+  // Take a sale off the holding. Works on the TOTAL held: duplicate rows are folded
+  // first, and any that could not be (see above) are used up one after the other.
+  // It used to subtract the whole sale from every matching row, so selling 1 share
+  // out of two AAPL rows removed 2. A remainder up to 0.0001 closes the holding.
+  function applySale(positions, ticker, market, shares, rates) {
+    let left = shares;
+    if (!(left > 0)) return positions;
+    const next = [];
+    for (const p of mergeDuplicatePositions(positions, rates)) {
+      if (p.ticker !== ticker || p.market !== market || !(left > 0)) { next.push(p); continue; }
+      const remaining = p.shares - left;
+      left = remaining < 0 ? -remaining : 0;
+      if (remaining > 0.0001) next.push({ ...p, shares: remaining });
+    }
+    return next;
+  }
+
+  // Apply an edit to one holding. Re-pointing it (ticker or market) at a listing
+  // that is already held combines the two with the averaging a top-up uses
+  // (mergeTopUp); the row already there keeps its identity. It used to leave two
+  // rows for one share. ctx is resolvePositionUpdates' ({ fxRates, today,
+  // historicalFx }). Returns { positions, merged } -- `merged` is the combined row
+  // or null.
+  function applyPositionEdit(positions, id, updates, ctx) {
+    const list = positions || [];
+    const old = list.find(p => p.id === id);
+    if (!old) return { positions: list, merged: null };
+    const edited = { ...old, ...resolvePositionUpdates(old, updates, ctx) };
+    const rates = ctx?.fxRates?.rates || null;
+    const repointed = edited.ticker !== old.ticker || edited.market !== old.market;
+    const into = repointed ? list.find(p => p.id !== id && p.ticker === edited.ticker && p.market === edited.market) : null;
+    if (into && lotCostIn(into, edited, rates) != null) {
+      const top = mergeTopUp(into, edited.shares, edited.costBasis, positionCostCcy(edited), edited.fxRateAtCost, rates);
+      const merged = { ...into, ...top, notes: joinNotes(into.notes, edited.notes) };
+      return { positions: list.filter(p => p.id !== id).map(p => p.id === into.id ? merged : p), merged };
+    }
+    return { positions: list.map(p => p.id === id ? edited : p), merged: null };
   }
 
   // Apply reviewed crypto trades (the Luno screenshot import) to the positions
@@ -1708,6 +1784,28 @@ function parseDecimal(raw) {
   }
   const n = parseFloat(s);
   return isFinite(n) ? n : NaN;
+}
+
+// Typed amounts keep what was typed; parseDecimal reads them, once. The fields used
+// to turn every comma into a dot on each keystroke, so "1,234.56" was saved as
+// 1.23456. Only characters that can't be part of a number are dropped.
+// (Percent boxes still use app.js's sanitizeDecimalInput: a comma there is always a
+// decimal, never thousands.)
+function cleanAmountInput(raw) {
+  if (raw == null) return '';
+  return String(raw).replace(/[^0-9.,\s]/g, '').replace(/\s+/g, ' ').replace(/^ /, '').replace(/([.,])\1+/g, '$1');
+}
+// What a typed amount was understood as, for the cases a reader could take another
+// way; null when it is plain. "1,500" reads as 1500, but on a keypad with only a
+// comma it can mean 1.500 shares, so that case also carries `alt`, the text that
+// means the decimal. Anything not shaped like a number ("1.2.3") just shows its reading.
+function amountInputHint(raw) {
+  const s = cleanAmountInput(raw).replace(/ /g, '');
+  const value = parseDecimal(s);
+  if (!isFinite(value)) return null;
+  if (/^\d+,\d{3}$/.test(s) && !/^0+,/.test(s)) return { value, alt: s.replace(',', '.') };
+  const plain = /^\d*[.,]?\d*$/.test(s) || /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) || /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s);
+  return plain ? null : { value, alt: null };
 }
 
 // ─── Yahoo fundamentals-timeseries parser ─────────────────────────────────
@@ -3488,6 +3586,7 @@ function analyzeBacktestSeries(series) {
     newestFetchedAt,
     priceKey,
     buildFetchPlan,
+    backgroundCheckable,
     evaluateAlerts,
     centDivisor,
     yahooSymbol,
@@ -3503,6 +3602,9 @@ function analyzeBacktestSeries(series) {
     resolvePositionUpdates,
     mergeCostBasis,
     mergeTopUp,
+    mergeDuplicatePositions,
+    applySale,
+    applyPositionEdit,
     applyCryptoTrades,
     localDateKey,
     buildDailyBars,
@@ -3520,6 +3622,8 @@ function analyzeBacktestSeries(series) {
     deriveOvernightExt,
     parseYahooQuote,
     parseDecimal,
+    cleanAmountInput,
+    amountInputHint,
     parseFundamentalsTimeseries,
     mergeFundamentals,
     baseCurrencyCode,

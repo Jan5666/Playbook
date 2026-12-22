@@ -1,5 +1,5 @@
 // ─── Playbook Service Worker ─────────────────────────────────────────────────
-const CACHE_NAME   = 'playbook-shell-v134';
+const CACHE_NAME   = 'playbook-shell-v135';
 const CDN_CACHE    = 'playbook-cdn-v1';
 // Instrument logos: immutable per filename, so cache-first. Filenames are STABLE
 // across rebuilds, so without a bump an installed PWA keeps serving the old art
@@ -299,7 +299,8 @@ async function swFetchPrice(ticker, market) {
 async function swRunAlertCheck() {
   const st = await swIdbGet(BG_KEY).catch(() => null);
   if (!st || !Array.isArray(st.alerts) || st.alerts.length === 0) return;
-  const active = st.alerts.filter(a => a.active);
+  // MACRO indicators only exist inside the app (PBCore.backgroundCheckable).
+  const active = st.alerts.filter(a => a.active && PBCore.backgroundCheckable(a));
   if (active.length === 0) return;
   // Unique symbols to fetch (multiple alerts can share one ticker).
   const seenSym = new Set();

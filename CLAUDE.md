@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (60)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (63)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export
@@ -97,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v134`), or installed PWAs serve stale assets offline.
+`playbook-shell-v135`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -620,6 +620,23 @@ Adding a **new runtime file** additionally requires ALL of:
   inferred from the median gap). The engine refuses a bad plan with `{ ok: false,
   reason }`, never `code`: `describe-outcome.test.mjs` holds every `code:` in a runtime
   file to having toast copy, and these are inline messages, not toasts.
+
+- **Typed amounts keep their commas; only % boxes use `sanitizeDecimalInput` (2026-12-22).** Every
+  amount box used to turn commas into dots per keystroke, so `1,234.56` was saved as 1.23456. Amount
+  boxes now use `PBCore.cleanAmountInput` + `parseDecimal` on save, with `AmountHint` under them:
+  `1,500` is read as 1500 and offers `1.500`, because a comma-only keypad has no other way to type
+  three decimals. In a % box a comma is always a decimal. A new amount box needs both halves;
+  `typed-amounts.test.mjs` counts them.
+- **One listing is one holding.** Edit, sale and the startup fold go through
+  `PBCore.applyPositionEdit` / `applySale` / `mergeDuplicatePositions`. Rows with costs in different
+  currencies and no FX rate stay separate, never averaged. `one-holding.test.mjs`.
+- **A toast in the DOM is not a toast on screen.** Fired alerts were silent for three separate reasons:
+  the service worker accepted the message without permission to show it; `.toast` (z 100) sat behind the
+  elevated alert popup (110); and a second toast reused the first one's element, inheriting its CSS
+  fade-out at opacity 0. Check opacity and layering, not presence. `alert-delivery.test.mjs`.
+- **`MACRO` indicators cannot be checked in the background** (`PBCore.backgroundCheckable`): on Yahoo
+  `FNG` is a leveraged ETF at ~$3, not Fear & Greed. The Worker and sw.js skip them; the app checks
+  them while it is open and says so.
 
 ## Current state (2026-07-26)
 
