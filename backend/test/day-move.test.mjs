@@ -565,6 +565,80 @@ for (const [label, closes, tss, metaPrice, tickIso, nowIso, wantPrice, wantPrev,
     !!q && pct(q.changePct) === '9.00', q && pct(q.changePct));
 }
 
+// ─── The JSE morning of 2026-12-22, on Yahoo's REAL payloads ─────────────────
+// Every fixture above that repairs a gap hands parseYahooQuote a
+// regularMarketPreviousClose. Yahoo had stopped sending that field on the daily
+// chart, so those tests were green while the repair could never fire in the app and
+// the SA book showed Monday + Tuesday as "today" (Naspers +4.84%, truly -0.77%).
+// These are the untouched responses, checked against Yahoo's own change figure.
+{
+  const { quotes } = JSON.parse(readFileSync(new URL('./fixtures/day-move/yahoo-2026-12-22.json', import.meta.url), 'utf8'));
+  const { yahooPreviousClose } = PBCore;
+  const was = { 'NPN.JO': 4.70, 'GND.JO': 7.59, 'STX40.JO': 2.22, 'STXNDQ.JO': 2.83,
+                'VOD.L': 1.18, 'AZN.L': -0.44, 'SAP.DE': 2.10, 'MC.PA': 1.41, 'ASML.AS': 1.82 };
+  for (const [sym, { market, capturedAt, result }] of Object.entries(quotes)) {
+    const m = result.meta;
+    ok(`REAL ${sym}: the payload carries no previous-close field`,
+      !('regularMarketPreviousClose' in m) && !('previousClose' in m));
+    if (market === 'CRYPTO') continue;
+    const q = parseYahooQuote(result, market, { now: capturedAt });
+    ok(`REAL ${sym} (${market}): day move is Yahoo's own ${m.regularMarketChangePercent}%${sym in was ? ` (was ${was[sym]}%)` : ''}`,
+      near(q.changePct, m.regularMarketChangePercent, 0.002), q.changePct.toFixed(3));
+    ok(`REAL ${sym}: filed under the session its last tick came from`,
+      q.sessionDay === marketDayKey(m.regularMarketTime * 1000, market), q.sessionDay);
+  }
+  const at = sym => parseYahooQuote(quotes[sym].result, quotes[sym].market, { now: quotes[sym].capturedAt });
+  // Exact, not back-solved from a percentage rounded to 3 decimals.
+  ok('REAL NPN: prevClose is Monday\'s official close, R712.94', at('NPN.JO').prevClose === 712.94, at('NPN.JO').prevClose);
+  // Friday AND Monday are null here: "today" was three sessions long.
+  ok('REAL STX40: two missing bars still land on Monday, R101.90', at('STX40.JO').prevClose === 101.9, at('STX40.JO').prevClose);
+  // The closing-auction print (16:50 against a 16:35 close) is not extended hours.
+  ok('REAL VOD: Monday\'s 125.6p close, not Friday\'s 124.45p', near(at('VOD.L').price, 1.256), at('VOD.L').price);
+  // Yahoo's crypto change is a rolling 24h one: the UTC-day bar stays in charge.
+  const btc = quotes['BTC-USD'];
+  ok('REAL BTC: the 24h change is never used as a previous close',
+    yahooPreviousClose(btc.result.meta, 'CRYPTO') === null
+    && near(at('BTC-USD').prevClose, btc.result.indicators.quote[0].close.at(-2), 1e-3), at('BTC-USD').prevClose);
+
+  // Which of Yahoo's two change figures is believed.
+  const m = { regularMarketPrice: 100, regularMarketChangePercent: 2.041 };           // true close 98
+  ok('yahooPreviousClose: fullday supplies the exact close when it agrees',
+    yahooPreviousClose({ ...m, fulldayPrice: 100, fulldayChange: 2 }, 'US') === 98);
+  ok('yahooPreviousClose: a fullday figure from another session is ignored',
+    near(yahooPreviousClose({ ...m, fulldayPrice: 104, fulldayChange: 4 }, 'US'), 98, 0.001));
+  ok('yahooPreviousClose: an explicit previous close still wins',
+    yahooPreviousClose({ ...m, regularMarketPreviousClose: 97 }, 'US') === 97);
+  ok('yahooPreviousClose: chartPreviousClose alone is no evidence',
+    yahooPreviousClose({ regularMarketPrice: 100, chartPreviousClose: 90 }, 'US') === null);
+
+  // Meta describes the session of its own tick; it may not repair another one.
+  const bars = [{ t: Date.parse('2026-12-17T07:00:00Z'), p: 100 }, { t: Date.parse('2026-12-22T07:00:00Z'), p: 110 }];
+  const move = lastTick => deriveDayMove(bars, 110, 100, 'JSE',
+    { now: Date.parse('2026-12-22T08:00:00Z'), lastTick, metaPrevClose: 108 });
+  ok('gap repair: applies when the tick is from the session being priced',
+    move(Date.parse('2026-12-22T07:40:00Z')).prevClose === 108);
+  ok('gap repair: declines when the tick is from an earlier session',
+    move(Date.parse('2026-12-21T14:00:00Z')).prevClose === 100);
+
+  // End to end through both fetch paths, at the captured moment: the row and the
+  // heatmap tile must agree, and the TFSA book must be right as well as the SA one.
+  const realNow = Date.now;
+  PBData.configure({ indicatorCatalog: {} });
+  try {
+    for (const [sym, ticker, mkt] of [['GND.JO', 'GND', 'JSE'], ['STX40.JO', 'STX40', 'TFSA']]) {
+      const { capturedAt, result } = quotes[sym];
+      Date.now = () => capturedAt;
+      globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify({ chart: { result: [result] } }) });
+      const want = result.meta.regularMarketChangePercent;
+      const full = await PBData.fetchQuote(ticker, mkt), light = await PBData.fetchQuoteLight(ticker, mkt);
+      ok(`REAL ${sym} via fetchQuote (${mkt}): ${want}%`, !!full && near(full.changePct, want, 0.002), full && full.changePct);
+      ok(`REAL ${sym} via fetchQuoteLight: same number`, !!light && near(light.changePct, full.changePct), light && light.changePct);
+      ok(`REAL ${sym}: reads as live and counts in Today`,
+        PBCore.quoteSessionState(full, mkt, capturedAt) === 'live' && full.sessionDay === '2026-12-22');
+    }
+  } finally { Date.now = realNow; }
+}
+
 // ─── Anti-drift source guards ────────────────────────────────────────────────
 import { readFileSync } from 'node:fs';
 const coreSrc = readFileSync(new URL('../../pb-core.js', import.meta.url), 'utf8');
@@ -594,7 +668,7 @@ ok('parseYahooQuote consults regularTickAfterBars before taking the bar',
 // The regular-hours condition is the ORCL fix's load-bearing half: without it a
 // pre/post print on a later day would be believed as a regular close again.
 ok('regularTickAfterBars gates on the regular window, not just the day',
-  /function\s+regularTickAfterBars[\s\S]{0,1200}?mins\s*>=\s*regOpen\s*&&\s*mins\s*<=\s*regClose/.test(coreSrc));
+  /function\s+regularTickAfterBars[\s\S]{0,2000}?mins\s*>=\s*regOpen\s*&&\s*mins\s*<=\s*regClose/.test(coreSrc));
 ok('fetchQuoteLight delegates to the same guard, no private copy',
   /outsideRegular[\s\S]{0,400}?regularTickAfterBars\(/.test(dataSrc));
 ok('the intraday splice checks the ext reading is not a session behind',
@@ -603,6 +677,11 @@ ok('parseStooqCsv reads its own session date, not just the closes',
   /function\s+parseStooqCsv[\s\S]{0,2500}?sessionDay:\s*dateCol/.test(dataSrc));
 ok('quoteTradedToday rejects a quote anchored to another session',
   /function\s+quoteTradedToday[\s\S]{0,1500}?quote\.sessionDay\s*!==\s*marketDayKey\(nowMs, market\)/.test(coreSrc));
+
+ok('both quote paths read Yahoo\'s previous close through the one helper',
+  /function\s+parseYahooQuote[\s\S]{0,2000}?yahooPreviousClose\(/.test(coreSrc)
+  && /function\s+fetchQuoteLight[\s\S]{0,5000}?yahooPreviousClose\(/.test(dataSrc)
+  && !/meta\.regularMarketPreviousClose/.test(dataSrc));
 
 // 4-day closure (JSE Easter 2027: Thu 25-03 -> Tue 30-03). Bars are stamped at the
 // OPEN, so at 09:20 the last bar is 5 days + 20 min old; the 5-day staleness bound

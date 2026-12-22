@@ -18,7 +18,7 @@
   // ladder itself could need; the rest are forward-looking.)
   const { yahooSymbol, centDivisor, parseYahooQuote, buildDailyBars,
           deriveDayMove, deriveIntradayExt, deriveOvernightExt, plausiblePriceMove, marketSession,
-          marketDayKey, regularTickAfterBars, hasExtendedSession, resolveTradingWindows,
+          marketDayKey, regularTickAfterBars, yahooPreviousClose, hasExtendedSession, resolveTradingWindows,
           MARKET_CURRENCY, priceKey, pLimit } = PBCore;
 
   // App-injected config (set once from app.js via PBData.configure). Kept here so
@@ -1102,11 +1102,9 @@
       // yesterday's move into today's. chartPreviousClose is excluded on purpose —
       // on range=5d it is the close before the FIRST bar. Without this the heatmap
       // tile and the holding row would disagree for the same symbol.
-      const metaPrevRaw = meta.regularMarketPreviousClose != null ? meta.regularMarketPreviousClose
-        : (meta.previousClose != null ? meta.previousClose : null);
-      const metaPrevClose = (typeof metaPrevRaw === 'number' && isFinite(metaPrevRaw) && metaPrevRaw > 0)
-        ? metaPrevRaw / divisor : null;
-      const move = deriveDayMove(bars, price, meta.chartPreviousClose / divisor, market, { lastTick, metaPrevClose });
+      const metaPrevClose = yahooPreviousClose(meta, market, divisor);
+      const move = deriveDayMove(bars, price, metaPrevClose != null ? metaPrevClose : meta.chartPreviousClose / divisor,
+        market, { lastTick, metaPrevClose });
       const prevClose = move.prevClose;
       // No previous close = the day move is UNKNOWN, not 0%. Reporting 0 counted
       // the name as "unchanged" in the Rotation tab's breadth and cap-weighted

@@ -97,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v133`), or installed PWAs serve stale assets offline.
+`playbook-shell-v134`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -272,6 +272,20 @@ Adding a **new runtime file** additionally requires ALL of:
   **-98.99%**. `meta.chartPreviousClose` is deliberately NOT part of the anchor — on
   `range=5d` it is the close before the chart's FIRST bar, five sessions back.
   `day-move.test.mjs` pins all of it, including the four ways the repair must decline.
+- **That repair was dead in production until 2026-12-22, and its tests were green.** Yahoo no
+  longer sends `regularMarketPreviousClose` (or `previousClose`) on ANY `range=5d&interval=1d`
+  response; the fixtures were hand-written with it. Monday's JSE bar came back `null`, so the
+  whole SA/TFSA book read Monday + Tuesday as "today" (Naspers +4.84% for a true -0.77%;
+  STX40 had Friday null too, so three sessions). `PBCore.yahooPreviousClose(meta, market,
+  divisor)` is now the only reader: an explicit field if one returns, else the close implied
+  by `regularMarketChangePercent` (3 decimals), made exact by `fulldayPrice - fulldayChange`
+  when the two agree. Never for CRYPTO (that change is a rolling 24h one), and
+  `deriveDayMove` uses it only when meta's tick is from the session being priced. **Pin feed
+  behaviour on captured payloads** (`backend/test/fixtures/day-move/`), not invented ones.
+  Same day, same class: closing-auction prints land AFTER `SESSIONS`' close (LSE
+  16:36-16:50, Xetra/Paris/Amsterdam 17:37-17:39 local), and `regularTickAfterBars` refused
+  them as extended hours, dropping the session until the next open. A market with no
+  pre/post tier now has no upper bound there; the US bound is unchanged.
 - **The price sweep used to stack on itself, and that was the "prices take 45 minutes"
   bug.** One sweep covers the user's whole universe (~100+ symbols; every US name fetches
   *twice* while it sits in pre-market, so ~200 proxied requests) through six shared free
