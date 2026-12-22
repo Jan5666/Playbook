@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (69)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (68)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -97,7 +97,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v138`), or installed PWAs serve stale assets offline.
+`playbook-shell-v139`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -659,7 +659,12 @@ Adding a **new runtime file** additionally requires ALL of:
   rate; never fill it with today's.
 - **The live Worker says how old it is.** `/health` returns `PBCore.WORKER_VERSION`; Settings -> Connections compares.
   Raise the number with any change to what the Worker does.
-- **Growth chart size: cap its width, never its height.** The hover handler maps the pointer over the SVG's box.
+- **Yahoo ignores `interval` on `range=max`**: it sends one price a quarter for US shares and one a month for JSE and
+  crypto. The growth chart ran on that until 2026-12-22. For daily history use `period1`/`period2`
+  (`PBData.fetchDailyCloses`, `fetchDailyRates`, `fetchBacktestSeries`).
+- **Growth chart = `PBCore.growthSeries`**: shares held that day x that day's close x that day's exchange rate, plus cash
+  from sales. Its "All" profit must equal Overall Return. Share counts come from the transactions, worked back from what
+  is held now. Rules: `docs/superpowers/specs/2026-12-22-growth-chart-design.md`; `growth-chart.test.mjs`.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

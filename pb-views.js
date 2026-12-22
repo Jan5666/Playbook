@@ -1712,455 +1712,233 @@ function chartDayLabel(dateStr, withYear) {
   const d = new Date(dateStr + 'T00:00:00');
   return d.getDate() + ' ' + CHART_MONTHS[d.getMonth()] + (withYear ? ' ’' + String(d.getFullYear()).slice(2) : '');
 }
-// Time ticks for the growth chart's x axis: calendar-aligned boundaries (weeks →
-// month starts → year starts, scaled to the visible span) labelled "7 Apr",
-// "1 May", "Jun", "2026". Returns point indices because the x scale is
-// index-based (one slot per sampled day), not time-based; a tick is dropped when
-// the nearest point drifts too far from the boundary (sparse fallback data), and
-// if none survive the endpoints are labelled instead so the axis never goes mute.
-function buildTimeAxisTicks(points) {
-  if (points.length < 2) return [];
-  const parse = s => new Date(s + 'T00:00:00');
-  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const first = parse(points[0].date), last = parse(points[points.length - 1].date);
-  const spanDays = Math.max(1, (last - first) / 864e5);
-  const maxDrift = Math.max(3, spanDays / 8);
-  const ticks = [];
-  const push = (dateStr, label) => {
-    const i = points.findIndex(p => p.date >= dateStr);
-    if (i < 0) return;
-    if ((parse(points[i].date) - parse(dateStr)) / 864e5 > maxDrift) return;
-    if (ticks.length && ticks[ticks.length - 1].idx === i) return;
-    ticks.push({ idx: i, label });
-  };
-  if (spanDays <= 70) {
-    // Weekly, anchored to Mondays: "7 Apr"
+// Labels for the growth chart's time axis: [{ day, label }] on calendar boundaries
+// (weeks, then the 1st and 15th, then months, then years), at most `max` of them.
+function buildTimeAxisTicks(from, to, max) {
+  const key = d => PBCore.localDateKey(d.getTime());
+  const first = new Date(from + 'T00:00:00'), last = new Date(to + 'T00:00:00');
+  const span = Math.round((last - first) / 864e5);
+  const dayMonth = d => d.getDate() + ' ' + CHART_MONTHS[d.getMonth()];
+  const all = [];
+  if (span < 14) {
+    for (const d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) all.push({ day: key(d), label: dayMonth(d) });
+  } else if (span <= 70) {
     const d = new Date(first);
-    d.setDate(d.getDate() + ((8 - d.getDay()) % 7));
-    const stepDays = spanDays <= 35 ? 7 : 14;
-    while (d <= last) {
-      push(iso(d), d.getDate() + ' ' + CHART_MONTHS[d.getMonth()]);
-      d.setDate(d.getDate() + stepDays);
+    d.setDate(d.getDate() + ((8 - d.getDay()) % 7));   // Mondays
+    for (; d <= last; d.setDate(d.getDate() + 7)) all.push({ day: key(d), label: dayMonth(d) });
+  } else if (span <= 140) {
+    for (const d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
+      if (d.getDate() === 1 || d.getDate() === 15) all.push({ day: key(d), label: dayMonth(d) });
     }
-  } else if (spanDays <= 140) {
-    // Semi-monthly: "1 May" / "15 May" — walk to the first 1st-or-15th after
-    // the window opens, then alternate boundaries.
-    const d = new Date(first);
-    do { d.setDate(d.getDate() + 1); } while (d.getDate() !== 1 && d.getDate() !== 15);
-    while (d <= last) {
-      push(iso(d), d.getDate() + ' ' + CHART_MONTHS[d.getMonth()]);
-      if (d.getDate() === 1) d.setDate(15); else { d.setDate(1); d.setMonth(d.getMonth() + 1); }
-    }
-  } else if (spanDays <= 430) {
-    // Month starts, stepped to ≤6 labels: "1 Apr" when every month shows,
-    // otherwise "Apr" with January carrying the year ("Jan ’26").
-    const monthStarts = [];
-    const d = new Date(first.getFullYear(), first.getMonth() + 1, 1);
-    while (d <= last) { monthStarts.push(new Date(d)); d.setMonth(d.getMonth() + 1); }
-    const stepM = Math.max(1, Math.ceil(monthStarts.length / 6));
-    monthStarts.forEach((m, i) => {
-      if (i % stepM !== 0) return;
-      const label = stepM === 1 ? '1 ' + CHART_MONTHS[m.getMonth()]
-        : m.getMonth() === 0 ? 'Jan ’' + String(m.getFullYear()).slice(2)
-        : CHART_MONTHS[m.getMonth()];
-      push(iso(m), label);
-    });
   } else {
-    // Year starts: "2025"
-    const years = [];
-    for (let yy = first.getFullYear() + 1; yy <= last.getFullYear(); yy++) years.push(yy);
-    const stepY = Math.max(1, Math.ceil(years.length / 6));
-    years.forEach((yy, i) => { if (i % stepY === 0) push(yy + '-01-01', String(yy)); });
+    // Months, spaced so they fit and lined up with the year: Jan always gets a label,
+    // and carries the year.
+    const step = [1, 2, 3, 6, 12].find(n => span / 30.4 / n <= max + 0.5) || 12;
+    const d = new Date(first.getFullYear(), first.getMonth() + (first.getDate() > 1 ? 1 : 0), 1);
+    for (; d <= last; d.setMonth(d.getMonth() + 1)) {
+      if (d.getMonth() % step === 0) all.push({ day: key(d), label: d.getMonth() === 0 ? String(d.getFullYear()) : CHART_MONTHS[d.getMonth()] });
+    }
   }
-  if (ticks.length === 0) {
-    const withYear = points[0].date.slice(0, 4) !== points[points.length - 1].date.slice(0, 4);
-    ticks.push({ idx: 0, label: chartDayLabel(points[0].date, withYear) });
-    ticks.push({ idx: points.length - 1, label: chartDayLabel(points[points.length - 1].date, withYear) });
-  }
-  return ticks;
+  const every = Math.max(1, Math.ceil(all.length / Math.max(1, max)));
+  return all.filter((t, i) => i % every === 0);
 }
-function PortfolioLineChart({ positions, contributions, displayCurrency, fxRates }) {
+const GROWTH_RANGES = [
+  { key: '1mo', label: '1M', name: 'Past month' }, { key: '3mo', label: '3M', name: 'Past 3 months' },
+  { key: '6mo', label: '6M', name: 'Past 6 months' }, { key: '1y', label: '1Y', name: 'Past year' },
+  { key: '2y', label: '2Y', name: 'Past 2 years' }, { key: '5y', label: '5Y', name: 'Past 5 years' },
+  { key: 'all', label: 'All', name: 'All time' }
+];
+const GROWTH_CHART_H = 210;
+// What the portfolio was worth each day against the money put in. PBCore.growthSeries does
+// the sums; this fetches the daily prices and exchange rates, and draws.
+function PortfolioLineChart({ positions, transactions, contributions, displayCurrency, fxRates }) {
+  const { fmtCcy, fmtCcySigned } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const valueHidden = PBStore.useSetting('valueHidden');
   const [range, setRange] = useState('1y');
-  const [historyCache, setHistoryCache] = useState({});
-  // Starts true when there is anything to load: the effect below only flips it
-  // after the first paint, so starting false let ONE frame of the cost-basis
-  // placeholder line through before the skeleton - visible each time the
-  // Dashboard tab is re-entered (this chart remounts and refetches then).
+  const [feed, setFeed] = useState({ history: {}, fx: {} });
+  // Starts true when there is anything to load: starting false let ONE frame of the
+  // placeholder line through before the skeleton, on every visit to the Dashboard.
   const [loading, setLoading] = useState(() => positions.length > 0);
   const [hoverIdx, setHoverIdx] = useState(null);
-  const svgRef = useRef(null);
-  const ranges = [
-    { key: '1mo', label: '1M' }, { key: '3mo', label: '3M' }, { key: '6mo', label: '6M' },
-    { key: '1y', label: '1Y' }, { key: '2y', label: '2Y' }, { key: '5y', label: '5Y' }, { key: 'all', label: 'All' }
-  ];
+  const [attempt, setAttempt] = useState(0);
+  // The width observer attaches once, so this ref sits on the wrapper of every branch.
+  const [wrapRef, width] = useContainerWidth();
   const rates = fxRates?.rates || null;
-  // LOCAL date: toISOString() is still yesterday between 00:00 and 02:00 SAST,
-  // which sorted a holding dated "today" (local) AFTER the live point.
-  const today = tfsaTodayStr();
+  // LOCAL date: toISOString() is still yesterday between 00:00 and 02:00 SAST.
+  const today = PBCore.localDateKey();
 
-  const positionKeys = positions.map(p => priceKey(p.market, p.ticker)).sort().join(',');
+  // Every listing ever held and every currency involved, each from just before it is
+  // first needed (a purchase on a Sunday takes Friday's close).
+  const need = useMemo(() => {
+    const back = (day, n) => PBCore.localDateKey(new Date(day + 'T12:00:00').getTime() - n * 864e5);
+    const listings = PBCore.growthListings(positions, transactions, today)
+      .map(l => ({ key: l.key, ticker: l.ticker, market: l.market, from: back(l.from, 10) }));
+    const start = listings.reduce((a, l) => l.from < a ? l.from : a, back(today, 10));
+    const codes = [...new Set([displayCurrency, ...listings.map(l => marketCurrency(l.market))])].filter(c => c !== 'USD');
+    return { listings, start, codes: listings.every(l => marketCurrency(l.market) === displayCurrency) ? [] : codes };
+  }, [positions, transactions, displayCurrency, today]);
+  const needKey = JSON.stringify(need);
   useEffect(() => {
-    if (positions.length === 0) return;
+    if (!need.listings.length) { setLoading(false); return; }
     let cancelled = false;
     setLoading(true);
-    const fetchAll = async () => {
-      const needed = positions.filter(p => !historyCache[priceKey(p.market, p.ticker)]);
-      if (needed.length === 0) { setLoading(false); return; }
-      // Fetch in small batches instead of one big Promise.all: firing 20+ history
-      // requests at once swamps the shared CORS proxies and most come back empty,
-      // which left the chart blank for larger portfolios. Batching + a retry pass
-      // mirrors the quote fetcher and lets the line paint in as data lands.
-      const BATCH = 5;
-      const fetchInto = async (list, store) => {
-        for (let i = 0; i < list.length; i += BATCH) {
-          if (cancelled) return;
-          const slice = list.slice(i, i + BATCH);
-          await Promise.all(slice.map(async p => {
-            const key = priceKey(p.market, p.ticker);
-            const data = await fetchHistory(p.ticker, p.market, 'max').catch(() => null);
-            if (data && data.points.length > 0) store[key] = data.points;
-          }));
-        }
-      };
-      const results = {};
-      await fetchInto(needed, results);
-      const missing = needed.filter(p => !results[priceKey(p.market, p.ticker)]);
-      if (missing.length) await fetchInto(missing, results);
+    const got = { history: {}, fx: {} };
+    const jobs = [
+      ...need.codes.map(c => async () => { const bars = await PBData.fetchDailyRates(c, need.start); if (bars) got.fx[c] = bars; }),
+      ...need.listings.map(l => async () => { const h = await PBData.fetchDailyCloses(l.ticker, l.market, l.from); if (h) got.history[l.key] = h; })
+    ];
+    // One commit for the whole load, so the line appears once instead of redrawing as each
+    // holding lands. The exception: past 10 seconds show what there is, so one dead symbol
+    // can't hold the graph back.
+    const commit = () => { if (!cancelled) setFeed(prev => ({ history: { ...prev.history, ...got.history }, fx: { ...prev.fx, ...got.fx } })); };
+    const slow = setTimeout(() => { if (Object.keys(got.history).length) commit(); }, 10000);
+    // Five at a time: 20+ at once swamps the shared free proxies.
+    const worker = async () => { while (jobs.length && !cancelled) await jobs.shift()().catch(() => {}); };
+    Promise.all([1, 2, 3, 4, 5].map(worker)).then(() => {
+      clearTimeout(slow);
       if (cancelled) return;
-      // ONE commit for the whole load, together with loading=false (React 18
-      // batches both into a single render). This used to setHistoryCache after
-      // every batch of 5 so the line could "paint in as data lands" - but on a
-      // real book (~18 holdings over the shared proxies) that redrew the Dashboard
-      // chart four or five times in the seconds after the launch loader lifted,
-      // each frame a different blend of real history and the cost-basis
-      // placeholder. That was the flicker on opening the app.
-      if (Object.keys(results).length) setHistoryCache(prev => ({ ...prev, ...results }));
+      commit();
       setLoading(false);
-    };
-    fetchAll();
-    return () => { cancelled = true; };
-  }, [positionKeys]);
+    });
+    return () => { cancelled = true; clearTimeout(slow); };
+  }, [needKey, attempt]);
 
-  const cutoff = useMemo(() => {
-    const d = new Date();
-    if (range === '1mo') d.setMonth(d.getMonth() - 1);
-    else if (range === '3mo') d.setMonth(d.getMonth() - 3);
-    else if (range === '6mo') d.setMonth(d.getMonth() - 6);
-    else if (range === '1y') d.setFullYear(d.getFullYear() - 1);
-    else if (range === '2y') d.setFullYear(d.getFullYear() - 2);
-    else if (range === '5y') d.setFullYear(d.getFullYear() - 5);
-    else return null;
-    return d.toISOString().slice(0, 10);
-  }, [range]);
-
+  const series = useMemo(() => PBCore.growthSeries({ positions, transactions, contributions, prices,
+    history: feed.history, fx: feed.fx, displayCurrency, rates, today }),
+    [positions, transactions, contributions, prices, feed, displayCurrency, rates, today]);
+  const view = useMemo(() => PBCore.growthWindow(series.points, PBCore.growthCutoff(range, today)), [series, range, today]);
+  // More points than pixels only costs time. The first and last always stay.
   const points = useMemo(() => {
-    if (positions.length === 0) return [];
-    const dateMap = {};
-    const contribSorted = contributions.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const all = view.points, step = Math.ceil(all.length / 400);
+    return step < 2 ? all : all.filter((p, i) => i === all.length - 1 || (i % step === 0 && all.length - 1 - i >= step / 2));
+  }, [view]);
 
-    // Per-position value series → one forward-filled portfolio series
-    // (PBCore.forwardFillPortfolio): on dates where an exchange was shut, the
-    // position's last known value carries instead of dropping out of the sum —
-    // mixed-calendar portfolios used to spike down on every foreign holiday.
-    const positionSeries = [];
-    positions.forEach(p => {
-      const key = priceKey(p.market, p.ticker);
-      const hist = historyCache[key];
-      if (!hist || hist.length === 0) return;
-      const native = marketCurrency(p.market);
-      const entryDate = p.purchaseDate || p.addedAt?.slice(0, 10) || today;
-      const points = [];
-      hist.forEach(pt => {
-        const d = new Date(pt.t).toISOString().slice(0, 10);
-        const val = convertCcy(p.shares * pt.p, native, displayCurrency, rates);
-        if (val != null) points.push({ d, v: val });
-      });
-      positionSeries.push({ entryDate, points });
-    });
-    PBCore.forwardFillPortfolio(positionSeries).forEach(r => {
-      dateMap[r.date] = { date: r.date, value: r.value, contributed: 0 };
-    });
+  const blur = valueHidden ? " val-blur" : "";
+  const inLabel = series.basis === 'deposits' ? 'Deposited' : 'Paid for shares';
+  const ranges = React.createElement("div", { className: "growth-ranges" },
+    GROWTH_RANGES.map(r => React.createElement("button", {
+      key: r.key, className: `chart-range-btn ${range === r.key ? 'active' : ''}`, "aria-pressed": range === r.key,
+      onClick: () => { setHoverIdx(null); setRange(r.key); } }, r.label)));
+  // Every branch lays out the same rows at the same height, so nothing below moves when
+  // the skeleton gives way to the line.
+  const frame = (big, sub, body, foot) => React.createElement("div", { className: "chart-line-wrap", ref: wrapRef },
+    React.createElement("div", { className: "growth-head" },
+      React.createElement("div", { className: "growth-head-main" }, big),
+      React.createElement("div", { className: "growth-head-sub" }, sub)),
+    body, ranges, React.createElement("div", { className: "growth-foot" }, foot));
 
-    // Holdings with no price history (fetch failed, brand-new listing) are drawn
-    // at cost from their entry date and at the live price today. Collect them
-    // first, then make every date they need exist BEFORE adding anything: the
-    // old one-pass loop created a date with value 0 (missing every other
-    // holding's value -- a weekend addedAt read as a ~half-portfolio crash) and a
-    // later fallback's new date never received an earlier fallback's cost.
-    const fallback = [];
-    positions.forEach(p => {
-      const key = priceKey(p.market, p.ticker);
-      const hist = historyCache[key];
-      if (hist && hist.length > 0) return;
-      const q = prices[key];
-      if (!q) return;
-      const native = marketCurrency(p.market);
-      fallback.push({
-        entryDate: p.purchaseDate || p.addedAt?.slice(0, 10) || today,
-        costVal: convertCcy(p.shares * p.costBasis, positionCostCcy(p), displayCurrency, rates) || 0,
-        curVal: convertCcy(p.shares * q.price, native, displayCurrency, rates) || 0,
-      });
-    });
-    if (fallback.length) {
-      // A new date carries the history-backed portfolio's last known value.
-      const histDates = Object.keys(dateMap).sort();
-      const carried = d => {
-        let v = 0;
-        for (const hd of histDates) { if (hd > d) break; v = dateMap[hd].value; }
-        return v;
-      };
-      const need = new Set(fallback.map(f => f.entryDate));
-      need.add(today);
-      need.forEach(d => { if (!dateMap[d]) dateMap[d] = { date: d, value: carried(d), contributed: 0 }; });
-      fallback.forEach(f => {
-        Object.keys(dateMap).forEach(d => {
-          if (d < f.entryDate) return;
-          dateMap[d].value += d >= today ? f.curVal : f.costVal;
-        });
-      });
-    }
-
-    let cumContrib = 0;
-    contribSorted.forEach(c => {
-      cumContrib += contribInDisplay(c, displayCurrency, rates);
-    });
-    const totalContrib = cumContrib;
-
-    let runningContrib = 0;
-    let contribIdx = 0;
-    const sortedDates = Object.keys(dateMap).sort();
-    sortedDates.forEach(d => {
-      while (contribIdx < contribSorted.length && contribSorted[contribIdx].date <= d) {
-        // contribInDisplay (locked landed-USD rate) -- the same valuation the
-        // total and the today point use; spot conversion here made the cost line
-        // jump on the last point whenever the rand had moved since the deposit.
-        runningContrib += contribInDisplay(contribSorted[contribIdx], displayCurrency, rates);
-        contribIdx++;
-      }
-      dateMap[d].contributed = runningContrib;
-    });
-    while (contribIdx < contribSorted.length) {
-      runningContrib += contribInDisplay(contribSorted[contribIdx], displayCurrency, rates);
-      contribIdx++;
-    }
-    if (sortedDates.length > 0) {
-      const lastDate = sortedDates[sortedDates.length - 1];
-      dateMap[lastDate].contributed = runningContrib;
-    }
-
-    if (dateMap[today]) {
-      let liveValue = 0;
-      positions.forEach(p => {
-        const q = prices[priceKey(p.market, p.ticker)];
-        if (!q) return;
-        const native = marketCurrency(p.market);
-        const val = convertCcy(p.shares * q.price, native, displayCurrency, rates);
-        if (val != null) liveValue += val;
-      });
-      dateMap[today].value = liveValue;
-      dateMap[today].contributed = totalContrib;
-    }
-
-    let all = Object.values(dateMap).sort((a, b) => a.date.localeCompare(b.date));
-    if (cutoff) {
-      const before = all.filter(p => p.date < cutoff);
-      let within = all.filter(p => p.date >= cutoff);
-      // Don't let the range filter strip the series down to a single point (which
-      // renders as an empty chart): if there was data before the cutoff, anchor
-      // the window at the cutoff by carrying the last-known value forward. This is
-      // what makes short ranges — and the cost-basis fallback before history loads
-      // — still draw a line instead of collapsing.
-      if (before.length && (within.length === 0 || within[0].date > cutoff)) {
-        const carry = before[before.length - 1];
-        within = [{ date: cutoff, value: carry.value, contributed: carry.contributed }, ...within];
-      }
-      all = within;
-    }
-    if (all.length > 300) {
-      const step = Math.ceil(all.length / 300);
-      const sampled = [all[0]];
-      for (let i = step; i < all.length - 1; i += step) sampled.push(all[i]);
-      sampled.push(all[all.length - 1]);
-      return sampled;
-    }
-    return all;
-  }, [positions, historyCache, contributions, displayCurrency, rates, cutoff, prices, today]);
-
-  const W = 560, H = 220, PAD_L = 54, PAD_R = 16, PAD_T = 28, PAD_B = 32;
-  const chartW = W - PAD_L - PAD_R, chartH = H - PAD_T - PAD_B;
-
-  const getIdxFromEvent = useCallback((e) => {
-    const svg = svgRef.current;
-    if (!svg || points.length < 2) return null;
-    const rect = svg.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const pxRatio = rect.width / W;
-    const svgX = (clientX - rect.left) / pxRatio;
-    const idx = Math.round(((svgX - PAD_L) / chartW) * (points.length - 1));
-    return Math.max(0, Math.min(points.length - 1, idx));
-  }, [points.length]);
-
-  // Header shared by the skeleton and the live chart, so swapping one for the
-  // other moves nothing. The "Loading…" note is ALWAYS laid out and only
-  // toggled visible: it is 11px text beside 10px legend items, so inserting and
-  // removing it changed the row's height and nudged every card below the chart.
-  const header = React.createElement("div", { className: "chart-line-header" },
-    React.createElement("div", { className: "chart-ranges" },
-      ranges.map(r => React.createElement("button", {
-        key: r.key, className: `chart-range-btn ${range === r.key ? 'active' : ''}`,
-        onClick: () => setRange(r.key) }, r.label))),
-    React.createElement("div", { className: "chart-line-meta" },
-      React.createElement("span", { className: "chart-legend-item" },
-        React.createElement("span", { className: "chart-legend-dot", style: { background: 'var(--brand)' } }), "Value"),
-      React.createElement("span", { className: "chart-legend-item" },
-        React.createElement("span", { className: "chart-legend-dot chart-legend-dot--dashed" }), "Cost"),
-      React.createElement("span", { className: "text-dim text-xs", "aria-hidden": !loading,
-        style: { visibility: loading ? 'visible' : 'hidden' } }, "Loading…")));
-  // First load of the session: no history has landed yet, so the only line we
-  // could draw is the cost-basis placeholder - which the real history then
-  // replaces a few seconds after launch, visibly. Hold a skeleton the chart's
-  // exact shape instead (.chart-skeleton--line matches the SVG's viewBox aspect),
-  // so the line appears ONCE, in place. Later loads (a newly added holding) keep
-  // the cached lines on screen; only the very first load gets the skeleton.
-  if (loading && Object.keys(historyCache).length === 0) {
-    return React.createElement("div", { className: "chart-line-wrap" }, header,
-      React.createElement("div", { className: "chart-skeleton chart-skeleton--line", role: "status", "aria-label": "Loading portfolio growth" },
+  // Until the first prices land the only line to draw is a guess, so hold a skeleton.
+  if (loading && Object.keys(feed.history).length === 0) {
+    return frame("\u2014", "Loading prices\u2026",
+      React.createElement("div", { className: "chart-skeleton growth-skeleton", role: "status", "aria-label": "Loading portfolio growth" },
         React.createElement("div", { className: "chart-skeleton-line" }),
-        React.createElement("div", { className: "chart-skeleton-shimmer" })));
+        React.createElement("div", { className: "chart-skeleton-shimmer" })), null);
   }
-  const emptyMsg = loading ? 'Loading historical prices…' : 'Add positions and log deposits to see portfolio growth.';
   if (points.length < 2) {
-    return React.createElement("div", { className: "chart-line-wrap" },
-      React.createElement("div", { className: "chart-ranges" },
-        ranges.map(r => React.createElement("button", {
-          key: r.key, className: `chart-range-btn ${range === r.key ? 'active' : ''}`,
-          onClick: () => setRange(r.key) }, r.label))),
-      React.createElement("div", { className: "chart-empty" },
-        React.createElement("div", { className: "text-dim text-sm" }, emptyMsg)));
+    return frame("\u2014", "Nothing to show yet",
+      React.createElement("div", { className: "chart-empty growth-empty" }, "Your graph starts the day after your first purchase."), null);
   }
-  const allVals = points.flatMap(p => [p.value, p.contributed].filter(v => v != null && isFinite(v)));
-  // Nice-number Y axis: snap the scale to a round step (1 / 2 / 2.5 / 5 × 10ⁿ)
-  // so gridlines land on amounts like R250k · R300k, not raw data-min/max splits.
-  const rawMinV = Math.min(...allVals), rawMaxV = Math.max(...allVals);
-  const roughStep = ((rawMaxV - rawMinV) || Math.max(Math.abs(rawMaxV), 1)) / 4;
-  const stepMag = Math.pow(10, Math.floor(Math.log10(roughStep)));
-  const stepNorm = roughStep / stepMag;
-  const yStep = (stepNorm <= 1 ? 1 : stepNorm <= 2 ? 2 : stepNorm <= 2.5 ? 2.5 : stepNorm <= 5 ? 5 : 10) * stepMag;
-  let minV = Math.floor(rawMinV / yStep) * yStep;
-  if (minV < 0 && rawMinV >= 0) minV = 0;
-  let maxV = Math.ceil(rawMaxV / yStep) * yStep;
-  if (maxV === minV) maxV += yStep;
-  const rangeV = maxV - minV;
-  const x = i => PAD_L + (i / (points.length - 1)) * chartW;
-  const y = v => PAD_T + chartH - ((v - minV) / rangeV) * chartH;
-  const valuePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('');
-  const contribPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.contributed).toFixed(1)}`).join('');
-  const areaPath = valuePath + `L${x(points.length - 1).toFixed(1)},${(PAD_T + chartH).toFixed(1)}L${PAD_L},${(PAD_T + chartH).toFixed(1)}Z`;
-  const yLabels = [];
-  for (let i = 0, n = Math.round(rangeV / yStep); i <= n; i++) {
-    const val = minV + yStep * i;
-    yLabels.push({ val, y: y(val) });
-  }
-  const xTicks = buildTimeAxisTicks(points);
-  const crossesYears = points[0].date.slice(0, 4) !== points[points.length - 1].date.slice(0, 4);
+
+  const W = Math.max(260, width || 340), H = GROWTH_CHART_H, PL = 46, PR = 8, PT = 22, PB = 24;
+  const plotW = W - PL - PR, plotH = H - PT - PB;
+  const last = points.length - 1;
+  const span = key => points.reduce((r, p) => [Math.min(r[0], p[key]), Math.max(r[1], p[key])], [Infinity, -Infinity]);
+  const [vLo, vHi] = span('value'), [cLo, cHi] = span('contributed');
+  // Deposits far from the value (years of growth, seen over one month) would squash the
+  // line flat. Then the graph zooms in on the value and the legend says where they are.
+  const far = vHi > vLo && (vHi - vLo) < 0.22 * (Math.max(vHi, cHi) - Math.min(vLo, cLo));
+  const lo = far ? vLo : Math.min(vLo, cLo), hi = far ? vHi : Math.max(vHi, cHi);
+  const yStep = calcNiceStep((hi - lo || Math.abs(hi) || 1) / 3);
+  const minV = Math.floor(lo / yStep) * yStep;
+  const maxV = Math.max(minV + yStep, Math.ceil(hi / yStep) * yStep);
+  // Placed by date, not by position in the list: days without a price take up room too.
+  const ms = day => Date.parse(day + 'T00:00:00Z');
+  const t0 = ms(points[0].date), t1 = ms(points[last].date);
+  const xDay = day => PL + (ms(day) - t0) / Math.max(1, t1 - t0) * plotW;
+  const xs = points.map(p => xDay(p.date));
+  const y = v => PT + (1 - (v - minV) / (maxV - minV)) * plotH;
+  const at = (i, v) => xs[i].toFixed(1) + ',' + y(v).toFixed(1);
+  const valuePath = 'M' + points.map((p, i) => at(i, p.value)).join('L');
+  const areaPath = valuePath + `L${xs[last].toFixed(1)},${PT + plotH}L${PL},${PT + plotH}Z`;
+  // Deposits land on a day: steps, not ramps.
+  const inPath = 'M' + points.map((p, i) => (i ? at(i, points[i - 1].contributed) + 'L' : '') + at(i, p.contributed)).join('L');
+  const yTicks = [];
+  for (let i = 0, n = Math.round((maxV - minV) / yStep); i <= n; i++) yTicks.push(minV + yStep * i);
   const sym = CURRENCY_SYMBOLS[displayCurrency] || '$';
-  // Ticks land on round steps; the unary + trims trailing zeros so labels stay
-  // compact (R250k, R2.5M, R487.5k).
-  const fmtShortRaw = v => {
-    if (Math.abs(v) >= 1e6) return sym + (+(v / 1e6).toFixed(2)) + 'M';
-    if (Math.abs(v) >= 1e3) return sym + (+(v / 1e3).toFixed(2)) + 'k';
-    return sym + Math.round(v).toLocaleString('en-US');
+  // As many decimals as the step needs, so neighbouring labels never read the same.
+  const short = v => {
+    if (valueHidden) return '\u2022\u2022\u2022\u2022';
+    const [div, unit] = v === 0 ? [1, ''] : maxV >= 1e6 ? [1e6, 'M'] : maxV >= 1e4 ? [1e3, 'k'] : [1, ''];
+    return (v < 0 ? '\u2212' : '') + sym + (div === 1 ? Math.round(Math.abs(v)).toLocaleString('en-US') : +(Math.abs(v) / div).toFixed(3) + unit);
   };
-  const fmtFullRaw = v => sym + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  // Hide-value: the growth chart plots the portfolio total, so its money labels
-  // mask to dots while hidden (the line's shape stays visible).
-  const fmtShort = valueHidden ? (() => '••••') : fmtShortRaw;
-  const fmtFull = valueHidden ? (() => '••••••') : fmtFullRaw;
+  const xTicks = buildTimeAxisTicks(points[0].date, points[last].date, Math.max(2, Math.floor(plotW / 56)))
+    .map(t => ({ ...t, x: xDay(t.day) })).filter(t => t.x >= PL && t.x <= W - PR - 12);
+  const money = v => valueHidden ? '\u2022\u2022\u2022\u2022\u2022\u2022' : fmtCcy(v, displayCurrency);
 
-  const hoverPoint = hoverIdx != null ? points[hoverIdx] : null;
-  const hoverElements = [];
-  if (hoverPoint != null && hoverIdx != null) {
-    const hx = x(hoverIdx), hy = y(hoverPoint.value);
-    hoverElements.push(
-      React.createElement("line", { key: "hl", x1: hx, x2: hx, y1: PAD_T, y2: PAD_T + chartH,
-        stroke: "var(--text-dim)", strokeWidth: "0.8", strokeDasharray: "3,2", opacity: "0.5" }),
-      React.createElement("circle", { key: "hc", cx: hx, cy: hy, r: "5",
-        fill: "var(--brand)", stroke: "var(--bg)", strokeWidth: "2.5" })
-    );
-    const label = fmtFull(hoverPoint.value);
-    const estW = label.length * 7.5 + 16;
-    const estH = 22;
-    let lx = hx - estW / 2;
-    if (lx < PAD_L) lx = PAD_L;
-    if (lx + estW > W - PAD_R) lx = W - PAD_R - estW;
-    let ly = hy - estH - 10;
-    if (ly < 2) ly = hy + 12;
-    hoverElements.push(
-      React.createElement("rect", { key: "hr", x: lx, y: ly, width: estW, height: estH,
-        rx: "6", fill: "var(--bg-raised)", stroke: "var(--border)", strokeWidth: "1" }),
-      React.createElement("text", { key: "ht", x: lx + estW / 2, y: ly + estH / 2 + 4,
-        textAnchor: "middle", fill: "var(--text)", fontSize: "11", fontFamily: "var(--mono)", fontWeight: "600" },
-        label)
-    );
-    const dateLabel = chartDayLabel(hoverPoint.date, crossesYears);
-    hoverElements.push(
-      React.createElement("text", { key: "hd", x: hx, y: H - 7,
-        textAnchor: "middle", fill: "var(--text)", fontSize: "10", fontFamily: "var(--mono)", fontWeight: "600" },
-        dateLabel)
-    );
-  }
-
-  const onInteract = (e) => {
-    const idx = getIdxFromEvent(e);
-    if (idx != null) setHoverIdx(idx);
+  const pick = e => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - box.left) * (W / Math.max(1, box.width));
+    let best = 0;
+    xs.forEach((x, i) => { if (Math.abs(x - px) < Math.abs(xs[best] - px)) best = i; });
+    setHoverIdx(best);
   };
+  const clear = () => setHoverIdx(null);
+  const h = hoverIdx != null ? Math.min(hoverIdx, last) : null;
+  const up = view.profit >= 0;
+  const period = view.whole ? 'Since ' + chartDayLabel(points[0].date, true) : GROWTH_RANGES.find(r => r.key === range).name;
+  const big = h != null ? React.createElement("span", { className: "growth-big mono" + blur }, fmtCcy(points[h].value, displayCurrency))
+    : [React.createElement("span", { key: 'a', className: `growth-big mono ${up ? 'text-up' : 'text-down'}` + blur }, fmtCcySigned(view.profit, displayCurrency)),
+      view.pct != null ? React.createElement("span", { key: 'p', className: `growth-pct ${up ? 'up' : 'down'}` }, (up ? '+' : '\u2212') + Math.abs(view.pct).toFixed(1) + '%') : null];
+  const sub = h != null ? [chartDayLabel(points[h].date, true) + ' \u00b7 ' + inLabel.toLowerCase() + ' ',
+      React.createElement("span", { key: 'c', className: "mono" + blur }, fmtCcy(points[h].contributed, displayCurrency))]
+    : period + (series.basis === 'deposits' ? ', after deposits' : ', after what you paid');
+  // The value now, near the end of the line: above it, below it, or over the peak next to
+  // it, whichever is clear of both lines. Left out when nothing close by is.
+  const endY = y(points[last].value), endText = short(+points[last].value.toPrecision(4));
+  const near = [];
+  points.forEach((p, i) => { if (xs[i] > W - PR - endText.length * 8 - 6) { near.push(y(p.value)); if (!far) near.push(y(p.contributed)); } });
+  // The segment that runs in from the left passes through every height in between.
+  const hits = base => near.some((v, i) => { const w = near[i + (far ? 1 : 2)] ?? v; return Math.max(v, w) > base - 12 && Math.min(v, w) < base + 4; });
+  const endAt = [endY - 11, endY + 20, Math.min(...near) - 8].find(b => b >= 11 && b <= PT + plotH - 3 && endY - b < 45 && !hits(b));
+  const lost = series.missing.length, noRates = need.codes.some(c => !feed.fx[c]);
 
-  return React.createElement("div", { className: "chart-line-wrap" }, header,
-    React.createElement("svg", {
-      ref: svgRef,
-      viewBox: `0 0 ${W} ${H}`, className: "chart-line-svg", preserveAspectRatio: "xMidYMid meet",
-      style: { touchAction: 'none' },
-      onMouseMove: onInteract,
-      onMouseLeave: () => setHoverIdx(null),
-      onTouchStart: onInteract,
-      onTouchMove: onInteract,
-      onTouchEnd: () => setHoverIdx(null)
-    },
-      React.createElement("defs", null,
-        React.createElement("linearGradient", { id: "areaGrad", x1: "0", y1: "0", x2: "0", y2: "1" },
-          React.createElement("stop", { offset: "0%", stopColor: "var(--brand)", stopOpacity: "0.25" }),
-          React.createElement("stop", { offset: "100%", stopColor: "var(--brand)", stopOpacity: "0.02" })),
-        // Left-to-right indigo → periwinkle, echoing the logo's ascending bars.
-        React.createElement("linearGradient", { id: "lineGrad", x1: "0", y1: "0", x2: "1", y2: "0" },
-          React.createElement("stop", { offset: "0%", stopColor: "var(--brand-dim)" }),
-          React.createElement("stop", { offset: "100%", stopColor: "var(--brand)" }))),
-      yLabels.map((l, i) => React.createElement("line", {
-        key: i, x1: PAD_L, x2: W - PAD_R, y1: l.y, y2: l.y,
-        stroke: "var(--border)", strokeWidth: "0.5", strokeDasharray: "3,3" })),
-      yLabels.map((l, i) => React.createElement("text", {
-        key: 'yl' + i, x: PAD_L - 6, y: l.y + 3.5,
-        textAnchor: "end", fill: "var(--text-dim)", fontSize: "10", fontFamily: "var(--mono)" },
-        fmtShort(l.val))),
-      // Time axis: calendar-aligned tick marks stay put; their labels step aside
-      // while scrubbing so the hover date reads cleanly.
-      ...xTicks.filter(t => { const tx = x(t.idx); return tx >= PAD_L + 6 && tx <= W - PAD_R - 6; }).map((t, i) =>
-        React.createElement("g", { key: 'xt' + i },
-          React.createElement("line", { x1: x(t.idx), x2: x(t.idx), y1: PAD_T + chartH, y2: PAD_T + chartH + 4,
-            stroke: "var(--border)", strokeWidth: "1" }),
-          hoverIdx == null && React.createElement("text", { x: x(t.idx), y: H - 7, textAnchor: "middle",
-            fill: "var(--text-dim)", fontSize: "9.5", fontFamily: "var(--mono)", letterSpacing: "0.03em" },
-            t.label))),
-      React.createElement("path", { d: areaPath, fill: "url(#areaGrad)" }),
-      React.createElement("path", { d: contribPath, fill: "none", stroke: "var(--text-dim)", strokeWidth: "1.5", strokeDasharray: "4,3", opacity: "0.4" }),
-      React.createElement("path", { d: valuePath, fill: "none", stroke: "url(#lineGrad)", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }),
-      hoverIdx == null && React.createElement("circle", { cx: x(points.length - 1), cy: y(points[points.length - 1].value), r: "4", fill: "var(--brand)", stroke: "var(--bg-raised)", strokeWidth: "2" }),
-      ...hoverElements,
-      React.createElement("rect", { x: PAD_L, y: PAD_T, width: chartW, height: chartH,
-        fill: "transparent", style: { cursor: 'crosshair' } })
-    )
-  );
+  const chart = React.createElement("svg", {
+    width: "100%", height: H, viewBox: `0 0 ${W} ${H}`, className: "chart-line-svg", preserveAspectRatio: "none",
+    role: "img", "aria-label": `Portfolio value from ${chartDayLabel(points[0].date, true)} to today` + (valueHidden ? '' : `, now ${money(points[last].value)}`),
+    onPointerDown: pick, onPointerMove: pick, onPointerLeave: clear, onPointerCancel: clear,
+    onPointerUp: e => { if (e.pointerType !== 'mouse') clear(); }
+  },
+    React.createElement("defs", null,
+      React.createElement("linearGradient", { id: "areaGrad", x1: "0", y1: "0", x2: "0", y2: "1" },
+        React.createElement("stop", { offset: "0%", stopColor: "var(--brand)", stopOpacity: "0.22" }),
+        React.createElement("stop", { offset: "100%", stopColor: "var(--brand)", stopOpacity: "0" }))),
+    yTicks.map(v => React.createElement("g", { key: 'y' + v },
+      React.createElement("line", { className: "growth-grid", x1: PL, x2: W - PR, y1: y(v), y2: y(v) }),
+      React.createElement("text", { className: "growth-axis", x: PL - 7, y: y(v) + 4, textAnchor: "end" }, short(v)))),
+    xTicks.map(t => React.createElement("text", { key: 'x' + t.day, className: "growth-axis", x: t.x, y: H - 6, textAnchor: "middle" }, t.label)),
+    React.createElement("path", { d: areaPath, fill: "url(#areaGrad)" }),
+    far ? null : React.createElement("path", { className: "growth-line-in", d: inPath }),
+    React.createElement("path", { className: "growth-line", d: valuePath }),
+    h == null ? [
+      React.createElement("circle", { key: 'd', className: "growth-dot", cx: xs[last], cy: endY, r: 4.5 }),
+      endAt != null ? React.createElement("text", { key: 't', className: "growth-end", x: W - PR, y: endAt, textAnchor: "end" }, endText) : null
+    ] : [
+      React.createElement("line", { key: 'l', className: "growth-cursor", x1: xs[h], x2: xs[h], y1: PT, y2: PT + plotH }),
+      far ? null : React.createElement("circle", { key: 'c', className: "growth-dot in", cx: xs[h], cy: y(points[h].contributed), r: 4 }),
+      React.createElement("circle", { key: 'v', className: "growth-dot", cx: xs[h], cy: y(points[h].value), r: 5 })
+    ]);
+  const foot = [
+    React.createElement("span", { key: 'v', className: "growth-key" }, series.cash > 0.005 ? "Value, with cash from sales" : "Value"),
+    React.createElement("span", { key: 'c', className: "growth-key in" }, inLabel,
+      far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(+points[last].contributed.toPrecision(4))), cLo > hi ? ' (above this view)' : ' (below this view)'] : null),
+    loading ? React.createElement("span", { key: 'l', className: "growth-note" }, "Updating\u2026")
+      : lost || noRates ? React.createElement("span", { key: 'm', className: "growth-note" },
+          lost ? `No price history for ${lost === 1 ? series.missing[0].split(':')[1] : lost + ' holdings'}, so ${lost === 1 ? 'it is' : 'they are'} drawn as a straight line. ` : '',
+          noRates ? "Past exchange rates didn't load, so today's rate is used throughout. " : '',
+          React.createElement("button", { className: "growth-retry", onClick: () => setAttempt(n => n + 1) }, "Try again")) : null
+  ];
+  return frame(big, sub, chart, foot);
 }
 // "This share split since you bought it" (App shows it above the Dashboard, Holdings
 // and TFSA tabs). A split changes the share count, not what was paid, and nobody but
@@ -2458,7 +2236,7 @@ function DashboardView(_ref6) {
       // Portfolio growth chart
       React.createElement("div", { className: "card mb-4" },
         React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Portfolio Growth"),
-        React.createElement(PortfolioLineChart, { positions, contributions, displayCurrency, fxRates })),
+        React.createElement(PortfolioLineChart, { positions, transactions, contributions, displayCurrency, fxRates })),
       // Allocation pie chart
       React.createElement("div", { className: "card mb-4" },
         React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Allocation"),

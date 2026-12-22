@@ -3376,52 +3376,52 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 :root[data-theme="light"] .sector-zoom-stage,
 :root[data-theme="light"] .zoompan-stage { --heat-fs-stage: #e7e7ea; }
 
-/* ── Portfolio line chart ── */
+/* ── Portfolio growth chart ── */
 .chart-line-wrap { width: 100%; }
+/* Headline: profit over the period, or the touched day's value. Fixed heights: neither
+   touching the graph nor the prices landing may move the cards below. */
+.growth-head { margin-bottom: 6px; }
+.growth-head-main { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 24px; color: var(--text-dim); }
+.growth-big { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
+.growth-big.text-up { color: var(--emerald); }
+.growth-big.text-down { color: var(--rose); }
+.growth-big.val-blur, .growth-head-sub .val-blur, .growth-foot .val-blur { filter: blur(7px); }
+.growth-head .growth-pct { margin-left: 0; }
+.growth-head-sub { font-size: 12px; line-height: 18px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Drawn at its real width in pixels, so labels stay 11px on every screen. pan-y: a
+   sideways drag reads the graph, an up-down one still scrolls the page. */
 .chart-line-svg {
-  width: 100%; height: auto;
-  /* On a wide screen the 560x220 drawing blew up, labels and all. Cap the WIDTH: a
-     max-height letterboxes the drawing inside its box, and the hover handler maps the
-     pointer across the whole box, so it would name the wrong day. */
-  max-width: 760px; margin: 0 auto;
-  display: block;
-  /* Eases the line in where the skeleton stood, rather than popping. Runs once
-     per mount only - range changes reuse the same <svg> and don't replay it. */
+  display: block; overflow: visible; touch-action: pan-y; cursor: crosshair;
+  user-select: none; -webkit-user-select: none;
   animation: fade 0.24s ease-out;
 }
-/* Launch skeleton for the growth chart: the SVG's own viewBox aspect (560x220)
-   instead of .chart-skeleton's fixed 180px, so the card is exactly as tall
-   before the line arrives as after it and nothing below the chart moves. */
-.chart-skeleton.chart-skeleton--line { height: auto; aspect-ratio: 560 / 220; max-width: 760px; margin: 0 auto; }
+.growth-skeleton, .growth-empty { height: 210px; }
 @media (prefers-reduced-motion: reduce) {
   .chart-line-svg { animation: none; }
 }
-.chart-line-header {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 8px; gap: 8px; flex-wrap: wrap;
+.growth-grid { stroke: var(--border); stroke-width: 1; }
+.growth-axis { fill: var(--text-muted); font-size: 11px; font-family: var(--mono); }
+.growth-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.growth-line-in { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.growth-dot { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 2; }
+.growth-dot.in { fill: var(--text-muted); }
+.growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
+/* The card's own colour around the letters keeps them readable over a line. */
+.growth-end {
+  fill: var(--text); font-size: 12px; font-weight: 700; font-family: var(--mono);
+  paint-order: stroke; stroke: var(--bg-raised); stroke-width: 4px; stroke-linejoin: round;
 }
-.chart-line-meta {
-  display: flex; align-items: center; gap: 12px;
+.growth-ranges { display: flex; gap: 2px; margin-top: 8px; }
+.growth-ranges .chart-range-btn { flex: 1 1 0; min-height: 36px; padding: 0; font-size: 12px; letter-spacing: 0.02em; color: var(--text-muted); }
+.growth-ranges .chart-range-btn.active { color: var(--text); }
+.growth-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 18px; margin-top: 10px; font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.growth-key::before {
+  content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle;
+  border-top: 2px solid var(--brand);
 }
-.chart-legend-item {
-  display: flex; align-items: center; gap: 5px;
-  font-size: 10px; color: var(--text-dim);
-  font-family: var(--mono); letter-spacing: 0.02em;
-}
-.chart-legend-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  display: inline-block; flex-shrink: 0;
-}
-.chart-legend-dot--dashed {
-  background: transparent;
-  border: 1.5px dashed var(--text-dim);
-  opacity: 0.5;
-}
-.chart-legend-gain {
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-}
-.chart-legend-gain.up { color: var(--emerald); }
-.chart-legend-gain.down { color: var(--rose); }
+.growth-key.in::before { border-top: 2px dashed var(--text-muted); }
+.growth-note { flex-basis: 100%; }
+.growth-retry { padding: 0; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: underline; }
 .chart-empty {
   display: flex; align-items: center; justify-content: center;
   min-height: 120px;

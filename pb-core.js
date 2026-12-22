@@ -800,43 +800,6 @@
     }
     return out;
   }
-  // Sum per-position daily value series into one portfolio series, carrying
-  // each position's last known value across calendar dates where it has no bar.
-  // Mixed-exchange portfolios (US/JSE/LSE holiday calendars differ) otherwise
-  // undercount on any date where only a subset of holdings traded — the
-  // recurring downward spikes on the Growth Tracker. Input: [{ entryDate:
-  // 'YYYY-MM-DD'|null, points: [{ d: 'YYYY-MM-DD', v: number }] }] (values
-  // pre-converted to the display currency by the caller; a later point for the
-  // same date wins). Output: [{ date, value }] ascending; a position
-  // contributes from its first bar at/after entryDate through the final date.
-  function forwardFillPortfolio(positionSeries) {
-    const list = Array.isArray(positionSeries) ? positionSeries : [];
-    const dates = new Set();
-    const series = [];
-    for (const s of list) {
-      if (!s || !Array.isArray(s.points)) continue;
-      const entry = typeof s.entryDate === 'string' && s.entryDate ? s.entryDate : null;
-      const byDate = new Map();
-      for (const pt of s.points) {
-        if (!pt || typeof pt.d !== 'string' || typeof pt.v !== 'number' || !isFinite(pt.v)) continue;
-        if (entry && pt.d < entry) continue;
-        byDate.set(pt.d, pt.v);
-      }
-      if (byDate.size === 0) continue;
-      for (const d of byDate.keys()) dates.add(d);
-      series.push(byDate);
-    }
-    const all = [...dates].sort();
-    const last = series.map(() => null);
-    return all.map(d => {
-      let value = 0;
-      for (let i = 0; i < series.length; i++) {
-        if (series[i].has(d)) last[i] = series[i].get(d);
-        if (last[i] != null) value += last[i];
-      }
-      return { date: d, value };
-    });
-  }
   function resolvePositionUpdates(existing, updates, ctx) {
     const next = { ...updates };
     if (!existing) return next;
@@ -1167,6 +1130,216 @@
   function answerSplit(position, pending, adjust) {
     const next = { ...position, splitsSeen: [...(position.splitsSeen || []), pending.split.day] };
     return adjust ? { ...next, shares: pending.shares, costBasis: pending.costBasis } : next;
+  }
+
+  // ─── Portfolio growth chart ──────────────────────────────────────────────────
+  // What the portfolio was worth on each day: the shares held THAT day x that day's
+  // close x that day's exchange rate, plus cash from sales. Rules and reasons:
+  // docs/superpowers/specs/2026-12-22-growth-chart-design.md.
+
+  // One entry per listing ever held: the rows still held, its trades oldest first, and
+  // the first day it is needed from (`from`).
+  function growthListings(positions, transactions, today) {
+    const map = new Map();
+    const at = (ticker, market) => {
+      const key = priceKey(market, ticker);
+      if (!map.has(key)) map.set(key, { key, ticker, market, rows: [], trades: [] });
+      return map.get(key);
+    };
+    (positions || []).forEach(p => { if (p && p.shares > 0) at(p.ticker, p.market).rows.push(p); });
+    (transactions || []).forEach((t, i) => {
+      if (!t || !(t.shares > 0) || (t.type !== 'buy' && t.type !== 'sell')) return;
+      const day = txDay(t);
+      if (day) at(t.ticker, t.market).trades.push({ t, i, day: day > today ? today : day });
+    });
+    // A day's buys come before its sells, whatever order they were typed in.
+    const order = x => x.t.type === 'buy' ? 0 : 1;
+    const out = [];
+    map.forEach(l => {
+      l.trades.sort((a, b) => a.day.localeCompare(b.day) || order(a) - order(b) || a.i - b.i);
+      // Deleted without a sale: neither its value nor any cash is on the Dashboard.
+      if (!l.rows.length && !l.trades.some(x => x.t.type === 'sell')) return;
+      const entries = l.rows.map(p => p.purchaseDate || String(p.addedAt || '').slice(0, 10) || today);
+      l.entry = entries.length ? entries.reduce((a, b) => a < b ? a : b) : null;
+      if (l.entry > today) l.entry = today;
+      const first = l.trades[0];
+      // Shares held (or sold) that no buy on record accounts for.
+      const unlogged = l.rows.reduce((n, p) => n + p.shares, 0) - l.trades.reduce((n, x) => n + (x.t.type === 'buy' ? x.t.shares : -x.t.shares), 0);
+      // The holding's own purchase date can be corrected after its buy was logged. Not when
+      // there are unlogged shares: then that date is theirs, and the buy is a later top-up.
+      if (l.entry && first && first.t.type === 'buy' && unlogged < 1e-6 && (l.entry < first.day || l.trades.length === 1)) first.day = l.entry;
+      l.from = first && (!l.entry || first.day < l.entry) ? first.day : l.entry;
+      l.undated = !l.entry && unlogged > 1e-6;
+      out.push(l);
+    });
+    // Sold, but bought before the app kept a log: no date is known, so count it from the
+    // start. Leaving it out until the sale would show the whole amount as one day's gain.
+    const start = out.reduce((a, l) => l.from < a ? l.from : a, today);
+    out.forEach(l => { if (l.undated) l.from = start; });
+    return out;
+  }
+  // The share count over time, worked BACKWARDS from what is held now, so the last step is
+  // always today's holding: [{ day, shares, add, price, ccy, fromSales }]. `add` shares
+  // joined at `price`; a sale has add 0.
+  function growthSteps(listing, splits) {
+    const held = listing.rows.reduce((n, p) => n + p.shares, 0);
+    const sign = x => x.t.type === 'buy' ? 1 : -1;
+    // Closes are in today's shares; a trade is in the shares of its day, unless it was
+    // typed in after the split. Take whichever reading adds up to what is held now.
+    const ratio = day => (splits || []).reduce((n, s) => s.status !== 'ignored' && s.day > day ? n * s.ratio : n, 1);
+    const net = f => listing.trades.reduce((n, x) => n + sign(x) * x.t.shares * f(x), 0);
+    const raw = () => 1, adjusted = x => ratio(x.day);
+    const eps = 1e-6 * Math.max(1, held);
+    const factor = Math.abs(net(adjusted) - held) + eps < Math.abs(net(raw) - held) ? adjusted : raw;
+    const steps = [];
+    let shares = held;
+    for (let i = listing.trades.length - 1; i >= 0; i--) {
+      const x = listing.trades[i], f = factor(x), n = x.t.shares * f;
+      const before = Math.max(0, shares - sign(x) * n);
+      steps.push({ day: x.day, shares, add: Math.max(0, shares - before), price: x.t.price / f,
+        ccy: txCcy(x.t), fromSales: x.t.fromSales > 0 ? x.t.fromSales : 0 });
+      shares = before;
+    }
+    if (shares > eps) {
+      const p = listing.rows[0], sold = listing.trades.find(x => x.t.type === 'sell');
+      const first = steps.length ? steps[steps.length - 1].day : null;
+      const day = listing.entry || listing.from;
+      steps.push({ day: first && day > first ? first : day, shares, add: shares, fromSales: 0,
+        price: p ? p.costBasis : sold ? (sold.t.costBasis || sold.t.price) / factor(sold) : 0,
+        ccy: p ? positionCostCcy(p) : sold ? txCcy(sold.t) : marketCurrency(listing.market) });
+    }
+    return steps.reverse();
+  }
+  // Last entry of a day-sorted list on or before `day`, or -1.
+  function lastOnOrBefore(list, day) {
+    let lo = 0, hi = list.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].day <= day) lo = mid + 1; else hi = mid; }
+    return lo - 1;
+  }
+  // history: { 'US:AAPL': { bars: [{ day, close }], splits } }; fx: { ZAR: [{ day, close }] },
+  // units per dollar. Returns { points: [{ date, value, contributed }], basis, cash, missing }.
+  // basis 'deposits' = the logged contributions, valued as Overall Return values them;
+  // 'cost' = none are logged, so what was paid for the shares stands in.
+  function growthSeries({ positions, transactions, contributions, prices, history, fx, displayCurrency, rates, today }) {
+    const now = today || localDateKey();
+    const hist = history || {}, fxHist = fx || {}, live = prices || {};
+    const deposits = (contributions || []).filter(c => c && c.date && isFinite(c.amount))
+      .map(c => ({ c, day: c.date > now ? now : c.date })).sort((a, b) => a.day.localeCompare(b.day));
+    const listings = growthListings(positions, transactions, now);
+    const none = { points: [], basis: deposits.length ? 'deposits' : 'cost', cash: 0, missing: [] };
+    if (!listings.length) return none;
+
+    // That day's rates: the live table with the day's own close put in where there is one.
+    const rateCache = new Map();
+    const ratesOn = day => {
+      if (day >= now || !rates) return rates || null;
+      if (!rateCache.has(day)) {
+        const r = { ...rates };
+        Object.keys(fxHist).forEach(code => {
+          const bars = fxHist[code] || [], i = lastOnOrBefore(bars, day);
+          if (bars.length && i >= 0) r[code] = bars[i].close;
+        });
+        rateCache.set(day, r);
+      }
+      return rateCache.get(day);
+    };
+    const show = (v, ccy, day) => convertCcy(v, ccy, displayCurrency, ratesOn(day)) || 0;
+
+    const days = new Set([now]);
+    const missing = [];
+    const lines = listings.map(l => {
+      const h = hist[l.key], native = marketCurrency(l.market);
+      const steps = growthSteps(l, h && h.splits);
+      const q = live[l.key], quote = q && q.price > 0 && isFinite(q.price) ? q.price : null;
+      let bars = ((h && h.bars) || []).filter(b => b.day < now);
+      const real = bars.length > 0;
+      if (!real) {
+        // No price history: a straight line through the prices that ARE known (each
+        // purchase, and now). Holding it at cost made the last day jump by the whole gain.
+        const known = new Map();
+        steps.forEach(s => {
+          const v = s.add > 0 && s.price > 0 && s.day < now ? convertCcy(s.price, s.ccy, native, ratesOn(s.day)) : null;
+          if (v > 0) known.set(s.day, v);
+        });
+        bars = [...known].map(([day, close]) => ({ day, close })).sort((a, b) => a.day.localeCompare(b.day));
+        if (steps.some(s => s.day < now)) missing.push(l.key);
+      }
+      steps.forEach(s => days.add(s.day));
+      const from = steps.length ? steps[0].day : now;
+      const end = steps.length && steps[steps.length - 1].shares === 0 ? steps[steps.length - 1].day : now;
+      if (real) bars.forEach(b => { if (b.day >= from && b.day <= end) days.add(b.day); });
+      const priceOn = day => {
+        if (day >= now) return quote != null ? quote : bars.length ? bars[bars.length - 1].close : 0;
+        if (!bars.length) return quote || 0;
+        const i = lastOnOrBefore(bars, day);
+        if (real || i < 0) return bars[Math.max(0, i)].close;
+        const a = bars[i], b = bars[i + 1] || (quote != null ? { day: now, close: quote } : null);
+        if (!b) return a.close;
+        const t0 = Date.parse(a.day), t1 = Date.parse(b.day);
+        return a.close + (b.close - a.close) * (Date.parse(day) - t0) / (t1 - t0);
+      };
+      return { steps, native, priceOn };
+    });
+
+    deposits.forEach(d => days.add(d.day));
+    const start = lines.reduce((a, l) => l.steps.length && l.steps[0].day < a ? l.steps[0].day : a, now);
+    const all = [...days].filter(d => d >= start).sort();
+
+    // Sale cash only changes on a day with a trade or a withdrawal. Today's figure takes
+    // everything on record, exactly as the Dashboard's Overall Return does.
+    const tx = transactions || [], hasSale = tx.some(t => t && t.type === 'sell');
+    const cashDays = new Set(!hasSale ? [] : [...tx.filter(Boolean).map(txDay), ...deposits.filter(d => d.c.amount < 0).map(d => d.day)]);
+    const poolsOn = day => day >= now ? saleCashPools(tx, contributions, rates)
+      : saleCashPools(tx.filter(t => t && txDay(t) <= day), (contributions || []).filter(c => c && c.date <= day), rates);
+
+    // What was put in, by day.
+    const paidIn = deposits.length ? deposits.map(d => ({ day: d.day, v: contribInDisplay(d.c, displayCurrency, rates) }))
+      : lines.flatMap(l => l.steps.filter(s => s.add > 0).map(s => ({ day: s.day, v: show(Math.max(0, s.add * s.price - s.fromSales), s.ccy, s.day) })))
+        .sort((a, b) => a.day.localeCompare(b.day));
+
+    let pools = null, paid = 0, k = 0;
+    const cur = lines.map(() => -1);
+    const points = all.map(date => {
+      if (hasSale && (!pools || cashDays.has(date) || date === now)) pools = poolsOn(date);
+      let value = pools ? saleCashTotal(pools, displayCurrency, ratesOn(date)) : 0;
+      lines.forEach((l, i) => {
+        while (cur[i] + 1 < l.steps.length && l.steps[cur[i] + 1].day <= date) cur[i]++;
+        const n = cur[i] >= 0 ? l.steps[cur[i]].shares : 0;
+        if (n > 0) value += show(n * l.priceOn(date), l.native, date);
+      });
+      while (k < paidIn.length && paidIn[k].day <= date) paid += paidIn[k++].v;
+      return { date, value, contributed: paid };
+    });
+    return { ...none, points, missing, cash: pools ? saleCashTotal(pools, displayCurrency, rates) : 0 };
+  }
+  // First day of a chart period ('1mo', '1y', ...) ending `today`; null = everything.
+  function growthCutoff(range, today) {
+    const m = { '1mo': 1, '3mo': 3, '6mo': 6, '1y': 12, '2y': 24, '5y': 60 }[range];
+    if (!m) return null;
+    const [y, mo, d] = today.split('-').map(Number);
+    // Clamped to the month's last day: a month before 31 March is 28 February.
+    const last = new Date(y, mo - m, 0).getDate();
+    return localDateKey(new Date(y, mo - 1 - m, Math.min(d, last)).getTime());
+  }
+  // The part of the series inside a period, and what was made in it: the change in value
+  // less the change in money put in. Over everything that is Overall Return itself.
+  function growthWindow(points, cutoff) {
+    const all = points || [];
+    if (!all.length) return { points: [], profit: 0, pct: null, whole: true };
+    const i = cutoff ? lastOnOrBefore(all.map(p => ({ day: p.date })), cutoff) : -1;
+    const end = all[all.length - 1];
+    if (i < 0) {
+      const profit = end.value - end.contributed;
+      return { points: all, profit, pct: end.contributed > 0 ? profit / end.contributed * 100 : null, whole: true };
+    }
+    // Start on the cutoff itself, at the last value known by then.
+    const pts = [{ ...all[i], date: cutoff }, ...all.slice(i + 1)];
+    if (pts.length === 1) pts.push({ ...end });
+    const a = pts[0];
+    const profit = (end.value - end.contributed) - (a.value - a.contributed);
+    const added = pts.reduce((n, p, j) => j && p.contributed > pts[j - 1].contributed ? n + p.contributed - pts[j - 1].contributed : n, 0);
+    const base = a.value + added;
+    return { points: pts, profit, pct: base > 0 ? profit / base * 100 : null, whole: false };
   }
 
   // Units of `code` per dollar on `day`, from a Yahoo daily chart of "ZAR=X": the last
@@ -3949,7 +4122,7 @@ function analyzeBacktestSeries(series) {
     marketCurrency,
     positionCostCcy,
     valuePositionInCostCcy,
-    forwardFillPortfolio,
+    growthListings, growthSeries, growthCutoff, growthWindow,
     resolvePositionUpdates,
     mergeCostBasis,
     mergeTopUp,

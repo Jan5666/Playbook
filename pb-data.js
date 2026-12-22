@@ -1344,15 +1344,35 @@
     if (!ticker || isUnitTrustId(ticker)) return null;
     if (cfg.indicatorCatalog && cfg.indicatorCatalog[priceKey(market, ticker)]) return null;
     if (typeof fromDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fromDay)) return null;
-    const sym = yahooSymbol(ticker, market);
+    return fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, true);
+  }
+  // Daily closes for the Dashboard's growth chart: { bars: [{ day, close }], splits }, or
+  // null. NOT range=max: Yahoo ignores the interval there and sends one price a quarter
+  // for US shares and one a month for JSE and crypto. In the background lane, so prices
+  // on screen always come first.
+  async function fetchDailyCloses(ticker, market, fromDay) {
+    if (isUnitTrustId(ticker)) {
+      const h = await fetchHistory(ticker, market, 'max');
+      return h ? { bars: h.points.map(p => ({ day: PBCore.marketDayKey(p.t, market), close: p.p })), splits: [] } : null;
+    }
+    const d = await fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, false);
+    return d ? { bars: d.bars, splits: d.splits } : null;
+  }
+  // Units of `code` per dollar, day by day, or null.
+  async function fetchDailyRates(code, fromDay) {
+    const d = await fetchDailyChart(code + '%3DX', 'US', fromDay, false);
+    return d && d.currency === code ? d.bars : null;
+  }
+  async function fetchDailyChart(sym, market, fromDay, priority) {
     const key = sym + '|' + fromDay;
     const hit = _backtestCache.get(key);
     if (hit && Date.now() - hit.at < BACKTEST_TTL_MS) return hit.data;
     const urls = backtestUrls(sym, fromDay, Date.now());
     // Race both hosts; a whole sweep coming back empty gets one more, exactly
-    // like fetchHistory. User-initiated, so it rides the gate's priority lane.
+    // like fetchHistory. The Calculator is user-initiated, so it rides the gate's
+    // priority lane; the growth chart does not.
     const sweep = () => firstNonNull(urls.map(async (u) => {
-      const text = await fetchViaProxies(u, { timeoutMs: 15000, priority: true });
+      const text = await fetchViaProxies(u, { timeoutMs: 15000, priority });
       if (!text) return null;
       try { return PBCore.parseBacktestChart(JSON.parse(text), market); } catch (_e) { return null; }
     }));
@@ -1590,7 +1610,7 @@
   const PBData = {
     configure,
     fetchViaProxies, looksLikeProxyError, orderedProxies, EDGE_HOSTS, probeEdge,
-    fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory,
+    fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory, fetchDailyCloses, fetchDailyRates,
     parseIntradayResult, fetchIntradayBars,
     fetchBacktestSeries, backtestUrls,
     fetchTrendingSymbols, fetchScreenerSymbols, fetchHotStocks,

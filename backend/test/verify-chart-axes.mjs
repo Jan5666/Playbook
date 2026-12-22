@@ -55,7 +55,10 @@ const HISTORY_STUB = `
       return pts;
     }
     const H = { 'US:KO': series(55, 0.0008), 'US:PEP': series(165, 0.001) };
+    // The growth chart reads daily closes; everything else still goes through fetchHistory.
     PBData.fetchHistory = (ticker, market) => Promise.resolve({ points: H[market + ':' + ticker] || [] });
+    PBData.fetchDailyCloses = (ticker, market) => Promise.resolve({ splits: [],
+      bars: (H[market + ':' + ticker] || []).map(x => ({ day: new Date(x.t).toISOString().slice(0, 10), close: x.p })) });
   })();
 `;
 
@@ -170,7 +173,7 @@ try {
   `));
   console.log('  1Y labels:', JSON.stringify(axis1y));
   const yLabs = axis1y.filter(t => /^\$/.test(t));
-  const xLabs = axis1y.filter(t => /^([0-9]{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( ’\d\d)?$|^\d{4}$/.test(t));
+  const xLabs = axis1y.filter(t => /^([0-9]{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$|^\d{4}$/.test(t));
   ok('Y labels present', yLabs.length >= 3, JSON.stringify(yLabs));
   // Round = the numeric part ends in 0/5 or is a short round decimal (e.g. 2.5k).
   const roundish = v => /^\$([0-9]{1,3}(,[0-9]{3})*|[0-9]+(\.[0-9])?[kM])$/.test(v) && /(^\$[0-9]+(\.5)?[kM]$)|(^\$[0-9,]*[05](,[0-9]{3})*$)|(0[kM]?$)|(5[kM]?$)/.test(v.replace(/,/g, ''));

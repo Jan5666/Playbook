@@ -27,4 +27,4 @@ separately, count sales already recorded, and ask on each buy after a sale where
     Until then their sale cash still counts, which can overstate the return, so the app says how many to check.
 
 All new fields are optional additions to `pb.transactions`; nothing stored changes format.
-The growth chart is unchanged: it draws what today's holdings were worth.
+The growth chart followed the same day: see 2026-12-22-growth-chart-design.md.
