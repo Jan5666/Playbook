@@ -2197,11 +2197,12 @@ function SplitNotice({ positions, transactions, splitEvents, onAnswer }) {
 // Cash from sales and what each sale made (the button under Overall Return). Two things
 // here only the user knows: which buys were paid for with sale money, and what an old
 // sale's shares cost when the app has no record of it.
-function SalesSheet({ sales, buys, cash, profit, displayCurrency, onSetBuySource, onSetSaleCost, onClose }) {
+function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSetBuySource, onSetSaleCost, onClose }) {
   const { Icon, fmtCcy, fmtCcySigned } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
   const blur = hidden ? " hsum-blur-inline" : "";
   const [costs, setCosts] = useState({});
+  const setCost = (id, v) => setCosts(c => ({ ...c, [id]: v }));
   const sym = c => CURRENCY_SYMBOLS[c] || c + ' ';
   const day = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const head = (t) => React.createElement("div", { className: "sales-row-head" },
@@ -2228,7 +2229,8 @@ function SalesSheet({ sales, buys, cash, profit, displayCurrency, onSetBuySource
           React.createElement(Icon, { name: "x" }))),
       React.createElement("div", { className: "modal-body sales-sheet" },
         total("Cash from sales", fmtCcy(cash, displayCurrency)),
-        total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down"),
+        unknown < sales.length ? total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down")
+          : total("Realised profit", "Cost unknown", "text-dim"),
         React.createElement("p", { className: "form-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
         buys.length ? React.createElement(React.Fragment, null,
           React.createElement("div", { className: "eyebrow sales-head" }, "Buys after a sale"),
@@ -2243,7 +2245,9 @@ function SalesSheet({ sales, buys, cash, profit, displayCurrency, onSetBuySource
             choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null,
         React.createElement("div", { className: "eyebrow sales-head" }, "Sales"),
         sales.map(x => {
-          const typed = parseDecimal(costs[x.tx.id]);
+          const id = x.tx.id, typed = parseDecimal(costs[id]);
+          // A cost can be corrected too: a typo here used to be stuck for good.
+          const asking = x.cost == null || costs[id] != null;
           return React.createElement("div", { key: x.tx.id, className: "sales-row" },
             React.createElement("div", { className: "sales-row-top" }, head(x.tx),
               x.profit == null ? React.createElement("span", { className: "text-dim text-sm" }, "Cost unknown")
@@ -2251,15 +2255,17 @@ function SalesSheet({ sales, buys, cash, profit, displayCurrency, onSetBuySource
                     (x.profit >= 0 ? '+' : '\u2212') + sym(x.ccy) + PBCore.fmtPrice(Math.abs(x.profit)))),
             React.createElement("div", { className: "text-xs text-dim" },
               React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
-              x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : ""),
-            x.cost == null ? React.createElement("div", { className: "sales-cost" },
+              x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : "",
+              asking ? null : React.createElement("button", { className: "sales-edit", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
+                onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change")),
+            asking ? React.createElement("div", { className: "sales-cost" },
               React.createElement("div", { className: "input-prefix-wrap" },
                 React.createElement("span", { className: "prefix" }, sym(x.ccy)),
                 React.createElement("input", { type: "text", inputMode: "decimal", autoComplete: "off", "aria-label": "Average cost for " + x.tx.ticker,
-                  placeholder: "What you paid each", value: costs[x.tx.id] || '',
-                  onChange: e => { const v = PBCore.cleanAmountInput(e.target.value); setCosts(c => ({ ...c, [x.tx.id]: v })); } })),
-              React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => onSetSaleCost(x.tx.id, typed) }, "Save"),
-              React.createElement(AmountHint, { value: costs[x.tx.id] || '', onUse: v => setCosts(c => ({ ...c, [x.tx.id]: v })) })) : null);
+                  placeholder: "What you paid each", value: costs[id] || '',
+                  onChange: e => setCost(id, PBCore.cleanAmountInput(e.target.value)) })),
+              React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => { onSetSaleCost(id, typed); setCosts(({ [id]: _done, ...rest }) => rest); } }, "Save"),
+              React.createElement(AmountHint, { value: costs[id] || '', onUse: v => setCost(id, v) })) : null);
         }))));
 }
 function DashboardView(_ref6) {

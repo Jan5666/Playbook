@@ -239,6 +239,7 @@ try {
   const fg = await evalAsync(ws, `
     const tk='FNG', mk='MACRO', key=mk+':'+tk;
     const quote = await fetchQuote(tk, mk);
+    PBStore.mergePrices({ [key]: quote }); // the card reads the store; a fresh fetch may not land in 500 ms
     const hist = await fetchHistory(tk, mk, '1y');
     const props = {
       selected: { ticker: tk, market: mk },

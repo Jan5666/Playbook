@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (69)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (70)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records
@@ -31,9 +31,8 @@ node backend/test/verify-refresh-behavior.mjs
 # The patcher recipe below must also match `let p = decodeURIComponent(...)`
 # (verify-indicators spells it with let; miss it and React is never served, and the
 # harness dies on "fetchQuote is not defined" - which looks like an app bug and is not).
-# verify-chart-axes is RED on main as of 2026-12-18 ("all 9 icon tiles render -
-# tiles=11", "mobile chips show tiles"): pre-existing, identical on an untouched
-# checkout of main, unrelated to the Calculator.
+# All 20 harnesses pass as of 2026-12-22. Several share a PORT/DBG number: run in
+# parallel they fail falsely unless each patched copy gets its own.
 #
 # IN A CLOUD CONTAINER the gate CAN be run — the last few increments said it could
 # not and fell back to node stubs, which is weaker than it needed to be. Three
@@ -97,7 +96,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v138`), or installed PWAs serve stale assets offline.
+`playbook-shell-v139`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -659,6 +658,9 @@ Adding a **new runtime file** additionally requires ALL of:
   rate; never fill it with today's.
 - **The live Worker says how old it is.** `/health` returns `PBCore.WORKER_VERSION`; Settings -> Connections compares.
   Raise the number with any change to what the Worker does.
+- **An import must never drop a trade silently.** A buy the Easy Equities reader cannot make out is returned with `shares: null`,
+  and the review asks for it. A whole-number quantity counts only if the cash amount confirms it (OCR loses decimal points).
+- **`PriceChart` min/max are the AXIS** (they stretch to the previous close); High / Low read `high`/`low`. `view-figures.test.mjs`.
 - **Growth chart size: cap its width, never its height.** The hover handler maps the pointer over the SVG's box.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in

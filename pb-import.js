@@ -959,6 +959,12 @@ const EE_CASH_RE = /(^|[^A-Za-z0-9])([-−–—~_]?)[  ]?([R$£€])[  ]?(\d{
 // mangled minus it leaves behind ("9.2166 _R200.00\n@ 2,170.00" is real OCR)
 // used to break the whole row, so the card imported nothing.
 const EE_BOUGHT_RE = /\bbought\s+([\s\S]+?)\s+(\d{1,3}(?:[,  ]\d{3})+\.\d+|\d+\.\d+)\s*(?:[^\sA-Za-z0-9@]{1,3}\s*){0,2}@[^A-Za-z0-9]{0,8}?[R$£€]?[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d.,]?\d)/i;
+// The same comment with a whole-number quantity ("Limited 3 @ 27,500.00"). It can
+// also be a decimal point OCR lost ("12308 @"), or a number that belongs to the
+// name, so _eeHistoryRow only believes it when the cash amount agrees.
+const EE_WHOLE_RE = /\bbought\s+([\s\S]+?)\s+(\d{1,3}(?:[,  ]\d{3})+|\d+)\s*(?:[^\sA-Za-z0-9@]{1,3}\s*){0,2}@[^A-Za-z0-9]{0,8}?[R$£€]?[  ]?(\d{1,3}(?:[,  ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d.,]?\d)/i;
+// Just the name, for a buy whose figures cannot be read.
+const EE_NAME_ONLY_RE = /\bbought\s+([\s\S]+?)(?=\s+\d[\d,]*\.\d|\s+\d[\d,]*\s*\S{0,3}\s*[@©®]|\s*[@©®]|\s*$)/i;
 function _eeHistoryRow(seg, ymd, resolveMarket) {
   const cash = [];
   EE_CASH_RE.lastIndex = 0;
@@ -980,6 +986,14 @@ function _eeHistoryRow(seg, ymd, resolveMarket) {
     const afterAt = cash.find(x => /@[^A-Za-z0-9]{0,8}$/.test(seg.slice(0, x.at)));
     if (afterAt) { m = EE_BOUGHT_RE.exec(blank(afterAt)); if (m) used = afterAt; }
   }
+  if (!m) {
+    const w = EE_WHOLE_RE.exec(blank(null));
+    const paid = w ? parseDecimal(w[2]) * parseDecimal(w[3]) : 0;
+    if (paid > 0 && cash.some(x => [paid, paid / 100].some(p => Math.abs(x.value - p) <= p * 0.01))) m = w;
+  }
+  // Still nothing: list the buy with its figures blank, so the review asks for
+  // them. Dropping it here made a trade vanish from the import without a word.
+  if (!m) { const n = EE_NAME_ONLY_RE.exec(blank(null)); m = n && [n[0], n[1].slice(0, 80), null, null]; }
   if (!m) return null;
   const name = eeCleanName(m[1].replace(/\s+/g, ' '))
     .split(' ').filter(t => /[A-Za-z0-9&]/.test(t)).join(' ');   // stray OCR glyphs (" : ", " ’ ")
@@ -994,6 +1008,7 @@ function _eeHistoryRow(seg, ymd, resolveMarket) {
     if (v != null && v !== 0) debit = Math.abs(v);
   }
   const market = resolveMarket(pick ? pick.ccy : null);
+  if (m[2] == null) return name ? { query: name, nameHint: name, tickerHint: null, marketHint: market, shares: null, costBasis: null, purchaseDate: ymd || '' } : null;
   const derived = (debit != null && shares > 0) ? debit / shares : null;
   // The JSE quotes share prices in cents in the history ("@ 2,880.00" = R28.80,
   // "@ 64,999.00" = R649.99), but US prices appear in dollars. Rather than
@@ -1102,13 +1117,14 @@ function parseEasyEquitiesScreenshot(text, defaultMarket, opts) {
   // EXCHANGE field, and that scan would read a fund NAME ("Satrix Nasdaq 100")
   // as the US exchange.
   const isHistory = isEEHistoryScreenshot(text);
+  let history = [];
   if (isHistory) {
     const all = lines.join(' ');
     const zar = /\bzar\b/i.test(all) && !/\b(usd|gbp|eur|aud)\b/i.test(all);
     const resolve = (ccy) => eeResolveMarket(ccy === 'R' || (!ccy && zar) ? 'JSE' : null, defaultMarket);
     const shot = ++_eeShotSeq;
-    const rows = parseEEHistoryScreenshot(lines, resolve).map(h => ({ ...h, eeShot: shot }));
-    if (rows.length) return rows;
+    history = parseEEHistoryScreenshot(lines, resolve).map(h => ({ ...h, eeShot: shot }));
+    if (history.some(h => h.shares != null)) return history;
   }
   const market = eeResolveMarket(eeDetectMarket(lines, defaultMarket), defaultMarket);
   // The broker note is checked before the holding page: the note's own
@@ -1117,7 +1133,7 @@ function parseEasyEquitiesScreenshot(text, defaultMarket, opts) {
     const h = parseEEEmailScreenshot(lines, market);
     return h ? [h] : [];
   }
-  if (isHistory) return [];
+  if (isHistory) return history;
   if (isEEDetailScreenshot(text)) {
     const h = parseEEDetailScreenshot(lines, market, opts && opts.headerText);
     return h ? [h] : [];

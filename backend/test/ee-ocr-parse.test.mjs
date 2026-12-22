@@ -606,5 +606,17 @@ const newAfrimat = `22 Jun 2026\nBought Afrimat Limited 27.7778 @ -R800.00\n2,88
 const noteAndCard = dedupe([...parse(EMAIL_AFRIMAT, 'JSE'), ...parse(newAfrimat, 'JSE')]);
 check('broker note + its redesigned history card → 1 holding', noteAndCard.length === 1 && approx(noteAndCard[0].shares, 27.7778, 0.01), JSON.stringify(noteAndCard.map(h => [h.query, h.shares])));
 
+// A buy must never vanish: only decimal quantities were read, so "3 @" (or a lost
+// decimal point, or "@" read as a copyright sign) dropped the trade without a word.
+console.log('\nTransaction history — whole numbers and unreadable buys');
+const row1 = (t) => { const h = parse(t, 'JSE')[0] || {}; return JSON.stringify([h.query, h.shares, h.costBasis, h.purchaseDate]); };
+const is = (label, t, want) => check(label, row1(t) === JSON.stringify(want), row1(t));
+is('a whole number of shares the debit confirms (real OCR layout)', `12 Nov 2026\nBought Shoprite Holdings -R825.00\nLimited 3 @ 27,500.00`, ['Shoprite Holdings Limited', 3, 275, '2026-11-12']);
+is('a number in the name is not the quantity', `12 Nov 2026\nBought Satrix 40 ETF 12 @ 11,001.00\n-R1,320.12`, ['Satrix 40 ETF', 12, 110.01, '2026-11-12']);
+is('a lost decimal point (12308) is not believed: listed, figures blank', `12 Nov 2026\nBought Naspers Limited 12308 -R800.00\n@ 64,999.00`, ['Naspers Limited', null, null, '2026-11-12']);
+is('no debit to confirm a whole number: figures blank', `12 Nov 2026\nBought Naspers Limited 3 @\n64,999.00`, ['Naspers Limited', null, null, '2026-11-12']);
+const misread = parse(`13 Nov 2026\nBought MTN Group 2.5000 @ 15,000.00 -R375.00\n12 Nov 2026\nBought Naspers Limited 1.2308 © 64,999.00\n-R800.00`, 'JSE');
+check('"@" misread on one card: that buy is still listed', misread.length === 2 && misread[0].shares === 2.5 && misread[1].query === 'Naspers Limited' && misread[1].shares === null, JSON.stringify(misread));
+
 console.log(`\n${failures === 0 ? 'ALL PASSED' : failures + ' CHECK(S) FAILED'}`);
 process.exit(failures === 0 ? 0 : 1);
