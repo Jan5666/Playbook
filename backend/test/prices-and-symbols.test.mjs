@@ -14,6 +14,17 @@ const eq = (n, got, want) => ok(n, JSON.stringify(got) === JSON.stringify(want),
 eq('UNI asks for the coin that is Uniswap', yahooSymbol('UNI', 'CRYPTO'), 'UNI7083-USD');
 eq('a stored "UNI-USD" too', yahooSymbol('UNI-USD', 'CRYPTO'), 'UNI7083-USD');
 eq('MATIC and POL are one coin', [yahooSymbol('MATIC', 'CRYPTO'), yahooSymbol('POL', 'CRYPTO')], ['POL28321-USD', 'POL28321-USD']);
+// The bare symbols are other coins with a price of their own (ARbit at $0.0006, "TON
+// Token" at $0.0014), so nothing looked broken: the app just showed the wrong coin.
+eq('ARB is Arbitrum and TON is Toncoin', ['ARB', 'TON', 'ARB-USD'].map(t => yahooSymbol(t, 'CRYPTO')), ['ARB11841-USD', 'TON11419-USD', 'ARB11841-USD']);
+eq('and a search result for them books the plain ticker', ['ARB11841', 'TON11419'].map(cryptoTickerFromYahoo), ['ARB', 'TON']);
+eq('a holding saved under the numbered code still asks for it', ['ARB11841', 'TON11419', 'TAO22974'].map(t => yahooSymbol(t, 'CRYPTO')), ['ARB11841-USD', 'TON11419-USD', 'TAO22974-USD']);
+{ // A phone that saved the wrong coin's price: the right one is >100x higher, so the
+  // plausibility guard holds it once, then believes it. It must not stay held.
+  const t0 = Date.UTC(2026, 11, 23, 12), wrong = { price: 0.000629, fetchedAt: t0 - 60e3 }, right = { price: 0.105, fetchedAt: t0 };
+  const first = PBCore.guardQuote(wrong, right, t0), later = PBCore.guardQuote(first.quote, right, t0 + 6 * 60e3);
+  eq('the wrong saved price is replaced within minutes', [first.rejected, later.rejected, later.quote.price], [true, false, 0.105]);
+}
 eq('coins that worked are untouched', ['BTC', 'ETH', 'SHIB'].map(t => yahooSymbol(t, 'CRYPTO')), ['BTC-USD', 'ETH-USD', 'SHIB-USD']);
 eq('a share with a coin\'s ticker is untouched', yahooSymbol('APT', 'US'), 'APT');
 eq('a search result books the plain ticker', ['UNI7083', 'POL28321', 'RENDER', 'BTC'].map(cryptoTickerFromYahoo), ['UNI', 'POL', 'RENDER', 'BTC']);
