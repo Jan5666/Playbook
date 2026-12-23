@@ -1012,7 +1012,7 @@ function MarketRotationView(_refMR) {
 // (Phase 4 inc 32). No root-App caller — consumed only by HeatmapView / HeatmapFullscreen
 // below and by pb-modals SectorDetailModal (which reads ZoomPanHeatmap from
 // window.PBViews at render time). Registered on window.PBViews.
-function heatColor(pct, isLight) {
+function heatColor(pct, isLight, own) {
   if (pct == null || !isFinite(pct)) {
     return isLight ? { bg: 'rgb(228, 228, 231)', fg: '#52525b' } : { bg: 'rgb(60, 60, 66)', fg: '#a1a1aa' };
   }
@@ -1029,6 +1029,7 @@ function heatColor(pct, isLight) {
     lo = clamped >= 0 ? [38, 73, 56] : [73, 38, 45];
     hi = clamped >= 0 ? [22, 163, 74] : [220, 38, 38];
     fg = '#ffffff';
+    if (own) [lo, hi] = clamped >= 0 ? own.up : own.down;
   }
   const r = Math.round(lo[0] + (hi[0] - lo[0]) * t);
   const g = Math.round(lo[1] + (hi[1] - lo[1]) * t);
@@ -1178,6 +1179,7 @@ function HeatmapTreemap(_ref8c) {
   const layoutH = Math.max(0, height - BORDER);
   const cells = useMemo(() => width > 0 ? layoutTreemap(sectors, width, layoutH) : [], [sectors, width, layoutH]);
   const isLight = typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.theme === 'light';
+  const ownHeat = PBContent.appTheme(PBStore.useSetting('theme')).heat;
   return React.createElement("div", { ref: containerRef, className: "treemap", style: { height: height + 'px', width: fixedWidth ? fixedWidth + 'px' : undefined } },
     cells.map((cell, idx) => {
       if (cell.kind === 'sector' || cell.kind === 'industry') {
@@ -1210,7 +1212,7 @@ function HeatmapTreemap(_ref8c) {
       }
       const t = cell.ref;
       const hasData = t.changePct != null && isFinite(t.changePct);
-      const c = heatColor(hasData ? t.changePct : null, isLight);
+      const c = heatColor(hasData ? t.changePct : null, isLight, ownHeat);
       // Inset each tile so neighbours are separated by a clean gutter (the dark
       // container shows through), giving the grid breathing room instead of the
       // cramped hairline-border look. Smaller gap on very small cells.
@@ -5119,10 +5121,10 @@ function _donutHslToHex(h, s, l) {
 // "Indigo" — the logo's periwinkle → indigo → blue → cyan family, sampled
 // smoothly across however many holdings are shown. Stays on-brand at any size.
 const DONUT_INDIGO_ANCHORS = ['#8A7BF2', '#6E6EF0', '#5A6FE6', '#4F86DC', '#4F9BCF', '#5AAFC2'];
-function donutIndigoPalette(n) {
+function donutIndigoPalette(n, A = DONUT_INDIGO_ANCHORS) {
   if (n <= 0) return [];
-  if (n === 1) return [DONUT_INDIGO_ANCHORS[1]];
-  const A = DONUT_INDIGO_ANCHORS, segs = A.length - 1, out = [];
+  if (n === 1) return [A[1]];
+  const segs = A.length - 1, out = [];
   // With only a few wedges a smooth indigo ramp reads as nearly one colour, so
   // stretch its tonal range when the list is short: darken the low end and
   // brighten the high end (a lift that runs −1→+1 across the list), with an
@@ -5146,16 +5148,17 @@ function donutIndigoPalette(n) {
 // "Spectrum" — a curated multi-hue set, extended with golden-angle hues (so
 // neighbouring wedges never look alike) once a portfolio outgrows the base set.
 const DONUT_SPECTRUM_BASE = ['#3b82f6', '#10b981', '#f43f5e', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#e879f9'];
-function donutSpectrumPalette(n) {
-  if (n <= DONUT_SPECTRUM_BASE.length) return DONUT_SPECTRUM_BASE.slice(0, n);
-  const out = DONUT_SPECTRUM_BASE.slice();
-  for (let i = DONUT_SPECTRUM_BASE.length; i < n; i++) {
-    out.push(_donutHslToHex((210 + i * 137.508) % 360, 0.62, 0.58));
+function donutSpectrumPalette(n, base = DONUT_SPECTRUM_BASE) {
+  if (n <= base.length) return base.slice(0, n);
+  const out = base.slice(), sat = base === DONUT_SPECTRUM_BASE ? 0.62 : 0.34;
+  for (let i = base.length; i < n; i++) {
+    out.push(_donutHslToHex((210 + i * 137.508) % 360, sat, 0.58));
   }
   return out;
 }
-function donutPaletteColors(palette, n) {
-  return palette === 'indigo' ? donutIndigoPalette(n) : donutSpectrumPalette(n);
+// `own`: a colour theme's version of the two scales (APP_THEMES in pb-content.js).
+function donutPaletteColors(palette, n, own) {
+  return palette === 'indigo' ? donutIndigoPalette(n, own && own.ramp) : donutSpectrumPalette(n, own && own.hues);
 }
 const DONUT_OTHER_COLOR = '#2E2E3C';
 function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, sectorCache, fundamentals, sectorWeights, onSetSectorWeights, availableModes }) {
@@ -5163,6 +5166,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
   const DATA = window.PB_DATA;
   const SectorAllocationModal = PBModals.SectorAllocationModal;
   const donutPalette = PBStore.useSetting('donutPalette');
+  const ownDonut = PBContent.appTheme(PBStore.useSetting('theme')).donut;
   const donutTopN = PBStore.useSetting('donutTopN');
   const prices = PBStore.usePricesMap();
   const valueHidden = PBStore.useSetting('valueHidden');
@@ -5330,7 +5334,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
   // is always the neutral slate.
   const paletteName = donutPalette === 'indigo' ? 'indigo' : 'spectrum';
   const nColored = displaySlices.reduce((c, s) => c + (s.__other ? 0 : 1), 0);
-  const colorList = donutPaletteColors(paletteName, nColored);
+  const colorList = donutPaletteColors(paletteName, nColored, ownDonut);
   const SIZE = 154, CX = SIZE / 2, CY = SIZE / 2, R = 61, INNER_R = 39;
   const RING_R = (R + INNER_R) / 2, RING_W = R - INNER_R;
   const single = displaySlices.length === 1;
@@ -5352,7 +5356,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
     const d = single ? null
       : `M${x1},${y1}A${R},${R} 0 ${largeArc},1 ${x2},${y2}L${ix1},${iy1}A${INNER_R},${INNER_R} 0 ${largeArc},0 ${ix2},${iy2}Z`;
     const color = s.__other
-      ? DONUT_OTHER_COLOR
+      ? (ownDonut ? ownDonut.other : DONUT_OTHER_COLOR)
       : (colorList[colorIdx++] || DONUT_INDIGO_ANCHORS[1]);
     return { ...s, d, color, pct: (s.value / total * 100) };
   });

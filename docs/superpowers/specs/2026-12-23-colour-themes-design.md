@@ -1,0 +1,36 @@
+# Two colour themes: Shrine Vermilion and Kyoto Moss
+
+Jan, 23 Dec 2026, with two pictures of colour palettes: "create 2 new themes for me, each one of them with the color
+templates of the 2 attached pictures. These should be additional themes. Focus properly so the accent colors are correct
+and it looks like a proper professional high-end fintech app."
+
+| | page | card | accent | second | quiet text | the picture's five |
+|---|---|---|---|---|---|---|
+| Shrine Vermilion | `#121010` | `#1C1A1A` | `#D85510` | `#802A19` | `#A5AAAF` | `#1C1A1A #802A19 #585556 #D85510 #A5AAAF` |
+| Kyoto Moss | `#05120F` | `#0D1D18` | `#8F904A` | `#C4C4A9` | `#A9AE96` | `#05120F #475838 #8F904A #C4C4A9 #E7E5DE` |
+
+All five colours of each picture are used exactly as given. Both themes are dark, like the pictures' own cards.
+
+## Rules
+
+1. **A colour theme is Dark with its own colours laid over it.** `<html>` keeps `data-theme="dark"` and gains
+   `data-palette="shrine"`. So every dark rule keeps working, and a theme is one block of tokens in styles.css
+   ("Colour themes"). Stored as `pb.theme.v2` = `"shrine"` / `"moss"`; a value the app does not know is Dark.
+2. **Light and Dark did not change by a pixel** (11 screens in each, compared before and after). Roles that had been the same
+   colour in both got a name of their own first: `--accent-ink` (the accent as text), `--on-accent` (text on it),
+   `--accent-2`, `--fill-up` / `--fill-down` (the day chips), `--menu`, `--logo-1..3`.
+3. **The accent never looks like money made or lost.** Vermilion sits close to a red and moss close to a green. So
+   Shrine's loss is a cool rose and its warning a gold; Moss's gain is a blue jade and its warning an orange.
+4. **The accent as a fill and as text are two colours.** The picture's vermilion and olive are right on a button and too
+   dark for small text, so text uses the same hue, lighter.
+5. White on vermilion is 4.0:1, under the 4.5 asked of small text. Kept, because the exact colour was the request, and
+   Dark's blue button is 3.7. Moss's buttons have near-black text (5.7:1).
+6. Drawn by script, so in `APP_THEMES` (pb-content.js) and not in the CSS: the Allocation donut (both scales; "Indigo" is
+   called Vermilion or Moss there) and the heatmap's tiles.
+7. The home-screen icon is a separate setting and stays indigo.
+
+## Adding another theme
+
+Its block in styles.css; a row in `APP_THEMES`; its page colour in `THEME_BAR` and its name in the `href.replace` in
+index.html; its colour in `THEMES` in `tools/build-splash.mjs`, then run that; the deploy's file check in `static.yml`.
+`themes.test.mjs` fails until all of them agree, and measures contrast and colour distance.

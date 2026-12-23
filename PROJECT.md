@@ -56,7 +56,7 @@ accounts and no server-side plaintext.
 | Backend (optional) | Cloudflare Worker + KV + 1-min cron + dependency-free Web Push (RFC 8291/8292 implemented by hand in `backend/webpush.js`) | Free tier covers everything; iOS app-closed push is impossible from a static site. Deployed manually with `wrangler`, never by CI. |
 | Deploy | GitHub Pages via `.github/workflows/static.yml`, staging an **explicit allowlist** of runtime files into `_site/` | The workflow used to upload the whole repo, which once published a real secret. The allowlist + two guards (missing-asset, secret-leak) are the fix. |
 | Tests | Zero-framework Node scripts (`backend/test/*.test.mjs`) + headless-Chrome CDP smoke harnesses (`backend/test/verify-*.mjs`) | No test runner to install; harnesses spawn a local HTTP server + real Chrome and mock Yahoo at the proxy layer. |
-| Styling | Single `styles.css` (~4,100 lines), CSS custom properties, `:root[data-theme="light"]` overrides, iPhone safe-area handling | Dark theme default; light theme + home-screen icon variant switchable in Settings. |
+| Styling | Single `styles.css` (~4,100 lines), CSS custom properties, `:root[data-theme="light"]` overrides, iPhone safe-area handling | Dark theme default; Light, Shrine Vermilion, Kyoto Moss and the home-screen icon variant switchable in Settings. |
 
 ## 3. Architecture
 

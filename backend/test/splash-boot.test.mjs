@@ -132,7 +132,7 @@ test('index.html, <LoadingScreen> and LoadMark draw the same loader', () => {
 });
 
 test('splash theming follows data-theme, not the OS', () => {
-  const block = stylesSrc.slice(stylesSrc.indexOf('--pb-bg'));
+  const block = stylesSrc.slice(stylesSrc.indexOf('{ --pb-bg'));
   const scope = block.slice(0, block.indexOf('.pb-loader'));
   assert.match(scope, /:root\[data-theme="light"\]/,
     'the splash light palette must key off :root[data-theme="light"]');
@@ -245,7 +245,7 @@ test('every device in the splash pack has a matching startup-image link', () => 
 });
 
 test('every referenced launch image exists at its exact declared size', () => {
-  for (const theme of ['dark', 'light']) {
+  for (const theme of Object.keys(THEMES)) {
     for (const d of DEVICES) {
       const rel = join('brand', 'splash', fileFor(theme, d));
       const file = join(ROOT, rel);
@@ -267,7 +267,7 @@ test('launch-image fill colours match the loader background they hand off to', (
   // The whole point of the pack is that the launch image and the loader's first
   // painted frame are the SAME colour. If --pb-bg is retuned and these are not,
   // the white flash is merely traded for a coloured one.
-  const block = stylesSrc.slice(stylesSrc.indexOf('--pb-bg'));
+  const block = stylesSrc.slice(stylesSrc.indexOf('{ --pb-bg'));
   const scope = block.slice(0, block.indexOf('.pb-loader'));
   const darkCss = scope.match(/--pb-bg:\s*(#[0-9A-Fa-f]{6})/)[1].toLowerCase();
   const lightCss = scope.slice(scope.indexOf('data-theme="light"'))

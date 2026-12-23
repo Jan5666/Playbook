@@ -1,0 +1,108 @@
+// The colour themes (Shrine Vermilion, Kyoto Moss). A theme lives in five places: its colours in
+// styles.css, its name and preview in APP_THEMES (pb-content.js), the list index.html needs before
+// any script has loaded, the iOS launch images, and the deploy. Miss one and nothing goes red: the
+// app opens in the wrong colour, or flashes on the way in. This holds them together, and measures
+// what the eye would argue about: is it readable, and can the accent be taken for a gain or a loss?
+// Run: node backend/test/themes.test.mjs
+import { readFileSync, existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { THEMES as SPLASH, DEVICES, fileFor } from '../../tools/build-splash.mjs';
+const { APP_THEMES, appTheme } = createRequire(import.meta.url)('../../pb-content.js');
+const at = f => new URL('../../' + f, import.meta.url), read = f => readFileSync(at(f), 'utf8');
+const css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, ''), index = read('index.html');
+const views = read('pb-views.js'), modals = read('pb-modals.js'), app = read('app.js');
+let bad = 0;
+const ok = (name, pass, got) => { console.log((pass ? 'ok   ' : 'FAIL ') + name + (pass ? '' : '  got ' + JSON.stringify(got))); if (!pass) bad++; };
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+const tokens = sel => {
+  const out = {};
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (m[1].split(',').some(s => s.trim() === sel))
+    for (const t of m[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) out[t[1]] = t[2].trim();
+  return out;
+};
+const base = tokens(':root'), light = { ...base, ...tokens(':root[data-theme="light"]') };
+const own = t => tokens(`:root[data-theme="dark"][data-palette="${t.palette}"]`);
+const all = t => t.palette ? { ...base, ...own(t) } : t.key === 'light' ? light : base;
+const mine = APP_THEMES.filter(t => t.palette);
+
+// ── The pictures the two themes came from ──
+const PICTURES = { shrine: ['#1C1A1A', '#802A19', '#585556', '#D85510', '#A5AAAF'], moss: ['#05120F', '#475838', '#8F904A', '#C4C4A9', '#E7E5DE'] };
+ok('four themes: the two there were, and two more', same(APP_THEMES.map(t => t.key), 'light,dark,shrine,moss'), APP_THEMES.map(t => t.key));
+for (const [key, five] of Object.entries(PICTURES)) {
+  const t = appTheme(key), used = Object.values(own(t)).join(' ').toLowerCase();
+  ok(`${key}: all five colours of the picture are in the theme, exactly`, five.every(c => used.includes(c.toLowerCase())), five.filter(c => !used.includes(c.toLowerCase())));
+  ok(`${key}: and they are the strip in Settings`, same(t.colors, five), t.colors);
+}
+ok('the accents are the pictures\' own', same(own(appTheme('shrine')).blue, '#D85510') && same(own(appTheme('moss')).blue, '#8F904A'));
+
+// ── One theme, five places ──
+const bars = Object.fromEntries([...index.match(/var THEME_BAR = \{([^}]*)\}/)[1].matchAll(/(\w+): '(#\w{6})'/g)].map(m => [m[1], m[2]]));
+ok('index.html knows the same themes and page colours', APP_THEMES.every(t => same(bars[t.key], t.bar)) && Object.keys(bars).length === APP_THEMES.length, bars);
+const swap = index.match(/href\.replace\(\/\\\/\(\?:([\w|]+)\)-\/, want\)/);
+ok('index.html can leave every theme\'s launch image again', swap && APP_THEMES.every(t => swap[1].split('|').includes(t.key)), swap && swap[1]);
+for (const t of APP_THEMES) {
+  const c = all(t), rgb = '#' + (SPLASH[t.key] || []).map(v => v.toString(16).padStart(2, '0')).join('');
+  ok(`${t.key}: the launch image is the colour the loader opens in`, same(rgb, c['pb-bg']), [rgb, c['pb-bg']]);
+  ok(`${t.key}: every launch image is there`, DEVICES.every(d => existsSync(at('brand/splash/' + fileFor(t.key, d)))));
+  ok(`${t.key}: the preview in Settings shows the real colours`, same([t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]),
+    [[t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]]);
+}
+for (const t of mine) ok(`${t.key}: opens on its own page colour, with no step in it`, same(own(t).bg, t.bar) && same(own(t)['pb-bg'], t.bar));
+ok('the deploy checks for the new launch images', mine.every(t => read('.github/workflows/static.yml').includes(`brand/splash/${t.key}-393x852@3x.png`)));
+ok('a theme this version does not know is Dark', appTheme('sakura').key === 'dark' && appTheme(undefined).key === 'dark' && /if \(!THEME_BAR\[uiTheme\]\) uiTheme = 'dark';/.test(index));
+ok('a colour theme is Dark underneath, so every dark rule still applies', mine.every(t => t.mode === 'dark') && /dataset\.theme = mode;/.test(app) && /uiTheme === 'light' \? 'light' : 'dark';/.test(index));
+ok('going back to Light or Dark takes the colours off again', /if \(palette\) document\.documentElement\.dataset\.palette = palette;\s+else delete document\.documentElement\.dataset\.palette;/.test(app));
+
+// ── Nothing left behind in the old colours ──
+const [a, b] = mine.map(t => Object.keys(own(t)).sort().join());
+ok('both themes set the same colours', a === b);
+const code = css + views + modals + app;
+ok('and every one of them is used', Object.keys(own(mine[0])).every(k => code.includes(`var(--${k}`)), Object.keys(own(mine[0])).filter(k => !code.includes(`var(--${k}`)));
+const roots = Object.keys(base).filter(k => /^#/.test(base[k]) && !own(mine[0])[k]);
+ok('no plain colour of Dark shows through', roots.length === 0, roots);
+const onAccent = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => /background: (var\(--blue\)|linear-gradient\(135deg, var\(--blue\))/.test(m[2]) && /(?<![-\w])color: (#fff|white)/.test(m[2])).map(m => m[1].trim());
+ok('text on the accent is --on-accent, never plain white (moss needs dark)', onAccent.length === 0, onAccent);
+ok('the accent as text is --accent-ink: the fill itself is too dark to read', !/(?<![-\w])color: var\(--blue\)/.test(css));
+
+// ── Readable (WCAG AA) ──
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const lin = h => hex(h).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const lum = h => lin(h).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (x, y) => { const [p, q] = [lum(x), lum(y)].sort((m, n) => n - m); return (p + 0.05) / (q + 0.05); };
+// How far apart two colours look (OKLab, x100). 2 is a difference you can just see.
+const lab = h => { const [r, g, b] = lin(h), [l, m, s] = [[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]].map(k => Math.cbrt(k[0] * r + k[1] * g + k[2] * b));
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
+const apart = (x, y) => { const p = lab(x), q = lab(y); return 100 * Math.hypot(...p.map((v, i) => v - q[i])); };
+for (const t of mine) {
+  const c = own(t), low = [];
+  for (const fg of ['text', 'text-muted', 'text-dim', 'accent-ink', 'link', 'emerald', 'rose', 'warn', 'purple'])
+    for (const on of ['bg', 'bg-raised', 'bg-elev', 'menu']) { const r = ratio(c[fg], c[on]); if (r < 4.5) low.push(`${fg} on ${on} ${r.toFixed(2)}`); }
+  ok(`${t.key}: all text is at least 4.5:1 on every surface`, low.length === 0, low);
+  const hero = c.hero.match(/#\w{6}/g)[0]; // its brightest point, which sits just above the card
+  ok(`${t.key}: also on the tinted total at the top`, ['text', 'text-dim', 'emerald', 'rose'].every(k => ratio(c[k], hero) >= 4.2), ['text', 'emerald', 'rose', 'text-dim'].map(k => ratio(c[k], hero).toFixed(2)));
+  ok(`${t.key}: white on the day chips is at least 4.5:1`, ['fill-up', 'fill-down'].every(k => ratio('#ffffff', c[k]) >= 4.5), ['fill-up', 'fill-down'].map(k => ratio('#ffffff', c[k])));
+  // White on vermilion is 4.0. The exact colour was asked for, and Dark's own blue button is 3.7.
+  ok(`${t.key}: a filled button reads better than Dark's`, ratio(c['on-accent'], c.blue) >= 4, ratio(c['on-accent'], c.blue));
+  const near = [['blue', 'rose'], ['blue', 'emerald'], ['blue', 'amber'], ['accent-ink', 'rose'], ['accent-ink', 'emerald'], ['rose', 'emerald'], ['rose', 'amber']].map(([x, y]) => [x + '/' + y, +apart(c[x], c[y]).toFixed(1)]);
+  ok(`${t.key}: the accent is not mistaken for a gain, a loss or a warning`, near.every(([, d]) => d >= 11), near);
+}
+
+// ── The donut and the heatmap, drawn by script ──
+const donut = views.slice(views.indexOf('function _donutHexToRgb('), views.indexOf('const DONUT_OTHER_COLOR'));
+const colours = new Function(donut + '\nreturn donutPaletteColors;')();
+ok('Light and Dark keep the donut they had', !APP_THEMES.some(t => !t.palette && (t.donut || t.heat)) && same(colours('spectrum', 3), '#3b82f6,#10b981,#f43f5e') && same(colours('indigo', 1), '#6E6EF0'), colours('spectrum', 3));
+for (const t of mine) for (const scale of ['spectrum', 'indigo']) {
+  const wrong = [1, 2, 7, 12, 20].filter(n => { const got = colours(scale, n, t.donut); return got.length !== n || new Set(got).size !== n || (n === 1 && !same(got[0], t.accent)); });
+  ok(`${t.key}: ${scale} gives every holding its own colour, and a lone one the accent`, wrong.length === 0, wrong);
+}
+for (const t of mine) ok(`${t.key}: donut neighbours differ clearly`, t.donut.hues.every((h, i, l) => i === 0 || apart(h, l[i - 1]) >= 12));
+const heat = new Function(views.slice(views.indexOf('function heatColor('), views.indexOf('function squarify(')) + '\nreturn heatColor;')();
+const tile = s => '#' + s.match(/\d+/g).map(v => (+v).toString(16).padStart(2, '0')).join('');
+ok('Dark keeps its heatmap', heat(3, false).bg === 'rgb(22, 163, 74)' && heat(-3, false).bg === 'rgb(220, 38, 38)');
+for (const t of mine) {
+  const [up, down] = [3, -3].map(v => tile(heat(v, false, t.heat).bg));
+  ok(`${t.key}: heatmap tiles are this theme's green and red, and white reads on them`, apart(up, own(t)['fill-up']) < 10 && apart(down, own(t)['fill-down']) < 4 && ratio('#ffffff', up) >= 3.5 && ratio('#ffffff', down) >= 3.5, [up, down, ratio('#ffffff', up)]);
+}
+if (bad) { console.log(bad + ' failed'); process.exit(1); }
+console.log('all theme checks passed');

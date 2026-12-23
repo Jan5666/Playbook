@@ -60,7 +60,7 @@
      per geometry. Regenerate with `node tools/build-splash.mjs`, which owns
      this list; splash-boot.test.mjs asserts the two stay in sync.
 
-     hrefs ship dark and are rewritten to -light below for a light-theme user. -->
+     hrefs ship dark and are rewritten below to the theme the user picked. -->
 <link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./brand/splash/dark-320x568@2x.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./brand/splash/dark-375x667@2x.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./brand/splash/dark-414x736@3x.png">
@@ -104,14 +104,21 @@
     // what makes the NEXT launch open in the right colour - a theme switch costs
     // one launch of lag and then self-corrects. app.js calls this too, so a
     // switch made in Settings is picked up without waiting for a reload.
+    // It also colours the browser's own bar, where there is one.
+    // Every theme and its page colour. The full list is APP_THEMES in pb-content.js,
+    // which has not loaded yet here; themes.test.mjs holds the two together.
+    var THEME_BAR = { light: '#F4F4F2', dark: '#09090b', shrine: '#121010', moss: '#05120F' };
     function applySplashTheme(theme) {
-      var want = theme === 'light' ? '/light-' : '/dark-';
+      if (!THEME_BAR[theme]) theme = 'dark';
+      var want = '/' + theme + '-';
       var links = document.querySelectorAll('link[rel="apple-touch-startup-image"]');
       for (var i = 0; i < links.length; i++) {
         var href = links[i].getAttribute('href') || '';
-        var next = href.replace(/\/(?:dark|light)-/, want);
+        var next = href.replace(/\/(?:light|dark|shrine|moss)-/, want);
         if (next !== href) links[i].setAttribute('href', next);
       }
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', THEME_BAR[theme]);
     }
     window.applySplashTheme = applySplashTheme;
     var stored = 'dark';
@@ -125,11 +132,11 @@
     // above this key does NOT gain a second writer.
     var uiTheme = 'dark';
     try { var t = localStorage.getItem('pb.theme.v2'); if (t) uiTheme = JSON.parse(t); } catch (e) {}
-    uiTheme = uiTheme === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = uiTheme;
+    if (!THEME_BAR[uiTheme]) uiTheme = 'dark';
+    // The colour themes are Dark with their own colours laid over it (styles.css).
+    document.documentElement.dataset.theme = uiTheme === 'light' ? 'light' : 'dark';
+    if (uiTheme !== 'light' && uiTheme !== 'dark') document.documentElement.dataset.palette = uiTheme;
     applySplashTheme(uiTheme);
-    var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', uiTheme === 'light' ? '#F4F4F2' : '#09090b');
   })();
 </script>
 

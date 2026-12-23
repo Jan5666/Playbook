@@ -31,6 +31,7 @@
   const yahooSymbol = PBCore.yahooSymbol; // PBCore global (price-feed diagnostics)
   const fmtAgo = PBCore.fmtAgo; // PBCore global (price-feed diagnostics)
   const DISPLAY_CURRENCIES = PBContent.DISPLAY_CURRENCIES; // PBContent global
+  const APP_THEMES = PBContent.APP_THEMES, appTheme = PBContent.appTheme; // PBContent global
   const MARKETS = PBContent.MARKETS; // PBContent global
   const RIBBON_CATALOG = PBContent.RIBBON_CATALOG; // PBContent global
   const SECTOR_ETF = PBContent.SECTOR_ETF; // PBContent global (sector -> SPDR ETF map)
@@ -1235,6 +1236,22 @@ function diagnosticsRows(d, cacheName) {
   return rows;
 }
 
+// One theme, drawn small: a card with a total and its graph, over the theme's five colours.
+function ThemePreview({ t }) {
+  const h = React.createElement;
+  const line = "M14 54 C22 52 26 46 34 47 S48 55 58 49 S74 35 84 38 S102 41 112 31 S130 25 138 22";
+  return h("svg", { className: "theme-choice-preview", viewBox: "0 0 152 96", "aria-hidden": "true" },
+    h("rect", { width: 152, height: 96, fill: t.page }),
+    h("rect", { x: 8.5, y: 8.5, width: 135, height: 55, rx: 7, fill: t.card, stroke: t.line }),
+    h("rect", { x: 16, y: 16, width: 26, height: 3, rx: 1.5, fill: t.dim }),
+    h("rect", { x: 16, y: 23, width: 44, height: 7, rx: 2, fill: t.text }),
+    h("rect", { x: 16, y: 34, width: 22, height: 4, rx: 2, fill: t.up }),
+    h("path", { d: line + " V63 H14 Z", fill: t.accent, opacity: 0.16 }),
+    h("path", { d: line, fill: "none", stroke: t.accent, strokeWidth: 2.2, strokeLinecap: "round" }),
+    h("svg", { x: 8, y: 71, width: 136, height: 17, viewBox: "0 0 136 17" },
+      t.colors.map((c, i) => h("rect", { key: c, x: i * 27.2, width: 27.3, height: 17, fill: c })),
+      h("rect", { x: 0.5, y: 0.5, width: 135, height: 16, fill: "none", stroke: t.line })));
+}
 function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                         positions, contributions, onExport, onExportHoldings, onImport, cloudBackup, onDeleteHoldings,
                         tabOrder, hiddenTabs,
@@ -1250,7 +1267,8 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const pushBackend = PBStore.useSetting('pushBackend');
   const priceServer = PBStore.useSetting('priceServer');
   const iconTheme = PBStore.useSetting('iconTheme');
-  const theme = PBStore.useSetting('theme');
+  const theme = appTheme(PBStore.useSetting('theme'));
+  const ownDonut = theme.donut && theme.donut.name;
   const donutPalette = PBStore.useSetting('donutPalette');
   const donutTopN = PBStore.useSetting('donutTopN');
   const previewMode = PBStore.useSetting('previewMode');
@@ -1538,27 +1556,19 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             "Preview is on — a \"Preview\" pill shows in the header. Alerts pause while it's on.")
         ),
         activeSection === 'appearance' && React.createElement("div", { className: "settings-section" },
-          React.createElement("div", { className: "settings-row mb-3" },
-            React.createElement("div", { className: "settings-row-label" },
-              React.createElement("div", { className: "settings-row-title" }, "Theme"),
-              React.createElement("div", { className: "settings-row-desc" }, "Light or dark appearance for the app")
-            ),
-            React.createElement("div", { className: "seg-toggle", style: { flex: '0 0 auto', minWidth: 168 } },
-              React.createElement("button", {
+          React.createElement("div", { className: "settings-section-title" }, "Theme"),
+          React.createElement("div", { className: "icon-choice-grid mb-3" },
+            APP_THEMES.map(t => React.createElement("button", {
+                key: t.key,
                 type: "button",
-                className: "seg-opt" + (theme === 'light' ? " active" : ""),
-                style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 },
-                onClick: () => PBStore.setSetting('theme', 'light'),
-                "aria-pressed": theme === 'light'
-              }, React.createElement(Icon, { name: "sun", size: 14 }), "Light"),
-              React.createElement("button", {
-                type: "button",
-                className: "seg-opt" + (theme !== 'light' ? " active" : ""),
-                style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 },
-                onClick: () => PBStore.setSetting('theme', 'dark'),
-                "aria-pressed": theme !== 'light'
-              }, React.createElement(Icon, { name: "moon", size: 14 }), "Dark")
-            )
+                className: "icon-choice theme-choice" + (t === theme ? " active" : ""),
+                onClick: () => PBStore.setSetting('theme', t.key),
+                "aria-pressed": t === theme
+              },
+              React.createElement(ThemePreview, { t }),
+              React.createElement("span", { className: "icon-choice-label" }, t.label),
+              t === theme && React.createElement("span", { className: "icon-choice-check" },
+                React.createElement(Icon, { name: "check", size: 13 }))))
           ),
           React.createElement("div", { className: "settings-section-title mb-1" }, "Home-screen icon"),
           React.createElement("div", { className: "settings-row-desc mb-3" },
@@ -1594,7 +1604,8 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
               React.createElement("div", { className: "settings-row-title" }, "Colour scale"),
               React.createElement("div", { className: "settings-row-desc" },
                 (donutPalette === 'indigo')
-                  ? "Indigo — the brand's periwinkle→blue gradient, a distinct shade per holding."
+                  ? (ownDonut ? ownDonut + " — this theme's own colours, a distinct shade per holding."
+                    : "Indigo — the brand's periwinkle→blue gradient, a distinct shade per holding.")
                   : "Spectrum — a distinct colour per holding across the full palette.")
             ),
             React.createElement("div", { className: "seg-toggle", style: { flex: '0 0 auto', minWidth: 168 } },
@@ -1609,7 +1620,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                 className: "seg-opt" + (donutPalette === 'indigo' ? " active" : ""),
                 onClick: () => PBStore.setSetting('donutPalette', 'indigo'),
                 "aria-pressed": donutPalette === 'indigo'
-              }, "Indigo")
+              }, ownDonut || "Indigo")
             )
           ),
           React.createElement("div", { className: "settings-row", style: { marginTop: 14 } },
@@ -2206,7 +2217,7 @@ function priceChartPlot(rawPoints, quote, range) {
     : (baseline != null ? (last - baseline) / baseline * 100
     : (first > 0 ? (last - first) / first * 100 : 0));
   const up = retPct >= 0;
-  const color = up ? '#10b981' : '#f43f5e';
+  const color = up ? 'var(--chart-up, #10b981)' : 'var(--chart-down, #f43f5e)';
   // The spot on the line at `x`, between two prices if need be, and the price nearest to it.
   const at = x => {
     const f = Math.max(0, Math.min(1, (x - PL) / chartW)) * (points.length - 1), lo = Math.min(points.length - 2, Math.floor(f));
@@ -2239,7 +2250,7 @@ const PriceLines = React.memo(function PriceLines({ plot }) {
       }),
       baseline != null && React.createElement("line", {
         x1: PL, y1: yFor(baseline), x2: W - PR, y2: yFor(baseline),
-        stroke: "#a1a1aa", strokeWidth: 0.5, strokeDasharray: "3,3", strokeOpacity: 0.6,
+        stroke: "var(--chart-rule, #a1a1aa)", strokeWidth: 0.5, strokeDasharray: "3,3", strokeOpacity: 0.6,
         vectorEffect: "non-scaling-stroke"
       }),
       hasPre && React.createElement("line", {
@@ -2347,7 +2358,7 @@ function PriceChart(_refChart) {
   // is on them at the far left, its right edge at the far right.
   const fx = marks.length ? marks.reduce((n, m) => n + m.x, 0) / marks.length / W : 0;
   const readoutAt = { left: `${fx * 100}%`, transform: `translateX(${-fx * 100}%)`, ...(held && held.low ? { top: 'auto', bottom: 0 } : { top: 0, bottom: 'auto' }) };
-  const selColor = selData && selData.up ? '#10b981' : '#f43f5e';
+  const selColor = selData && selData.up ? 'var(--chart-up, #10b981)' : 'var(--chart-down, #f43f5e)';
   const fmtSpan = (t0, t1) => {
     const d0 = new Date(t0), d1 = new Date(t1);
     const ms = Math.max(0, t1 - t0);
@@ -2379,7 +2390,7 @@ function PriceChart(_refChart) {
       React.createElement("svg", { className: "chart-marks", width: "100%", height: H, "aria-hidden": true },
         selData && React.createElement("rect", { x: pc(marks[0].x), y: PT, width: pc(marks[1].x - marks[0].x), height: plot.chartH, fill: selColor, fillOpacity: 0.12 }),
         marks.map((m, n) => React.createElement("g", { key: n },
-          React.createElement("line", { x1: pc(m.x), y1: PT, x2: pc(m.x), y2: H - PB, stroke: "#a1a1aa", strokeWidth: 1, strokeDasharray: "3,2", strokeOpacity: 0.9 }),
+          React.createElement("line", { x1: pc(m.x), y1: PT, x2: pc(m.x), y2: H - PB, stroke: "var(--chart-rule, #a1a1aa)", strokeWidth: 1, strokeDasharray: "3,2", strokeOpacity: 0.9 }),
           React.createElement("circle", { cx: pc(m.x), cy: m.y, r: 5, fill: selData ? selColor : color, style: { stroke: 'var(--bg-raised)' }, strokeWidth: 2 })))
       ),
       hoverIdx != null && React.createElement("div", { className: "chart-tooltip", style: readoutAt },
