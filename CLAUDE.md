@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (81)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (82)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v165`), or installed PWAs serve stale assets offline.
+`playbook-shell-v166`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -794,6 +794,11 @@ Adding a **new runtime file** additionally requires ALL of:
 - **A logo is looked up with the NAME too: `logoFor(ticker, market, name)`** (`LogoMark` takes `name`). It is how a unit trust or a brand-new ETF gets
   its fund house's mark, so a new screen must pass it. The list is packed (`LOGO_PACK` in pb-content.js, written by `tools/build-logos.mjs`): never
   edit it by hand. A coin can be stored under Yahoo's numbered code (`TAO22974`): give it a line in `CANONICAL_ART`. Look at every new picture yourself: a wrong company's logo passes most checks. `logo-funds.test.mjs`, LOGOS_STATUS.md Rev 6.
+- **Two colour themes, Shrine Vermilion and Kyoto Moss, are Dark plus `data-palette` on `<html>`** (`pb.theme.v2` = `shrine` / `moss`). Never test for a
+  theme by name, and never write a colour into a rule: use the tokens at the top of styles.css, by role. `--blue` is the accent as a FILL, whatever its colour;
+  as text it is `--accent-ink`, and text on it is `--on-accent` (dark in Moss). The day chips are `--fill-up` / `--fill-down`. A new token with a plain colour in
+  Dark needs a value in both themes. Colours drawn by script (donut, heatmap) are in `APP_THEMES` (pb-content.js). Vermilion is near a loss and moss near
+  a gain, so both themes move those two away from it. `themes.test.mjs` measures it; rules: `docs/superpowers/specs/2026-12-23-colour-themes-design.md`.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

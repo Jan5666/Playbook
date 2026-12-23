@@ -29,11 +29,11 @@ ok('everything you tap is at least 44px tall to a finger', Object.values(taps).e
 ok('the date is our own text: iOS draws its date box differently', /opacity: 0;[^}]*font-size: 16px/.test((rules.find(r => r.sel === '.growth-date input') || {}).body || '') && /React\.createElement\("b", null, custom\[key\]/.test(views));
 ok('the old one-off controls are gone', !/growth-pill|growth-currency-row|growth-end|growth-contrib-total|growth-mode|sales-edit|growth-foot/.test(views + css));
 
-const theme = t => Object.fromEntries([...rules.find(r => r.sel.includes(`[data-theme="${t}"]`) && /--bg:/.test(r.body)).body.matchAll(/--([\w-]+): (#[0-9a-f]{6})/gi)].map(m => [m[1], m[2]]));
+const theme = t => Object.fromEntries([...rules.find(r => (r.sel.includes(`[data-theme="${t}"]`) || r.sel.includes(`[data-palette="${t}"]`)) && /--bg:/.test(r.body)).body.matchAll(/--([\w-]+): (#[0-9a-f]{6})/gi)].map(m => [m[1], m[2]]));
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const lum = c => c.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-for (const t of ['dark', 'light']) {
+for (const t of ['dark', 'light', 'shrine', 'moss']) {
   const c = { ...theme('dark'), ...theme(t) };
   for (const [fg, on] of [['text-muted', 'bg-raised'], ['text-muted', 'bg-elev'], ['link', 'bg-raised'], ['link', 'bg'], ['warn', 'bg-raised'], ['warn', 'bg-elev'], ['link', 'bg-elev']]) {
     const r = ratio(rgb(c[fg]), rgb(c[on]));

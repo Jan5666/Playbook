@@ -51,6 +51,7 @@ jobs:
                    manifest.json manifest-light.json \
                    brand/favicon.svg brand/apple-touch-icon.png brand/icon-192.png \
                    brand/splash/dark-393x852@3x.png brand/splash/light-393x852@3x.png \
+                   brand/splash/shrine-393x852@3x.png brand/splash/moss-393x852@3x.png \
                    logos/CRYPTO-AAVE.png; do
             if [ ! -e "_site/$f" ]; then echo "::error::missing runtime asset $f"; missing=1; fi
           done

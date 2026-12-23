@@ -196,6 +196,38 @@ const MARKETS = [
   { value: 'AMS', label: 'AMS', country: 'Netherlands', exchange: 'Euronext Amsterdam' },
   { value: 'CRYPTO', label: 'Crypto', country: 'Crypto', exchange: 'Spot \u00b7 24/7' },
 ];
+// The app's themes, in the order Settings shows them. `colors` is the five-colour strip
+// under each preview; the two colour themes are named after, and use, the palettes Jan
+// picked (23 Dec 2026). The colours themselves are CSS: styles.css, "Colour themes".
+//   palette  data-palette on <html>; missing for plain Light and Dark
+//   donut    the Allocation donut in this theme: `ramp` is the one-family scale (stored as
+//            'indigo'), `hues` the distinct one ('spectrum'), `other` the grouped rest
+//   heat     the heatmap's tiles, [near 0%, at 3% and beyond]: this theme's gain and loss
+const APP_THEMES = [
+  { key: 'light', label: 'Light', mode: 'light', bar: '#F4F4F2',
+    page: '#fafafa', card: '#ffffff', line: '#e4e4e7', text: '#09090b', dim: '#a1a1aa', accent: '#6E6EF0', up: '#059669',
+    colors: ['#ffffff', '#e4e4e7', '#2563eb', '#5A5AD0', '#09090b'] },
+  { key: 'dark', label: 'Dark', mode: 'dark', bar: '#09090b',
+    page: '#09090b', card: '#18181b', line: '#27272a', text: '#fafafa', dim: '#71717a', accent: '#6E6EF0', up: '#10b981',
+    colors: ['#09090b', '#3f3f46', '#3b82f6', '#6E6EF0', '#fafafa'] },
+  { key: 'shrine', label: 'Shrine Vermilion', mode: 'dark', palette: 'shrine', bar: '#121010',
+    page: '#121010', card: '#1c1a1a', line: '#302b2a', text: '#f6f3f1', dim: '#918e8e', accent: '#d85510', up: '#2bb88a',
+    colors: ['#1C1A1A', '#802A19', '#585556', '#D85510', '#A5AAAF'],
+    donut: { name: 'Vermilion', other: '#3d3736',
+      ramp: ['#F2A36B', '#D85510', '#A63A1B', '#802A19', '#585556', '#A5AAAF'],
+      hues: ['#D85510', '#A5AAAF', '#9A3420', '#E8B84A', '#4F8F8A', '#F2A36B', '#7A6A8E', '#C9C2B8', '#B5472F', '#7C90C4', '#A8813A', '#D98C86'] },
+    heat: { up: [[33, 58, 48], [30, 146, 106]], down: [[64, 34, 40], [194, 45, 80]] } },
+  { key: 'moss', label: 'Kyoto Moss', mode: 'dark', palette: 'moss', bar: '#05120F',
+    page: '#05120f', card: '#0d1d18', line: '#1b2e27', text: '#e7e5de', dim: '#879383', accent: '#8f904a', up: '#35c191',
+    colors: ['#05120F', '#475838', '#8F904A', '#C4C4A9', '#E7E5DE'],
+    donut: { name: 'Moss', other: '#26392f',
+      ramp: ['#C4C4A9', '#8F904A', '#6B7441', '#475838', '#2F5546', '#5E8C78'],
+      hues: ['#8F904A', '#C4C4A9', '#4F7A4E', '#D9A05B', '#4C9486', '#E7E5DE', '#B06A4F', '#7C9AAE', '#C9C65E', '#8B7BA5', '#56683F', '#CF9AA0'] },
+    heat: { up: [[20, 54, 43], [29, 142, 103]], down: [[62, 36, 42], [188, 63, 85]] } },
+];
+// A theme nobody knows (from a newer version's backup, say) is Dark.
+const appTheme = key => APP_THEMES.find(t => t.key === key) || APP_THEMES[1];
+
 const DISPLAY_CURRENCIES = [
   { code: 'USD', sym: '$',  label: 'US Dollar' },
   { code: 'ZAR', sym: 'R',  label: 'South African Rand' },
@@ -4629,6 +4661,6 @@ function logoFor(ticker, market, name) {
   return hit && hit.f ? hit : houseFor(String(ticker), market, name) || hit;
 }
 
-return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, get LOGO_MANIFEST() { return logoIndex(); }, logoFor,
+return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, APP_THEMES, appTheme, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, get LOGO_MANIFEST() { return logoIndex(); }, logoFor,
   SPLIT_SECTORS, FUND_SPLITS, FUND_TICKERS, FUND_NAME_SKIP, FUND_NAME_NEAR, FUND_NAME_RULES };
 });

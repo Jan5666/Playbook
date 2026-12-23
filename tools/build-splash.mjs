@@ -25,10 +25,10 @@
 // the page's first painted frame are the same colour, so the seam is invisible
 // and the loader simply fades up out of it.
 //
-// Two themes because the app's theme is its own setting (pb.theme.v2), not the
-// OS's, so a media query cannot pick for us. index.html ships the dark hrefs and
-// its pre-paint script rewrites them to -light for a light-theme user, exactly
-// the way it already swaps the apple-touch-icon.
+// One set per theme because the app's theme is its own setting (pb.theme.v2), not
+// the OS's, so a media query cannot pick for us. index.html ships the dark hrefs
+// and its pre-paint script rewrites them to the theme the user picked, exactly the
+// way it already swaps the apple-touch-icon.
 import { writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +40,7 @@ const DRY = process.argv.includes('--dry-run');
 
 // Must track --pb-bg in styles.css (the .pb-loader block). splash-boot.test.mjs
 // asserts these two literals still match that stylesheet.
-export const THEMES = { dark: [0x07, 0x07, 0x09], light: [0xF4, 0xF4, 0xF2] };
+export const THEMES = { dark: [0x07, 0x07, 0x09], light: [0xF4, 0xF4, 0xF2], shrine: [0x12, 0x10, 0x10], moss: [0x05, 0x12, 0x0F] };
 
 // Portrait launch geometry, CSS px + device-pixel-ratio. The manifest locks the
 // app to portrait, so portrait images are the only ones iOS will ask for.

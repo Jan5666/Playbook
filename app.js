@@ -3363,17 +3363,15 @@ function reconcileTabOrder(stored) {
   return [...known, ...missing];
 }
 // Brand mark — the indigo "Ascent" rising bars, shown left of the wordmark.
-// Inlined (not <img src="mark.svg">) so the muted bar recolors with the UI
-// theme: #3A3A52 on dark, #C9CBDB on light (per brand/icon-light.svg).
-function BrandMark({ theme }) {
-  const muted = theme === 'light' ? '#C9CBDB' : '#3A3A52';
+// Inlined (not <img src="mark.svg">) so the bars take each theme's colours: --logo-1..3.
+function BrandMark() {
   return React.createElement("svg", {
     className: "brand-mark", width: 28, height: 28, viewBox: "0 0 120 120",
     "aria-hidden": "true", focusable: "false"
   },
-    React.createElement("rect", { x: 14, y: 74, width: 18, height: 32, rx: 6, fill: muted }),
-    React.createElement("rect", { x: 42, y: 46, width: 18, height: 60, rx: 6, fill: "#5A5AD0" }),
-    React.createElement("rect", { x: 70, y: 20, width: 18, height: 86, rx: 6, fill: "#6E6EF0" })
+    React.createElement("rect", { x: 14, y: 74, width: 18, height: 32, rx: 6, fill: "var(--logo-1)" }),
+    React.createElement("rect", { x: 42, y: 46, width: 18, height: 60, rx: 6, fill: "var(--logo-2)" }),
+    React.createElement("rect", { x: 70, y: 20, width: 18, height: 86, rx: 6, fill: "var(--logo-3)" })
   );
 }
 // Startup loading screen — the branded `.pb-loader` (bars + wordmark) shown over
@@ -3566,7 +3564,10 @@ function App() {
     if (previewLoadError > 0) { const m = describeOutcome({ code: 'preview-load-failed' }); if (m) toast(m); }
   }, [previewLoadError]);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const { mode, palette } = PBContent.appTheme(theme);
+    document.documentElement.dataset.theme = mode;
+    if (palette) document.documentElement.dataset.palette = palette;
+    else delete document.documentElement.dataset.palette;
     // Keep the iOS launch images on the same theme as the loader they hand off
     // to (defined in index.html; absent in the verify-*.mjs harness shells).
     if (typeof window.applySplashTheme === 'function') window.applySplashTheme(theme);
@@ -4137,9 +4138,7 @@ function App() {
     className: "header-inner"
   }, React.createElement("div", {
     className: "brand"
-  }, React.createElement(BrandMark, {
-    theme: theme
-  }), React.createElement("div", {
+  }, React.createElement(BrandMark, null), React.createElement("div", {
     className: "brand-title"
   }, "Playbook"), previewMode && React.createElement("span", {
     className: "preview-badge"
