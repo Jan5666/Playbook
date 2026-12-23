@@ -4514,7 +4514,7 @@ function Hero(_ref4) {
     const has = !!quote;
     const up = has && quote.changePct >= 0;
     const colorUp = cat.invertColor ? !up : up;
-    const valStr = !has ? '—'
+    const valStr = !has ? React.createElement(PBViews.PriceWait)
       : (cat.unit ? fmtIndicator(cat, quote.price)
                   : quote.price.toLocaleString('en-US', { minimumFractionDigits: cat.decimals, maximumFractionDigits: cat.decimals }));
     return React.createElement("div", {
@@ -4646,8 +4646,8 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     currency
   } = _ref5;
   if (!quote) return React.createElement("span", {
-    className: "mono text-dim"
-  }, "\u2014");
+    className: "mono text-dim price-wait" + (size === 'xl' ? " xl" : "")
+  }, React.createElement(PBViews.PriceWait));
   // A Morningstar unit-trust NAV with no ClosePriceDate deliberately carries
   // changePct: null. Calling .toFixed on it threw out of DetailModal (which has no
   // ModalBoundary) and took the whole app to the root error screen.
@@ -5613,7 +5613,7 @@ function TickerSearch({ value, onChange, market, onMarketChange, onSelect, onEnt
           React.createElement('span', { className: 'market-badge' }, s.market)
         )
       ),
-      remoteLoading && React.createElement('div', { className: 'ticker-sug-loading' }, 'Searching global exchanges\u2026'),
+      remoteLoading && React.createElement('div', { className: 'ticker-sug-loading' }, PBViews.waiting('search')),
       // Force-use the typed symbol \u2014 the actual override entry point.
       exactSym && React.createElement('div', {
         className: 'ticker-suggestion ticker-suggestion-exact' + (activeIdx === ordered.length ? ' active' : ''),

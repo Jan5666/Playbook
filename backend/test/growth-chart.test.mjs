@@ -272,7 +272,7 @@ function render({ range = '1y', feed, loading = false, held = null, more = false
   const now = Date.parse('2026-10-14T10:00:00Z');
   class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
   const ctx = { Date: FDate, React: { Fragment: 'F', memo: f => f, createElement: (t, p, ...k) => ({ t, p: p || {}, k }) },
-    useState: () => { const i = n++; return [preset[i], v => calls.push([i, v])]; }, useCallback: f => f, useEffect: () => {}, useRef: v => ({ current: v }), useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
+    useState: v0 => { const i = n++; return [i < preset.length ? preset[i] : v0, v => calls.push([i, v])]; }, useCallback: f => f, useEffect: () => {}, useRef: v => ({ current: v }), useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
     window: { PBApp: { fmtCcy: (v, c) => c + v.toFixed(2), fmtCcySigned: (v, c) => (v < 0 ? '\u2212' : '+') + c + Math.abs(v).toFixed(2) } },
     PBStore: { usePricesMap: () => props.prices, useSetting: () => hidden }, marketCurrency: PBCore.marketCurrency,
     PBCore: { ...PBCore, localDateKey: ms => PBCore.localDateKey(ms == null ? now : ms) }, PBData, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' }, out: null };
@@ -316,7 +316,8 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
   ok('H7 a failed history is named, with a way to try again', /No price history for X/.test(v.text) && v.cls('growth-retry').length === 1, v.text);
   const z = c => render({ ...book, displayCurrency: 'ZAR', feed: { ...book.feed, fx: c } }).text;
   ok('H7b so are missing exchange rates', /Past exchange rates didn't load/.test(z({})) && !/exchange rates/.test(z({ ZAR: bars({ '2025-09-20': 18 }) })));
-  ok('H8 first load holds the skeleton', render({ ...book, feed: { history: {}, fx: {} }, loading: true }).cls('growth-skeleton').length === 1);
+  const wait = render({ ...book, feed: { history: {}, fx: {} }, loading: true });
+  ok('H8 first load holds the skeleton, and says what it is doing', wait.cls('growth-skeleton').length === 1 && wait.cls('load-words').map(wait.label).join() === 'Getting past prices\u2026', wait.cls('load-words').map(wait.label));
   ok('H9 bought today: says when the graph starts', /day after your first purchase/.test(render({ ...book, positions: [pos('X', 'US', 1, 1, '2026-10-14')], contributions: [] }).text));
 }
 {

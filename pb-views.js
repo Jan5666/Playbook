@@ -70,7 +70,7 @@ function HotTopicsView(_refHT) {
   const news = (data && data.news) || [];
 
   const updated = data && data.generatedAt
-    ? `Updated ${timeAgo(new Date(data.generatedAt).toISOString())}` : (loading ? 'Loading…' : '');
+    ? `Updated ${timeAgo(new Date(data.generatedAt).toISOString())}` : '';
 
   // ── header ──
   const header = React.createElement("div", { className: "hot-header" },
@@ -127,7 +127,7 @@ function HotTopicsView(_refHT) {
           );
         }))
       : React.createElement("div", { className: "hot-empty" },
-          loading ? 'Loading earnings…' : earningsFailed ? 'Couldn’t load earnings dates. Tap refresh to try again.' : 'No big-name earnings in the next 30 days.')
+          loading ? waiting('earnings') : earningsFailed ? 'Couldn’t load earnings dates. Tap refresh to try again.' : 'No big-name earnings in the next 30 days.')
   );
 
   // ── macro calendar ──
@@ -151,7 +151,7 @@ function HotTopicsView(_refHT) {
             React.createElement("span", { className: `hot-tag tag-${String(t).toLowerCase()}` }, HOT_TAG_LABEL[t] || String(t).toUpperCase())
           );
         }))
-      : React.createElement("div", { className: "hot-empty" }, loading ? 'Loading calendar…' : 'No scheduled events.')
+      : React.createElement("div", { className: "hot-empty" }, loading ? waiting('calendar') : 'No scheduled events.')
   );
 
   // ── what's moving (news) ──
@@ -174,7 +174,7 @@ function HotTopicsView(_refHT) {
         )))
       : React.createElement("div", { className: "hot-empty" },
           perplexityKey
-            ? (loading ? 'Fetching headlines…' : 'No market-moving headlines right now.')
+            ? (loading ? waiting('news') : 'No market-moving headlines right now.')
             : React.createElement("span", null,
                 "Add a Perplexity key to surface live market-moving & energy news. ",
                 React.createElement("button", { className: "linklike", onClick: onOpenAlerts }, "Add key")
@@ -887,11 +887,12 @@ function MarketRotationView(_refMR) {
       }, ex.label))),
     error ? RE('div', { className: 'verify-error' }, error) : null,
     loading ? RE('div', { className: 'heatmap-progress' },
+      skeleton ? null : RE(LoadMark),
       RE('div', { className: 'heatmap-progress-bar' },
         RE('div', { className: 'heatmap-progress-fill', style: { width: (progress && progress.total ? Math.round(progress.done / progress.total * 100) : 5) + '%' } })),
       RE('span', { className: 'heatmap-progress-text' }, progText || ('Loading ' + exchange.label + '\u2026'))) : null,
     skeleton ? RE('div', { className: 'rot-skeleton' },
-      RE('div', { className: 'rot-sk-card' }),
+      RE('div', { className: 'rot-sk-card' }, waiting('rotation', 'lg')),
       RE('div', { className: 'rot-sk-panel' }),
       RE('div', { className: 'rot-sk-panel short' })) : null,
     // Verdict card
@@ -944,7 +945,7 @@ function MarketRotationView(_refMR) {
           + (snapshot.market.offSession > 0 ? ' (' + snapshot.market.offSession + ' still on an earlier session, left out)' : '')),
         exchange.coverageNote ? RE('span', { className: 'rot-cov-note' }, exchange.coverageNote) : null,
         classified.confidence === 'low' ? RE('span', { className: 'rot-conf-low' }, 'Partial data') : null) : null
-    ) : (!loading && !error && !skeleton ? RE('div', { className: 'rot-empty' }, 'Loading rotation\u2026') : null),
+    ) : (!loading && !error && !skeleton ? RE('div', { className: 'rot-empty' }, waiting('rotation')) : null),
     // Flow diagram panel
     flowShown ? RE('div', { className: 'rot-panel' },
       RE('div', { className: 'rot-panel-head' },
@@ -961,7 +962,7 @@ function MarketRotationView(_refMR) {
         RE('span', { className: 'rot-panel-sub' }, (chartDiffers ? rotDay(chartDay) + ' \u00b7 ' : '') + 'Cumulative % vs prior close \u00b7 dashed = extended hours')),
       series ? RE(RotationIntradayChart, { built: series, colorMap, market: exchange.market, highlight, onHighlight: onHi })
         : RE('div', { className: 'rot-chart-missing' },
-          RE('span', null, loading ? 'Loading intraday lines\u2026' : 'Intraday lines unavailable.'),
+          loading ? waiting('lines') : RE('span', null, 'Intraday lines unavailable.'),
           !loading ? RE('button', { className: 'btn btn-ghost btn-xs', onClick: () => load(true) }, 'Retry') : null)
     ) : null,
     // Sector list
@@ -1646,7 +1647,7 @@ function HeatmapView(_ref8b) {
           React.createElement("span", { className: `stat-avg ${stats.avg >= 0 ? 'up' : 'down'}` },
             "weighted ", stats.avg >= 0 ? '+' : '', stats.avg.toFixed(2), '%'
           )
-        ) : React.createElement("span", { className: "text-dim text-sm" }, loading ? "Fetching live quotes…" : (mode === 'portfolio' && positions.length === 0 ? "Add positions to see your portfolio heatmap." : ""))
+        ) : React.createElement("span", { className: "text-dim text-sm" }, loading ? waiting('heatmap') : (mode === 'portfolio' && positions.length === 0 ? "Add positions to see your portfolio heatmap." : ""))
       ),
       React.createElement("div", { className: "heatmap-meta-right" },
         mode === 'market' && lastUpdate ? React.createElement("span", { className: "text-dim text-sm" },
@@ -1680,7 +1681,7 @@ function HeatmapView(_ref8b) {
       onOpenDetail: onOpenDetail,
       onOpenSector: (name) => setSectorDetail(name),
       loading: loading
-    })) : (mode === 'portfolio' && !loading ? React.createElement("div", { className: "heatmap-loading" }, positions.length === 0 ? "You don't have any positions yet." : (portfolioRows.length === 0 && portfolioFilter !== 'all' ? "No " + portfolioFilter + " positions with live data." : "Waiting for live quotes…")) : null),
+    })) : (mode === 'portfolio' && !loading ? React.createElement("div", { className: "heatmap-loading" }, positions.length === 0 ? "You don't have any positions yet." : (portfolioRows.length === 0 && portfolioFilter !== 'all' ? "No " + portfolioFilter + " positions with live data." : waiting('heatmap', 'lg'))) : null),
     activeRows.length > 0 ? React.createElement("div", { className: "heatmap-sector-hint" },
       React.createElement(Icon, { name: "maximize", size: 11 }), " Tap a sector name to zoom in") : null,
     fullscreen ? React.createElement(HeatmapFullscreen, {
@@ -1749,6 +1750,57 @@ const GROWTH_RANGES = [
   { key: '5y', label: '5Y', when: 'in the past 5 years' }, { key: 'all', label: 'All', when: '' }
 ];
 const GROWTH_CHART_H = 180;
+// Every wait in the app looks the same: the logo's three bars moving about and settling back
+// into the logo, with a soft shimmer over what is happening. The words live here, so a new wait
+// adds a line instead of inventing its own look. The first one must say it plainly on its own:
+// most waits end before the second shows, and it is the one a screen reader gets.
+const LOADING_WORDS = {
+  chart: ["Getting past prices", "Joining the dots", "Drawing the line"],
+  growth: ["Getting past prices", "Pricing your shares, day by day", "Adding your deposits", "Drawing the line"],
+  stats: ["Getting the key figures", "Reading the accounts", "Working out the ratios"],
+  news: ["Fetching headlines", "Reading the business pages"],
+  earnings: ["Getting earnings dates", "Checking who reports next"],
+  calendar: ["Loading the calendar"],
+  heatmap: ["Getting live prices", "Sorting gainers from losers", "Colouring in the map"],
+  rotation: ["Getting sector prices", "Weighing up the sectors", "Following the money"],
+  lines: ["Getting today\u2019s prices", "Drawing the lines"],
+  trend: ["Getting the sector\u2019s past year", "Comparing the months"],
+  search: ["Searching global exchanges", "Looking a little further"],
+  calc: ["Getting prices and dividends", "Reinvesting the dividends", "Doing the sums"],
+  file: ["Reading your file", "Going through the rows", "Checking the dates"]
+};
+const LOADING_EVERY = 2600, LOADING_SLOW = 5; // ms per line; lines before it admits to being slow
+// The bars alone, for a button or beside a progress bar. `label` when there are no words next to it.
+function LoadMark({ label }) {
+  return React.createElement("span", { className: "load-mark", role: label ? "img" : undefined, "aria-label": label, "aria-hidden": label ? undefined : true },
+    [0, 1, 2].map(i => React.createElement("span", { key: i, className: "load-track" }, React.createElement("i", null))));
+}
+// `say`: a key of LOADING_WORDS, or the exact words when they carry a count or a name.
+// `size`: 'lg' stacks the bars over the words in the middle of an empty box.
+function Loading({ say, size }) {
+  const words = LOADING_WORDS[say];
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!words) return undefined;
+    const t = setInterval(() => setN(v => Math.min(v + 1, LOADING_SLOW)), LOADING_EVERY);
+    return () => clearInterval(t);
+  }, [say]);
+  const line = !words ? say : (n >= LOADING_SLOW ? "Taking longer than usual" : words[n % words.length]) + '\u2026';
+  return React.createElement("span", { className: "load" + (size ? " load-" + size : ""), role: "status", "aria-label": words ? words[0] : say },
+    React.createElement(LoadMark, null),
+    React.createElement("span", { key: words ? n : 'fixed', className: "load-words", "aria-hidden": true }, line));
+}
+// A price that isn't here yet. It gives up after a while: a symbol that never answers must end
+// as a dash, not look as if it is still on its way.
+function PriceWait() {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 15000); return () => clearTimeout(t); }, []);
+  return late ? "\u2014" : React.createElement(LoadMark, { label: "Getting the price" });
+}
+const waiting = (say, size) => React.createElement(Loading, { say, size });
+// Inside a button that is busy: the bars, then its words.
+const busyLabel = text => React.createElement(React.Fragment, null, React.createElement(LoadMark, null), text);
+
 // The two rows the Dashboard's settings and links are made of: what it is on the left (with
 // one quiet line under it if it needs one), and a switch or a value on the right. The whole
 // row is the button. Plain functions, not components: they hold no state.
@@ -2067,17 +2119,16 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
     React.createElement("div", { className: "growth-head" + (loading ? " busy" : ""), ref: headRef },
       React.createElement("div", { className: "growth-head-main" }, big,
         held && held.kept ? React.createElement("button", { type: "button", className: "text-btn growth-done", onClick: () => setHeld(null) }, "Done")
-          : loading ? React.createElement("span", { className: "growth-busy", role: "status" }, "Updating\u2026") : null),
+          : loading && Object.keys(feed.history).length ? React.createElement("span", { className: "growth-busy" }, waiting("Updating\u2026")) : null),
       React.createElement("div", { className: "growth-head-sub" }, sub)),
     body, React.createElement("div", { className: "growth-legend" }, legend), controls,
     notes && notes.some(Boolean) ? React.createElement("div", { className: "growth-notes" }, notes) : null);
 
   // Until the first prices land the only line to draw is a guess, so hold a skeleton.
   if (loading && Object.keys(feed.history).length === 0) {
-    return frame("\u2014", "Getting past prices",
-      React.createElement("div", { className: "chart-skeleton growth-skeleton", role: "status", "aria-label": "Loading portfolio growth" },
-        React.createElement("div", { className: "chart-skeleton-line" }),
-        React.createElement("div", { className: "chart-skeleton-shimmer" })), null);
+    return frame("\u2014", "\u00a0",
+      React.createElement("div", { className: "chart-skeleton growth-skeleton" },
+        React.createElement("div", { className: "chart-skeleton-line" }), waiting('growth', 'lg')), null);
   }
   if (points.length < 2) {
     return frame("\u2014", "Nothing to show yet",
@@ -2595,6 +2646,8 @@ function DashboardView(_ref6) {
   const totalValue = marketGroups.reduce((s, g) => s + g.value, 0);
   const totalCost = marketGroups.reduce((s, g) => s + g.cost, 0);
   const totalPnl = totalValue - totalCost;
+  // Not one price yet: the total is unknown, not zero, and no profit can be worked out from it.
+  const unpriced = !(totalValue > 0) && positions.some(p => p.shares > 0);
   const totalPnlPct = totalCost > 0 ? totalPnl / totalCost * 100 : 0;
   // Today's movement across the whole book, in the display currency. Each
   // holding's day change (price - previous close) is valued in its market's
@@ -2707,7 +2760,7 @@ function DashboardView(_ref6) {
             style: { marginTop: -4, marginBottom: -4 }
           }, React.createElement(Icon, { name: valueHidden ? 'eye-off' : 'eye', size: 14 }))),
         React.createElement("div", { className: "stat-value" + (valueHidden ? " val-blur" : "") },
-          fmtCcy(totalValue, displayCurrency)),
+          unpriced ? React.createElement(PriceWait) : fmtCcy(totalValue, displayCurrency)),
         // Today's move — a clearly-labelled pill so it reads as the day's change
         // and isn't mistaken for the all-time P/L line beneath it.
         todayPct != null ? React.createElement("div", { className: "dash-today" + (valueHidden ? " val-blur" : "") },
@@ -2715,14 +2768,14 @@ function DashboardView(_ref6) {
           React.createElement("span", { className: `dash-today-val ${todayUp ? 'up' : 'down'}` },
             React.createElement("span", { className: "dash-today-arrow" }, todayUp ? '▲' : '▼'),
             fmtCcySigned(todayChange, displayCurrency), " \xB7 ", (todayUp ? '+' : '') + todayPct.toFixed(2) + '%')) : null,
-        React.createElement("div", { className: `stat-sub ${totalPnlPct >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
+        unpriced ? React.createElement("div", { className: "stat-sub" }, "\u00a0") : React.createElement("div", { className: `stat-sub ${totalPnlPct >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
           "Unrealised ", totalPnlPct >= 0 ? '+' : '', totalPnlPct.toFixed(2), "% \xB7 ",
           fmtCcySigned(totalPnl, displayCurrency)),
         (() => {
           const overallProfit = overallReturn;
           const hasFx = fxGain != null && Math.abs(fxGain) > 0.01;
           const hasContrib = totalContribDisplay > 0;
-          return (hasFx || hasContrib) ? React.createElement("div", {
+          return (hasFx || hasContrib) && !unpriced ? React.createElement("div", {
             className: "portfolio-summary-row" + (valueHidden ? " val-blur" : "")
           },
             hasFx && React.createElement("div", { className: "portfolio-summary-item" },
@@ -3106,7 +3159,7 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
     // .holding-gl-amt) so the row has one primary figure, not two competing ones —
     // the colours are what keep the P/L readable at a glance.
     React.createElement("div", { className: "row-right" },
-      React.createElement("div", { className: "holding-value mono" + (valueHidden ? " val-blur" : "") }, marketValue != null ? fmtCcy(inShow(marketValue), showCcy) : "—"),
+      React.createElement("div", { className: "holding-value mono" + (valueHidden ? " val-blur" : "") }, marketValue != null ? fmtCcy(inShow(marketValue), showCcy) : q ? "—" : React.createElement(PriceWait)),
       React.createElement("div", { className: "holding-gl" },
         gain != null
           ? React.createElement(React.Fragment, null,
@@ -3594,7 +3647,7 @@ function WatchlistSearchResults(_refWS) {
     rows.length > 0 || exact ? React.createElement("div", { className: "wl-results-list" },
       rows.map(s => row(s)),
       exact ? row(exact, { exact: true }) : null) : null,
-    loading ? React.createElement("div", { className: "wl-results-note" }, "Searching global exchanges…") : null,
+    loading ? React.createElement("div", { className: "wl-results-note" }, waiting('search')) : null,
     nothing ? React.createElement("div", { className: "wl-results-note" },
       results.length > 0 ? "Everything that matches is already in your watchlist above." : "No stocks found. Try the company name, or the exact symbol.") : null);
 }
@@ -6010,7 +6063,7 @@ function CalculatorView({ onOpenDetail }) {
           React.createElement("span", { className: "wl-result-tkr" }, search.exact.ticker),
           React.createElement("span", { className: "wl-result-name" }, "Use this exact symbol")),
         React.createElement("span", { className: "market-badge" }, search.exact.market)) : null,
-      search.loading ? React.createElement("div", { className: "wl-results-note calc-results-note" }, "Searching\u2026") : null,
+      search.loading ? React.createElement("div", { className: "wl-results-note calc-results-note" }, waiting('search')) : null,
       !search.loading && !search.results.length && !search.exact ? React.createElement("div", { className: "wl-results-note calc-results-note" }, "No shares found. Try the company name or the exact symbol.") : null) : null);
 
   const stockHead = stock ? React.createElement("div", { className: "calc-stock" },
@@ -6062,9 +6115,7 @@ function CalculatorView({ onOpenDetail }) {
   let body = null;
   if (stock && !picking) {
     if (!cur || (cur.loading && !series)) {
-      body = React.createElement("div", { className: "card mb-4 calc-loading" },
-        React.createElement("span", { className: "calc-spinner", "aria-hidden": "true" }),
-        "Loading " + stock.ticker + "'s price and dividend history\u2026");
+      body = React.createElement("div", { className: "card mb-4 calc-loading" }, waiting('calc', 'lg'));
     } else if (cur.error || !series) {
       body = React.createElement("div", { className: "card mb-4 calc-error" },
         React.createElement("div", null, "Couldn't load " + stock.ticker + "'s price history. Check the connection, or the symbol, and try again."),
@@ -6130,7 +6181,7 @@ function CalculatorView({ onOpenDetail }) {
                 React.createElement("div", null, calcMoney(benchResult.total, ccy)),
                 React.createElement("div", { className: "calc-cmp-diff text-" + calcTone(benchResult.total - r.total) }, calcSigned(benchResult.total - r.total, ccy))))
               : React.createElement("div", { className: "calc-cmp-row calc-cmp-none" },
-                  React.createElement("div", { className: "calc-cmp-sub" }, !benchInfo ? "This is the index fund itself." : (cur && !cur.benchDone) ? "Loading the " + benchInfo.label + " comparison\u2026" : "No index comparison available for this share."))),
+                  React.createElement("div", { className: "calc-cmp-sub" }, !benchInfo ? "This is the index fund itself." : (cur && !cur.benchDone) ? waiting("Getting the " + benchInfo.label + " to compare with\u2026") : "No index comparison available for this share."))),
           React.createElement("div", { className: "calc-notes" },
             r.splits.map(s => React.createElement("div", { key: s.day, className: "calc-note" }, "Includes the " + calcSplitLabel(s) + " on " + calcDayLabel(s.day) + ": share counts are in today's shares.")),
             r.skipped ? React.createElement("div", { className: "calc-note" }, r.skipped + " month" + (r.skipped > 1 ? "s" : "") + " skipped: no prices before " + calcDayLabel(series.bars[0].day) + ".") : null,
@@ -6171,6 +6222,10 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.SectorHoldingsPopup = SectorHoldingsPopup;
   window.PBViews.CalculatorView = CalculatorView;
   window.PBViews.AmountHint = AmountHint;
+  window.PBViews.LoadMark = LoadMark;
+  window.PBViews.PriceWait = PriceWait;
+  window.PBViews.waiting = waiting;
+  window.PBViews.busyLabel = busyLabel;
   window.PBViews.useGraphTouch = useGraphTouch;
   window.PBViews.switchRow = switchRow;
   window.PBViews.linkRow = linkRow;
