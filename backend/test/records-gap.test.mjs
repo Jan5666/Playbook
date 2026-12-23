@@ -426,6 +426,44 @@ console.log('W. Money taken out, and sales taken back');
   ok('W17 one entry has no switch, and the buttons say what the switches say', /choice\.kept == null \|\| base\.strays\.length === 1\s+\? big\(base\.strays\)/.test(views) && /"aria-pressed": answer === v/.test(views) && /gone \? "Taken out" : "Kept"/.test(views));
 }
 
+console.log('X. A holding deleted and added again');
+{
+  // Added on 10 June with the total typed as the price, deleted, and added again the same day with the real date and price.
+  // The first buy stays in the log, and the deposit was split over the two.
+  const at = { USD: 1, ZAR: 18, GBP: 0.8, EUR: 0.9 }, ctx = { rates: at, displayCurrency: 'ZAR', today: '2026-12-22', uid: () => 'x' + (++n) };
+  const own = (t, amount) => dep(amount, t.date, 'ZAR', { buyKey: PBCore.priceKey(t.market, t.ticker), buyId: t.id, atCost: true, fxRateAtContrib: 18 });
+  const wrong = tx('buy', 'SOL', 'CRYPTO', 1.25, 2000, '2026-06-10', { currency: 'ZAR', createdAt: '2026-06-10T08:00:00.000Z', fromSales: 0 });
+  const right = tx('buy', 'SOL', 'CRYPTO', 1.25, 1600, '2026-02-02', { currency: 'ZAR', createdAt: '2026-06-10T17:00:00.004Z' });
+  const more = tx('buy', 'SOL', 'CRYPTO', 0.5, 1200, '2026-08-08', { currency: 'ZAR', createdAt: '2026-08-08T09:00:00.000Z', fromSales: 0 });
+  const some = tx('sell', 'SOL', 'CRYPTO', 0.75, 1500, '2026-09-09', { currency: 'ZAR', createdAt: '2026-09-09T09:00:00.000Z' });
+  const held = pos('SOL', 'CRYPTO', 1, 2600 / 1.75, { costCurrency: 'ZAR', purchaseDate: '2026-02-02', addedAt: '2026-06-10T17:00:00.000Z' });
+  const other = tx('buy', 'A', 'US', 10, 20, '2026-01-05', { fromSales: 0 });
+  const book = x => ({ positions: [held, pos('A', 'US', 10, 20)], transactions: [other, wrong, right, more, some], tfsaDeposits: [], moneyLines: [],
+    contributions: [dep(3600, '2026-01-04', 'ZAR', { fxRateAtContrib: 18 }), own(right, 1000), own(wrong, 1000), own(more, 600)], ...x });
+  const put = b => b.contributions.reduce((s, c) => s + c.amount, 0), fix = b => PBCore.repairLoggedDeposits(b, ctx);
+  const bars = { 'CRYPTO:SOL': { bars: ['2026-02-02', '2026-03-03', '2026-06-10', '2026-08-08', '2026-09-09'].map(day => ({ day, close: 90 })), splits: [] } };
+  const on = (b, day) => PBCore.growthSeries({ positions: b.positions, transactions: b.transactions, contributions: b.contributions, prices: { 'CRYPTO:SOL': { price: 90 }, 'US:A': { price: 20 } }, history: bars, fx: {}, displayCurrency: 'ZAR', rates: at, today: '2026-12-22' }).points.filter(p => p.date <= day).at(-1);
+  const was = book(), now = fix(was);
+  ok('X1 the leftover buy goes, and nothing else does', now.transactions.length === 4 && !now.transactions.includes(wrong) && [other, right, more, some].every(t => now.transactions.includes(t)) && now.positions === was.positions, now.transactions.map(t => t.date));
+  const mine = now.contributions.filter(c => c.buyId === right.id);
+  ok('X2 its deposit goes to the buy it was part of, on that day; the total stays the same', mine.length === 1 && near(mine[0].amount, 2000, 0.5) && mine[0].date === '2026-02-02' && !now.contributions.some(c => c.buyId === wrong.id) && near(put(now), put(was), 0.5), now.contributions);
+  ok('X3 a second time changes nothing', fix(now) === now);
+  ok('X4 the graph has the coins from the day they were bought (they were worth nothing until June)', near(on(was, '2026-03-03').value, 3600, 0.5) && near(on(now, '2026-03-03').value, 3600 + 1.25 * 90 * 18, 0.5) && near(on(now, '2026-03-03').contributed, 5600, 0.5), [on(was, '2026-03-03'), on(now, '2026-03-03')]);
+  const end = b => on(b, '2026-12-22'), cost = b => PBCore.saleProfits(b.transactions, b.positions, at).map(x => x.profit);
+  ok('X5 today\'s profit and the profit on what was sold do not move', near(end(now).value - end(now).contributed, end(was).value - end(was).contributed, 0.5) && near(cost(now)[0], cost(was)[0]), [cost(was), cost(now)]);
+  const same = (name, x) => { const b = book(x), r = fix(b); ok(name, r.transactions.length === b.transactions.length, r.transactions.map(t => [t.date, t.type])); };
+  const log = f => ({ transactions: [other, wrong, right, more, some].map(f) });
+  same('X6 a count that doesn\'t match proves nothing: left alone', { positions: [{ ...held, shares: 1.4 }, pos('A', 'US', 10, 20)] });
+  same('X7 ...nor when the holding was there before the buy (its count was corrected by hand)', { positions: [{ ...held, addedAt: '2026-06-10T07:59:00.000Z' }, pos('A', 'US', 10, 20)] });
+  same('X8 ...nor when the shares are still held', { positions: [{ ...held, shares: 2.25 }, pos('A', 'US', 10, 20)] });
+  same('X9 ...nor without a time on the holding', { positions: [{ ...held, addedAt: undefined }, pos('A', 'US', 10, 20)] });
+  const sale = tx('sell', 'A', 'US', 2, 30, '2026-04-04', { costBasis: 20 });
+  same('X10 a leftover that took sale money stays: taking it out would leave that money free', { positions: [held, pos('A', 'US', 8, 20)], transactions: [other, sale, { ...wrong, fromSales: 500, saleCashUsed: { USD: 500 / 18 } }, right, more, some] });
+  same('X11 a report\'s buys are never taken out', log(t => t === wrong ? { ...t, source: 'ee', ref: '7' } : t));
+  const none = book({ contributions: [] }), bare = fix(none);
+  ok('X12 no deposits logged: only the leftover goes, none is made up', bare.transactions.length === 4 && bare.contributions.length === 0);
+}
+
 console.log('D. On screen');
 {
   const views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1'), app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');

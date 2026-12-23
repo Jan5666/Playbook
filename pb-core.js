@@ -2020,7 +2020,37 @@
   // out and logged again at what the shares cost, once. What was typed in, or came from a report,
   // is not touched. Someone who asked for that also gets the deposit for a buy whose sale money
   // turns out to be spent already (settleSaleCash). The same book back when there is nothing to do.
-  function repairLoggedDeposits(was, ctx) {
+  function repairLoggedDeposits(was, ctx) { return dropDeletedBuys(fixLoggedDeposits(was, ctx), ctx); }
+  // A holding added wrong, deleted, and added again leaves its first buy in the log. The graph works
+  // back from what is held now through every buy, so that one pushed the real one out: the holding was
+  // worth nothing until the day of the wrong entry, with half its deposit on that day too.
+  // Only when the share count proves it: the buys logged before the holding was added are exactly what is
+  // on record too much. Not in the TFSA (its buys log their own deposits), nor beside a report, a split,
+  // an older sale, or a buy that took sale money.
+  function deletedBuys({ positions, transactions }) {
+    const out = [], made = t => Date.parse(t.createdAt || '');
+    growthListings(positions, transactions, localDateKey()).forEach(l => {
+      const row = l.rows[0], added = row && Date.parse(row.addedAt || '');
+      if (!added || l.rows.length > 1 || l.market === 'TFSA' || (row.splitsSeen || []).length) return;
+      const log = (transactions || []).filter(t => t && recKey(t) === l.key);
+      const old = log.filter(t => made(t) < added - 5000);       // its own buy is logged in the same tap
+      if (!old.length || log.some(t => isReport(t) || !made(t)) || old.some(t => t.type !== 'buy' || t.fromSales > 0)) return;
+      const extra = log.reduce((n, t) => n + (t.type === 'buy' ? t.shares : -tookOff(t)), 0) - row.shares, theirs = old.reduce((n, t) => n + t.shares, 0);
+      if (Math.abs(extra - theirs) <= Math.max(l.market === 'CRYPTO' ? 1e-8 : 0.0002, theirs * 1e-6)) out.push(...old);
+    });
+    return out;
+  }
+  function dropDeletedBuys(book, ctx) {
+    const gone = new Set(deletedBuys(book));
+    if (!gone.size) return book;
+    const ids = new Set([...gone].map(t => t.id)), keys = new Set([...gone].map(recKey));
+    const transactions = book.transactions.filter(t => !gone.has(t));
+    const next = { ...book, transactions, contributions: (book.contributions || []).filter(c => !(isLogged(c) && ids.has(c.buyId))) };
+    if (next.contributions.length === (book.contributions || []).length) return next;
+    // What was logged for it was a part of what the holding cost, so it goes to the buys that are left.
+    return ctx.rates ? relogDeposits(book, next, transactions.filter(t => t && t.type === 'buy' && keys.has(recKey(t))).map(t => t.id), ctx) : book;
+  }
+  function fixLoggedDeposits(was, ctx) {
     const reports = restoreReportBuys(was.transactions, was.contributions), book = reports === (was.transactions || reports) ? was : { ...was, transactions: reports };
     const wrong = c => isLogged(c) && !c.atCost;
     if (!ctx.rates || !(book.contributions || []).some(isLogged)) return book;

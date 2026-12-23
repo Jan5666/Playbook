@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v153`), or installed PWAs serve stale assets offline.
+`playbook-shell-v154`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -743,6 +743,8 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Only a report may change what paid for a report's buys.** Undoing a typed-in sale lowered them (`unspendSale`), and nothing flagged it:
   uninvested cash in the accounts hid the gap. An import always writes `fromSales` on a priced buy, so one without it means that happened
   (`restoreReportBuys`). A gap check with slack in it cannot prove a book is right; replaying the reports next to it can.
+- **A holding deleted and added again leaves its first buy in the log**, and the graph works back through every buy, so the holding read as
+  worth nothing until the day of the wrong entry. `dropDeletedBuys` takes it out at startup, only when the share count proves it. `records-gap.test.mjs` X.
 - **Coins bought in rand are sold in rand.** The old sell form booked dollars, whose rand value then moved every day (`dollarSales`).
 - **Forex gain = `PBCore.forexGain`**: cost at today's rate less cost at the rate on each buy's day, only for shares paid for in another
   currency than the one shown. The old one measured against the dollar whatever was shown: in rand it left out every US share and

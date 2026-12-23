@@ -128,3 +128,7 @@ the profit did not, by the same amount: money from a sale was still counted afte
     "Taken out", and with several the buttons follow the switches.
 41. Checked on the real records (not in this repo): opening the app once, opening it again, and importing the same reports again all give the
     same holdings, trades, deposits and profit.
+42. **A buy left behind by a holding that was deleted and added again goes** (`dropDeletedBuys`). The totals were right with it, but the past was
+    not: the graph works back from what is held now through every buy, so the real buy counted for nothing until the day of the wrong entry. The
+    count has to prove it: the buys logged before the holding was added are exactly the shares there are too many of. Not in the TFSA, nor
+    beside a report's trades, a split, an older sale, or when that buy took sale money. What was logged for it goes to the buys that are left.
