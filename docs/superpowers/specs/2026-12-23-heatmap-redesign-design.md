@@ -10,7 +10,7 @@ On an iPhone-sized screen (402 x 812), S&P 500, live prices:
 | | Before | Now |
 |---|---|---|
 | Requests for the map | 219, one or two a share | 1 (and 1 for the indexes' own moves) |
-| Until it is coloured in | 9.0 s, without the slow public proxies | under half a second |
+| Until it is coloured in | 9.0 s, without the slow public proxies | 0.3-0.4 s; 0.04 s the second time |
 | Companies | 145, a list kept by hand | all 503, as the index is today |
 | Shares you can read | about 40; some 100 were bare specks | 65, and every tile says something |
 | Periods | today | before/after hours, day, week, month, 3 months, year to date, year; total for your own |
