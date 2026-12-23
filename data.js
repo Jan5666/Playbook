@@ -1168,7 +1168,7 @@ window.PB_DATA.savedSplit = function (ticker, market, saved) {
   }
   return null;
 };
-// Up to v154 a sector picked in the form was saved among the looked-up ones, and so was
+// Up to v159 a sector picked in the form was saved among the looked-up ones, and so was
 // every sector the form only detected. Both look the same (`industry` repeats `sector`),
 // so one counts as a choice only when it isn't something the app would have said itself.
 window.PB_DATA.savedSectorPick = function (ticker, market, name, cache) {

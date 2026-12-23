@@ -293,11 +293,12 @@ const sectorDay = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB',
 // A holding's sectors, in the position form and in the sheet behind the allocation chart.
 // value: null = the app works it out (and shows what it found); one row = one sector the
 // user chose; more rows = a split the user made.
-function SectorField({ ticker, market, name, value, onChange }) {
+function SectorField({ ticker, market, name, value, onChange, brief }) {   // brief: the largest three first, for a form with more below it
   const { Icon, ocrImageFile } = window.PBApp;
   const DATA = window.PB_DATA;
   const cache = PBStore.useCollection('sectorCache'), live = PBStore.useCollection('fundSplits');
   const [editing, setEditing] = useState(false);
+  const [all, setAll] = useState(!brief);
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState('');
   const fileRef = useRef(null);
@@ -335,18 +336,23 @@ function SectorField({ ticker, market, name, value, onChange }) {
       }, React.createElement("option", { value: "" }, "Copy from an index\u2026"),
          Object.keys(PBContent.FUND_SPLITS).map(id => React.createElement("option", { key: id, value: id }, PBContent.FUND_SPLITS[id].name))),
       React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", style: { display: 'none' }, onChange: e => readScreenshot(e.target.files) }),
-      button(reading ? "Reading\u2026" : "Read a screenshot", () => fileRef.current && fileRef.current.click(), { disabled: reading }),
+      button(reading ? busyLabel("Reading\u2026") : "Read a screenshot", () => fileRef.current && fileRef.current.click(), { disabled: reading }),
       auto || found !== 'Other' ? button("Use automatic", useAuto) : null),
     note(readNote || "Have the fund's fact sheet? Take a screenshot of its sector table and we'll fill this in."));
 
   // A fund the app knows the split of.
+  const rest = auto && !all && auto.weights.length > 4 ? auto.weights.slice(3) : [];
+  const shown = !auto ? [] : !rest.length ? auto.weights
+    : [...auto.weights.slice(0, 3), { sector: rest.length + " more sectors", weight: rest.reduce((n, w) => n + w.weight, 0) }];
   if (!value && auto) return React.createElement("div", { className: "sector-auto" },
     React.createElement("div", { className: "sector-auto-list" },
-      auto.weights.map(w => React.createElement("div", { className: "sector-auto-row", key: w.sector },
+      shown.map(w => React.createElement("div", { className: "sector-auto-row", key: w.sector },
         React.createElement("span", null, w.sector),
         React.createElement("span", { className: "mono" }, w.weight.toFixed(1) + '%')))),
     note((auto.near ? "Filled in for you from a close match: " : "Filled in for you. Source: ") + auto.name + ", " + sectorDay(auto.asOf) + "."),
-    React.createElement("div", { className: "sector-tools" }, button("Change", () => edit(typedSectorSplit(auto.weights)))));
+    React.createElement("div", { className: "sector-tools" },
+      rest.length ? button("Show all", () => setAll(true)) : null,
+      button("Change", () => edit(typedSectorSplit(auto.weights)))));
 
   // One sector.
   const chosen = value ? value[0].sector : (found !== 'Other' ? found : '');
@@ -5086,7 +5092,7 @@ function PositionModal(_ref12) {
   }, React.createElement("label", {
     className: "form-label"
   }, "Sector"), React.createElement(SectorField, {
-    ticker: ticker.trim().toUpperCase(), market, value: sectors, onChange: setSectors,
+    ticker: ticker.trim().toUpperCase(), market, value: sectors, onChange: setSectors, brief: true,
     name: nameOf(ticker.trim().toUpperCase(), market)
   })), React.createElement("div", {
     className: "form-group"

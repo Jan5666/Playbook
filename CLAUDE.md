@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (78)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (79)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v157`), or installed PWAs serve stale assets offline.
+`playbook-shell-v158`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -768,6 +768,12 @@ Adding a **new runtime file** additionally requires ALL of:
 - **A scanned confirmation's fees are `costs` on the buy, never in its price** (`_eeNoteCosts`, `_eeFeeRows`). What such a buy took out of the
   account is `PBCore.buyCost(t)`: use that, not shares x price, wherever a deposit or sale money pays for a buy. For a report's buy and a coin
   it is just the price. `ee-ocr-parse.test.mjs`, `dividends-costs.test.mjs`.
+- **A holding's sector: what the user chose (`pb.sectorWeights.v1`) > the app's lists > the lookup > the name** (`DATA.resolveSector`). Never save one the
+  app worked out as if it were chosen: that is how wrong labels got stuck. `pb.sectorCache.v1` is only a cache (`kind` = looked up; no `kind` = from
+  before v160). Sectors are Yahoo's, so Naspers and Prosus are Consumer Cyclical. A correction goes in `_correctSectors`, which also keeps what it was before.
+- **A fund gets the split of its index** (`DATA.fundSplit`; `FUND_SPLITS`, `FUND_TICKERS`, `FUND_NAME_RULES` in pb-content.js, "~" = near match).
+  `node tools/build-fund-splits.mjs --write` renews the worked-out ones, `--check` every ticker. No South African index or the ASX 200 that way: Rio or BHP
+  would count at their whole size. Rules: `docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md`; `fund-sectors.test.mjs`.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data. That goes for the text of a
   screenshot too: account number and name included.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
