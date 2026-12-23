@@ -258,6 +258,68 @@ console.log('G. The log is not proof of what was paid');
   ok('G15 the sheet can show every buy behind the amount', /left\.entries\.slice\(\)\.sort/.test(views));
 }
 
+console.log('H. Paid from a sale that is not there any more');
+{
+  // The report sold for 6,000 on 1 May and spent it on 1 June. Before the import the same sale was typed in, and a coin
+  // was marked as bought with it.
+  const ee = { source: 'ee', ref: '1' }, ctx = { rates, displayCurrency: 'ZAR', today: '2026-12-22', uid: () => 'h' + (++n) };
+  const coin = (ticker, amount, date, x) => tx('buy', ticker, 'CRYPTO', amount / 1000, 1000, date, { currency: 'ZAR', ...x });
+  const held = (ticker, amount) => pos(ticker, 'CRYPTO', amount / 1000, 1000, { costCurrency: 'ZAR', purchaseDate: '2026-05-10' });
+  const report = { positions: [pos('B', 'JSE', 60, 100)], tfsaDeposits: [], moneyLines: [], contributions: [dep(5000, '2026-01-01', 'ZAR', { source: 'ee' })],
+    transactions: [tx('buy', 'A', 'JSE', 50, 100, '2026-01-05', { ...ee, fromSales: 0 }), tx('sell', 'A', 'JSE', 50, 120, '2026-05-01', { ...ee, costBasis: 100 }), tx('buy', 'B', 'JSE', 60, 100, '2026-06-01', { ...ee, fromSales: 6000 })] };
+  const plus = (positions, transactions, contributions = []) => ({ ...report, positions: [...report.positions, ...positions], transactions: [...report.transactions, ...transactions], contributions: [...report.contributions, ...contributions] });
+  const fund = b => PBCore.reviewRecords(b, { fund: true }, ctx), cash = b => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, rates), 'ZAR', rates);
+  // What was put in and what it made, against what the shares cost and the sales brought in. 0 when every rand is counted once.
+  const off = b => b.positions.reduce((s, p) => s + p.shares * p.costBasis, 0) + cash(b) - b.contributions.reduce((s, c) => s + c.amount, 0) - PBCore.saleProfits(b.transactions, b.positions, rates).reduce((s, x) => s + x.profit, 0);
+  const lost = plus([held('ETH', 2500)], [coin('ETH', 2500, '2026-05-10', { fromSales: 2500 })]);
+  ok('H1 the coin and the report spent the same money: 2,500 too much profit', near(off(lost), 2500));
+  const r = fund(lost);
+  ok('H2 ...so that coin needs a deposit, and then it adds up', near(PBCore.reviewRecords(lost, {}, ctx).missing.total, 2500) && near(off(r.book), 0) && r.book.contributions.some(c => c.buyKey === 'CRYPTO:ETH' && c.amount === 2500), r.missing);
+  ok('H3 the report\'s own buys are not touched', r.book.transactions.filter(t => t.ref).every(t => report.transactions.includes(t)));
+  const early = plus([held('ETH', 2500)], [coin('SOL', 3000, '2026-02-01', { fromSales: 0 }), tx('sell', 'SOL', 'CRYPTO', 3, 1100, '2026-05-02', { currency: 'ZAR', costBasis: 1000 }), coin('ETH', 2500, '2026-05-10', { fromSales: 2500 })], [dep(3000, '2026-02-01')]);
+  ok('H4 paid from a coin sale of its own, beside the report\'s: it stays as it is, with the same list back', near(off(early), 0) && fund(early).book.transactions === early.transactions && fund(early).missing.total === 0, fund(early).missing);
+  const half = plus([held('ETH', 2500)], early.transactions.slice(3).map(t => t.type === 'sell' ? { ...t, shares: 1, price: 1100 } : t).concat(tx('sell', 'SOL', 'CRYPTO', 2, 1000, '2026-08-02', { currency: 'ZAR', costBasis: 1000 })), [dep(3000, '2026-02-01')]);
+  ok('H5 only part of it was there: a deposit for the rest', near(off(half), 1400) && near(off(fund(half).book), 0) && near(fund(half).book.transactions.find(t => t.ticker === 'ETH').fromSales, 1100), fund(half).book.transactions.find(t => t.ticker === 'ETH'));
+  // As Jan's phone was: the deposits already logged at cost, one of those coins among them.
+  const phone = plus([held('ETH', 2500), held('BTC', 4000)], [coin('ETH', 2500, '2026-05-10', { fromSales: 2500 }), coin('BTC', 4000, '2026-05-11', { fromSales: 0 })], [dep(4000, '2026-05-11', 'ZAR', { buyKey: 'CRYPTO:BTC', atCost: true })]);
+  const fixed = PBCore.repairLoggedDeposits(phone, ctx);
+  ok('H6 a book that has "Count as deposits" puts this right when the app opens, once', near(off(phone), 2500) && near(off(fixed), 0) && fixed.contributions.length === 3 && PBCore.repairLoggedDeposits(fixed, ctx) === fixed, fixed.contributions);
+  ok('H7 ...and one that has not is only told', PBCore.repairLoggedDeposits(lost, ctx) === lost && /outside\.missing\.total > \(totalValue \+ salesInfo\.cash\) \* 0\.005/.test(readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1')));
+  const out = plus([held('ETH', 2500)], [coin('ETH', 2500, '2026-05-10')], [dep(2500, '2026-05-01'), dep(-2500, '2026-05-05')]);
+  ok('H8 money put in and taken out again paid for nothing', near(PBCore.reviewRecords(out, {}, ctx).missing.total, 2500));
+  const twin = plus([held('ETH', 2500)], [coin('ETH', 2500, '2026-05-10')], [dep(2500, '2026-05-10', 'ZAR', { buyKey: 'CRYPTO:ETH', atCost: true })]);
+  ok('H9 a deposit logged for a coin is never taken for a TFSA deposit of the same size', near(PBCore.tfsaContributions([td(2500, '2026-05-10')], twin.contributions, twin.transactions).total, 2500));
+  const mix = plus([{ ...held('ETH', 3600), fxRateAtCost: 18 }], [tx('buy', 'ETH', 'CRYPTO', 3.6, 1000 / 20, '2026-05-10', { currency: 'USD', fromSales: 0 })]);
+  ok('H10 bought in dollars, held at a rand cost: the deposit is that cost, exactly', near(off(fund(mix).book), 0) && fund(mix).book.contributions.some(c => c.buyKey && c.currency === 'ZAR' && c.amount === 3600), fund(mix).book.contributions);
+
+  // Books kept day by day, every answer given when it was asked: all of it holds. Then a report replaces some of the sales.
+  let seed = 7, changed = 0, wrong = 0, twice = 0, hit = 0;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const day = i => new Date(Date.UTC(2026, 0, 6) + i * 864e5).toISOString().slice(0, 10);
+  for (let k = 0; k < 300; k++) {
+    let T = report.transactions.slice(), C = report.contributions.slice(), d = 0; const own = {};
+    for (let i = 0; i < 12; i++) {
+      d += 1 + Math.floor(rnd() * 25);
+      const t = 'C' + Math.floor(rnd() * 4), o = own[t] = own[t] || { sh: 0, cost: 0 };
+      if (o.sh > 0 && rnd() < 0.4) { const q = o.sh * (rnd() < 0.4 ? 1 : rnd()); T.push(tx('sell', t, 'CRYPTO', q, 700 + rnd() * 900, day(d), { currency: 'ZAR', costBasis: o.cost, gone: rnd() < 0.3 })); o.sh -= q; continue; }
+      const amount = 200 + rnd() * 3000, price = 700 + rnd() * 900, sh = amount / price;
+      const b = PBCore.tagBuys([tx('buy', t, 'CRYPTO', sh, price, day(d), { currency: 'ZAR' })], T, C, rates, () => rnd() < 0.7)[0];
+      T.push(b); o.cost = (o.cost * o.sh + amount) / (o.sh + sh); o.sh += sh;
+      const left = PBCore.splitBuy(amount, b.fromSales).deposit; if (left) C.push(dep(left, day(d)));
+    }
+    const P = Object.keys(own).filter(t => own[t].sh > 1e-9).map(t => pos(t, 'CRYPTO', own[t].sh, own[t].cost, { costCurrency: 'ZAR', purchaseDate: day(1) }));
+    const b = { ...report, positions: [...report.positions, ...P], transactions: T, contributions: C };
+    if (fund(b).book.transactions !== T) changed++;
+    // The sales marked `gone` leave, and with them what the coins cost: only the buys they paid for are short.
+    const less = { ...b, transactions: T.filter(t => !t.gone), positions: b.positions };
+    const x = fund(less).book; if (Math.abs(off(x) - off({ ...b, transactions: T })) > 1 && PBCore.reviewRecords(less, {}, ctx).missing.total > 0) hit++;
+    const again = fund(x).book; if (again.transactions !== x.transactions) twice++;
+    if (off(x) > 100) wrong++;   // under half a percent is rounding
+  }
+  ok('H11 300 random books: answers that hold are left alone', changed === 0, changed);
+  ok('H12 ...with some of their sales gone, no profit out of nowhere, and once is enough', wrong === 0 && twice === 0, [wrong, twice, hit]);
+}
+
 console.log('D. On screen');
 {
   const views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1'), app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');

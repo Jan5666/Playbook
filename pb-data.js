@@ -1344,10 +1344,11 @@
     if (!ticker || isUnitTrustId(ticker)) return null;
     if (cfg.indicatorCatalog && cfg.indicatorCatalog[priceKey(market, ticker)]) return null;
     if (typeof fromDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fromDay)) return null;
-    return fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, true);
+    const d = await fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, true);
+    return d && d.none ? null : d;
   }
-  // Daily closes for the Dashboard's growth chart: { bars: [{ day, close }], splits }, or
-  // null. NOT range=max: Yahoo ignores the interval there and sends one price a quarter
+  // Daily closes for the Dashboard's growth chart: { bars: [{ day, close }], splits }, or null when
+  // it didn't load. `none`: Yahoo says it has no such share, which asking again won't change. NOT range=max: Yahoo ignores the interval there and sends one price a quarter
   // for US shares and one a month for JSE and crypto. In the background lane, so prices
   // on screen always come first.
   async function fetchDailyCloses(ticker, market, fromDay) {
@@ -1356,7 +1357,7 @@
       return h ? { bars: h.points.map(p => ({ day: PBCore.marketDayKey(p.t, market), close: p.p })), splits: [] } : null;
     }
     const d = await fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, false);
-    return d ? { bars: d.bars, splits: d.splits } : null;
+    return d ? { bars: d.bars, splits: d.splits, ...(d.none ? { none: true } : {}) } : null;
   }
   // Units of `code` per dollar, day by day, or null.
   async function fetchDailyRates(code, fromDay) {
@@ -1374,7 +1375,10 @@
     const sweep = () => firstNonNull(urls.map(async (u) => {
       const text = await fetchViaProxies(u, { timeoutMs: 15000, priority });
       if (!text) return null;
-      try { return PBCore.parseBacktestChart(JSON.parse(text), market); } catch (_e) { return null; }
+      try {
+        const json = JSON.parse(text), bad = json.chart && json.chart.error;
+        return bad && bad.code === 'Not Found' ? { bars: [], splits: [], none: true } : PBCore.parseBacktestChart(json, market);
+      } catch (_e) { return null; }
     }));
     const data = (await sweep()) || (await sweep());
     if (data) _backtestCache.set(key, { at: Date.now(), data });

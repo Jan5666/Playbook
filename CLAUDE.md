@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v149`), or installed PWAs serve stale assets offline.
+`playbook-shell-v150`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -689,6 +689,11 @@ Adding a **new runtime file** additionally requires ALL of:
   44px (small controls get an invisible `::after`), and coloured text uses `--link` / `--warn` because `--brand` and
   `--amber` are too faint as small text. Judge it on a screenshot of the WHOLE phone screen, never a cropped card.
   `growth-ui.test.mjs` checks all of it, contrast included.
+- **Touch on the growth graph is `useGraphTouch`: native non-passive touch events on `.growth-plot`, the box AROUND the drawing.** Not pointer
+  events (the browser starts scrolling halfway and cancels both fingers), and never on the svg: a finger that lands on a line or dot is that
+  element's, and its later events are lost once React redraws it. A one-finger test misses that; test two, started on top of a mark, and with
+  the fingers lifted one after the other. Marks live in their own `.growth-marks` svg so a move never redraws the lines. `growth-chart.test.mjs` T.
+- **A history Yahoo does not have (`none: true` -> `series.gone`) is not one that didn't load (`missing`).** Only the second gets "Try again".
 - **A new Dashboard sheet is `Sheet` (pb-views.js), never a hand-built `.modal`**: it holds the swipe-down-to-close and the page lock.
   Three hand-built ones had neither, so on the iPhone the swipe scrolled the page behind. `growth-ui.test.mjs`, `verify-modals.mjs` §8.
 - **Never let iOS draw a date box you care about**: it puts the text at the top edge. `.growth-date` prints the date itself
@@ -717,6 +722,8 @@ Adding a **new runtime file** additionally requires ALL of:
   `RecordsSheet`, with the same rows (`useRecords` + `RecordRows`, pb-views.js). Anything that merges into an existing book goes through it, and is
   tested on a book with old sales in it. `buyKey` on a deposit = logged for a buy no report has. Rules 10-19 of
   `docs/superpowers/specs/2026-12-22-records-add-up-design.md`; `records-gap.test.mjs` E.
+- **A buy "paid from a sale" is only as good as that sale.** Anything that adds, removes or replaces sales must run `PBCore.settleSaleCash`
+  after it, or the buy's money comes from nowhere and reads as profit (it did, with every check green). `records-gap.test.mjs` H.
 - **Never add up the transaction log's prices.** "Count as deposits" did, and logged over a billion rand on Jan's phone: a mistyped price
   stays in the log after the holding is corrected, and so does a buy whose holding was deleted. What outside shares cost is
   `PBCore.outsideBuys` (the holding's cost + the sales' cost, which is what Unrealised and Realised profit go by). `atCost` on a logged

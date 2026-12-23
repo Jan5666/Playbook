@@ -1743,15 +1743,12 @@ function buildTimeAxisTicks(from, to, max) {
   return all.filter((t, i) => i % every === 0);
 }
 const GROWTH_RANGES = [
-  { key: '1mo', label: '1M', name: 'Past month' }, { key: '3mo', label: '3M', name: 'Past 3 months' },
-  { key: '6mo', label: '6M', name: 'Past 6 months' }, { key: '1y', label: '1Y', name: 'Past year' },
-  { key: '2y', label: '2Y', name: 'Past 2 years' }, { key: '5y', label: '5Y', name: 'Past 5 years' },
-  { key: 'all', label: 'All', name: 'All time' }
+  { key: '1mo', label: '1M', when: 'in the past month' }, { key: '3mo', label: '3M', when: 'in the past 3 months' },
+  { key: '6mo', label: '6M', when: 'in the past 6 months' }, { key: 'ytd', label: 'YTD', when: 'this year' },
+  { key: '1y', label: '1Y', when: 'in the past year' }, { key: '2y', label: '2Y', when: 'in the past 2 years' },
+  { key: '5y', label: '5Y', when: 'in the past 5 years' }, { key: 'all', label: 'All', when: '' }
 ];
 const GROWTH_CHART_H = 180;
-// What the portfolio was worth each day against the money put in. PBCore.growthSeries does
-// the sums; this fetches the daily prices and exchange rates, and draws.
-// `sharesOnly`: the deposits don't add up (PBCore.recordGap), so it leaves them out.
 // The two rows the Dashboard's settings and links are made of: what it is on the left (with
 // one quiet line under it if it needs one), and a switch or a value on the right. The whole
 // row is the button. Plain functions, not components: they hold no state.
@@ -1768,6 +1765,138 @@ const moneyRow = (key, label, up, text, pct, hidden) => React.createElement("div
   React.createElement("span", { className: `opt-value ${up ? 'text-up' : 'text-down'}` + (hidden ? " hsum-blur-inline" : "") }, text),
   pct == null ? null : React.createElement("span", { className: `opt-pct ${up ? 'text-up' : 'text-down'}` }, (up ? '+' : '\u2212') + Math.abs(pct).toFixed(1) + '%'));
 
+// Fingers on the growth graph, at most once a frame. A finger moving up or down still scrolls the
+// page; once it goes sideways, rests, or is joined by a second one, the graph has it and the page
+// stays still. (With pointer events the browser could start scrolling halfway through, which
+// dropped both fingers.) `on`: grab(x), is there a handle here to drag; hold(xs, dragging), where
+// the fingers are, in pixels from the graph's left edge; drop(mode), the last one lifted: 'one',
+// 'pair', 'drag', or null for a tap.
+function useGraphTouch(ref, ready, on) {
+  const live = useRef(on);
+  live.current = on;
+  useEffect(() => {
+    const el = ref.current;
+    if (!ready || !el) return;
+    let raf = 0, next = null, mode = null, start = null, timer = 0;
+    const flush = () => { const xs = next; next = null; if (xs) live.current.hold(xs, mode === 'drag'); };
+    const read = touches => {
+      const left = el.getBoundingClientRect().left;
+      next = [...touches].slice(0, 2).map(t => t.clientX - left);
+      if (raf) return;
+      flush();                                   // at once, so the marks don't trail the finger by a frame
+      raf = requestAnimationFrame(() => { raf = 0; flush(); });
+    };
+    const begin = (m, touches) => { clearTimeout(timer); mode = m; read(touches); };
+    const keep = e => { if (e.cancelable) e.preventDefault(); };
+    const onStart = e => {
+      const at = e.targetTouches;
+      if (at.length > 1) { if (mode !== 'page') { keep(e); begin('pair', at); } return; }
+      start = { clientX: at[0].clientX, clientY: at[0].clientY };
+      mode = null;
+      if (live.current.grab(start.clientX - el.getBoundingClientRect().left)) { keep(e); begin('drag', at); }
+      else timer = setTimeout(() => begin('one', [start]), 120);
+    };
+    const onMove = e => {
+      const at = e.targetTouches;
+      if (!mode) {
+        const dx = Math.abs(at[0].clientX - start.clientX), dy = Math.abs(at[0].clientY - start.clientY);
+        if (dx < 5 && dy < 5) return;
+        if (dy <= dx) { keep(e); begin('one', at); return; }
+        clearTimeout(timer);
+        mode = 'page';
+      }
+      if (mode === 'page') return;
+      keep(e);
+      if (mode !== 'pair' || at.length > 1) read(at);
+    };
+    // Two fingers never lift together. The comparison stays as it was when the first one did.
+    const onEnd = e => {
+      flush();
+      if (e.targetTouches.length) return;
+      clearTimeout(timer);
+      if (mode !== 'page') live.current.drop(mode);
+      mode = null;
+    };
+    el.addEventListener('touchstart', onStart, { passive: false });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, [ready]);
+}
+// Where everything on the growth graph goes, for a width of W pixels. `lead` is the main line and
+// `back` the one behind it: value over deposits, or, with "Without new deposits" on, the
+// untouched portfolio over the real one.
+function growthPlot(points, W, alone) {
+  const H = GROWTH_CHART_H, PL = 40, PR = 6, PT = 8, PB = 22, last = points.length - 1;
+  const lead = alone ? 'frozen' : 'value', back = alone ? 'value' : 'contributed';
+  const span = key => points.reduce((r, p) => [Math.min(r[0], p[key]), Math.max(r[1], p[key])], [Infinity, -Infinity]);
+  const [vLo, vHi] = span(lead), [cLo, cHi] = span(back);
+  // Deposits far from the value (years of growth, seen over one month) would squash the
+  // line flat. Then the graph zooms in on the value and the legend says where they are.
+  const far = !alone && vHi > vLo && (vHi - vLo) < 0.22 * (Math.max(vHi, cHi) - Math.min(vLo, cLo));
+  const lo = far ? vLo : Math.min(vLo, cLo), hi = far ? vHi : Math.max(vHi, cHi);
+  // The lines fill the height; round amounts are marked where they fall. Stretching the
+  // axis to the next round amount left the top third of the graph empty.
+  const room = hi - lo || Math.abs(hi) * 0.1 || 1;
+  const minV = lo >= 0 ? Math.max(0, lo - room * 0.08) : lo - room * 0.08, maxV = hi + room * 0.06;
+  const plotW = W - PL - PR, bottom = H - PB, yStep = calcNiceStep((maxV - minV) / 5), yTicks = [];
+  for (let i = Math.ceil(minV / yStep - 1e-9); i * yStep <= maxV; i++) yTicks.push(i * yStep);
+  // Placed by date, not by position in the list: days without a price take up room too.
+  const ms = day => Date.parse(day + 'T00:00:00Z');
+  const t0 = ms(points[0].date), t1 = ms(points[last].date);
+  const xDay = day => PL + (ms(day) - t0) / Math.max(1, t1 - t0) * plotW;
+  const xs = points.map(p => xDay(p.date)), y = v => PT + (1 - (v - minV) / (maxV - minV)) * (bottom - PT);
+  const at = (i, v) => xs[i].toFixed(1) + ',' + y(v).toFixed(1);
+  const top = points.map((p, i) => at(i, p[lead]));
+  // Deposits land on a day: steps, not ramps.
+  const under = points.flatMap((p, i) => i && !alone ? [at(i, points[i - 1][back]), at(i, p[back])] : [at(i, p[back])]);
+  const x0 = xs[0].toFixed(1), x1 = xs[last].toFixed(1), line = l => 'M' + l.join('L');
+  return { W, H, PL, PR, PT, bottom, lead, back, far, hi, maxV, yTicks, xs, y,
+    xTicks: buildTimeAxisTicks(points[0].date, points[last].date, Math.max(2, Math.floor(plotW / 56)))
+      .map(t => ({ ...t, x: xDay(t.day) })).filter(t => t.x >= PL && t.x <= W - PR - 12),
+    leadPath: line(top), backPath: line(under), areaPath: line(top) + `L${x1},${bottom}L${x0},${bottom}Z`,
+    // What is between the two lines is the profit: split where they cross.
+    gapPath: line(top) + 'L' + under.slice().reverse().join('L') + 'Z',
+    over: line(under) + `L${x1},0L${x0},0Z`, below: line(under) + `L${x1},${H}L${x0},${H}Z` };
+}
+// The place on `xs` nearest to `x`, and how far that is along the line from the one before it.
+function growthNear(xs, x) {
+  let lo = 0, hi = xs.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] <= x) lo = mid; else hi = mid; }
+  const f = Math.max(0, Math.min(1, (x - xs[lo]) / Math.max(1e-9, xs[hi] - xs[lo])));
+  return { i: f < 0.5 ? lo : hi, lo, hi, f };
+}
+// The lines and labels. They stay put while a finger moves over them, so they are drawn once.
+const GrowthLines = React.memo(function GrowthLines({ plot, alone, label }) {
+  const h = React.createElement;
+  return h(React.Fragment, null,
+    h("defs", null,
+      h("linearGradient", { id: "areaGrad", x1: "0", y1: "0", x2: "0", y2: "1" },
+        h("stop", { offset: "0%", stopColor: "var(--brand)", stopOpacity: "0.22" }),
+        h("stop", { offset: "100%", stopColor: "var(--brand)", stopOpacity: "0" })),
+      h("clipPath", { id: "growthOver" }, h("path", { d: plot.over })),
+      h("clipPath", { id: "growthBelow" }, h("path", { d: plot.below }))),
+    plot.yTicks.map(v => h("g", { key: 'y' + v },
+      h("line", { className: "growth-grid", x1: plot.PL, x2: plot.W - plot.PR, y1: plot.y(v), y2: plot.y(v) }),
+      h("text", { className: "growth-axis", x: plot.PL - 7, y: plot.y(v) + 3.5, textAnchor: "end" }, label(v)))),
+    plot.xTicks.map(t => h("text", { key: 'x' + t.day, className: "growth-axis", x: t.x, y: plot.H - 6, textAnchor: "middle" }, t.label)),
+    plot.far || alone ? h("path", { d: plot.areaPath, fill: "url(#areaGrad)" }) : h(React.Fragment, null,
+      h("path", { className: "growth-gap", d: plot.gapPath, clipPath: "url(#growthOver)" }),
+      h("path", { className: "growth-gap loss", d: plot.gapPath, clipPath: "url(#growthBelow)" })),
+    plot.far ? null : h("path", { className: alone ? "growth-line-real" : "growth-line-in", d: plot.backPath }),
+    h("path", { className: "growth-line", d: plot.leadPath }));
+});
+// What the portfolio was worth each day against the money put in. PBCore.growthSeries does
+// the sums; this fetches the daily prices and exchange rates, and draws.
+// `sharesOnly`: the deposits don't add up (PBCore.recordGap), so it leaves them out.
 function PortfolioLineChart({ positions, transactions, contributions, sharesOnly, onCheckRecords, displayCurrency, fxRates }) {
   const { fmtCcy, fmtCcySigned } = window.PBApp;
   const prices = PBStore.usePricesMap();
@@ -1777,13 +1906,15 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   // Starts true when there is anything to load: starting false let ONE frame of the
   // placeholder line through before the skeleton, on every visit to the Dashboard.
   const [loading, setLoading] = useState(() => positions.length > 0);
-  // Days, not positions in the list: the list changes when prices land. Two while two
-  // fingers are on the graph.
-  const [held, setHeld] = useState([]);
+  // The day under a finger, or the two being compared: { days, px, kept, peak }. Days, not
+  // positions in the list: the list changes when prices land. `px`: where the fingers are, so the
+  // marks slide along with them. `kept`: it stays once they are gone.
+  const [held, setHeld] = useState(null);
+  const [more, setMore] = useState(false);      // "Look closer"
   const [attempt, setAttempt] = useState(0);
   const [alone, setAlone] = useState(false);    // "Without new deposits"
   const [custom, setCustom] = useState(null);   // { from, to } once dates are picked
-  const fingers = useRef(new Map());
+  const plotRef = useRef(null), headRef = useRef(null), grabbed = useRef(0);
   // The width observer attaches once, so this ref sits on the wrapper of every branch.
   const [wrapRef, width] = useContainerWidth();
   const rates = fxRates?.rates || null;
@@ -1838,35 +1969,93 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
     history: feed.history, fx: feed.fx, displayCurrency, rates, today, freeze, sharesOnly }) : series,
     [alone, freeze, series]);
   const view = useMemo(() => PBCore.growthWindow(shown.points, cutoff, until, shown.basis), [shown, cutoff, until]);
-  // More points than pixels only costs time. The first and last always stay.
+  // The day the profit was highest: the widest the gap between the lines has been.
+  const peak = useMemo(() => {
+    const made = p => p.value - p.contributed;
+    const top = series.points.reduce((a, p) => !a || made(p) > made(a) ? p : a, null);
+    return top && made(top) > 0 ? { date: top.date, made: made(top), now: made(series.points[series.points.length - 1]) } : null;
+  }, [series]);
+  // More points than pixels only costs time. The first, the last and the highest always stay.
   const points = useMemo(() => {
-    const all = view.points, step = Math.ceil(all.length / 400);
-    return step < 2 ? all : all.filter((p, i) => i === all.length - 1 || (i % step === 0 && all.length - 1 - i >= step / 2));
-  }, [view]);
+    const all = view.points, step = Math.ceil(all.length / 400), top = peak && peak.date;
+    return step < 2 ? all : all.filter((p, i) => i === all.length - 1 || p.date === top || (i % step === 0 && all.length - 1 - i >= step / 2));
+  }, [view, peak]);
+  const plot = useMemo(() => points.length < 2 ? null : growthPlot(points, Math.max(260, width || 340), alone), [points, width, alone]);
+  const sym = CURRENCY_SYMBOLS[displayCurrency] || '$', maxV = plot ? plot.maxV : 1;
+  // As many decimals as the step needs, so neighbouring labels never read the same.
+  const short = useCallback(v => {
+    if (valueHidden) return '\u2022\u2022\u2022\u2022';
+    const [div, unit] = v === 0 ? [1, ''] : maxV >= 1e6 ? [1e6, 'M'] : maxV >= 1e4 ? [1e3, 'k'] : [1, ''];
+    return (v < 0 ? '\u2212' : '') + sym + (div === 1 ? Math.round(Math.abs(v)).toLocaleString('en-US') : +(Math.abs(v) / div).toFixed(3) + unit);
+  }, [valueHidden, sym, maxV]);
+
+  const place = day => { const i = points.findIndex(p => p.date >= day); return i < 0 ? points.length - 1 : i; };
+  const holdAt = (px, at) => {
+    const days = px.map(x => points[growthNear(plot.xs, x).i].date);
+    setHeld(prev => prev && prev.px && String(prev.px) === String(px) ? prev : { ...at, days, px });
+  };
+  const showing = !loading || Object.keys(feed.history).length > 0;
+  useGraphTouch(plotRef, showing && !!plot, {
+    // Within a finger's width of either end of a comparison: drag that end.
+    grab: x => {
+      if (!held || !held.kept || held.days.length < 2) return false;
+      const off = held.days.map(d => Math.abs(plot.xs[place(d)] - x));
+      grabbed.current = off[0] <= off[1] ? 0 : 1;
+      return off[grabbed.current] <= 28;
+    },
+    hold: (xs, dragging) => holdAt(dragging ? held.days.map((d, i) => i === grabbed.current ? xs[0] : plot.xs[place(d)]) : xs, { kept: dragging }),
+    drop: mode => setHeld(prev => prev && mode && mode !== 'one' && prev.days.length === 2 && prev.days[0] !== prev.days[1]
+      ? { days: prev.days.slice().sort(), kept: true } : null)
+  });
 
   const blur = valueHidden ? " val-blur" : "";
   const inLabel = series.basis === 'deposits' ? 'Deposited' : transactions.some(t => t.type === 'sell') ? 'Paid for shares, less sales' : 'Paid for shares';
   const dateBox = (key, label, min, max) => React.createElement("label", { className: "growth-date" }, label,
     React.createElement("b", null, custom[key] ? chartDayLabel(custom[key], true) : "Pick a day"),
     React.createElement("input", { type: "date", value: custom[key], min, max, onChange: e => setCustom({ ...custom, [key]: e.target.value }) }));
-  const mode = (on, label, onClick) => React.createElement("button", { type: "button", className: "growth-mode" + (on ? " on" : ""), "aria-pressed": on, onClick }, label);
+  // Cents say nothing on an amount this size.
+  const money = (v, f) => Math.abs(v) >= 1000 ? f(Math.round(v), displayCurrency).replace(/\.00$/, '') : f(v, displayCurrency);
+  const goToPeak = () => {
+    setAlone(false);
+    // The shortest period that has it, unless it is on screen already.
+    if (custom || !(peak.date > points[0].date)) {
+      setCustom(null);
+      setRange((['1y', '2y'].map(k => [k, PBCore.growthCutoff(k, today)]).find(([, d]) => d < peak.date) || ['all'])[0]);
+    }
+    setHeld({ days: [peak.date], kept: true, peak: true });
+    if (headRef.current) headRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  // Sold shares Yahoo has no prices for: trying again can't help, so they are only mentioned.
+  const isHeld = key => positions.some(p => p.shares > 0 && PBCore.priceKey(p.market, p.ticker) === key);
+  const gone = series.gone.filter(k => !isHeld(k)), blank = series.gone.filter(isHeld);
   const controls = React.createElement(React.Fragment, null,
     React.createElement("div", { className: "growth-ranges" },
-      GROWTH_RANGES.map(r => React.createElement("button", {
+      // 5Y shows the same as All until there are five years.
+      GROWTH_RANGES.filter(r => r.key !== '5y' || range === '5y' || PBCore.growthCutoff('5y', today) > firstDay).map(r => React.createElement("button", {
         key: r.key, className: `chart-range-btn ${!custom && range === r.key ? 'active' : ''}`, "aria-pressed": !custom && range === r.key,
-        onClick: () => { setCustom(null); setRange(r.key); } }, r.label))),
-    React.createElement("div", { className: "growth-modes" },
-      mode(alone, "Without new deposits", () => setAlone(!alone)),
-      mode(!!custom, "Compare days", () => setCustom(custom ? null : { from: freeze, to: today }))),
-    custom ? React.createElement("div", { className: "growth-dates" },
-      dateBox('from', "From", firstDay, custom.to || today), dateBox('to', "To", custom.from || firstDay, today),
-      dates ? null : React.createElement("div", { className: "growth-dates-note" },
-        `Pick a From date before the To date, between ${chartDayLabel(firstDay, true)} and today.`)) : null);
+        onClick: () => { setHeld(null); setCustom(null); setRange(r.key); } }, r.label))),
+    React.createElement("div", { className: "opt-list growth-tools" },
+      React.createElement("button", { type: "button", className: "opt-row growth-more" + (more ? " open" : ""), "aria-expanded": more, onClick: () => setMore(!more) },
+        optText("Look closer"),
+        !more && (alone || custom) ? React.createElement("span", { className: "opt-value muted" }, alone ? "Without new deposits" : "Comparing days") : null,
+        React.createElement(window.PBApp.Icon, { name: "chevron-down", size: 16, className: "opt-chevron" })),
+      more && peak && series.points.length > 1 ? linkRow("Go to your highest profit", peak.date === today ? "Today" : chartDayLabel(peak.date, true),
+        React.createElement("span", { className: "opt-value text-up" + blur }, money(peak.made, fmtCcySigned)), goToPeak) : null,
+      more ? switchRow(alone, "Without new deposits", "What you\u2019d have now if you had left your shares alone since the first day shown", () => { setHeld(null); setAlone(!alone); }) : null,
+      more ? switchRow(!!custom, "Compare two days", "Pick the dates here, or put two fingers on the graph. Drag either end to move it", () => { setHeld(null); setCustom(custom ? null : { from: freeze, to: today }); }) : null,
+      more && custom ? React.createElement("div", { className: "growth-dates" },
+        dateBox('from', "From", firstDay, custom.to || today), dateBox('to', "To", custom.from || firstDay, today),
+        dates ? null : React.createElement("div", { className: "growth-dates-note" },
+          `Pick a From date before the To date, between ${chartDayLabel(firstDay, true)} and today.`)) : null,
+      more && gone.length ? React.createElement("div", { className: "growth-tools-note" },
+        `${gone.length === 1 ? '1 share' : gone.length + ' shares'} you sold ${gone.length === 1 ? 'has' : 'have'} no price history any more. Between buying and selling, ${gone.length === 1 ? 'it is' : 'they are'} drawn as a straight line.`) : null));
   // Every branch lays out the same rows at the same height, so nothing below moves when
   // the skeleton gives way to the line.
   const frame = (big, sub, body, legend, notes) => React.createElement("div", { className: "chart-line-wrap", ref: wrapRef },
-    React.createElement("div", { className: "growth-head" + (loading ? " busy" : "") },
-      React.createElement("div", { className: "growth-head-main" }, big, loading ? React.createElement("span", { className: "growth-busy", role: "status" }, "Updating\u2026") : null),
+    React.createElement("div", { className: "growth-head" + (loading ? " busy" : ""), ref: headRef },
+      React.createElement("div", { className: "growth-head-main" }, big,
+        held && held.kept ? React.createElement("button", { type: "button", className: "text-btn growth-done", onClick: () => setHeld(null) }, "Done")
+          : loading ? React.createElement("span", { className: "growth-busy", role: "status" }, "Updating\u2026") : null),
       React.createElement("div", { className: "growth-head-sub" }, sub)),
     body, React.createElement("div", { className: "growth-legend" }, legend), controls,
     notes && notes.some(Boolean) ? React.createElement("div", { className: "growth-notes" }, notes) : null);
@@ -1883,120 +2072,80 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
       React.createElement("div", { className: "chart-empty growth-empty" }, "Your graph starts the day after your first purchase."), null);
   }
 
-  const W = Math.max(260, width || 340), H = GROWTH_CHART_H, PL = 40, PR = 6, PT = 8, PB = 22;
-  const plotW = W - PL - PR, plotH = H - PT - PB;
-  const last = points.length - 1;
-  const span = key => points.reduce((r, p) => [Math.min(r[0], p[key]), Math.max(r[1], p[key])], [Infinity, -Infinity]);
-  // The main line and the one behind it: value over deposits, or, with "Without new
-  // deposits" on, the untouched portfolio over the real one.
-  const lead = alone ? 'frozen' : 'value', back = alone ? 'value' : 'contributed';
-  const [vLo, vHi] = span(lead), [cLo, cHi] = span(back);
-  // Deposits far from the value (years of growth, seen over one month) would squash the
-  // line flat. Then the graph zooms in on the value and the legend says where they are.
-  const far = !alone && vHi > vLo && (vHi - vLo) < 0.22 * (Math.max(vHi, cHi) - Math.min(vLo, cLo));
-  const lo = far ? vLo : Math.min(vLo, cLo), hi = far ? vHi : Math.max(vHi, cHi);
-  // The lines fill the height; round amounts are marked where they fall. Stretching the
-  // axis to the next round amount left the top third of the graph empty.
-  const room = hi - lo || Math.abs(hi) * 0.1 || 1;
-  const minV = lo >= 0 ? Math.max(0, lo - room * 0.08) : lo - room * 0.08, maxV = hi + room * 0.06;
-  const yStep = calcNiceStep((maxV - minV) / 5);
-  // Placed by date, not by position in the list: days without a price take up room too.
-  const ms = day => Date.parse(day + 'T00:00:00Z');
-  const t0 = ms(points[0].date), t1 = ms(points[last].date);
-  const xDay = day => PL + (ms(day) - t0) / Math.max(1, t1 - t0) * plotW;
-  const xs = points.map(p => xDay(p.date));
-  const y = v => PT + (1 - (v - minV) / (maxV - minV)) * plotH;
-  const at = (i, v) => xs[i].toFixed(1) + ',' + y(v).toFixed(1);
-  const valuePath = 'M' + points.map((p, i) => at(i, p[lead])).join('L');
-  const areaPath = valuePath + `L${xs[last].toFixed(1)},${PT + plotH}L${PL},${PT + plotH}Z`;
-  // Deposits land on a day: steps, not ramps.
-  const backPath = 'M' + points.map((p, i) => (i && !alone ? at(i, points[i - 1][back]) + 'L' : '') + at(i, p[back])).join('L');
-  const yTicks = [];
-  for (let i = Math.ceil(minV / yStep - 1e-9); i * yStep <= maxV; i++) yTicks.push(i * yStep);
-  const sym = CURRENCY_SYMBOLS[displayCurrency] || '$';
-  // As many decimals as the step needs, so neighbouring labels never read the same.
-  const short = v => {
-    if (valueHidden) return '\u2022\u2022\u2022\u2022';
-    const [div, unit] = v === 0 ? [1, ''] : maxV >= 1e6 ? [1e6, 'M'] : maxV >= 1e4 ? [1e3, 'k'] : [1, ''];
-    return (v < 0 ? '\u2212' : '') + sym + (div === 1 ? Math.round(Math.abs(v)).toLocaleString('en-US') : +(Math.abs(v) / div).toFixed(3) + unit);
-  };
+  const { W, H, PT, bottom, lead, back, far, xs, y } = plot, last = points.length - 1;
   const rough = v => { const to = maxV >= 1e6 ? 1000 : maxV >= 1e4 ? 100 : 1; return Math.round(v / to) * to; };
-  const xTicks = buildTimeAxisTicks(points[0].date, points[last].date, Math.max(2, Math.floor(plotW / 56)))
-    .map(t => ({ ...t, x: xDay(t.day) })).filter(t => t.x >= PL && t.x <= W - PR - 12);
-  const dayAt = e => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - box.left) * (W / Math.max(1, box.width));
-    let best = 0;
-    xs.forEach((x, i) => { if (Math.abs(x - px) < Math.abs(xs[best] - px)) best = i; });
-    return points[best].date;
-  };
-  const show = () => setHeld([...fingers.current.values()].slice(0, 2));
-  const point = e => { fingers.current.set(e.pointerId, dayAt(e)); show(); };
-  // A pointer that is only passing by (a mouse) has no "down", so it is added on move. A
-  // second finger that was never put down on the graph is not.
-  const move = e => { if (e.pointerType === 'mouse' || fingers.current.has(e.pointerId)) point(e); };
-  const lift = e => { fingers.current.delete(e.pointerId); show(); };
-  const idx = held.map(d => points.findIndex(p => p.date === d)).filter(i => i >= 0).sort((a, b) => a - b);
+  // Where the marks are. Under a finger they are between two days, on the lines.
+  const marks = !held ? [] : held.px ? held.px.map(x => {
+    const n = growthNear(xs, x), a = points[n.lo], b = points[n.hi];
+    return { i: n.i, x: xs[n.lo] + (xs[n.hi] - xs[n.lo]) * n.f, top: a[lead] + (b[lead] - a[lead]) * n.f, under: alone ? a[back] + (b[back] - a[back]) * n.f : (n.f < 1 ? a : b)[back] };
+  }) : held.days.map(place).map(i => ({ i, x: xs[i], top: points[i][lead], under: points[i][back] }));
+  const idx = marks.map(m => m.i).sort((a, b) => a - b);
   const h = idx.length === 1 || (idx.length === 2 && idx[0] === idx[1]) ? idx[0] : null;
   const pair = idx.length === 2 && idx[0] < idx[1] ? idx : null;
   const between = pair ? PBCore.growthWindow(shown.points, points[pair[0]].date, points[pair[1]].date, shown.basis) : view;
-  const made = alone ? between.frozen : { change: between.profit, pct: between.pct };
+  // One day: everything made up to then. Otherwise what was made in the period.
+  const day = h != null ? points[h] : null, total = p => p.value - p.contributed;
+  const made = day ? { change: alone ? day.frozen : total(day), pct: !alone && series.basis === 'deposits' && day.contributed > 0 ? total(day) / day.contributed * 100 : null }
+    : alone ? between.frozen : { change: between.profit, pct: between.pct };
   const up = made.change >= 0;
   const daySpan = (a, b) => chartDayLabel(a, true) + ' \u2013 ' + chartDayLabel(b, true);
-  const period = pair ? daySpan(points[pair[0]].date, points[pair[1]].date) : dates ? daySpan(dates.from, dates.to)
-    : view.whole ? 'Since ' + chartDayLabel(points[0].date, true) : GROWTH_RANGES.find(r => r.key === range).name;
-  // Cents say nothing on an amount this size.
-  const money = (v, f) => Math.abs(v) >= 1000 ? f(Math.round(v), displayCurrency).replace(/\.00$/, '') : f(v, displayCurrency);
+  const span = pair ? daySpan(points[pair[0]].date, points[pair[1]].date) : dates ? daySpan(dates.from, dates.to) : null;
   const amount = (v, key) => React.createElement("span", { key: key || 'm', className: "mono" + blur }, money(v, fmtCcy));
-  const big = h != null ? React.createElement("span", { className: "growth-big mono" + blur }, money(points[h][lead], fmtCcy))
+  const big = day && alone ? React.createElement("span", { className: "growth-big mono" + blur }, money(day.frozen, fmtCcy))
     : [React.createElement("span", { key: 'a', className: `growth-big mono ${up ? 'text-up' : 'text-down'}` + blur }, money(made.change, fmtCcySigned)),
       made.pct != null ? React.createElement("span", { key: 'p', className: `growth-pct ${up ? 'up' : 'down'}` }, (up ? '+' : '\u2212') + Math.abs(made.pct).toFixed(1) + '%') : null];
-  const sub = h != null ? [chartDayLabel(points[h].date, true) + ' \u00b7 ' + (alone ? 'really ' : inLabel.toLowerCase() + ' '), amount(points[h][back])]
-    : alone ? (pair ? period + ', left alone' : [`Left alone ${until && until < today ? period : 'since ' + chartDayLabel(points[0].date, true)}: `, amount(points[last].frozen)])
-    : period + (series.basis === 'deposits' ? ', after deposits' : ', on your shares');
-  const lost = series.missing.length, noRates = need.codes.some(c => !feed.fx[c]);
+  const on = day ? (day.date === today ? 'today' : 'on ' + chartDayLabel(day.date, true)) : '';
+  const what = up ? 'Profit' : 'Loss', less = held && held.peak && peak ? peak.made - peak.now : 0;
+  const sub = day ? (alone ? 'If left alone, ' + on
+      : held.peak ? ['Your highest profit, ' + on, less >= 1 ? ' \u00b7 ' : null, less >= 1 ? amount(less) : null, less >= 1 ? ' more than now' : null]
+      : `Overall ${what.toLowerCase()} ${on}`)
+    : alone ? (pair ? span + ', left alone' : [`Left alone ${until && until < today ? span : 'since ' + chartDayLabel(points[0].date, true)}: `, amount(points[last].frozen)])
+    : span ? `${what}, ${span}` : `${what} ` + (view.whole ? 'since ' + chartDayLabel(points[0].date, true) : GROWTH_RANGES.find(r => r.key === range).when);
+  const lost = series.missing.length + blank.length, noRates = need.codes.some(c => !feed.fx[c]);
+  const only = lost === 1 ? [...series.missing, ...blank][0].split(':')[1] : null;
 
-  const chart = React.createElement("svg", {
+  // The box around the graph takes every touch. A finger that lands on a line or a dot would be
+  // that element's, and be lost when it is redrawn.
+  const chart = React.createElement("div", { className: "growth-plot", ref: plotRef,
+    // A mouse reads the graph by passing over it.
+    onPointerMove: e => { if (e.pointerType === 'mouse' && !(held && held.kept)) holdAt([e.clientX - e.currentTarget.getBoundingClientRect().left]); },
+    onPointerLeave: e => { if (e.pointerType === 'mouse' && !(held && held.kept)) setHeld(null); }
+  }, React.createElement("svg", {
     width: "100%", height: H, viewBox: `0 0 ${W} ${H}`, className: "chart-line-svg", preserveAspectRatio: "none",
-    role: "img", "aria-label": (alone ? 'Portfolio without new deposits' : 'Portfolio value') + `, ${daySpan(points[0].date, points[last].date)}` + (valueHidden ? '' : `, ending at ${fmtCcy(points[last][lead], displayCurrency)}`),
-    onPointerDown: point, onPointerMove: move, onPointerLeave: lift, onPointerCancel: lift,
-    onPointerUp: e => { if (e.pointerType !== 'mouse') lift(e); }
+    role: "img", "aria-label": (alone ? 'Portfolio without new deposits' : 'Portfolio value') + `, ${daySpan(points[0].date, points[last].date)}` + (valueHidden ? '' : `, ending at ${fmtCcy(points[last][lead], displayCurrency)}`)
   },
-    React.createElement("defs", null,
-      React.createElement("linearGradient", { id: "areaGrad", x1: "0", y1: "0", x2: "0", y2: "1" },
-        React.createElement("stop", { offset: "0%", stopColor: "var(--brand)", stopOpacity: "0.22" }),
-        React.createElement("stop", { offset: "100%", stopColor: "var(--brand)", stopOpacity: "0" }))),
-    yTicks.map(v => React.createElement("g", { key: 'y' + v },
-      React.createElement("line", { className: "growth-grid", x1: PL, x2: W - PR, y1: y(v), y2: y(v) }),
-      React.createElement("text", { className: "growth-axis", x: PL - 7, y: y(v) + 3.5, textAnchor: "end" }, short(v)))),
-    xTicks.map(t => React.createElement("text", { key: 'x' + t.day, className: "growth-axis", x: t.x, y: H - 6, textAnchor: "middle" }, t.label)),
-    React.createElement("path", { d: areaPath, fill: "url(#areaGrad)" }),
-    pair ? React.createElement("rect", { className: "growth-between", x: xs[pair[0]], width: xs[pair[1]] - xs[pair[0]], y: PT, height: plotH }) : null,
-    far ? null : React.createElement("path", { className: alone ? "growth-line-real" : "growth-line-in", d: backPath }),
-    React.createElement("path", { className: "growth-line", d: valuePath }),
-    !idx.length ? React.createElement("circle", { className: "growth-dot", cx: xs[last], cy: y(points[last][lead]), r: 4 }) : (pair || [h]).map(i => React.createElement("g", { key: i },
-      React.createElement("line", { className: "growth-cursor", x1: xs[i], x2: xs[i], y1: PT, y2: PT + plotH }),
-      far ? null : React.createElement("circle", { className: "growth-dot in", cx: xs[i], cy: y(points[i][back]), r: 4 }),
-      React.createElement("circle", { className: "growth-dot", cx: xs[i], cy: y(points[i][lead]), r: 5 }))));
-  const legend = [
-    React.createElement("span", { key: 'v', className: "growth-key" }, alone ? "Without new deposits" : series.cash > 0.005 ? "Value, with cash from sales" : sharesOnly ? "Value of your shares" : "Value"),
-    alone ? React.createElement("span", { key: 'c', className: "growth-key real" }, "What really happened")
-      : React.createElement("span", { key: 'c', className: "growth-key in" }, inLabel,
-        far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(rough(points[last].contributed))), points[last].contributed > hi ? ' (above this view)' : ' (below this view)'] : null),
-  ];
+    React.createElement(GrowthLines, { plot, alone, label: short })),
+  // The marks are a drawing of their own on top, so moving them never redraws the lines.
+  React.createElement("svg", { width: "100%", height: H, viewBox: `0 0 ${W} ${H}`, className: "growth-marks", preserveAspectRatio: "none", "aria-hidden": true },
+    pair ? React.createElement("rect", { className: "growth-between", x: Math.min(marks[0].x, marks[1].x), width: Math.abs(marks[1].x - marks[0].x), y: PT, height: bottom - PT }) : null,
+    !marks.length ? React.createElement("circle", { className: "growth-dot", cx: xs[last], cy: y(points[last][lead]), r: 4 }) : marks.map((m, n) => React.createElement("g", { key: n },
+      React.createElement("line", { className: "growth-cursor", x1: m.x, x2: m.x, y1: PT, y2: bottom }),
+      pair && held.kept ? React.createElement("rect", { className: "growth-handle", x: m.x - 3, y: bottom - 9, width: 6, height: 18, rx: 3 }) : null,
+      far ? null : React.createElement("circle", { className: "growth-dot in", cx: m.x, cy: y(m.under), r: 4 }),
+      React.createElement("circle", { className: "growth-dot", cx: m.x, cy: y(m.top), r: 5 })))));
+  // What the lines say: at the end, on the day under a finger, or how much each moved between two
+  // days. Value less deposits is the profit.
+  const [a, b] = pair ? [points[pair[0]], points[pair[1]]] : [null, day || points[last]];
+  const cell = (cls, label, v, tone) => React.createElement("div", { key: cls, className: "growth-key " + cls },
+    React.createElement("span", { className: "growth-key-name" }, label),
+    React.createElement("span", { className: "growth-key-value" + (tone ? (v >= 0 ? ' text-up' : ' text-down') : '') + blur }, money(v, a || tone ? fmtCcySigned : fmtCcy)));
+  const moved = k => b[k] - (a ? a[k] : 0), gain = moved('value') - moved('contributed');
+  const legend = alone ? [cell('line', "Without new deposits", moved('frozen')), cell('real', "What really happened", moved('value'))]
+    : [cell('line', series.cash > 0.005 ? "Value + sale cash" : sharesOnly ? "Value of shares" : "Value", moved('value')),
+      cell('in', inLabel + (far ? (points[last].contributed > plot.hi ? ', above view' : ', below view') : ''), moved('contributed')),
+      cell(gain >= 0 ? 'made' : 'made loss', a ? what : gain >= 0 ? "Overall profit" : "Overall loss", gain, true)];
   const since = chartDayLabel(points[0].date, true);
   const notes = [
     !alone ? null : React.createElement("div", { key: 'a' }, `The shares you had on ${since}, left alone. `, points[last].trades > 0
       ? ["Your buys and sells after that have made ",
         React.createElement("span", { key: 'm', className: `mono growth-since ${points[last].since >= 0 ? 'text-up' : 'text-down'}` + blur }, money(points[last].since, fmtCcySigned)), "."]
       : "You didn't buy or sell anything after that, so both lines are the same."),
-    custom && dates && !alone ? React.createElement("div", { key: 'd' }, "Tip: you can also hold two fingers on the graph.") : null,
     sharesOnly ? React.createElement("div", { key: 'r' }, "Deposits and sale cash are left out until your records add up. ",
       React.createElement("button", { className: "text-btn", onClick: onCheckRecords }, "See why")) : null,
     !loading && (lost || noRates) ? React.createElement("div", { key: 'm' },
-      lost ? `No price history for ${lost === 1 ? series.missing[0].split(':')[1] : lost + ' holdings'}, so ${lost === 1 ? 'it is' : 'they are'} drawn as a straight line. ` : '',
+      lost ? `No price history for ${only || lost + ' holdings'}, so ${only ? 'it is' : 'they are'} drawn as a straight line. ` : '',
       noRates ? "Past exchange rates didn't load, so today's rate is used throughout. " : '',
-      React.createElement("button", { className: "text-btn growth-retry", onClick: () => setAttempt(n => n + 1) }, "Try again")) : null
+      series.missing.length || noRates ? React.createElement("button", { className: "text-btn growth-retry", onClick: () => setAttempt(n => n + 1) }, "Try again") : null) : null
   ];
   return frame(big, sub, chart, legend, notes);
 }
@@ -2473,8 +2622,8 @@ function DashboardView(_ref6) {
   const recordBook = useMemo(() => ({ positions, transactions, contributions, tfsaDeposits: tfsaDeposits || [], moneyLines: moneyLines || [] }), [positions, transactions, contributions, tfsaDeposits, moneyLines]);
   const recordCtx = { rates, displayCurrency, tfsaInDeposits: tfsaIn };
   const outside = useMemo(() => rates && transactions.some(t => t && t.source === 'ee' && t.ref) ? PBCore.reviewRecords(recordBook, {}, recordCtx) : null, [recordBook, rates, displayCurrency, tfsaIn]);
-  // Under 2% of the money is not worth a word, as in recordGap.
-  const unexplained = outside && outside.missing.total > (totalValue + salesInfo.cash) * 0.02 ? outside.missing.total : 0;
+  // Under half a percent of the money is not worth a word.
+  const unexplained = outside && outside.missing.total > (totalValue + salesInfo.cash) * 0.005 ? outside.missing.total : 0;
   const broken = totalContribDisplay > 0 && ((!!gap && gap.level === 'bad') || unexplained > (totalValue + salesInfo.cash) * 0.1);
   const fxGain = useForexGain({ positions, transactions, displayCurrency, rates });
   const [showRecords, setShowRecords] = useState(false);

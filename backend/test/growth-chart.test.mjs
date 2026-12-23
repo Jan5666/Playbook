@@ -117,11 +117,16 @@ console.log('E. No price history');
   ok('E1 its first day keeps every other holding', v['2026-10-09'] === 1000 && v['2026-10-10'] === 1500, v);
   ok('E2 a straight line to the live price, not cost and then a jump', v['2026-10-12'] === 1600 && v['2026-10-14'] === 1700, v);
   ok('E3 and it is reported', r.missing.join() === 'US:Y', r.missing);
+  const none = run({ ...o, history: { ...o.history, 'US:Y': { bars: [], splits: [], none: true } } });
+  ok('E5 one Yahoo does not have is kept apart from one that did not load, and drawn the same', none.gone.join() === 'US:Y' && none.missing.length === 0 && r.gone.length === 0 && JSON.stringify(by(none)) === JSON.stringify(v), [none.gone, none.missing]);
   ok('E4 bought today needs no history', run({ ...o, positions: [o.positions[0], pos('Y', 'US', 5, 100, '2026-10-14')] }).missing.length === 0);
 }
 
 console.log('F. Periods');
 {
+  const ny = [['2025-12-31', 100, 100], ['2026-01-01', 130, 120]].map(([date, value, contributed]) => ({ date, value, contributed }));
+  const nyw = PBCore.growthWindow(ny, PBCore.growthCutoff('ytd', '2026-01-01'), null, 'deposits');
+  ok('F0 this year runs from the last value of the old one, also on 1 January', PBCore.growthCutoff('ytd', '2026-12-22') === '2025-12-31' && nyw.points.length === 2 && nyw.profit === 10, nyw);
   ok('F1 month ends are clamped', PBCore.growthCutoff('1mo', '2026-03-31') === '2026-02-28' && PBCore.growthCutoff('1y', '2026-12-22') === '2025-12-22' && PBCore.growthCutoff('all', '2026-12-22') === null);
   const pts = [['2026-01-01', 100, 100], ['2026-02-01', 150, 100], ['2026-03-01', 260, 200], ['2026-04-01', 270, 200]].map(([date, value, contributed]) => ({ date, value, contributed }));
   const w = PBCore.growthWindow(pts, '2026-02-10');
@@ -243,7 +248,16 @@ console.log('G. The fetch asks for daily prices');
   const d = await PBData.fetchDailyCloses('AAPL', 'US', '2026-09-25');
   const z = await PBData.fetchDailyRates('ZAR', '2026-09-25');
   const wrong = await PBData.fetchDailyRates('EUR', '2026-09-25');
+  globalThis.fetch = async u => { urls.push('gone'); return new Response(JSON.stringify({ chart: { result: null, error: { code: 'Not Found', description: 'No data found, symbol may be delisted' } } }), { status: 200 }); };
+  const before = urls.length, gone = await PBData.fetchDailyCloses('OLDCO', 'JSE', '2026-09-25'), asked = urls.length - before;
+  await PBData.fetchDailyCloses('OLDCO', 'JSE', '2026-09-25');
+  const never = [await PBData.fetchBacktestSeries('OLDCO', 'JSE', '2026-09-25'), await PBData.fetchDailyRates('OLD', '2026-09-25')];
+  urls.splice(before);
+  globalThis.fetch = async () => new Response('busy', { status: 503 });
+  const broken = await PBData.fetchDailyCloses('SLOWCO', 'JSE', '2026-09-25');
   globalThis.fetch = real;
+  ok('G4 a share Yahoo does not have: said so, and not asked for twice', gone && gone.none === true && gone.bars.length === 0 && asked <= 2 && never.every(x => x === null), [gone, asked, never]);
+  ok('G5 one that did not load is not "gone"', broken === null, broken);
   ok('G1 dated range, never range=max (Yahoo answers that with quarterly prices)', urls.length > 0 && urls.every(u => /period1=\d+/.test(u) && /interval=1d/.test(u) && !/range=max/.test(u)), urls);
   ok('G2 one close per day', d && d.bars.map(b => b.day).join() === '2026-10-05,2026-10-06,2026-10-07', d);
   ok('G3 exchange rates by day; another currency\'s chart is refused', z && z[0].close === 18 && wrong === null, [z, wrong]);
@@ -253,12 +267,12 @@ console.log('H. The real component');
 const src = readFileSync(new URL('../../pb-views.js', import.meta.url), 'utf8');
 const code = src.slice(src.indexOf('const CHART_MONTHS'), src.indexOf('// "This share split since you bought it"'))
   + '\n' + src.slice(src.indexOf('function calcNiceStep('), src.indexOf('function calcAxisMoney('));
-function render({ range = '1y', feed, loading = false, held = [], alone = false, custom = null, hidden = false, ...props }) {
-  const preset = [range, feed || { history: {}, fx: {} }, loading, held, 0, alone, custom]; let n = 0;
+function render({ range = '1y', feed, loading = false, held = null, more = false, alone = false, custom = null, hidden = false, ...props }) {
+  const preset = [range, feed || { history: {}, fx: {} }, loading, held, more, 0, alone, custom]; let n = 0; const calls = [];
   const now = Date.parse('2026-10-14T10:00:00Z');
   class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
-  const ctx = { Date: FDate, React: { Fragment: 'F', createElement: (t, p, ...k) => ({ t, p: p || {}, k }) },
-    useState: () => [preset[n++], () => {}], useEffect: () => {}, useRef: v => ({ current: v }), useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
+  const ctx = { Date: FDate, React: { Fragment: 'F', memo: f => f, createElement: (t, p, ...k) => ({ t, p: p || {}, k }) },
+    useState: () => { const i = n++; return [preset[i], v => calls.push([i, v])]; }, useCallback: f => f, useEffect: () => {}, useRef: v => ({ current: v }), useMemo: f => f(), useContainerWidth: () => [{ current: null }, 340],
     window: { PBApp: { fmtCcy: (v, c) => c + v.toFixed(2), fmtCcySigned: (v, c) => (v < 0 ? '\u2212' : '+') + c + Math.abs(v).toFixed(2) } },
     PBStore: { usePricesMap: () => props.prices, useSetting: () => hidden }, marketCurrency: PBCore.marketCurrency,
     PBCore: { ...PBCore, localDateKey: ms => PBCore.localDateKey(ms == null ? now : ms) }, PBData, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' }, out: null };
@@ -266,16 +280,18 @@ function render({ range = '1y', feed, loading = false, held = [], alone = false,
   vm.runInContext(code + ';out = PortfolioLineChart;', ctx);
   const tree = ctx.out({ transactions: [], contributions: [], displayCurrency: 'USD', fxRates: { rates: { USD: 1, ZAR: 18 } }, ...props });
   const nodes = [];
+  const open = x => Array.isArray(x) ? x.map(open) : !x || !x.t ? x : typeof x.t === 'function' ? open(x.t(x.p)) : { ...x, k: x.k.map(open) };
+  const drawn = open(tree);
   const walk = x => { if (Array.isArray(x)) return x.forEach(walk); if (x && x.t) { nodes.push(x); walk(x.k); } };
-  walk(tree);
+  walk(drawn);
   const text = x => Array.isArray(x) ? x.map(text).join('') : x == null || typeof x === 'boolean' ? '' : x.t ? text(x.k) : String(x);
-  return { nodes, text: text(tree), cls: c => nodes.filter(x => String(x.p.className || '').split(' ').includes(c)), label: text };
+  return { nodes, calls, text: text(drawn), cls: c => nodes.filter(x => String(x.p.className || '').split(' ').includes(c)), label: text };
 }
 const months = []; for (let d = Date.UTC(2025, 9, 1); d < Date.UTC(2026, 9, 14); d += 864e5) { const day = new Date(d).toISOString().slice(0, 10), w = new Date(d).getUTCDay(); if (w && w < 6) months.push({ day, close: 100 + months.length * 0.2 }); }
 const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US:X': { price: 160 } }, contributions: [{ id: 'c', amount: 1000, currency: 'USD', date: '2025-10-01' }], feed: { history: { 'US:X': { bars: months, splits: [] } }, fx: {} } };
 {
   const v = render({ ...book, range: 'all' });
-  ok('H1 headline: profit and percent since the start', /\+USD600\.00\+60\.0%/.test(v.text) && /Since 1 Oct/.test(v.text), v.text);
+  ok('H1 headline: profit and percent since the start', /\+USD600\.00\+60\.0%Profit since 1 Oct .25/.test(v.text), v.text);
   const axis = v.cls('growth-axis').map(x => v.label(x));
   ok('H2 dates and round amounts on the axes', axis.includes('2026') && axis.filter(t => /^\$/.test(t)).length >= 3 && axis.length === new Set(axis).size, axis);
   // Placed by date: two days a week apart sit seven times as far apart as neighbours.
@@ -284,9 +300,11 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
   ok('H3 weekends take up room on the time axis', near(Math.max(...gaps.slice(0, -1)) / Math.min(...gaps.slice(0, -1)), 3, 0.5), [Math.max(...gaps), Math.min(...gaps)]);
 }
 {
-  const v = render({ ...book, range: '1mo', held: ['2026-09-14'] });
-  ok('H4 touched: that day\'s date, value and deposits', /14 Sep .26 \u00b7 deposited USD1000\D/.test(v.text) && !/\+USD/.test(v.text), v.text);
-  ok('H5 far-off deposits do not flatten the line, and the legend says so', v.cls('growth-line-in').length === 0 && /below this view/.test(v.text), v.text);
+  const v = render({ ...book, range: '1mo', held: { days: ['2026-09-14'] } });
+  const said = v.cls('growth-key').map(v.label);
+  ok('H4 touched: the overall profit that day, with the value and the deposits it comes from', /Overall profit on 14 Sep .26/.test(v.text) && said.length === 3
+    && near(+said[0].split('USD')[1] - +said[1].split('USD')[1], +said[2].split('USD')[1], 1), said);
+  ok('H5 far-off deposits do not flatten the line, and the legend says so', v.cls('growth-line-in').length === 0 && /below view/.test(v.text), v.text);
 }
 {
   const v = render({ ...book, hidden: true });
@@ -304,20 +322,91 @@ const book = { positions: [pos('X', 'US', 10, 100, '2025-10-01')], prices: { 'US
 {
   const more = { ...book, positions: [pos('X', 'US', 15, 1700 / 15, '2025-10-01')], contributions: [...book.contributions, { id: 'd', amount: 700, currency: 'USD', date: '2026-09-15' }],
     transactions: [tx('buy', 'X', 'US', 10, 100, '2025-10-01'), tx('buy', 'X', 'US', 5, 140, '2026-09-15')] };
-  let v = render({ ...more, range: '3mo', alone: true });
+  let v = render({ ...more, range: '3mo', alone: true, more: true });
   ok('H13 without new deposits: its own change, end value, and what the later buys made', /Left alone since 14 Jul .26: USD1600/.test(v.text) && /have made \+USD100\.00/.test(v.text), v.text);
   ok('H14 with the real line behind it', v.cls('growth-line-real').length === 1 && v.cls('growth-line-in').length === 0 && /What really happened/.test(v.text));
   ok('H15 no trades since: says the lines are the same', /both lines are the same/.test(render({ ...book, range: '3mo', alone: true }).text));
-  v = render({ ...more, custom: { from: '2026-09-01', to: '2026-10-01' } });
-  ok('H16 picked dates set the period', /1 Sep .26 \u2013 1 Oct .26, after deposits/.test(v.text) && v.nodes.filter(x => x.t === 'input').length === 2, v.text);
-  ok('H17 dates the wrong way round: says so and shows everything', /From date before the To date/.test(render({ ...more, custom: { from: '2026-10-01', to: '2026-09-01' } }).text));
-  v = render({ ...more, held: ['2026-10-01', '2026-09-01'] });
-  ok('H18 two fingers compare two days, in either order', /1 Sep .26 \u2013 1 Oct .26/.test(v.text) && v.cls('growth-between').length === 1 && v.cls('growth-between')[0].p.width > 0, v.text);
+  v = render({ ...more, more: true, custom: { from: '2026-09-01', to: '2026-10-01' } });
+  ok('H16 picked dates set the period', /Profit, 1 Sep .26 \u2013 1 Oct .26/.test(v.text) && v.nodes.filter(x => x.t === 'input').length === 2, v.text);
+  ok('H17 dates the wrong way round: says so and shows everything', /From date before the To date/.test(render({ ...more, more: true, custom: { from: '2026-10-01', to: '2026-09-01' } }).text));
+  v = render({ ...more, held: { days: ['2026-10-01', '2026-09-01'], px: [300, 270] } });
+  ok('H18 two fingers compare two days, in either order', /Profit, 1 Sep .26 \u2013 1 Oct .26/.test(render({ ...more, held: { days: ['2026-10-01', '2026-09-01'] } }).text) && v.cls('growth-between').length === 1 && v.cls('growth-between')[0].p.width === 30 && !v.cls('growth-done').length, v.text);
+  v = render({ ...more, held: { days: ['2026-09-01', '2026-10-01'], kept: true } });
+  const moved = v.cls('growth-key').map(x => +v.label(x).replace(/^.*?([+\u2212])USD/, '$1').replace('\u2212', '-'));
+  ok('H20 it stays once the fingers are gone, says what each line did, and has a way out', v.cls('growth-done').length === 1 && v.cls('growth-handle').length === 2 && near(moved[0] - moved[1], moved[2], 1) && moved[1] === 700, moved);
   v = render({ ...more, range: '3mo', alone: true, hidden: true });
   const open = v.nodes.filter(x => x.t !== 'svg' && x.k.some(k => typeof k === 'string' && /USD\d|\$\d/.test(k)) && !/val-blur/.test(x.p.className || ''));
   ok('H19 hidden values cover the new figures', open.length === 0 && !/USD/.test(v.nodes.find(x => x.t === 'svg').p['aria-label']), open);
 }
-ok('H10 a vertical drag on the graph still scrolls the page', /\.chart-line-svg \{[^}]*touch-action: pan-y/.test(readFileSync(new URL('../../styles.css', import.meta.url), 'utf8')));
+{
+  // Up, then most of it lost again: the best day is not the last one.
+  const up = months.map((b, i) => ({ ...b, close: b.day <= '2026-06-15' ? 100 + i : 130 }));
+  const hill = { ...book, prices: { 'US:X': { price: 130 } }, feed: { history: { 'US:X': { bars: up, splits: [] } }, fx: {} } };
+  const top = up.filter(b => b.day <= '2026-06-15').at(-1).day, profit = up.find(b => b.day === top).close * 10 - 1000;
+  let v = render({ ...hill, more: true });
+  const row = v.cls('opt-row').find(x => /highest profit/.test(v.label(x)));
+  ok('H21 the highest profit is offered with its day and amount', row && new RegExp('15 Jun .26\\+USD' + Math.round(profit)).test(v.label(row)), row && v.label(row));
+  row.p.onClick();
+  ok('H22 tapping it goes to that day', v.calls.some(([, x]) => x && x.peak && x.days.join() === top && x.kept), v.calls);
+  v = render({ ...hill, range: '1mo', more: true });
+  v.cls('opt-row').find(x => /highest profit/.test(v.label(x))).p.onClick();
+  ok('H23 and picks a period that has it', v.calls.some(([i, x]) => i === 0 && x === '1y'), v.calls);
+  v = render({ ...hill, held: { days: [top], kept: true, peak: true } });
+  ok('H24 it says how much more than now', new RegExp('Your highest profit, on 15 Jun .26 \u00b7 USD' + Math.round(profit - 300)).test(v.text), v.text);
+  const loss = { ...book, prices: { 'US:X': { price: 60 } }, feed: { history: { 'US:X': { bars: months.map(b => ({ ...b, close: 60 })), splits: [] } }, fx: {} } };
+  v = render({ ...loss, more: true });
+  ok('H25 never in profit: not offered, and a loss is called a loss', !/highest profit/.test(v.text) && /\u2212USD/.test(v.text) && /Overall loss/.test(v.text), v.text);
+  v = render({ ...hill, range: 'ytd' });
+  ok('H26 this year', /this year/.test(v.text) && /growth-ranges/.test(JSON.stringify(v.nodes.map(x => x.p.className))) && v.nodes.some(x => x.p['aria-pressed'] === true && v.label(x) === 'YTD'), v.text);
+  ok('H27 the closer looks are folded away, and say so when one is on', !/Compare two days/.test(v.text) && /Look closer/.test(v.text) && /Look closerWithout new deposits/.test(render({ ...hill, alone: true }).text));
+  ok('H28 5Y only once there are more than five years', !v.nodes.some(x => v.label(x) === '5Y') && render({ ...hill, range: '5y' }).nodes.some(x => v.label(x) === '5Y'));
+}
+{
+  // Yahoo says there is no such share: trying again can't help.
+  const none = { bars: [], splits: [], none: true };
+  const sold = { ...book, transactions: [tx('buy', 'X', 'US', 10, 100, '2025-10-01'), tx('buy', 'OLD', 'JSE', 10, 5, '2025-11-03'), tx('sell', 'OLD', 'JSE', 10, 6, '2026-02-02')], feed: { history: { ...book.feed.history, 'JSE:OLD': none }, fx: { ZAR: bars({ '2025-09-20': 18 }) } } };
+  let v = render(sold);
+  ok('H29 a sold share without a history is no warning', !/No price history/.test(v.text) && !v.cls('growth-retry').length, v.text);
+  ok('H30 it is mentioned under Look closer', /1 share you sold has no price history any more/.test(render({ ...sold, more: true }).text));
+  v = render({ ...book, feed: { history: { 'US:X': none }, fx: {} } });
+  ok('H31 one still held is named, without a pointless "Try again"', /No price history for X/.test(v.text) && !v.cls('growth-retry').length, v.text);
+}
+console.log('T. Fingers on the graph');
+{
+  const at = (...xs) => xs.map(p => ({ clientX: p[0], clientY: p[1] }));
+  function finger(handle) {
+    const on = {}, log = []; let now = 0, id = 0; const later = new Map();
+    const el = { addEventListener: (t, f) => { on[t] = f; }, removeEventListener: t => { delete on[t]; }, getBoundingClientRect: () => ({ left: 10 }) };
+    const ctx = { useRef: v => ({ current: v }), useEffect: f => { ctx.stop = f(); }, clearTimeout: i => later.delete(i), setTimeout: (f, ms) => { later.set(++id, { f, at: now + ms }); return id; },
+      requestAnimationFrame: f => { later.set(++id, { f, at: now + 16 }); return id; }, cancelAnimationFrame: i => later.delete(i) };
+    vm.createContext(ctx);
+    vm.runInContext(src.slice(src.indexOf('function useGraphTouch('), src.indexOf('// Where everything on the growth graph goes')) + ';hook = useGraphTouch;', ctx);
+    ctx.hook({ current: el }, true, { grab: x => handle != null && Math.abs(x - handle) < 28, hold: (xs, d) => log.push((d ? 'drag ' : '') + xs.join()), drop: m => log.push('drop ' + m) });
+    const send = (type, ...ps) => { let stopped = false; on[type]({ targetTouches: at(...ps), cancelable: true, preventDefault: () => { stopped = true; } }); return stopped; };
+    const wait = ms => { now += ms; for (const [i, t] of [...later]) if (t.at <= now) { later.delete(i); t.f(); } };
+    return { send, wait, log, on, ctx };
+  }
+  let f = finger(); f.send('touchstart', [100, 50]);
+  const page = [f.send('touchmove', [101, 60]), f.send('touchmove', [140, 90])]; f.wait(200); f.send('touchend');
+  ok('T1 up and down scrolls the page, whatever the finger does after', !page.includes(true) && f.log.length === 0, f.log);
+  f = finger(); f.send('touchstart', [100, 50]); const side = f.send('touchmove', [108, 51]); f.wait(16); const down = f.send('touchmove', [110, 120]); f.wait(16); f.send('touchend');
+  ok('T2 sideways reads the graph, and the page stays still even if it then moves down', side && down && f.log.join(' | ') === '98 | 100 | drop one', f.log);
+  f = finger(); f.send('touchstart', [100, 50]); f.wait(130); f.send('touchend');
+  ok('T3 resting on a day reads it', f.log.join(' | ') === '90 | drop one', f.log);
+  f = finger(); f.send('touchstart', [100, 50]); f.wait(40); f.send('touchend'); f.wait(200);
+  ok('T4 a tap is only a tap', f.log.join() === 'drop null', f.log);
+  f = finger(); f.send('touchstart', [100, 50]); const two = f.send('touchstart', [100, 50], [200, 50]); f.wait(16);
+  const held = f.send('touchmove', [90, 80], [210, 20]); f.wait(16); f.send('touchend', [90, 80]); f.send('touchmove', [60, 80]); f.wait(16); f.send('touchend');
+  ok('T5 two fingers: the page stays still, and lifting one first changes nothing', two && held && f.log.join(' | ') === '90,190 | 80,200 | drop pair', f.log);
+  f = finger(150); f.send('touchstart', [165, 50]); f.wait(16); f.send('touchmove', [170, 90]); f.wait(16); f.send('touchend');
+  ok('T6 an end of a comparison follows one finger at once', f.log.join(' | ') === 'drag 155 | drag 160 | drop drag', f.log);
+  f = finger(); f.send('touchstart', [100, 50]); f.send('touchmove', [110, 50]); for (let i = 1; i < 9; i++) f.send('touchmove', [110 + i, 50]); f.wait(16);
+  ok('T7 redrawn once a frame, ending where the finger is', f.log.join(' | ') === '100 | 108', f.log);
+  f.ctx.stop(); ok('T8 nothing left behind', Object.keys(f.on).length === 0);
+  const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+  // A finger on a line or a dot belongs to that element, and is lost when it is redrawn.
+  ok('H10 the box takes the touches, not the drawing in it, and up-down still scrolls', /\.growth-plot \{[^}]*touch-action: pan-y/.test(css) && /\.chart-line-svg \{[^}]*pointer-events: none/.test(css) && /\.growth-marks \{[^}]*pointer-events: none/.test(css));
+}
 ok('H12 history parsers reject non-positive closes', /!isFinite\(c\) \|\| c <= 0/.test(readFileSync(new URL('../../pb-data.js', import.meta.url), 'utf8')));
 ok('H11 the Dashboard hands over the trades', /PortfolioLineChart, \{ positions, transactions,/.test(src));
 

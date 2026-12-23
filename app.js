@@ -3095,7 +3095,7 @@ function describeOutcome(o) {
     case 'split-adjusted':         return `${d.ticker} adjusted to ${d.shares} shares`;
     case 'split-kept':             return `${d.ticker} left as it is`;
     case 'buy-source-saved':       return d.count > 1 ? `${d.count} buys updated` : 'Buy updated';
-    case 'deposits-repaired':      return 'Fixed the deposits Playbook had logged at a wrong amount';
+    case 'deposits-repaired':      return 'Corrected the deposits logged for your buys';
     case 'records-fixed':          return 'Records updated' + ([
         d.removed ? `${d.removed} old ${d.removed !== 1 ? 'entries' : 'entry'} removed` : '',
         d.deposits ? `${d.deposits} deposit${d.deposits !== 1 ? 's' : ''} added` : ''

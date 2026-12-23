@@ -443,7 +443,7 @@ console.log('J. Dividends and costs');
   const all = review({}), out = review({ drop: ['JSE:GMT'] }).book;
   ok('J16 what no report has is left alone by the plan and found by the check, and only that', p.positions.some(x => x.id === 'q') && p.transactions.some(t => t.id === 'x') && JSON.stringify(all.strays.map(x => x.key)) === '["JSE:GMT"]', all.strays);
   ok('J17 taken out, its history goes too, and nothing else', !out.positions.some(x => x.id === 'q') && !out.transactions.some(t => t.id === 'x') && out.positions.length === p.positions.length - 1 && out.transactions.length === p.transactions.length - 1 && out.positions.some(x => x.id === 'b'));
-  ok('J18 what the deposits kept should come to: new money spent outside the reports', near(all.missing.spent, 1050) && near(review({ drop: ['JSE:GMT'] }).missing.spent, 800), all.missing);
+  ok('J18 what the deposits kept should come to: new money spent outside the reports. Of the 100 the coin was marked as paid from a sale, the reports leave 59.50', near(all.missing.spent, 1090.5) && near(review({ drop: ['JSE:GMT'] }).missing.spent, 840.5), all.missing);
   // Sold before the import, under a code no report has: no holding left, so nothing used to mention it.
   const sold = { positions: [], transactions: [{ id: 'old', type: 'sell', ticker: 'OLD', market: 'JSE', shares: 10, price: 5000, date: '2024-04-11' }] };
   const q = plan(read(ALL), { current: sold }), r = PBCore.reviewRecords(q, {}, { rates, displayCurrency: 'ZAR', spans: q.spans, today: '2025-01-05' });

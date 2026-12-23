@@ -50,7 +50,7 @@ the reports were checked, never the reports together with what was in the app al
     before Import. Taken out, a share goes with its trades, its TFSA purchase deposits, and the deposits logged for it (`buyKey`).
 16. "Count as deposits" logs one deposit for each buy without money behind it, on its day, at that day's rate (`buyKey`, `buyId`).
     A later import never takes one for a report's deposit, drops it once a report has that buy, and undoing the buy removes it.
-17. The same questions are on the Dashboard ("Check your records") for a book that was imported before this: a note over 2% of the
+17. The same questions are on the Dashboard ("Check your records") for a book that was imported before this: a note over 0.5% of the
     money, and no return or deposit line over 10%, as in rule 2.
 18. Buys that said they were paid from a sale now taken out are worked out again, never upwards. A report's own are left alone.
 19. **Coins priced in rand and read as dollars.** A coin trade without a currency is told by the coin's price that day (rand is 16 times
@@ -76,3 +76,17 @@ books whose log agreed with their holdings.
 
 So with every buy funded, Overall Return = realised + unrealised profit, whatever the log says. `records-gap.test.mjs` G holds that over random
 books with prices wrong by x100, x0.01, x18, zero, and the total typed as the price.
+
+## Second correction, 23 Dec 2026: "paid from a sale" needs that sale
+
+A typed coin buy said it was paid with cash from a sale. An import then replaced that sale with the report's, whose cash
+the reports had already spent. The buy kept its mark, so its money came from nowhere and read as profit. Nothing noticed.
+
+25. **Sale money is checked against what is left** (`settleSaleCash`): the reports' own uses go first, on their days. A
+    typed buy or withdrawal then takes only what is free from its day on, all later uses counted. Never more than it said.
+26. It runs wherever the sales can change under the buys: every review of the records, the coin currency repair, and once
+    at startup for a book that has logged deposits (`repairLoggedDeposits`), which are then logged again to fit.
+27. A withdrawal no sale paid for takes back money that was put in, so it lowers what is free to have paid for buys.
+28. Sums under half a percent are let go (it was 2%, which hid a fault of this size).
+29. Checked by importing the reports one after the other with coins bought in between, against importing all at once:
+    the same shares, trades, deposits, dividends and costs, and no money from nowhere.

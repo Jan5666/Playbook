@@ -975,6 +975,12 @@
   // What is left in each pool. `day` limits which SALES count (a buy cannot use a later
   // sale); everything already used counts whenever it happened, so cash is never offered twice.
   function saleCashPools(transactions, contributions, rates, day) {
+    const pools = {};
+    saleCashEvents(transactions, contributions, day).forEach(e => applyCashEvent(pools, e, rates));
+    return pools;
+  }
+  // Every sale (o 0), buy paid from one (1) and withdrawal (2), in the order they happened.
+  function saleCashEvents(transactions, contributions, day) {
     const events = [];
     (transactions || []).forEach(t => {
       if (!t) return;
@@ -983,25 +989,30 @@
       else if (t.type === 'buy' && t.fromSales > 0) events.push({ d, o: 1, t });
     });
     if (events.some(e => e.o === 0)) (contributions || []).forEach(c => { if (c && c.amount < 0) events.push({ d: c.date || '', o: 2, c }); });
-    events.sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
-    const pools = {};
-    for (const { o, t, c } of events) {
-      if (o === 0) {
-        const k = t.market === 'TFSA' ? 'TFSA' : txCcy(t);
-        pools[k] = (pools[k] || 0) + t.shares * t.price;
-      } else if (o === 1) {
-        if (t.saleCashUsed) Object.keys(t.saleCashUsed).forEach(k => { pools[k] = Math.max(0, (pools[k] || 0) - t.saleCashUsed[k]); });
-        else takeCash(pools, cashKeys(pools, t.market, txCcy(t)), t.fromSales, txCcy(t), rates);
-      } else if (c.saleCashUsed) {
-        // From a statement: what it took is known (nothing, for money that was only passing through).
-        Object.keys(c.saleCashUsed).forEach(k => { pools[k] = Math.max(0, (pools[k] || 0) - c.saleCashUsed[k]); });
-      } else {
-        // At the withdrawal's own locked rate, the one it counts at in contributions.
-        const at = c.fxRateAtContrib > 1e-6 ? { ...(rates || { USD: 1 }), [c.currency]: c.fxRateAtContrib } : rates;
-        takeCash(pools, [...cashKeys(pools, null, c.currency), 'TFSA'], -c.amount, c.currency, at);
-      }
+    return events.sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
+  }
+  // Puts one of them through `pools`. Returns how much of a withdrawal no sale paid for, or, as a
+  // minus, how much of what it says it took was not there.
+  function applyCashEvent(pools, { o, t, c }, rates) {
+    const take = used => Object.keys(used).reduce((n, k) => {
+      const left = (pools[k] || 0) - used[k];
+      pools[k] = Math.max(0, left);
+      return n + Math.min(0, left);
+    }, 0);
+    if (o === 0) {
+      const k = t.market === 'TFSA' ? 'TFSA' : txCcy(t);
+      pools[k] = (pools[k] || 0) + t.shares * t.price;
+    } else if (o === 1) {
+      return t.saleCashUsed ? take(t.saleCashUsed) : takeCash(pools, cashKeys(pools, t.market, txCcy(t)), t.fromSales, txCcy(t), rates).taken - t.fromSales;
+    } else if (c.saleCashUsed) {
+      // From a statement: what it took is known (nothing, for money that was only passing through).
+      return take(c.saleCashUsed);
+    } else {
+      // At the withdrawal's own locked rate, the one it counts at in contributions.
+      const at = c.fxRateAtContrib > 1e-6 ? { ...(rates || { USD: 1 }), [c.currency]: c.fxRateAtContrib } : rates;
+      return -c.amount - takeCash(pools, [...cashKeys(pools, null, c.currency), 'TFSA'], -c.amount, c.currency, at).taken;
     }
-    return pools;
+    return 0;
   }
   function saleCashTotal(pools, ccy, rates) {
     return Object.keys(pools || {}).reduce((n, k) => n + (convertCcy(pools[k], poolCcy(k), ccy, rates) || 0), 0);
@@ -1525,7 +1536,7 @@
     });
     const day = s => Date.parse(s + 'T00:00:00Z') / 864e5;
     // One from a statement went into the ZAR account; it cannot be this deposit.
-    const free = (contributions || []).filter(c => c && c.source !== 'ee' && c.currency === 'ZAR' && c.amount > 0 && c.date);
+    const free = (contributions || []).filter(c => c && c.source !== 'ee' && !c.buyKey && c.currency === 'ZAR' && c.amount > 0 && c.date);
     const entries = [];
     let total = 0, twice = 0;
     list.forEach(({ d, amount }) => {
@@ -1667,12 +1678,12 @@
       if (!reported && rest > 1e-6 && rest * each > 0 && !(split && buys.length)) mine.push({ day: l.from, shares: rest, logged: rest * each, t: null });
       const sum = mine.reduce((n, x) => n + x.logged, 0), shares = mine.reduce((n, x) => n + x.shares, 0);
       const due = Math.max(0, real - buys.reduce((n, x) => isReport(x.t) ? n + worth(x.t) : n, 0));
-      // Two currencies at today's rate never add up exactly.
-      const mixed = buys.some(x => txCcy(x.t) !== ccy) || sells.some(t => txCcy(t) !== ccy), slack = real * (mixed ? 0.25 : 0.01);
       // Beside a report's own buys the log can only be too high: what it is short of is the report's.
-      const fits = sum <= due + slack && (reported || sum >= due - slack);
-      mine.forEach(({ day, shares: n, t }) => {
-        const amount = !fits ? due * n / shares : t ? t.shares * t.price : n * each, currency = fits && t ? txCcy(t) : ccy;
+      const within = slack => sum <= due + real * slack && (reported || sum >= due - real * slack);
+      // Two currencies at today's rate never add up exactly, so each buy gets its part of the cost.
+      const mixed = buys.some(x => txCcy(x.t) !== ccy) || sells.some(t => txCcy(t) !== ccy), fits = !mixed && within(0.01), near = mixed && within(0.25);
+      mine.forEach(({ day, shares: n, logged, t }) => {
+        const amount = fits ? (t ? t.shares * t.price : n * each) : due * (near ? logged / sum : n / shares), currency = fits && t ? txCcy(t) : ccy;
         out.push({ day, amount, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
       });
     });
@@ -1702,7 +1713,14 @@
       return { ...x, amount: splitBuy(x.amount, used).deposit };
     }).filter(x => x.amount > 0);
     needs.sort((a, b) => a.day.localeCompare(b.day));
-    let have = (contributions || []).reduce((n, c) => c && !c.tfsa && c.source !== 'ee' && c.amount > 0 ? n + val(c.amount, c.currency, c.fxRateAtContrib) : n, 0);
+    // Money taken out again paid for nothing, unless it came from a sale.
+    const mine = c => !!c && !c.tfsa && c.source !== 'ee', pools = {};
+    let have = (contributions || []).reduce((n, c) => mine(c) && isFinite(c.amount) ? n + val(c.amount, c.currency, c.fxRateAtContrib) : n, 0);
+    saleCashEvents(transactions, contributions).forEach(e => {
+      const own = applyCashEvent(pools, e, rates), c = e.c;
+      if (e.o === 2 && mine(c)) have += val(c.saleCashUsed ? saleCashTotal(c.saleCashUsed, c.currency, rates) : -c.amount - own, c.currency, c.fxRateAtContrib);
+    });
+    have = Math.max(0, have);
     let spent = 0, total = 0;
     const entries = [];
     needs.forEach(({ locked, ...x }) => {
@@ -1713,7 +1731,7 @@
       entries.push({ ...x, amount: Math.round(x.amount * short / v * 100) / 100 });
     });
     // Fees, rounding and exchange rates leave scraps: those are not a missing deposit.
-    return total > spent * 0.02 ? { spent, total, entries } : { spent, total: 0, entries: [] };
+    return total > spent * 0.005 ? { spent, total, entries } : { spent, total: 0, entries: [] };
   }
   // A coin trade said to be in `ccy`, that was read as dollars until now.
   function coinTradeIn(t, ccy, rates) {
@@ -1741,14 +1759,47 @@
       }).filter(x => x.r >= 3).concat({ ccy: 'USD', off: Math.abs(Math.log(t.price / bars[i].close)) }).sort((a, b) => a.off - b.off)[0];
       return off.off < Math.LN2 ? coinTradeIn(t, off.ccy, rates) : t;
     });
-    return next.some((t, i) => t !== list[i]) ? retagBuys(next, contributions, rates) : list;
+    return next.some((t, i) => t !== list[i]) ? settleSaleCash(next, contributions, rates).transactions : list;
   }
-  // The sales changed, so what earlier answers "paid from a sale" took is worked out again.
-  function retagBuys(list, contributions, rates) {
-    const again = list.filter(t => t && t.type === 'buy' && !isReport(t) && t.fromSales > 0);
-    if (!again.length) return list;
-    const done = new Map(tagBuys(again, list.filter(t => !again.includes(t)), contributions, rates, () => true).map(t => [t.id, t]));
-    return list.map(t => again.includes(t) && done.get(t.id).fromSales < t.fromSales ? done.get(t.id) : t);   // never more than was answered
+  // What came out of the sale cash, checked against the sales on record: a buy or a withdrawal can
+  // only have had what was left from its day on, after everything the reports show being spent. An
+  // import replaces sales typed in before it; a coin bought with one of those then had money from
+  // nowhere, which reads as profit. Such a buy keeps what it can have had, never more than was
+  // answered. Reports and the TFSA are left alone. Returns { transactions, contributions }, the
+  // same lists when everything holds.
+  function settleSaleCash(transactions, contributions, rates) {
+    const list = transactions || [], dep = contributions || [], same = { transactions: list, contributions: dep };
+    const isOpen = e => e.o === 1 ? e.t.market !== 'TFSA' && !isReport(e.t) : e.o === 2 && e.c.source !== 'ee';
+    const events = saleCashEvents(list, dep), pools = {};
+    // A minus is a use the pools could not cover. No such thing: nothing to do.
+    if (!events.some(isOpen) || !events.map(e => applyCashEvent(pools, e, rates)).some(n => n < -0.01)) return same;
+    const now = {}, after = [{ d: '', o: 0, pools: {} }];
+    events.filter(e => !isOpen(e)).forEach(e => { applyCashEvent(now, e, rates); after.push({ d: e.d, o: e.o, pools: { ...now } }); });
+    const done = new Map();
+    events.filter(isOpen).forEach(({ d, o, t, c }) => {
+      const next = after.findIndex(e => e.d > d || (e.d === d && e.o > o)), rest = after.slice((next < 0 ? after.length : next) - 1);
+      const x = t || c, ccy = t ? txCcy(t) : c.currency, want = t ? t.fromSales : -c.amount;
+      const at = c && c.fxRateAtContrib > 1e-6 ? { ...(rates || { USD: 1 }), [ccy]: c.fxRateAtContrib } : rates;
+      const free = {}, used = {};
+      Object.keys(rest[0].pools).forEach(k => { free[k] = rest.reduce((n, e) => Math.min(n, e.pools[k] || 0), Infinity); });
+      let got = 0;
+      const add = (k, n) => { if (n > 0) used[k] = (used[k] || 0) + n; };
+      Object.keys(x.saleCashUsed || {}).forEach(k => {
+        const n = Math.min(free[k] || 0, x.saleCashUsed[k]);
+        free[k] -= n; add(k, n); got += convertCcy(n, poolCcy(k), ccy, at) || 0;
+      });
+      if (want - got > 0.01 && !(c && c.saleCashUsed)) {
+        const more = takeCash(free, t ? cashKeys(free, t.market, ccy) : [...cashKeys(free, null, ccy), 'TFSA'], want - got, ccy, at);
+        Object.keys(more.used).forEach(k => add(k, more.used[k]));
+        got += more.taken;
+      }
+      rest.forEach(e => Object.keys(used).forEach(k => { e.pools[k] = Math.max(0, (e.pools[k] || 0) - used[k]); }));
+      const was = x.saleCashUsed || (t ? { [ccy]: want } : null), keys = Object.keys({ ...was, ...used });
+      if (was && keys.every(k => Math.abs((used[k] || 0) - (was[k] || 0)) <= 0.01)) return;
+      done.set(x, t ? { ...withoutSource(t), fromSales: Math.round(got * 100) / 100, ...(Object.keys(used).some(k => k !== ccy) ? { saleCashUsed: used } : {}) } : { ...c, saleCashUsed: used });
+    });
+    const swap = l => l.some(x => done.has(x)) ? l.map(x => done.get(x) || x) : l;
+    return { transactions: swap(list), contributions: swap(dep) };
   }
   // Everything about the records no report has, and the book as it would be after `choice`:
   // { drop: [keys] taken out, trades and all; rand: [coins] whose prices were typed in rand;
@@ -1775,7 +1826,7 @@
       tfsaDeposits = tfsaDeposits.filter(d => !d || d.source !== 'purchase' || !drop.has(priceKey('TFSA', d.ticker)));
     }
     if (rand.size) transactions = transactions.map(t => t && t.market === 'CRYPTO' && !t.currency && rand.has(recKey(t)) && t.price > 0 ? coinTradeIn(t, 'ZAR', rates) : t);
-    if (rand.size || (book.transactions || []).some(t => t && t.type === 'sell' && out(t))) transactions = retagBuys(transactions, contributions, rates);
+    ({ transactions, contributions } = settleSaleCash(transactions, contributions, rates));
     if (c.fund) {
       // A buy made while sale money was unspent, never answered: that money paid for it, as far
       // as the buy really cost it.
@@ -1808,10 +1859,13 @@
   // The deposits "Count as deposits" logged on 22 and 23 Dec 2026 went by the log's prices, and one
   // mistyped price made a deposit of over a billion rand. Those (they lack `atCost`) are taken
   // out and logged again at what the shares cost, once. What was typed in, or came from a report,
-  // is not touched. The same book back when there are none.
+  // is not touched. Someone who asked for that also gets the deposit for a buy whose sale money
+  // turns out to be spent already (settleSaleCash). The same book back when there is nothing to do.
   function repairLoggedDeposits(book, ctx) {
-    const wrong = c => !!c && !!c.buyKey && !c.atCost && c.source !== 'ee';
-    if (!ctx.rates || !(book.contributions || []).some(wrong)) return book;
+    const logged = c => !!c && !!c.buyKey && c.source !== 'ee', wrong = c => logged(c) && !c.atCost;
+    if (!ctx.rates || !(book.contributions || []).some(logged)) return book;
+    const settled = settleSaleCash(book.transactions, book.contributions, ctx.rates);
+    if (!book.contributions.some(wrong) && settled.transactions === book.transactions && settled.contributions === book.contributions) return book;
     const transactions = book.transactions || [];
     const cost = pricedBuys(transactions, outsideBuys({ positions: book.positions, transactions, rates: ctx.rates, today: ctx.today }), ctx.rates);
     // A buy at a wrong price also took more sale money than it cost: that is worked out again.
@@ -1989,7 +2043,7 @@
     return lo - 1;
   }
   // history: { 'US:AAPL': { bars: [{ day, close }], splits } }; fx: { ZAR: [{ day, close }] },
-  // units per dollar. Returns { points: [{ date, value, contributed }], basis, cash, missing }.
+  // units per dollar. Returns { points: [{ date, value, contributed }], basis, cash, missing, gone }.
   // basis 'deposits' = value with sale cash over the logged contributions, valued as Overall
   // Return values them. 'cost' = none are logged, or `sharesOnly` (they don't add up, see
   // recordGap): the shares alone over what was paid for them less what sales brought in. Its
@@ -2004,7 +2058,7 @@
     const deposits = (sharesOnly ? [] : contributions || []).filter(c => c && c.date && isFinite(c.amount))
       .map(c => ({ c, day: c.date > now ? now : c.date })).sort((a, b) => a.day.localeCompare(b.day));
     const listings = growthListings(positions, transactions, now);
-    const none = { points: [], basis: deposits.length ? 'deposits' : 'cost', cash: 0, missing: [] };
+    const none = { points: [], basis: deposits.length ? 'deposits' : 'cost', cash: 0, missing: [], gone: [] };
     if (!listings.length) return none;
 
     // That day's rates: the live table with the day's own close put in where there is one.
@@ -2024,7 +2078,7 @@
     const show = (v, ccy, day) => convertCcy(v, ccy, displayCurrency, ratesOn(day)) || 0;
 
     const days = new Set([now]);
-    const missing = [];
+    const missing = [], gone = [];      // didn't load, or Yahoo has none
     const lines = listings.map(l => {
       const h = hist[l.key], native = marketCurrency(l.market);
       let steps = growthSteps(l, h && h.splits);
@@ -2048,7 +2102,7 @@
           if (v > 0) known.set(s.day, v);
         });
         bars = [...known].map(([day, close]) => ({ day, close })).sort((a, b) => a.day.localeCompare(b.day));
-        if (steps.some(s => s.day < now)) missing.push(l.key);
+        if (steps.some(s => s.day < now)) (h && h.none ? gone : missing).push(l.key);
       }
       steps.forEach(s => days.add(s.day));
       const kept = freeze ? lastOnOrBefore(steps, freeze) : -1, frozen = kept >= 0 ? steps[kept].shares : 0;
@@ -2112,10 +2166,12 @@
       return { ...point, frozen: left + (frozenPools ? saleCashTotal(frozenPools, displayCurrency, ratesOn(date)) : 0),
         since: value - left - traded, trades: t };
     });
-    return { ...none, points, missing, cash: pools ? saleCashTotal(pools, displayCurrency, rates) : 0 };
+    return { ...none, points, missing, gone, cash: pools ? saleCashTotal(pools, displayCurrency, rates) : 0 };
   }
-  // First day of a chart period ('1mo', '1y', ...) ending `today`; null = everything.
+  // First day of a chart period ('1mo', 'ytd', ...) ending `today`; null = everything.
   function growthCutoff(range, today) {
+    // From last year's closing value, so what happened on 1 January counts too.
+    if (range === 'ytd') return today.slice(0, 4) - 1 + '-12-31';
     const m = { '1mo': 1, '3mo': 3, '6mo': 6, '1y': 12, '2y': 24, '5y': 60 }[range];
     if (!m) return null;
     const [y, mo, d] = today.split('-').map(Number);

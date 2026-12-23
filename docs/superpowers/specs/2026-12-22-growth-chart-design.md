@@ -17,8 +17,9 @@ paid for them, and converted past values at today's exchange rate.
 5. The dashed line is contributions, valued as Overall Return values them. With none logged it is what was paid for the shares.
 6. Period profit = change in value - change in deposits. Over everything it equals Overall Return. Percent = profit over
    (value at the start + deposits made since); over everything, over total contributions.
-7. No price history: a straight line through the known prices (each purchase, and now), named under the chart with a
-   "Try again". No past exchange rates: today's rate, and the
+7. No price history: a straight line through the known prices (each purchase, and now). One that didn't load (`missing`)
+   is named under the chart with a "Try again". One Yahoo doesn't have (`gone`) is named without it, or, if it has been
+   sold, only mentioned under "Look closer": trying again can't help. No past exchange rates: today's rate, and the
    chart says so.
 8. Deposits far from the value are left off a short period, and the legend gives the amount instead, so the line isn't flat.
 
@@ -32,8 +33,35 @@ the new money made (R250k put in at a low turned -4.9% into +6.9%), and a time-w
 10. "Your buys and sells since" = what the shares are worth now, less what the frozen ones are, less the money the later
     trades moved in or out. Counted from the trades, so a deposit that has not been spent is not a loss. It can differ
     a little from the gap between the two headlines, which counts deposits.
-11. "Pick dates" sets any two days; each end takes the last value known by then. Two fingers on the graph compare two
-    days while held. Neither is remembered: the graph opens on 1Y.
+11. "Compare two days" sets any two days; each end takes the last value known by then. Two fingers on the graph do the
+    same on what is shown. Neither is remembered: the graph opens on 1Y.
+
+## Reading the graph (Jan, 23 Dec 2026)
+"I'm not completely understanding what the chart is telling me in terms of profit, but I like the 2 lines."
+
+12. The profit is what is between the two lines, so it is filled in: green where the value is above the deposits, red
+    where it is below.
+13. The legend says what each line stands at and what the difference is, in the Dashboard's own words ("Overall profit").
+    Today's at rest, that day's under a finger, how much each moved between two days. Value less deposits is always the
+    third figure.
+14. The headline says what it is: "Profit in the past 2 years", "Overall profit on 10 Aug", "Loss, 2 Mar - 4 Nov". The
+    period's and the overall figure differ by what was made before the period.
+15. YTD runs from the last value of the old year, so 1 January itself counts. 5Y only once there are five years.
+16. "Without new deposits", "Compare two days" and "Go to your highest profit" are folded under "Look closer", which
+    names the one that is on. The highest profit is the day with the most value less deposits, over everything. It keeps
+    the period if the day is in it, else takes the shortest that has it.
+
+## Touch
+17. Native, non-passive touch events on the box around the drawing (`useGraphTouch`), not pointer events and never on
+    the drawing itself. With pointer events the browser could start scrolling halfway and drop both fingers, and a
+    finger that landed on a line or a dot was lost when that was redrawn.
+18. Up or down first: the page scrolls, and the graph stays out of it. Sideways, resting 120 ms, or a second finger: the
+    graph has it until every finger is gone.
+19. The marks follow the finger between days, on the lines; the figures are those of the nearest day. Jumping from day
+    to day is what felt rough on short periods.
+20. Two fingers never lift together, so the comparison is settled when the first one goes, and stays. One finger can drag
+    either end. A tap on the graph or "Done" ends it.
+21. The marks are a drawing of their own on top; the lines are drawn once per period, not once per move.
 
 Prices are fetched in the background lane, one dated request per listing ever held plus one per currency, and kept 30
 minutes in memory. Nothing new is stored.

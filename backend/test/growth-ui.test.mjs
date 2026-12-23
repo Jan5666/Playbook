@@ -10,7 +10,7 @@ let bad = 0;
 const ok = (name, pass, got) => { console.log((pass ? 'ok   ' : 'FAIL ') + name + (pass ? '' : '  got ' + JSON.stringify(got))); if (!pass) bad++; };
 
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
-const mine = rules.filter(r => /\.(opt-|text-btn|sheet-|sales-|cash-sheet|records-gap|summary-check|growth-(head|big|pct|range|mode|date|legend|notes|stat|tracker|deposit|currency))/.test(r.sel));
+const mine = rules.filter(r => /\.(opt-|text-btn|sheet-|sales-|cash-sheet|records-gap|summary-check|growth-(head|big|pct|range|more|tools|done|date|legend|key|notes|stat|tracker|deposit|currency))/.test(r.sel));
 ok('the rules are found', mine.length > 50, mine.length);
 // 16px: a date box, where iOS zooms the page for anything smaller. 12px: beside Forex gain.
 const loose = mine.filter(r => (/font-size:/.test(r.body) && r.sel !== '.growth-date input') || (/font: (?!var\(--t-)/.test(r.body) && !/summary-check/.test(r.sel)));
@@ -24,10 +24,10 @@ ok('no underlined links', !mine.some(r => /underline/.test(r.body)), mine.filter
 const px = (sel, prop) => +((rules.find(r => r.sel === sel) || { body: '' }).body.match(new RegExp('(?:^|[\\s;])' + prop + ': (\\d+)px')) || [])[1];
 // Small controls carry an invisible ::after that a finger can still hit (its inset reaches out).
 const reach = sel => { const m = (rules.find(r => r.sel === sel + '::after') || { body: '' }).body.match(/inset: -(\d+)px/); return px(sel, 'min-height') + 2 * (m ? +m[1] : 0); };
-const taps = { row: px('.opt-row', 'min-height'), date: px('.growth-date', 'min-height'), button: reach('.growth-deposit-btn'), mode: reach('.growth-mode'), period: reach('.growth-ranges .chart-range-btn'), choice: reach('.seg-toggle.quiet .seg-opt') };
+const taps = { row: px('.opt-row', 'min-height'), date: px('.growth-date', 'min-height'), button: reach('.growth-deposit-btn'), closer: px('.opt-row', 'min-height'), period: reach('.growth-ranges .chart-range-btn'), choice: reach('.seg-toggle.quiet .seg-opt') };
 ok('everything you tap is at least 44px tall to a finger', Object.values(taps).every(n => n >= 44), taps);
 ok('the date is our own text: iOS draws its date box differently', /opacity: 0;[^}]*font-size: 16px/.test((rules.find(r => r.sel === '.growth-date input') || {}).body || '') && /React\.createElement\("b", null, custom\[key\]/.test(views));
-ok('the old one-off controls are gone', !/growth-pill|growth-currency-row|growth-end|growth-contrib-total|sales-edit|growth-foot/.test(views + css));
+ok('the old one-off controls are gone', !/growth-pill|growth-currency-row|growth-end|growth-contrib-total|growth-mode|sales-edit|growth-foot/.test(views + css));
 
 const theme = t => Object.fromEntries([...rules.find(r => r.sel.includes(`[data-theme="${t}"]`) && /--bg:/.test(r.body)).body.matchAll(/--([\w-]+): (#[0-9a-f]{6})/gi)].map(m => [m[1], m[2]]));
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));

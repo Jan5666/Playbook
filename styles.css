@@ -3429,16 +3429,16 @@ button.opt-row:active { opacity: 0.6; }
 .growth-pct.up { color: var(--emerald); }
 .growth-pct.down { color: var(--rose); }
 /* Prices still coming in: the figure is not final, so it stays grey until they are. */
+.growth-done { margin-left: auto; }
 .growth-busy { margin-left: auto; font: var(--t-note); color: var(--text-muted); }
 .growth-head.busy .growth-big, .growth-head.busy .growth-pct { color: var(--text-dim); }
 .growth-head-sub { font: var(--t-note); margin-top: 0; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Drawn at its real width in pixels, so labels stay 10px on every screen. pan-y: a
-   sideways drag reads the graph, an up-down one still scrolls the page. */
-.chart-line-svg {
-  display: block; overflow: visible; touch-action: pan-y; cursor: crosshair;
-  user-select: none; -webkit-user-select: none;
-  animation: fade 0.24s ease-out;
-}
+   sideways drag reads the graph, an up-down one still scrolls the page (useGraphTouch). The
+   box takes the touches, never the drawing in it. */
+.growth-plot { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.chart-line-svg { display: block; overflow: visible; pointer-events: none; animation: fade 0.24s ease-out; }
+.growth-marks { position: absolute; inset: 0; overflow: visible; pointer-events: none; will-change: transform; }
 .growth-skeleton, .growth-empty { height: 180px; }
 @media (prefers-reduced-motion: reduce) {
   .chart-line-svg { animation: none; }
@@ -3448,7 +3448,10 @@ button.opt-row:active { opacity: 0.6; }
 .growth-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .growth-line-in { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .growth-line-real { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
-.growth-between { fill: var(--brand); opacity: 0.12; }
+.growth-gap { fill: var(--emerald); opacity: 0.18; }
+.growth-gap.loss { fill: var(--rose); opacity: 0.24; }
+.growth-between { fill: var(--text); opacity: 0.08; }
+.growth-handle { fill: var(--text-muted); }
 .growth-dot { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 2; }
 .growth-dot.in { fill: var(--text-muted); }
 .growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
@@ -3460,21 +3463,16 @@ button.opt-row:active { opacity: 0.6; }
 }
 .growth-ranges .chart-range-btn::after { content: ''; position: absolute; inset: -8px 0; }
 .growth-ranges .chart-range-btn.active { color: var(--text); background: var(--bg-elev); }
-/* Two ways to look at it, off by default. */
-.growth-modes { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-.growth-mode {
-  position: relative; flex: 1 1 auto; min-height: 32px; padding: 0 8px; border-radius: 8px; white-space: nowrap;
-  font: var(--t-note-strong); color: var(--text-muted); background: var(--bg-elev); border: 1px solid transparent;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.growth-mode::after { content: ''; position: absolute; inset: -7px -1px; }
-.growth-mode.on { color: var(--text); border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent); }
-.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* Closer looks at it, folded away until asked for. */
+.growth-more .opt-chevron { transition: transform 0.2s; }
+.growth-more.open .opt-chevron { transform: rotate(180deg); }
+.growth-tools-note { padding: 8px 12px; border-top: 1px solid var(--border-strong); font: var(--t-note); color: var(--text-muted); }
+.growth-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; }
 /* The date is our own text with the phone's date box laid over it, invisible: iOS draws
    that box its own way (text at the top edge). 16px in it, or iOS zooms the page in. */
 .growth-date {
   position: relative; display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 44px; padding: 0 12px;
-  font: var(--t-note); color: var(--text-muted); background: var(--bg-elev); border: 1px solid transparent; border-radius: 8px;
+  font: var(--t-note); color: var(--text-muted); background: var(--bg-raised); border: 1px solid transparent; border-radius: 8px;
 }
 .growth-date:focus-within { border-color: var(--brand); }
 .growth-date b { font: var(--t-row-strong); color: var(--text); }
@@ -3482,14 +3480,24 @@ button.opt-row:active { opacity: 0.6; }
 /* The whole box opens the calendar, not just a small icon at its end. */
 .growth-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
 .growth-dates-note { grid-column: 1 / -1; font: var(--t-note); color: var(--warn); }
-.growth-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 16px; margin-top: 4px; font: var(--t-note); color: var(--text-muted); }
+/* The legend is the readout too: what each line says, and the profit between them. */
+.growth-legend { display: flex; gap: 12px; min-height: 36px; margin-top: 8px; font: var(--t-note); color: var(--text-muted); }
 .growth-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; font: var(--t-note); color: var(--text-muted); }
-.growth-key::before {
-  content: ''; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle;
+.growth-key { flex: 0 1 auto; min-width: 0; }
+.growth-key + .growth-key { margin-left: auto; }
+.growth-key-name, .growth-key-value { display: block; }
+.growth-key.in { flex-shrink: 0; }
+.growth-key-value { font: var(--t-row-strong); font-variant-numeric: tabular-nums; color: var(--text); }
+.growth-key-value.text-up { color: var(--emerald); }
+.growth-key-value.text-down { color: var(--rose); }
+.growth-key-name::before {
+  content: ''; display: inline-block; width: 12px; margin-right: 4px; vertical-align: middle;
   border-top: 2px solid var(--brand);
 }
-.growth-key.in::before { border-top: 2px dashed var(--text-muted); }
-.growth-key.real::before { border-top-color: var(--text-dim); }
+.growth-key.in .growth-key-name::before { height: 2px; border: 0; background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 8px); }
+.growth-key.real .growth-key-name::before { border-top-color: var(--text-dim); }
+.growth-key.made .growth-key-name::before { height: 8px; border: 0; border-radius: 2px; background: var(--emerald); opacity: 0.5; }
+.growth-key.loss .growth-key-name::before { background: var(--rose); }
 .growth-since { font-weight: 600; }
 .chart-empty {
   display: flex; align-items: center; justify-content: center;
