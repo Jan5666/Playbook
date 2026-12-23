@@ -586,8 +586,9 @@
   // The Worker is deployed by hand, so the live one can lag this file. It reports this
   // number on /health and Settings -> Connections says when it is behind. Raise it with
   // any change that alters what the Worker does. 2 = background alerts skip app-only
-  // indicators, and coins use their numbered Yahoo symbols (2026-12-22).
-  const WORKER_VERSION = 2;
+  // indicators, and coins use their numbered Yahoo symbols (2026-12-22). 3 = Arbitrum
+  // and Toncoin are priced as themselves, not as another coin (2026-12-23).
+  const WORKER_VERSION = 3;
 
   // Coins Yahoo lists under a numbered symbol (or a new name), because the bare one
   // belongs to another coin or to nothing: "UNI-USD" and "SUI-USD" have no price at
@@ -595,7 +596,10 @@
   // RNDR are the pre-rename tickers (both migrated 1:1), kept for stored holdings.
   const CRYPTO_YAHOO = {
     UNI: 'UNI7083', POL: 'POL28321', MATIC: 'POL28321', APT: 'APT21794', SUI: 'SUI20947',
-    GRT: 'GRT6719', PEPE: 'PEPE24478', RNDR: 'RENDER', STX: 'STX4847', IMX: 'IMX10603'
+    GRT: 'GRT6719', PEPE: 'PEPE24478', RNDR: 'RENDER', STX: 'STX4847', IMX: 'IMX10603',
+    // These two DO have a price under the bare symbol, but it is another coin's
+    // (ARbit, "TON Token"). Checked by name and price on Yahoo, 2026-12-23.
+    ARB: 'ARB11841', TON: 'TON11419'
   };
   // Yahoo's base symbol back to the coin's own ticker, so a search result books the
   // same coin the suggestion list does ("UNI7083" -> "UNI").

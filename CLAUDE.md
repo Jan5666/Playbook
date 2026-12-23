@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v163`), or installed PWAs serve stale assets offline.
+`playbook-shell-v164`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -647,7 +647,7 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Print a unit price with `PBCore.fmtPrice` (box: `priceInputValue`), a sum of money with `fmt`/`fmtCcy`.**
   Two decimals turned SHIB into $0.00, and Buy pre-filled that. Share counts: `fmtQty`. `prices-and-symbols.test.mjs`.
 - **Some coins have a numbered Yahoo symbol** (`CRYPTO_YAHOO` in pb-core: UNI is `UNI7083-USD`; the bare one has no
-  price). Check a new coin suggestion by name AND price. US classes are written `BRK-B` (`usClassTicker`).
+  price). Check a new coin suggestion by name AND price: a bare symbol can be another coin with a price of its own (ARB, TON). US classes are written `BRK-B` (`usClassTicker`).
 - **Market caps come from TradingView's screener, in dollars** (`PBData.fetchMarketCap`): Yahoo stopped sending them.
   It needs no proxy, but the body must stay a plain string (a JSON content type is refused). `marketCapPrice` guards
   against another company under the same ticker. Shares x price is only the fallback: one US ADR can be 2, 5 or 10
