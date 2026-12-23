@@ -63,8 +63,8 @@ the new money made (R250k put in at a low turned -4.9% into +6.9%), and a time-w
     either end. A tap on the graph or "Done" ends it.
 21. The marks are a drawing of their own on top; the lines are drawn once per period, not once per move.
 
-Prices are fetched in the background lane, one dated request per listing ever held plus one per currency, and kept 30
-minutes in memory. Nothing new is stored.
+Prices are fetched in the background lane, one dated request per listing ever held plus one per currency. Since
+23 Dec 2026 they are kept on the phone and only the last weeks are asked for again: 2026-12-23-kept-prices-design.md.
 When the deposits don't add up the graph uses the shares alone: see 2026-12-22-records-add-up-design.md.
 
 ## What a buy cost (added later the same day)

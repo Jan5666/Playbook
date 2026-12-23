@@ -57,8 +57,8 @@ const HISTORY_STUB = `
     const H = { 'US:KO': series(55, 0.0008), 'US:PEP': series(165, 0.001) };
     // The growth chart reads daily closes; everything else still goes through fetchHistory.
     PBData.fetchHistory = (ticker, market) => Promise.resolve({ points: H[market + ':' + ticker] || [] });
-    PBData.fetchDailyCloses = (ticker, market) => Promise.resolve({ splits: [],
-      bars: (H[market + ':' + ticker] || []).map(x => ({ day: new Date(x.t).toISOString().slice(0, 10), close: x.p })) });
+    PBData.fetchDaily = async (feed, job) => job.keys.forEach(k => { feed.history[k] = { splits: [],
+      bars: (H[k] || []).map(x => ({ day: new Date(x.t).toISOString().slice(0, 10), close: x.p })) }; });
   })();
 `;
 
@@ -160,8 +160,8 @@ try {
   const mounted = await evals(ws, `const dl=Date.now()+12000; while(Date.now()<dl){ const r=document.querySelector('#root'); if(r&&r.children.length>0) return true; await new Promise(r=>setTimeout(r,100)); } return false;`);
   ok('app mounted', mounted);
   // Wait for the growth chart line to paint (history stub resolves async).
-  const chartUp = await evals(ws, `const dl=Date.now()+10000; while(Date.now()<dl){ if(document.querySelector('.chart-line-svg path')) return true; await new Promise(r=>setTimeout(r,150)); } return false;`);
-  ok('growth chart painted', chartUp);
+  const chartUp = await evals(ws, `const dl=Date.now()+10000; while(Date.now()<dl){ if(((document.querySelector('.growth-line')||{getAttribute:()=>''}).getAttribute('d')).split('L').length>100) return true; await new Promise(r=>setTimeout(r,150)); } return false;`);
+  ok('growth chart painted, from its daily prices', chartUp);
   // Let the boot splash overlay clear so screenshots show the app, not the loader.
   await evals(ws, `const dl=Date.now()+15000; while(Date.now()<dl){ if(!document.querySelector('.pb-loader')) return true; await new Promise(r=>setTimeout(r,200)); } return false;`);
   await sleep(500);

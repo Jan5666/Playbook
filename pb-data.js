@@ -23,7 +23,8 @@
 
   // App-injected config (set once from app.js via PBData.configure). Kept here so
   // pb-data never reaches into app.js globals (which would break the Node tests).
-  const cfg = { indicatorCatalog: null, displayCurrencies: null };
+  // dailyStore: { read(), changed() }, where the growth chart's closes are kept (dailySeries).
+  const cfg = { indicatorCatalog: null, displayCurrencies: null, dailyStore: null };
   function configure(opts) { if (opts && typeof opts === 'object') Object.assign(cfg, opts); }
 
   // ─── Rotating CORS proxy chain ──────────────────────────────────────────────
@@ -1344,35 +1345,140 @@
     if (!ticker || isUnitTrustId(ticker)) return null;
     if (cfg.indicatorCatalog && cfg.indicatorCatalog[priceKey(market, ticker)]) return null;
     if (typeof fromDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fromDay)) return null;
-    const d = await fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, true);
-    return d && d.none ? null : d;
+    const sym = yahooSymbol(ticker, market), key = sym + '|' + fromDay, hit = _backtestCache.get(key);
+    if (hit && Date.now() - hit.at < BACKTEST_TTL_MS) return hit.data;
+    const d = await fetchDailyChart(sym, market, fromDay, { priority: true });
+    if (!d || d.none) return null;
+    _backtestCache.set(key, { at: Date.now(), data: d });
+    return d;
   }
   // Daily closes for the Dashboard's growth chart: { bars: [{ day, close }], splits }, or null when
-  // it didn't load. `none`: Yahoo says it has no such share, which asking again won't change. NOT range=max: Yahoo ignores the interval there and sends one price a quarter
-  // for US shares and one a month for JSE and crypto. In the background lane, so prices
-  // on screen always come first.
-  async function fetchDailyCloses(ticker, market, fromDay) {
-    if (isUnitTrustId(ticker)) {
-      const h = await fetchHistory(ticker, market, 'max');
-      return h ? { bars: h.points.map(p => ({ day: PBCore.marketDayKey(p.t, market), close: p.p })), splits: [] } : null;
-    }
-    const d = await fetchDailyChart(yahooSymbol(ticker, market), market, fromDay, false);
-    return d ? { bars: d.bars, splits: d.splits, ...(d.none ? { none: true } : {}) } : null;
-  }
+  // it didn't load. `none`: Yahoo says it has no such share, which asking again won't change. NOT
+  // range=max: Yahoo ignores the interval there and sends one price a quarter for US shares and one
+  // a month for JSE and crypto. In the background lane, so prices on screen always come first.
+  function fetchDailyCloses(ticker, market, fromDay) { return dailySeries(dailyJob(ticker, market, fromDay)); }
   // Units of `code` per dollar, day by day, or null.
   async function fetchDailyRates(code, fromDay) {
-    const d = await fetchDailyChart(code + '%3DX', 'US', fromDay, false);
-    return d && d.currency === code ? d.bars : null;
+    const e = await dailySeries(rateJob(code, fromDay));
+    return e && !e.none ? e.bars : null;
   }
-  async function fetchDailyChart(sym, market, fromDay, priority) {
-    const key = sym + '|' + fromDay;
-    const hit = _backtestCache.get(key);
-    if (hit && Date.now() - hit.at < BACKTEST_TTL_MS) return hit.data;
+  const dailyJob = (ticker, market, from) => ({ sym: isUnitTrustId(ticker) ? ticker : yahooSymbol(ticker, market), ticker, market, from });
+  const rateJob = (code, from) => ({ sym: code + '%3DX', market: 'US', from, ccy: code });
+
+  // ─── Closes kept on the phone ───────────────────────────────────────────────
+  // The growth chart needs years of closes for every share ever held, and asked for all of them each
+  // time the app opened: ten seconds and 6 MB for 60 holdings. A close that is over doesn't
+  // change, so they are kept (cfg.dailyStore), and PBCore.dailyDue says when there is a new one.
+  // docs/superpowers/specs/2026-12-23-kept-prices-design.md
+  const DAILY_WHOLE_MS = 30 * 86400000;     // all of it again now and then: Yahoo fills old gaps
+  const DAILY_DROP_MS = 60 * 86400000;      // not asked for in this long: no longer in the book
+  const DAILY_ROOM = 1e6;                   // characters. The phone gives the whole app 5 MB
+  const _daily = new Map();                 // Yahoo symbol -> entry
+  let _dailyPacked = null;                  // the same as stored: symbol -> PBCore.packDaily
+  function dailyEntry(sym) {
+    if (!_dailyPacked) _dailyPacked = Object.assign({}, cfg.dailyStore && cfg.dailyStore.read());
+    if (!_daily.has(sym) && _dailyPacked[sym]) {
+      let e = null;
+      try { e = PBCore.unpackDaily(_dailyPacked[sym]); } catch (_e) {}      // damaged: asked for again
+      if (e) _daily.set(sym, e); else delete _dailyPacked[sym];
+    }
+    return _daily.get(sym) || null;
+  }
+  // The same, for the graph: it may have been asked for by something that doesn't store it (a report
+  // import, the exchange rate of a buy), and is stored from now on.
+  function graphEntry(sym) {
+    const e = dailyEntry(sym);
+    return e && !_dailyPacked[sym] ? keepDaily(sym, e, true) : e;
+  }
+  function keepDaily(sym, e, keep) {
+    _daily.set(sym, e);
+    if (keep || _dailyPacked[sym]) {
+      _dailyPacked[sym] = PBCore.packDaily(e);
+      if (cfg.dailyStore) cfg.dailyStore.changed();
+    }
+    return e;
+  }
+  // What goes to storage: what is in use, the newest first, as far as there is room.
+  function dailyToStore() {
+    const out = {}, now = Date.now();
+    let room = DAILY_ROOM;
+    Object.entries(_dailyPacked || {}).filter(([, p]) => now - p.at < DAILY_DROP_MS).sort((a, b) => b[1].at - a[1].at).forEach(([sym, p]) => {
+      const size = JSON.stringify(p).length + sym.length;
+      if (size <= room) { out[sym] = p; room -= size; }
+    });
+    return out;
+  }
+  // One entry, from what is kept as far as that goes; null when it isn't there and didn't load. `keep`:
+  // for the growth chart, so it is stored. `fresh`: all of it again ("Try again").
+  async function dailySeries(job, { keep, fresh } = {}) {
+    const { sym, market, from } = job, had = keep ? graphEntry(sym) : dailyEntry(sym), now = Date.now();
+    const whole = !had || had.from > from || fresh;
+    if (!whole && !PBCore.dailyDue(had, market, now)) return had;
+    const ask = async (day, opts) => {
+      if (isUnitTrustId(sym)) {
+        const h = await fetchHistory(sym, market, 'max');
+        return h ? { bars: h.points.map(p => ({ day: PBCore.marketDayKey(p.t, market), close: p.p })), splits: [] } : null;
+      }
+      const d = await fetchDailyChart(sym, market, day, opts);
+      return !d || (job.ccy && !d.none && d.currency !== job.ccy) ? null
+        : { bars: d.bars, splits: d.splits, ...(d.none ? { none: true } : { ccy: d.currency }) };
+    };
+    if (!whole && had.bars.length && now - had.full < DAILY_WHOLE_MS && !isUnitTrustId(sym)) {
+      const last = Date.parse(had.bars[had.bars.length - 1].day);
+      const tail = await ask(new Date(last - 30 * 86400000).toISOString().slice(0, 10), { quiet: true });
+      if (!tail) return had;
+      // One that Yahoo has stopped listing keeps the prices it had.
+      const joined = tail.none ? had : PBCore.joinDaily(had, tail);
+      if (joined) return keepDaily(sym, { ...had, bars: joined.bars, splits: joined.splits, at: now }, keep);
+    }
+    const day = had && had.from < from ? had.from : from, all = await ask(day);
+    // Asked for twice at once, once from a later day: that one must not push out the longer one.
+    const other = _daily.get(sym);
+    if (other && other !== had && other.from <= day) return keep ? graphEntry(sym) : other;
+    if (!all) return whole ? null : had;
+    return keepDaily(sym, all.none && had && had.bars.length ? { ...had, at: now, full: now } : { ...all, from: day, at: now, full: now }, keep);
+  }
+  // The growth chart's list ({ listings, start, codes }) as jobs, one per Yahoo symbol: a share
+  // held on the JSE and in the TFSA is one.
+  function dailyJobs(need) {
+    const jobs = new Map();
+    const add = (job, key) => {
+      const j = jobs.get(job.sym) || { ...job, keys: [] };
+      if (job.from < j.from) j.from = job.from;
+      if (key) j.keys.push(key);
+      jobs.set(job.sym, j);
+    };
+    need.codes.forEach(c => add(rateJob(c, need.start)));
+    need.listings.forEach(l => add(dailyJob(l.ticker, l.market, l.from), l.key));
+    return [...jobs.values()];
+  }
+  // An answer put where growthSeries looks for it: { history: { 'US:AAPL': entry }, fx: { ZAR: bars } }.
+  function addDaily(feed, job, e) {
+    if (!e) return;
+    if (!job.ccy) job.keys.forEach(k => { feed.history[k] = e; });
+    else if (!e.none) feed.fx[job.ccy] = e.bars;
+  }
+  // What is kept of these, without asking anyone. `lacking`: the jobs to ask for at once. `due`: those
+  // with a new close since. `old`: some are more than four days behind, which shows on the line.
+  function keptDaily(jobs) {
+    const out = { feed: { history: {}, fx: {} }, lacking: [], due: [], old: false }, now = Date.now();
+    jobs.forEach(j => {
+      const e = graphEntry(j.sym);
+      addDaily(out.feed, j, e);
+      if (!e || e.from > j.from) out.lacking.push(j);
+      else if (PBCore.dailyDue(e, j.market, now)) { out.due.push(j); if (now - e.at > 4 * 86400000) out.old = true; }
+    });
+    return out;
+  }
+  async function fetchDaily(feed, job, fresh) { addDaily(feed, job, await dailySeries(job, { keep: true, fresh })); }
+
+  async function fetchDailyChart(sym, market, fromDay, { priority, quiet } = {}) {
     const urls = backtestUrls(sym, fromDay, Date.now());
     // Race both hosts; a whole sweep coming back empty gets one more, exactly
     // like fetchHistory. The Calculator is user-initiated, so it rides the gate's
-    // priority lane; the growth chart does not.
-    const sweep = () => firstNonNull(urls.map(async (u) => {
+    // priority lane; the growth chart does not. `quiet`: nobody is waiting for it, so
+    // one host, and the other only if that fails: half the requests.
+    const sweep = list => firstNonNull(list.map(async (u) => {
       const text = await fetchViaProxies(u, { timeoutMs: 15000, priority });
       if (!text) return null;
       try {
@@ -1380,9 +1486,7 @@
         return bad && bad.code === 'Not Found' ? { bars: [], splits: [], none: true } : PBCore.parseBacktestChart(json, market);
       } catch (_e) { return null; }
     }));
-    const data = (await sweep()) || (await sweep());
-    if (data) _backtestCache.set(key, { at: Date.now(), data });
-    return data;
+    return quiet ? (await sweep(urls.slice(0, 1))) || (await sweep(urls.slice(1))) : (await sweep(urls)) || (await sweep(urls));
   }
   // Splits since `fromDay` (PBCore.parseSplitEvents owns the bogus-record filter).
   // Monthly bars keep it to a few KB. null = the request failed; [] = none.
@@ -1674,7 +1778,7 @@
   const PBData = {
     configure,
     fetchViaProxies, looksLikeProxyError, orderedProxies, EDGE_HOSTS, probeEdge,
-    fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory, fetchDailyCloses, fetchDailyRates,
+    fetchQuote, fetchQuoteBatch, fetchQuoteLight, fetchQuoteBatchLight, fetchHistory, fetchDailyCloses, fetchDailyRates, dailyJobs, keptDaily, fetchDaily, dailyToStore,
     parseIntradayResult, fetchIntradayBars,
     fetchBacktestSeries, backtestUrls,
     fetchTrendingSymbols, fetchScreenerSymbols, fetchHotStocks,

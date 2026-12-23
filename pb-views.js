@@ -1965,23 +1965,6 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
   const { fmtCcy, fmtCcySigned } = window.PBApp;
   const prices = PBStore.usePricesMap();
   const valueHidden = PBStore.useSetting('valueHidden');
-  const [range, setRange] = useState('1y');
-  const [feed, setFeed] = useState({ history: {}, fx: {} });
-  // Starts true when there is anything to load: starting false let ONE frame of the
-  // placeholder line through before the skeleton, on every visit to the Dashboard.
-  const [loading, setLoading] = useState(() => positions.length > 0);
-  // The day under a finger, or the two being compared: { days, px, kept, peak }. Days, not
-  // positions in the list: the list changes when prices land. `px`: where the fingers are, so the
-  // marks slide along with them. `kept`: it stays once they are gone.
-  const [held, setHeld] = useState(null);
-  const [more, setMore] = useState(false);      // "Look closer"
-  const [attempt, setAttempt] = useState(0);
-  const [alone, setAlone] = useState(false);    // "Without new deposits"
-  const [custom, setCustom] = useState(null);   // { from, to } once dates are picked
-  const plotRef = useRef(null), headRef = useRef(null), grabbed = useRef(0);
-  // The width observer attaches once, so this ref sits on the wrapper of every branch.
-  const [wrapRef, width] = useContainerWidth();
-  const rates = fxRates?.rates || null;
   // LOCAL date: toISOString() is still yesterday between 00:00 and 02:00 SAST.
   const today = PBCore.localDateKey();
 
@@ -1996,29 +1979,65 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
     return { listings, start, codes: listings.every(l => marketCurrency(l.market) === displayCurrency) ? [] : codes };
   }, [positions, transactions, displayCurrency, today]);
   const needKey = JSON.stringify(need);
+  const jobs = useMemo(() => PBData.dailyJobs(need), [needKey]);
+  // The past is kept on the phone (PBData.keptDaily), so the graph is there from the first frame.
+  const opened = useRef(null);
+  if (!opened.current) opened.current = PBData.keptDaily(jobs);
+  const [range, setRange] = useState('1y');
+  const [feed, setFeed] = useState(opened.current.feed);
+  // From the first frame, too: starting false let ONE frame of the placeholder line through
+  // before the skeleton.
+  const [loading, setLoading] = useState(opened.current.lacking.length > 0 || opened.current.old);
+  // The day under a finger, or the two being compared: { days, px, kept, peak }. Days, not
+  // positions in the list: the list changes when prices land. `px`: where the fingers are, so the
+  // marks slide along with them. `kept`: it stays once they are gone.
+  const [held, setHeld] = useState(null);
+  const [more, setMore] = useState(false);      // "Look closer"
+  const [attempt, setAttempt] = useState(0);
+  const [alone, setAlone] = useState(false);    // "Without new deposits"
+  const [custom, setCustom] = useState(null);   // { from, to } once dates are picked
+  const plotRef = useRef(null), headRef = useRef(null), grabbed = useRef(0);
+  // The width observer attaches once, so this ref sits on the wrapper of every branch.
+  const [wrapRef, width] = useContainerWidth();
+  const rates = fxRates?.rates || null;
+  const tried = useRef(0);
   useEffect(() => {
     if (!need.listings.length) { setLoading(false); return; }
-    let cancelled = false;
-    setLoading(true);
-    const got = { history: {}, fx: {} };
-    const jobs = [
-      ...need.codes.map(c => async () => { const bars = await PBData.fetchDailyRates(c, need.start); if (bars) got.fx[c] = bars; }),
-      ...need.listings.map(l => async () => { const h = await PBData.fetchDailyCloses(l.ticker, l.market, l.from); if (h) got.history[l.key] = h; })
-    ];
+    let cancelled = false, slow, callOff = () => {};
+    const { feed: got, lacking, due, old } = PBData.keptDaily(jobs);
+    // "Try again" asks for everything there is of what didn't load, or could not be used.
+    const again = attempt !== tried.current;
+    tried.current = attempt;
+    const first = !again ? lacking : jobs.filter(j => lacking.includes(j) || j.keys.some(k => series.missing.includes(k)) || (j.ccy && !feed.fx[j.ccy]));
     // One commit for the whole load, so the line appears once instead of redrawing as each
     // holding lands. The exception: past 10 seconds show what there is, so one dead symbol
     // can't hold the graph back.
     // Not under a finger: working out years of it takes a frame or two (PBStore.whenCalm).
-    const commit = () => { if (!cancelled) setFeed(prev => ({ history: { ...prev.history, ...got.history }, fx: { ...prev.fx, ...got.fx } })); };
-    const slow = setTimeout(() => { if (Object.keys(got.history).length) PBStore.whenCalm(commit); }, 10000);
-    // Five at a time: 20+ at once swamps the shared free proxies.
-    const worker = async () => { while (jobs.length && !cancelled) await jobs.shift()().catch(() => {}); };
-    Promise.all([1, 2, 3, 4, 5].map(worker)).then(() => {
+    const commit = () => {
+      if (!cancelled) setFeed(prev => ['history', 'fx'].every(p => Object.keys(got[p]).every(k => got[p][k] === prev[p][k])) ? prev
+        : { history: { ...prev.history, ...got.history }, fx: { ...prev.fx, ...got.fx } });
+    };
+    const show = done => PBStore.whenCalm(() => { if (!cancelled) { commit(); if (done) setLoading(false); } });
+    const load = (list, fresh) => {
+      const left = list.slice();
+      // Five at a time: 20+ at once swamps the shared free proxies.
+      const worker = async () => { while (left.length && !cancelled) await PBData.fetchDaily(got, left.shift(), fresh).catch(() => {}); };
+      return Promise.all([1, 2, 3, 4, 5].map(worker));
+    };
+    (async () => {
+      if (first.length || old) setLoading(true);
+      if (first.length) slow = setTimeout(() => { if (Object.keys(got.history).length) PBStore.whenCalm(commit); }, 10000);
+      await load(first, again);
       clearTimeout(slow);
-      PBStore.whenCalm(() => { if (!cancelled) { commit(); setLoading(false); } });
-    });
-    return () => { cancelled = true; clearTimeout(slow); };
-  }, [needKey, attempt]);
+      show(!old);
+      // The rest only lacks the last day or so, so it waits until the prices are in.
+      if (cancelled || !due.length) return;
+      await new Promise(go => { callOff = PBStore.afterPrices(go); });
+      await load(due.filter(j => !first.includes(j)));
+      show(true);
+    })();
+    return () => { cancelled = true; clearTimeout(slow); callOff(); };
+  }, [needKey, today, attempt]);
 
   const series = useMemo(() => PBCore.growthSeries({ positions, transactions, contributions, prices,
     history: feed.history, fx: feed.fx, displayCurrency, rates, today, sharesOnly }),
