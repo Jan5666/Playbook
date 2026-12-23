@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v158`), or installed PWAs serve stale assets offline.
+`playbook-shell-v160`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -701,6 +701,12 @@ Adding a **new runtime file** additionally requires ALL of:
   Prices landing keep the page busy, and a scripted strip stood still each time (measured on the screen: 0 px in 700 ms, now 18). A finger takes it
   over where it is, then it glides back to its own pace and the browser has it again. Test it with every touch move reported from the first pixel, as
   iOS does: desktop Chrome holds back the first 15 px. `ribbon-motion.test.mjs`.
+- **"Laggy" is usually the page being busy, not the thing under the finger. Measure with a full book and prices coming in (60 holdings, the refresh
+  button pressed), never on a quiet page.** The strip and the stock chart were rebuilt first and still felt laggy: every US price held the page up for
+  30 ms in Safari's engine, because each of its up to 960 one-minute bars got its own `Intl.DateTimeFormat`. Readers are kept in `zoneReader`
+  (pb-core.js); never make one inside a loop. Bun (`npm pack @oven/bun-linux-x64-baseline`) is Safari's engine and runs here, so it can be timed.
+- **No `backdrop-filter` over the whole screen on a phone.** Something always moves behind a sheet (the strip), so the blur is redone every frame:
+  the stock chart ran at 41 frames a second, 60 without it. `.modal-backdrop` only dims below 640px. `view-figures.test.mjs`, `day-move.test.mjs`.
 - **A history Yahoo does not have (`none: true` -> `series.gone`) is not one that didn't load (`missing`).** Only the second gets "Try again".
 - **Boxes in one part of the Growth Tracker get their gap from `.growth-stat > * + *`**, never a rule per pair: the pair nobody thought of
   ("Check your records" under the list) sat at 0px. A long list of trades or deposits gets `listFilter` (pb-views.js); a report's own buys
@@ -762,7 +768,8 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Anything that waits uses `waiting('key')` (pb-views.js; `'lg'` in an empty box), `busyLabel(text)` in a button.** The words sit in
   `LOADING_WORDS`; the first line must be the plain one. A price not here yet is `PriceWait`, which ends as a dash after 15 s: only show a
   wait that is sure to end. The bars slide inside their slots (`transform` only), so they keep moving while the page is busy. It is the
-  Playbook logo on purpose, not Claude's star. `loading.test.mjs` fails on a bare "Loading...".
+  Playbook logo on purpose, not Claude's star. The opening screen (`#pb-splash`) is the same mark, spelled out in index.html; the
+  light over its name is a veil that slides (`pb-shine`), because a text gradient (`.load-words`) stands still while scripts run. `loading.test.mjs` fails on a bare "Loading...".
 - **A card fee on a TFSA deposit is money put in, but not towards the yearly limit.** The log keeps the net amount (`amount`, with `fee`); only
   `PBCore.tfsaContributions` adds the fee, so read any return through it and any limit from the log. `cardFee` finds it in the note of older imports.
 - **A scanned confirmation's fees are `costs` on the buy, never in its price** (`_eeNoteCosts`, `_eeFeeRows`). What such a buy took out of the

@@ -693,5 +693,19 @@ ok('both quote paths read Yahoo\'s previous close through the one helper',
   ok('Easter Tuesday anchors to Thursday\'s close, not Wednesday\'s', m.prevClose === 104 && m.sessionDay === '2027-03-30', JSON.stringify(m));
 }
 
+// Making a date reader is slow (30 ms per US price in Safari's engine when every one-minute bar got its
+// own), and it held up whatever was under a finger. One per kind and time zone, however many bars.
+{
+  const Real = Intl.DateTimeFormat; let made = 0;
+  Intl.DateTimeFormat = function (...a) { made++; return new Real(...a); };
+  const t0 = Date.parse('2026-12-22T14:30:00Z') / 1000, now = (t0 + 389 * 60) * 1000;
+  const minutes = Array.from({ length: 390 }, (_, i) => t0 + i * 60), result = { meta: { currency: 'USD', regularMarketPrice: 110, regularMarketTime: t0 + 389 * 60, chartPreviousClose: 109 }, timestamp: minutes, indicators: { quote: [{ close: minutes.map((_, i) => 100 + i / 39) }] } };
+  const day = new Set();
+  for (let i = 0; i < 20; i++) { const q = parseYahooQuote(result, 'US', { now }); day.add(q.sessionDay + ' ' + PBCore.quoteTradedToday(q, 'US', now) + ' ' + PBCore.marketSession('US', now).phase); }
+  Intl.DateTimeFormat = Real;
+  ok('20 US prices of 390 bars make at most one date reader of each kind', made <= 3, made);
+  ok('and read the same day every time', day.size === 1 && [...day][0].startsWith('2026-12-22 '), [...day].join());
+}
+
 console.log(failures === 0 ? '\nAll day-move tests passed' : `\n${failures} test(s) failed`);
 process.exit(failures === 0 ? 0 : 1);

@@ -142,19 +142,18 @@
 <body>
 
 <!-- The startup loader. This is the ONLY loader in the running app: React does not
-     mount a second copy of it. It used to, and the handoff restarted the pb-wave
-     keyframes from zero part-way through the boot, so the bars visibly jumped.
+     mount a second copy of it. It used to, and the handoff restarted the animation
+     from zero part-way through the boot, so the bars visibly jumped.
      <LoadingScreen> in app.js now just calls window.hidePbSplash() below once the
      dashboard's first quotes have landed, leaving this one element animating
-     continuously from first paint to fade-out. -->
+     continuously from first paint to fade-out.
+     The bars are the ones every other wait in the app uses (LoadMark in pb-views.js),
+     written out by hand because no script has run yet. splash-boot.test.mjs holds the
+     three copies together. -->
 <div id="pb-splash" class="pb-loader" role="status" aria-label="Loading Playbook">
-  <div class="pb-tile">
-    <span class="pb-bar"></span>
-    <span class="pb-bar"></span>
-    <span class="pb-bar"></span>
-    <span class="pb-sheen"></span>
-  </div>
+  <span class="load-mark" aria-hidden="true"><span class="load-track"><i></i></span><span class="load-track"><i></i></span><span class="load-track"><i></i></span></span>
   <div class="pb-word">Playbook</div>
+  <div class="pb-slow">Getting your prices…</div>
 </div>
 
 <div id="root"></div>
