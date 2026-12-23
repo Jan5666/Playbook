@@ -1411,11 +1411,11 @@
     } catch (_e) { return null; }
   }
   // One screener request, straight to TradingView (see fetchMarketCap for the string body).
-  async function tvScan(query, timeoutMs) {
+  async function tvScan(query, timeoutMs, priority) {
     try {
       const r = await fetchWithDeadline('https://scanner.tradingview.com/global/scan', {
         method: 'POST', body: JSON.stringify({ options: { lang: 'en' }, ...query })
-      }, timeoutMs, res => res.json());
+      }, timeoutMs, res => res.json(), priority);
       return r.ok && r.value && Array.isArray(r.value.data) ? r.value : null;
     } catch (_e) { return null; }
   }
@@ -1447,6 +1447,23 @@
     const json = await tvScan({ symbols: { symbolset: ['SYML:' + split.tv] }, columns: PBCore.INDEX_COLUMNS, range: [0, 4000] }, 20000);
     const got = json && PBCore.indexSplit(json, sectors, sectorOf, split.byPrice);
     return PBCore.indexSplitOk(got, split) ? got.w : null;
+  }
+  // ─── Heat maps ───
+  // A whole index in one request: every member with its size and its move over each period
+  // (PBCore.parseHeatScan), or null. One a share, through the proxies, took up to a minute.
+  // On the priority lane: it is what the user is looking at.
+  async function fetchHeatmap(def, sectorOf) {
+    const symbols = def.tv ? { symbolset: ['SYML:' + def.tv] } : { tickers: def.constituents.flatMap(c => PBCore.marketCapSymbols(c.t, def.market)) };
+    const json = await tvScan({ symbols, columns: PBCore.HEAT_COLUMNS, range: [0, 700] }, 12000, true);
+    return json ? PBCore.parseHeatScan(json, def, sectorOf) : null;
+  }
+  // Moves over each period for a list of things with a key: { key: { '1d', '1w', ... } }, or null.
+  // The user's own shares by { ticker, market, price }; an index by its `symbol`.
+  async function fetchHeatMoves(items) {
+    const tickers = [...new Set(items.flatMap(it => it.symbol ? [it.symbol] : isUnitTrustId(it.ticker) ? [] : PBCore.heatSymbols(it.ticker, it.market)))];
+    if (!tickers.length) return {};
+    const json = await tvScan({ symbols: { tickers }, columns: PBCore.HEAT_COLUMNS }, 9000, true);
+    return json ? PBCore.parseHeatMoves(json, items) : null;
   }
   function hotSymbolToItem(symbol, name) {
     const sym = String(symbol || '').trim().toUpperCase();
@@ -1682,7 +1699,7 @@
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
     fetchIndicatorQuote, fetchIndicatorHistory,
     cacheName, cachedName,
-    fetchFxRates, fetchLiveRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, fetchSectorFacts, fetchIndexSplit, workerStatus,
+    fetchFxRates, fetchLiveRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, fetchSectorFacts, fetchIndexSplit, fetchHeatmap, fetchHeatMoves, workerStatus,
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },

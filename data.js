@@ -292,8 +292,14 @@ window.PB_DATA = {
   ],
   // RISKS (Rules tab) + PILLARS (Thesis tab) were removed 2026-09-08 with those
   // two tabs and their views. Nothing else read either array.
+  // The Heatmap tab's indexes. `tv` is the index's own member list on TradingView and `quote` its
+  // level there: the map is drawn from those (PBData.fetchHeatmap), so it always has every member
+  // at today's size. TradingView has no member list for the JSE Top 40, so there the shares below
+  // are asked for by name. `constituents` (m = rough size) is what the map falls back on when
+  // TradingView doesn't answer, what it shows while loading, and what the Rotation tab uses.
+  // part: only some of the company's shares are listed there, so its own `m` is its size.
   HEATMAPS: [
-    { id:'sp500', label:'S&P 500', market:'US', coverageNote:'145 largest names ~ 87% of index cap', constituents: [
+    { id:'sp500', label:'S&P 500', market:'US', tv:'SP;SPX', quote:'SP:SPX', coverageNote:'145 largest names ~ 87% of index cap', constituents: [
       // Technology
       {t:'AAPL',s:'Technology',i:'Consumer Electronics',m:3600},
       {t:'MSFT',s:'Technology',i:'Software - Infrastructure',m:3400},
@@ -451,7 +457,7 @@ window.PB_DATA = {
       {t:'AEP',s:'Utilities',i:'Utilities - Regulated Electric',m:50},
       {t:'D',s:'Utilities',i:'Utilities - Regulated Electric',m:50}
     ]},
-    { id:'nasdaq100', label:'NASDAQ 100', market:'US', coverageNote:'50 largest names ~ 90% of index cap', constituents: [
+    { id:'nasdaq100', label:'NASDAQ 100', market:'US', tv:'NASDAQ;NDX', quote:'NASDAQ:NDX', coverageNote:'50 largest names ~ 90% of index cap', constituents: [
       {t:'AAPL',s:'Technology',i:'Consumer Electronics',m:3600},
       {t:'MSFT',s:'Technology',i:'Software - Infrastructure',m:3400},
       {t:'NVDA',s:'Technology',i:'Semiconductors',m:3300},
@@ -503,7 +509,7 @@ window.PB_DATA = {
       {t:'MDLZ',s:'Consumer Defensive',i:'Confectioners',m:90},
       {t:'MNST',s:'Consumer Defensive',i:'Beverages - Non-Alcoholic',m:55}
     ]},
-    { id:'dow', label:'Dow Jones 30', market:'US', coverageNote:'all 30 constituents', constituents: [
+    { id:'dow', label:'Dow Jones 30', market:'US', tv:'DJ;DJI', quote:'DJ:DJI', byPrice:true, coverageNote:'all 30 constituents', constituents: [
       {t:'AAPL',s:'Technology',i:'Consumer Electronics',m:3600},
       {t:'MSFT',s:'Technology',i:'Software - Infrastructure',m:3400},
       {t:'NVDA',s:'Technology',i:'Semiconductors',m:3300},
@@ -535,7 +541,7 @@ window.PB_DATA = {
       {t:'SHW',s:'Basic Materials',i:'Specialty Chemicals',m:90},
       {t:'CRM',s:'Technology',i:'Software - Application',m:250}
     ]},
-    { id:'ftse100', label:'FTSE 100 (UK)', market:'LSE', coverageNote:'39 largest names ~ 80% of index cap', constituents: [
+    { id:'ftse100', label:'FTSE 100 (UK)', market:'LSE', tv:'TVC;UKX', quote:'TVC:UKX', coverageNote:'39 largest names ~ 80% of index cap', constituents: [
       {t:'AZN',s:'Healthcare',i:'Drug Manufacturers - General',m:200},
       {t:'SHEL',s:'Energy',i:'Oil & Gas Integrated',m:230},
       {t:'HSBA',s:'Financial Services',i:'Banks - Diversified',m:170},
@@ -576,12 +582,12 @@ window.PB_DATA = {
       {t:'III',s:'Financial Services',i:'Asset Management',m:5},
       {t:'LSEG',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:65}
     ]},
-    { id:'jse40', label:'JSE Top 40 (SA)', market:'JSE', coverageNote:'37 of the Top 40', constituents: [
+    { id:'jse40', label:'JSE Top 40 (SA)', market:'JSE', quote:'JSE:J200', coverageNote:'37 of the Top 40', constituents: [
       {t:'NPN',s:'Consumer Cyclical',i:'Internet Retail',m:600},
       {t:'PRX',s:'Consumer Cyclical',i:'Internet Retail',m:500},
-      {t:'BHG',s:'Basic Materials',i:'Industrial Metals & Mining',m:380},
+      {t:'BHG',s:'Basic Materials',i:'Industrial Metals & Mining',m:380,part:1},
       {t:'AGL',s:'Basic Materials',i:'Industrial Metals & Mining',m:280},
-      {t:'GLN',s:'Basic Materials',i:'Industrial Metals & Mining',m:240},
+      {t:'GLN',s:'Basic Materials',i:'Industrial Metals & Mining',m:240,part:1},
       {t:'CPI',s:'Financial Services',i:'Banks - Regional',m:330},
       {t:'FSR',s:'Financial Services',i:'Banks - Diversified',m:380},
       {t:'SBK',s:'Financial Services',i:'Banks - Diversified',m:330},
@@ -615,7 +621,7 @@ window.PB_DATA = {
       {t:'EXX',s:'Energy',i:'Thermal Coal',m:55},
       {t:'HMN',s:'Real Estate',i:'REIT - Retail',m:50}
     ]},
-    { id:'asx50', label:'ASX 50 (Australia)', market:'ASX', coverageNote:'42 largest names ~ 90% of index cap', constituents: [
+    { id:'asx50', label:'ASX 50 (Australia)', market:'ASX', tv:'ASX;XFL', coverageNote:'42 largest names ~ 90% of index cap', constituents: [
       {t:'CBA',s:'Financial Services',i:'Banks - Diversified',m:240},
       {t:'BHP',s:'Basic Materials',i:'Industrial Metals & Mining',m:200},
       {t:'CSL',s:'Healthcare',i:'Biotechnology',m:130},
@@ -627,7 +633,7 @@ window.PB_DATA = {
       {t:'WOW',s:'Consumer Defensive',i:'Grocery Stores',m:40},
       {t:'GMG',s:'Real Estate',i:'REIT - Industrial',m:65},
       {t:'TCL',s:'Industrials',i:'Infrastructure Operations',m:45},
-      {t:'RIO',s:'Basic Materials',i:'Industrial Metals & Mining',m:35},
+      {t:'RIO',s:'Basic Materials',i:'Industrial Metals & Mining',m:35,part:1},
       {t:'FMG',s:'Basic Materials',i:'Industrial Metals & Mining',m:55},
       {t:'TLS',s:'Communication Services',i:'Telecom Services',m:50},
       {t:'COL',s:'Consumer Defensive',i:'Grocery Stores',m:25},
@@ -639,7 +645,7 @@ window.PB_DATA = {
       {t:'ORG',s:'Utilities',i:'Utilities - Diversified',m:20},
       {t:'STO',s:'Energy',i:'Oil & Gas E&P',m:25},
       {t:'WDS',s:'Energy',i:'Oil & Gas Integrated',m:50},
-      {t:'NEM',s:'Basic Materials',i:'Gold',m:30},
+      {t:'NEM',s:'Basic Materials',i:'Gold',m:30,part:1},
       {t:'EVN',s:'Basic Materials',i:'Gold',m:14},
       {t:'S32',s:'Basic Materials',i:'Industrial Metals & Mining',m:18},
       {t:'PME',s:'Healthcare',i:'Health Information Services',m:30},
@@ -659,7 +665,7 @@ window.PB_DATA = {
       {t:'RMD',s:'Healthcare',i:'Medical Devices',m:50},
       {t:'SEK',s:'Communication Services',i:'Internet Content & Information',m:9}
     ]},
-    { id:'dax', label:'DAX 40 (Germany)', market:'FRA', coverageNote:'36 of the DAX 40', constituents: [
+    { id:'dax', label:'DAX 40 (Germany)', market:'FRA', tv:'XETR;DAX', quote:'XETR:DAX', coverageNote:'36 of the DAX 40', constituents: [
       {t:'SAP',s:'Technology',i:'Software - Application',m:280},
       {t:'SIE',s:'Industrials',i:'Specialty Industrial Machinery',m:170},
       {t:'ALV',s:'Financial Services',i:'Insurance - Diversified',m:120},
@@ -697,7 +703,7 @@ window.PB_DATA = {
       {t:'ENR',s:'Industrials',i:'Specialty Industrial Machinery',m:65},
       {t:'P911',s:'Consumer Cyclical',i:'Auto Manufacturers',m:60}
     ]},
-    { id:'cac', label:'CAC 40 (France)', market:'PAR', coverageNote:'36 of the CAC 40', constituents: [
+    { id:'cac', label:'CAC 40 (France)', market:'PAR', tv:'EURONEXT;PX1', quote:'EURONEXT:PX1', coverageNote:'36 of the CAC 40', constituents: [
       {t:'MC',s:'Consumer Cyclical',i:'Luxury Goods',m:330},
       {t:'TTE',s:'Energy',i:'Oil & Gas Integrated',m:140},
       {t:'SAN',s:'Healthcare',i:'Drug Manufacturers - General',m:120},
@@ -735,7 +741,7 @@ window.PB_DATA = {
       {t:'EDEN',s:'Financial Services',i:'Credit Services',m:10},
       {t:'ERF',s:'Healthcare',i:'Medical Devices',m:25}
     ]},
-    { id:'aex', label:'AEX (Netherlands)', market:'AMS', coverageNote:'21 large Amsterdam names', constituents: [
+    { id:'aex', label:'AEX (Netherlands)', market:'AMS', tv:'EURONEXT;AEX', quote:'EURONEXT:AEX', coverageNote:'21 large Amsterdam names', constituents: [
       {t:'ASML',s:'Technology',i:'Semiconductors',m:280},
       {t:'PRX',s:'Consumer Cyclical',i:'Internet Retail',m:90},
       {t:'UNA',s:'Consumer Defensive',i:'Household & Personal Products',m:130},

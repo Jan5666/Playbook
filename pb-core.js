@@ -3760,6 +3760,200 @@ function listingFromTv(symbol) {
   return markets.map(market => ({ market, ticker: t }));
 }
 
+// ─── Heat maps ───────────────────────────────────────────────────────────────
+// docs/superpowers/specs/2026-12-23-heatmap-redesign-design.md. All pure: pb-data fetches,
+// pb-views draws. A row is one share on the map:
+//   { t, m, n, s, i, w, p, d: { '1d', '1w', ... } }
+//   ticker, market, name, sector, industry, weight, price, and its % move over each period.
+//
+// `full`: the move at which a tile has its strongest colour. A year moves further than a day,
+// so one scale for all of them would paint a year solid green and red.
+const HEAT_PERIODS = [
+  { key: 'ext', label: 'Pre', full: 2 },
+  { key: '1d', label: '1D', full: 3 },
+  { key: '1w', label: '1W', full: 6 },
+  { key: '1m', label: '1M', full: 12 },
+  { key: '3m', label: '3M', full: 20 },
+  { key: 'ytd', label: 'YTD', full: 30 },
+  { key: '1y', label: '1Y', full: 40 },
+  { key: 'all', label: 'Total', full: 50 },
+];
+const HEAT_COLUMNS = ['change', 'Perf.W', 'Perf.1M', 'Perf.3M', 'Perf.YTD', 'Perf.Y', 'close', 'currency', 'time', 'current_session',
+  'premarket_change', 'postmarket_change', 'description', 'industry', 'market_cap_basic', 'float_shares_percent_current'];
+const HEAT_MOVES = ['1d', '1w', '1m', '3m', 'ytd', '1y'];
+const _r2 = v => typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : null;
+const _minor = ccy => ccy === 'ZAC' || ccy === 'GBX' ? 100 : 1;
+const heatMoves = d => HEAT_MOVES.reduce((o, k, i) => { o[k] = _r2(d[i]); return o; }, {});
+// The screener's answer for one index -> { rows, day, session }, or null when it isn't good
+// enough to draw. def: one of data.js's HEATMAPS. sectorOf: "NYSE:JPM" -> the app's sector.
+// Weight = the share's part of the index: company size x the part that trades freely, a
+// company with two share classes split over both (see indexSplit). The Dow goes by price.
+// A member marked `part` in data.js lists only part of its shares there (BHP in Johannesburg),
+// so its own `m` counts, scaled like the rest of the list.
+function parseHeatScan(json, def, sectorOf) {
+  const listed = new Map(def.constituents.map(c => [c.t, c]));
+  const raw = ((json && json.data) || []).filter(r => r && Array.isArray(r.d)).map(r => {
+    const at = listingFromTv(r.s).find(l => l.market === def.market);
+    return at ? { s: r.s, t: at.ticker, d: r.d, cap: r.d[14] > 0 ? r.d[14] : 0, price: r.d[6] / _minor(r.d[7]) } : null;
+  }).filter(r => r && r.price > 0);
+  if (raw.length < def.constituents.length * 0.6) return null;
+  const classes = {};
+  raw.forEach(r => { const k = Math.round(r.cap); classes[k] = (classes[k] || 0) + 1; });
+  const mid = list => { const l = list.filter(x => x > 0 && isFinite(x)).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 0; };
+  const typical = mid(raw.map(r => r.d[15])) || 100;
+  const size = r => r.cap * (r.d[15] > 0 ? r.d[15] : typical) / 100 / classes[Math.round(r.cap)];
+  const own = r => listed.get(r.t) || {};
+  const scale = mid(raw.filter(r => !own(r).part && own(r).m > 0).map(r => size(r) / own(r).m));
+  const weight = r => def.byPrice ? r.price : own(r).part && scale ? own(r).m * scale : size(r) || (own(r).m || 0) * scale;
+  // One session for the whole map: a share that didn't trade in it has no day move here.
+  const day = _heaviest(raw, r => r.d[8] ? marketDayKey(r.d[8] * 1000, def.market) : null, weight);
+  const session = _heaviest(raw, r => r.d[9] || null, weight);
+  const rows = raw.map(r => {
+    const d = heatMoves(r.d), now = r.d[8] ? marketDayKey(r.d[8] * 1000, def.market) === day : true;
+    if (!now) d['1d'] = null;
+    d.ext = !now ? null : session === 'pre_market' ? _r2(r.d[10]) : session === 'post_market' ? _r2(r.d[11]) : null;
+    return { t: r.t, m: def.market, n: r.d[12] || r.t, s: sectorOf(r.s) || TV_INDUSTRY[r.d[13]] || 'Other', i: r.d[13] || 'Other', w: weight(r), p: r.price, d };
+  }).filter(r => r.w > 0);
+  const total = rows.reduce((n, r) => n + r.w, 0);
+  rows.forEach(r => { r.w = Math.round(r.w / total * 1e6) / 1e4; });   // % of the index
+  return { rows: rows.filter(r => r.w > 0).sort((a, b) => b.w - a.w), day, session };
+}
+// The value of keyOf that carries the most weight, or null.
+function _heaviest(list, keyOf, weightOf) {
+  const sums = {};
+  list.forEach(x => { const k = keyOf(x); if (k) sums[k] = (sums[k] || 0) + (weightOf(x) || 0); });
+  return Object.keys(sums).sort((a, b) => sums[b] - sums[a])[0] || null;
+}
+// What a group did as a whole. Each share counts by what it was worth when the period BEGAN:
+// going by today's size counts a share that doubled twice, and overstates every group with one.
+function basketMove(rows, key) {
+  let now = 0, before = 0;
+  for (const r of rows) {
+    const c = r.d[key];
+    if (typeof c !== 'number' || !isFinite(c) || c <= -100 || !(r.w > 0)) continue;
+    now += r.w; before += r.w / (1 + c / 100);
+  }
+  return before > 0 ? (now / before - 1) * 100 : null;
+}
+function heatBreadth(rows, key) {
+  const out = { up: 0, down: 0, flat: 0 };
+  rows.forEach(r => { const c = r.d[key]; if (c != null) out[c > 0 ? 'up' : c < 0 ? 'down' : 'flat']++; });
+  return out;
+}
+// Rows -> [{ name, w, rows }], largest first. nameOf(row): which group. Groups smaller than
+// `least` (a part of the whole) go into "Other" together, which stands last.
+function heatGroups(rows, nameOf, least) {
+  const by = new Map();
+  let total = 0;
+  for (const r of rows) {
+    const k = nameOf(r) || 'Other';
+    if (!by.has(k)) by.set(k, { name: k, w: 0, rows: [] });
+    const g = by.get(k);
+    g.w += r.w; g.rows.push(r); total += r.w;
+  }
+  const all = [...by.values()], other = all.filter(g => g.name === 'Other' || g.w < total * (least || 0));
+  const kept = all.filter(g => !other.includes(g)).sort((a, b) => b.w - a.w);
+  if (other.length === 1 && other[0].name !== 'Other') kept.push(other[0]);
+  else if (other.length) kept.push({ name: 'Other', w: other.reduce((n, g) => n + g.w, 0), rows: other.flatMap(g => g.rows) });
+  kept.forEach(g => g.rows.sort((a, b) => b.w - a.w));
+  return kept;
+}
+// Squarified treemap (Bruls, Huizing, van Wijk): sizes in the order given -> rectangles that
+// fill `rect` exactly, each as near as it goes to `wide` times as wide as it is tall. A ticker
+// is wider than it is tall, so a tile that is too holds a bigger one.
+function squarify(sizes, rect, wide = 1) {
+  if (wide !== 1) return squarify(sizes, { x: 0, y: rect.y, w: rect.w / wide, h: rect.h }).map(r => ({ x: rect.x + r.x * wide, y: r.y, w: r.w * wide, h: r.h }));
+  const out = [];
+  let { x, y, w, h } = rect, left = sizes.reduce((n, v) => n + v, 0), i = 0;
+  while (i < sizes.length && left > 0 && w > 0 && h > 0) {
+    const side = Math.min(w, h), perPx = left / (w * h);
+    const worst = (sum, lo, hi) => { const len = sum / perPx / side; return Math.max(len * len / (lo / perPx), (hi / perPx) / (len * len)); };
+    let n = i + 1, sum = sizes[i], lo = sizes[i], hi = sizes[i], score = worst(sum, lo, hi);
+    for (; n < sizes.length; n++) {
+      const v = sizes[n], next = worst(sum + v, Math.min(lo, v), Math.max(hi, v));
+      if (next > score) break;
+      sum += v; lo = Math.min(lo, v); hi = Math.max(hi, v); score = next;
+    }
+    const last = n === sizes.length, deep = last ? Math.max(w, h) : sum / perPx / side;
+    let at = 0;
+    for (let k = i; k < n; k++) {
+      const len = k === n - 1 ? side - at : sizes[k] / sum * side;
+      out.push(w >= h ? { x, y: y + at, w: deep, h: len } : { x: x + at, y, w: len, h: deep });
+      at += len;
+    }
+    if (w >= h) { x += deep; w -= deep; } else { y += deep; h -= deep; }
+    left -= sum; i = n;
+  }
+  return out;
+}
+// Where everything goes on a map of W x H pixels. No tile is ever too small to read: the
+// smallest shares of a group stand together in one "+N" tile, and a group without room for
+// even that is a single tile itself. (Laid out in full, a phone showed the S&P 500 as about a
+// hundred bare specks of colour.) A lone group needs no heading: the page already names it.
+// -> [{ kind, key, group, x, y, w, h }], kind:
+//   'head'   a group's heading, `rows` = the group's
+//   'tile'   one share, `row`
+//   'rest'   the ones too small to read, `rows`
+//   'group'  a whole group in one tile, `rows`
+// A "+N" tile takes no more than HEAT_REST pixels of area. At its true size, the 60 smallest
+// industrials filled more of the screen than the 10 largest, and said nothing. So the groups'
+// sizes are true to each other, and so are the named shares within one.
+const HEAT_HEAD = 20, HEAT_WIDE = 1.35, HEAT_REST = 1300;
+// Room for a ticker in the smallest letters the map uses (9px), with a little air around it.
+const _heatWide = label => 10 + 6.1 * Math.min(6, String(label).length);
+const heatFits = (box, label) => box.h >= 17 && box.w >= _heatWide(label);
+// The k largest of `rows` and one tile for the others, in `room`: the first arrangement in which
+// every tile can be read, or null. Several shapes are tried, since an area big enough for a
+// label can still come out as a sliver.
+function _heatFit(rows, k, room, labelOf) {
+  const rest = rows.slice(k), sizes = rows.slice(0, k).map(r => r.w), all = room.w * room.h;
+  const shown = sizes.reduce((s, v) => s + v, 0);
+  if (sizes[k - 1] / shown * all < 17 * _heatWide(labelOf(rows[k - 1]))) return null;    // too small in any shape
+  const tail = rest.reduce((s, r) => s + r.w, 0);
+  for (const px of rest.length ? [HEAT_REST, HEAT_REST * 2, all / 2] : [0]) {
+    const w = Math.min(tail, shown * Math.min(px, all / 2) / (all - Math.min(px, all / 2)));
+    // "+N" stands last; where that makes a sliver of it, in its place by size.
+    for (const pos of rest.length ? [k, sizes.filter(v => v >= w).length] : [k]) {
+      const list = rest.length ? [...sizes.slice(0, pos), w, ...sizes.slice(pos)] : sizes;
+      for (const wide of [HEAT_WIDE, 1, 1.9, 0.75]) {
+        const at = squarify(list, room, wide);
+        if (at.length !== list.length || !at.every((r, i) => heatFits(r, rest.length && i === pos ? '+99' : labelOf(rows[i > pos ? i - 1 : i])))) continue;
+        const more = rest.length ? at.splice(pos, 1)[0] : null;
+        return { at, k, rest, more };
+      }
+    }
+  }
+  return null;
+}
+function heatLayout(groups, W, H, opts) {
+  const { head = HEAT_HEAD, keyOf = r => r.m + ':' + r.t, labelOf = r => r.t } = opts || {};
+  const out = [], alone = groups.length === 1;
+  squarify(groups.map(g => g.w), { x: 0, y: 0, w: W, h: H }, 1.1).forEach((box, n) => {
+    const g = groups[n], top = alone ? 0 : head, room = { x: box.x, y: box.y + top, w: box.w, h: box.h - top };
+    let placed = null;
+    for (let k = g.rows.length; k > 0 && !placed && room.h > 0; k--) placed = _heatFit(g.rows, k, room, labelOf);
+    if (!placed) { out.push({ kind: 'group', key: 'g:' + g.name, group: g.name, rows: g.rows, ...box }); return; }
+    if (!alone) out.push({ kind: 'head', key: 'h:' + g.name, group: g.name, rows: g.rows, x: box.x, y: box.y, w: box.w, h: top });
+    placed.at.forEach((r, i) => out.push({ kind: 'tile', key: 't:' + keyOf(g.rows[i]), group: g.name, row: g.rows[i], ...r }));
+    if (placed.more) out.push({ kind: 'rest', key: 'r:' + g.name, group: g.name, rows: placed.rest, ...placed.more });
+  });
+  return out;
+}
+// The moves over each period of a list: shares the user owns { key, ticker, market, price },
+// or an index by its `symbol`.
+// A coin's name can be another coin's, so its price has to agree too.
+const HEAT_COIN_VENUES = ['CRYPTO:*USD', 'COINBASE:*USD', 'KRAKEN:*USD', 'BINANCE:*USDT'];
+const heatSymbols = (ticker, market) => market === 'CRYPTO' ? HEAT_COIN_VENUES.map(v => v.replace('*', String(ticker).toUpperCase())) : marketCapSymbols(ticker, market);
+function parseHeatMoves(json, items) {
+  const by = new Map(((json && json.data) || []).map(r => [r && r.s, r && r.d])), out = {};
+  for (const it of items) {
+    const d = (it.symbol ? [it.symbol] : heatSymbols(it.ticker, it.market)).map(s => by.get(s)).find(x => Array.isArray(x)
+      && (it.market !== 'CRYPTO' || (it.price > 0 && Math.abs(x[6] / it.price - 1) < 0.1)));
+    if (d) out[it.key] = heatMoves(d);
+  }
+  return out;
+}
+
 // Sector lines out of a fact sheet: pasted, or read off a screenshot. Takes the first
 // number after each sector's name, or the one before it where the sheet puts it there.
 // -> [{ sector, weight }] in the order found; [] when it isn't a sector table.
@@ -5456,6 +5650,7 @@ function analyzeBacktestSeries(series) {
     fundamentalsMoney, marketCapSymbols, parseMarketCap, CAP_COLUMNS,
     SECTOR_COLUMNS, parseSectorScan, parseSectorSearch, matchFundSplit, splitRows,
     INDEX_COLUMNS, indexSplit, indexSplitOk, listingFromTv, parseSectorText,
+    HEAT_PERIODS, HEAT_COLUMNS, parseHeatScan, basketMove, heatBreadth, heatGroups, squarify, heatLayout, heatSymbols, parseHeatMoves,
     parseDividendEvents,
     parseSAForecast,
     parseSAOverviewEarnings,

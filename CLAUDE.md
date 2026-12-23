@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (82)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (83)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -31,7 +31,7 @@ node backend/test/verify-refresh-behavior.mjs
 # The patcher recipe below must also match `let p = decodeURIComponent(...)`
 # (verify-indicators spells it with let; miss it and React is never served, and the
 # harness dies on "fetchQuote is not defined" - which looks like an app bug and is not).
-# All 20 harnesses pass as of 2026-12-22. Several share a PORT/DBG number: run in
+# All 21 harnesses pass as of 2026-12-23. Several share a PORT/DBG number: run in
 # parallel they fail falsely unless each patched copy gets its own.
 #
 # IN A CLOUD CONTAINER the gate CAN be run — the last few increments said it could
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v166`), or installed PWAs serve stale assets offline.
+`playbook-shell-v167`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -799,6 +799,14 @@ Adding a **new runtime file** additionally requires ALL of:
   as text it is `--accent-ink`, and text on it is `--on-accent` (dark in Moss). The day chips are `--fill-up` / `--fill-down`. A new token with a plain colour in
   Dark needs a value in both themes. Colours drawn by script (donut, heatmap) are in `APP_THEMES` (pb-content.js). Vermilion is near a loss and moss near
   a gain, so both themes move those two away from it. `themes.test.mjs` measures it; rules: `docs/superpowers/specs/2026-12-23-colour-themes-design.md`.
+- **The heat map is ONE request** (`PBData.fetchHeatmap`, TradingView's screener): every member of the index as it is today, with its move over
+  each period. The lists in data.js are only the empty map, the fallback (one request a share, through the proxies) and Rotation's. It is drawn on a
+  canvas, so nothing in it can be found in the DOM: check pixels, the readout (`.heat-read`) or `PBCore.heatLayout`. The layout never makes a tile
+  too small to read; the rest of a group stands in one "+N". Going into a sector is one zoom (`heatMoves`), which a pinch drives too. Its prices are
+  ~15 min late and stay out of `pb.prices.v1`. Rules: `docs/superpowers/specs/2026-12-23-heatmap-redesign-design.md`; `heatmap.test.mjs`, `verify-heatmap.mjs`.
+- **New York's closing auction prints after 16:00 too** (NYSE: 16:02-16:03, 29 of the 145 largest US shares). `regularTickAfterBars` took that for
+  after-hours trading, so from the close to the next bell those holdings showed the day BEFORE's close and move (Oracle $120.98, +0.43%, for a true
+  $118.06, -2.41%). `CLOSING_PRINT_MINS` allows ten minutes. `day-move.test.mjs`, on captured payloads.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

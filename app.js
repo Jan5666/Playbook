@@ -5859,15 +5859,7 @@ function buildSuggestions(watchlist, positions, hotItems) {
 // WatchlistView moved to pb-views.js (Phase 4 inc 26) - window.PBViews.WatchlistView.
 const WatchlistView = PBViews.WatchlistView;
 
-// Treemap layout math (heatColor / squarify / layoutSquarify / computeWorst /
-// buildSectorHierarchy / layoutTreemap) moved to pb-views.js with HeatmapTreemap
-// (Phase 4 inc 32) — Heatmap-private, consumed only by the bucket Heatmap views.
-// HeatmapTreemap + ZoomPanHeatmap moved to pb-views.js (Phase 4 inc 32) —
-// window.PBViews.{HeatmapTreemap,ZoomPanHeatmap}. They have no root-App caller
-// (entered only from the bucket Heatmap views + pb-modals SectorDetailModal, which
-// now reads ZoomPanHeatmap from window.PBViews at render time). fetchSectorTrend +
-// SECTOR_TREND_CACHE moved to pb-modals.js (Phase 4 inc 35) — pb-modals-only
-// (SectorDetailModal); useContainerWidth moved to pb-views.js (Phase 4 inc 33).
+// The heat maps are in pb-views.js, their sums and layout in pb-core.js.
 const HeatmapView = PBViews.HeatmapView;
 // MarketRotationView (Rotation tab) is defined in pb-views.js; bind it here.
 const MarketRotationView = PBViews.MarketRotationView;

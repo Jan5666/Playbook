@@ -338,7 +338,7 @@ function rotFlowDisplay(classified, flows, expandOut, expandIn) {
 
 // Measures a container element via ResizeObserver, returning [ref, width].
 // Bucket-private (Phase 4 inc 33): consumed only by pb-views.js components
-// (RotationFlowDiagram, RotationIntradayChart, HeatmapTreemap) — moved off the
+// (RotationFlowDiagram, RotationIntradayChart) — moved off the
 // window.PBApp bridge since it has no root-App and no pb-modals caller.
 function useContainerWidth() {
   const ref = useRef(null);
@@ -1007,696 +1007,646 @@ function MarketRotationView(_refMR) {
   );
 }
 
-// ─── Heatmap (sector treemap) view + fullscreen chrome ──────
-// Treemap layout math + HeatmapTreemap + ZoomPanHeatmap relocated here from app.js
-// (Phase 4 inc 32). No root-App caller — consumed only by HeatmapView / HeatmapFullscreen
-// below and by pb-modals SectorDetailModal (which reads ZoomPanHeatmap from
-// window.PBViews at render time). Registered on window.PBViews.
+// ─── Heat maps ──────────────────────────────────────────────
+// docs/superpowers/specs/2026-12-23-heatmap-redesign-design.md
+// The sums and the layout are in PBCore ("Heat maps"), the requests in PBData. Here: the colours,
+// the map itself (HeatMap, drawn on a canvas) and the tab around it (HeatmapView).
 function heatColor(pct, isLight, own) {
-  if (pct == null || !isFinite(pct)) {
-    return isLight ? { bg: 'rgb(228, 228, 231)', fg: '#52525b' } : { bg: 'rgb(60, 60, 66)', fg: '#a1a1aa' };
-  }
+  if (pct == null || !isFinite(pct)) return isLight ? { rgb: [228, 228, 231], fg: '#52525b' } : { rgb: [44, 44, 49], fg: '#a1a1aa' };
   const clamped = Math.max(-3, Math.min(3, pct));
   const t = Math.abs(clamped) / 3;
   let lo, hi, fg;
   if (isLight) {
     // Light mode: pale tint near 0% → deep, saturated colour at the extremes.
-    // Dark text on the pale tiles, white once the fill is strong enough.
+    // Dark text on the pale tiles, white once that is the easier one to read.
     lo = clamped >= 0 ? [220, 252, 231] : [254, 226, 226];
     hi = clamped >= 0 ? [21, 128, 61] : [185, 28, 28];
-    fg = t > 0.5 ? '#ffffff' : (clamped >= 0 ? '#14532d' : '#7f1d1d');
+    fg = t > (clamped >= 0 ? 0.72 : 0.55) ? '#ffffff' : (clamped >= 0 ? '#14532d' : '#7f1d1d');
   } else {
     lo = clamped >= 0 ? [38, 73, 56] : [73, 38, 45];
     hi = clamped >= 0 ? [22, 163, 74] : [220, 38, 38];
     fg = '#ffffff';
     if (own) [lo, hi] = clamped >= 0 ? own.up : own.down;
   }
-  const r = Math.round(lo[0] + (hi[0] - lo[0]) * t);
-  const g = Math.round(lo[1] + (hi[1] - lo[1]) * t);
-  const b = Math.round(lo[2] + (hi[2] - lo[2]) * t);
-  return { bg: `rgb(${r}, ${g}, ${b})`, fg };
+  return { rgb: lo.map((v, i) => Math.round(v + (hi[i] - v) * t)), fg };
 }
-function squarify(items, rect) {
-  if (!items || items.length === 0 || rect.w <= 0 || rect.h <= 0) return [];
-  const sorted = [...items].sort((a, b) => b.value - a.value);
-  const result = [];
-  layoutSquarify(sorted, { ...rect }, result);
-  return result;
+const heatRgb = c => `rgb(${c.map(Math.round).join(',')})`;
+const HEAT_PERIOD = Object.fromEntries(PBCore.HEAT_PERIODS.map(p => [p.key, p]));
+// "+1.24%". Fewer decimals as it grows, so a year's move is no wider than a day's.
+const heatPct = v => v == null || !isFinite(v) ? '\u2014' : (heatTone(v) === 'flat' ? '' : v > 0 ? '+' : '\u2212') + Math.abs(v).toFixed(Math.abs(v) >= 99.95 ? 0 : Math.abs(v) >= 9.995 ? 1 : 2) + '%';
+const heatTone = v => v == null || !isFinite(v) || Math.abs(v) < 0.005 ? 'flat' : v > 0 ? 'up' : 'down';
+// A sector's name where there is little room for it.
+const HEAT_SHORT = { 'Consumer Cyclical': 'Cyclical', 'Consumer Defensive': 'Defensive', 'Communication Services': 'Comms', 'Financial Services': 'Financials', 'Basic Materials': 'Materials', 'Real Estate': 'Property' };
+const heatShort = name => HEAT_SHORT[name] || name;
+// The groups to draw at a place on the map. path: [] the whole, [sector], [sector, industry].
+// A sector gets its industries once it is big enough to need them.
+function heatGroupsAt(rows, path) {
+  if (!path.length) return PBCore.heatGroups(rows, r => r.s);
+  const mine = rows.filter(r => r.s === path[0]);
+  const industries = mine.length > 10 ? PBCore.heatGroups(mine, r => PBContent.heatIndustry(r.s, r.i), 0.04) : [];
+  if (path.length > 1) return industries.filter(g => g.name === path[1]);
+  return industries.length > 1 ? industries : mine.length ? [{ name: path[0], w: mine.reduce((n, r) => n + r.w, 0), rows: mine.slice().sort((a, b) => b.w - a.w) }] : [];
 }
-function layoutSquarify(items, rect, result) {
-  if (items.length === 0 || rect.w <= 0 || rect.h <= 0) return;
-  if (items.length === 1) {
-    result.push({ ...items[0], x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-    return;
+const heatRowsAt = (rows, path) => path.length ? heatGroupsAt(rows, path).flatMap(g => g.rows) : rows;
+
+// The logos on the big tiles. Kept for good: there are only a few hundred, and small.
+const _heatLogos = new Map(), _heatRedraw = new Set();
+function heatLogo(file) {
+  let img = _heatLogos.get(file);
+  if (!img) {
+    img = new Image();
+    img.onload = () => { img.ready = true; _heatRedraw.forEach(f => f()); };
+    img.src = './logos/' + file;
+    _heatLogos.set(file, img);
   }
-  const total = items.reduce((s, i) => s + i.value, 0);
-  if (total <= 0) return;
-  const shortSide = Math.min(rect.w, rect.h);
-  const area = rect.w * rect.h;
-  let row = [items[0]];
-  let i = 1;
-  let bestWorst = computeWorst(row, shortSide, total, area);
-  while (i < items.length) {
-    const candidate = [...row, items[i]];
-    const cw = computeWorst(candidate, shortSide, total, area);
-    if (cw > bestWorst && row.length > 0) break;
-    row = candidate;
-    bestWorst = cw;
-    i++;
-  }
-  const rowSum = row.reduce((s, it) => s + it.value, 0);
-  const rowArea = (rowSum / total) * area;
-  if (rect.w >= rect.h) {
-    const colW = rowArea / rect.h;
-    let yOff = 0;
-    for (let k = 0; k < row.length; k++) {
-      const item = row[k];
-      const itemH = k === row.length - 1 ? (rect.h - yOff) : (item.value / rowSum) * rect.h;
-      result.push({ ...item, x: rect.x, y: rect.y + yOff, w: colW, h: itemH });
-      yOff += itemH;
-    }
-    layoutSquarify(items.slice(i), { x: rect.x + colW, y: rect.y, w: rect.w - colW, h: rect.h }, result);
-  } else {
-    const rowH = rowArea / rect.w;
-    let xOff = 0;
-    for (let k = 0; k < row.length; k++) {
-      const item = row[k];
-      const itemW = k === row.length - 1 ? (rect.w - xOff) : (item.value / rowSum) * rect.w;
-      result.push({ ...item, x: rect.x + xOff, y: rect.y, w: itemW, h: rowH });
-      xOff += itemW;
-    }
-    layoutSquarify(items.slice(i), { x: rect.x, y: rect.y + rowH, w: rect.w, h: rect.h - rowH }, result);
-  }
+  return img.ready ? img : null;
 }
-function computeWorst(row, shortSide, totalValue, totalArea) {
-  if (row.length === 0) return Infinity;
-  const sum = row.reduce((s, i) => s + i.value, 0);
-  if (sum <= 0) return Infinity;
-  const rowArea = (sum / totalValue) * totalArea;
-  const rowLength = rowArea / shortSide;
-  if (rowLength <= 0) return Infinity;
-  let maxRatio = 0;
-  for (const item of row) {
-    const itemArea = (item.value / totalValue) * totalArea;
-    const itemBreadth = itemArea / rowLength;
-    if (itemBreadth <= 0) return Infinity;
-    const ratio = Math.max(rowLength / itemBreadth, itemBreadth / rowLength);
-    if (ratio > maxRatio) maxRatio = ratio;
-  }
-  return maxRatio;
-}
-function buildSectorHierarchy(rows) {
-  // rows: [{ticker, sector, industry, value, changePct, market}]
-  const sectors = {};
-  for (const r of rows) {
-    const chg = (typeof r.changePct === 'number' && isFinite(r.changePct)) ? r.changePct : null;
-    if (!sectors[r.sector]) sectors[r.sector] = { name: r.sector, value: 0, weightedChg: 0, chgValue: 0, industries: {} };
-    if (!sectors[r.sector].industries[r.industry]) sectors[r.sector].industries[r.industry] = { name: r.industry, value: 0, weightedChg: 0, chgValue: 0, tickers: [] };
-    sectors[r.sector].value += r.value;
-    sectors[r.sector].industries[r.industry].value += r.value;
-    if (chg != null) {
-      // Only rows with a live quote contribute to the weighted average, so the
-      // header figure stays accurate while a heatmap is still streaming in.
-      sectors[r.sector].weightedChg += chg * r.value;
-      sectors[r.sector].chgValue += r.value;
-      sectors[r.sector].industries[r.industry].weightedChg += chg * r.value;
-      sectors[r.sector].industries[r.industry].chgValue += r.value;
-    }
-    sectors[r.sector].industries[r.industry].tickers.push(r);
-  }
-  const sectorList = Object.values(sectors).map(s => {
-    const industries = Object.values(s.industries).map(ind => ({
-      name: ind.name, value: ind.value, tickers: ind.tickers,
-      avgChange: ind.chgValue > 0 ? ind.weightedChg / ind.chgValue : 0
-    }));
-    return { name: s.name, value: s.value, industries, avgChange: s.chgValue > 0 ? s.weightedChg / s.chgValue : 0 };
-  });
-  return sectorList;
-}
-function layoutTreemap(sectors, w, h) {
-  const SECTOR_HEADER = 22;
-  const INDUSTRY_HEADER = 14;
-  const cells = [];
-  const sectorRects = squarify(sectors.map(s => ({ ref: s, value: s.value })), { x: 0, y: 0, w, h });
-  for (const sr of sectorRects) {
-    const sec = sr.ref;
-    cells.push({ kind: 'sector', name: sec.name, avgChange: sec.avgChange, x: sr.x, y: sr.y, w: sr.w, h: sr.h });
-    const innerY = sr.y + SECTOR_HEADER;
-    const innerH = Math.max(0, sr.h - SECTOR_HEADER);
-    if (innerH < 20 || sr.w < 26) continue;
-    const industries = sec.industries;
-    const useIndustries = industries.length > 1 && innerH >= 40;
-    if (!useIndustries) {
-      const allTickers = industries.flatMap(ind => ind.tickers);
-      const trects = squarify(allTickers.map(t => ({ ref: t, value: t.value })), { x: sr.x, y: innerY, w: sr.w, h: innerH });
-      for (const tr of trects) cells.push({ kind: 'ticker', ref: tr.ref, x: tr.x, y: tr.y, w: tr.w, h: tr.h });
-      continue;
-    }
-    const indRects = squarify(industries.map(ind => ({ ref: ind, value: ind.value })), { x: sr.x, y: innerY, w: sr.w, h: innerH });
-    for (const ir of indRects) {
-      const ind = ir.ref;
-      cells.push({ kind: 'industry', name: ind.name, avgChange: ind.avgChange, x: ir.x, y: ir.y, w: ir.w, h: ir.h });
-      const tInnerY = ir.y + (ir.h >= 40 ? INDUSTRY_HEADER : 0);
-      const tInnerH = Math.max(0, ir.h - (ir.h >= 40 ? INDUSTRY_HEADER : 0));
-      if (tInnerH < 16 || ir.w < 22) continue;
-      const trects = squarify(ind.tickers.map(t => ({ ref: t, value: t.value })), { x: ir.x, y: tInnerY, w: ir.w, h: tInnerH });
-      for (const tr of trects) cells.push({ kind: 'ticker', ref: tr.ref, x: tr.x, y: tr.y, w: tr.w, h: tr.h });
-    }
-  }
-  return cells;
-}
-function HeatmapTreemap(_ref8c) {
-  let { rows, aspectRatio, minHeight, onOpenDetail, onOpenSector, loading, height: fixedHeight, width: fixedWidth } = _ref8c;
-  const { Icon } = window.PBApp;
-  const [containerRef, measuredWidth] = useContainerWidth();
-  const width = fixedWidth || measuredWidth;
-  const sectors = useMemo(() => buildSectorHierarchy(rows), [rows]);
-  const height = fixedHeight || (width > 0 ? Math.max(minHeight || 360, width * (aspectRatio || 0.7)) : (minHeight || 360));
-  // The in-page treemap has a 1px border (fullscreen/zoom set border:none), so its
-  // content box is 2px shorter than the styled box-sizing:border-box height. Lay
-  // out cells to the content box so the bottom row isn't clipped by the border.
-  const BORDER = fixedWidth ? 0 : 2;
-  const layoutH = Math.max(0, height - BORDER);
-  const cells = useMemo(() => width > 0 ? layoutTreemap(sectors, width, layoutH) : [], [sectors, width, layoutH]);
-  const isLight = typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.theme === 'light';
-  const ownHeat = PBContent.appTheme(PBStore.useSetting('theme')).heat;
-  return React.createElement("div", { ref: containerRef, className: "treemap", style: { height: height + 'px', width: fixedWidth ? fixedWidth + 'px' : undefined } },
-    cells.map((cell, idx) => {
-      if (cell.kind === 'sector' || cell.kind === 'industry') {
-        const isSec = cell.kind === 'sector';
-        // A framing box around the whole group makes it obvious which tiles
-        // belong to which sector / industry, plus the label strip on top.
-        return [
-          React.createElement("div", {
-            key: (isSec ? 'sbox:' : 'ibox:') + cell.name + ':' + idx,
-            className: isSec ? 'tm-sector-box' : 'tm-industry-box',
-            style: { left: cell.x + 'px', top: cell.y + 'px', width: cell.w + 'px', height: cell.h + 'px' }
-          }),
-          React.createElement("div", {
-            key: cell.kind + ':' + cell.name + ':' + idx,
-            className: (isSec ? 'tm-sector-label' : 'tm-industry-label') + (isSec && onOpenSector ? ' tm-sector-label-tap' : ''),
-            style: { left: cell.x + 'px', top: cell.y + 'px', width: cell.w + 'px' },
-            onClick: isSec && onOpenSector ? (e) => { e.stopPropagation(); onOpenSector(cell.name); } : undefined,
-            role: isSec && onOpenSector ? 'button' : undefined,
-            title: isSec && onOpenSector ? 'Open ' + cell.name + ' sector' : undefined
-          },
-            React.createElement("span", { className: "tm-label-name" }, cell.name),
-            // On a narrow box the name, percentage and icon ran over one another; the name wins.
-            cell.w >= (isSec ? 100 : 84) ? React.createElement("span", { className: `tm-label-chg ${cell.avgChange >= 0 ? 'up' : 'down'}` },
-              ' ', (cell.avgChange >= 0 ? '+' : '') + cell.avgChange.toFixed(2) + '%'
-            ) : null,
-            isSec && onOpenSector && cell.w >= 124 ? React.createElement("span", { className: "tm-sector-expand" },
-              React.createElement(Icon, { name: "maximize", size: 10 })) : null
-          )
-        ];
-      }
-      const t = cell.ref;
-      const hasData = t.changePct != null && isFinite(t.changePct);
-      const c = heatColor(hasData ? t.changePct : null, isLight, ownHeat);
-      // Inset each tile so neighbours are separated by a clean gutter (the dark
-      // container shows through), giving the grid breathing room instead of the
-      // cramped hairline-border look. Smaller gap on very small cells.
-      const GAP = cell.w < 26 || cell.h < 20 ? 1.5 : 2.5;
-      const iw = Math.max(0, cell.w - GAP * 2);
-      const ih = Math.max(0, cell.h - GAP * 2);
-      const showPct = hasData && iw >= 38 && ih >= 30;
-      const showTkr = iw >= 20 && ih >= 15;
-      const tkrSize = Math.max(9, Math.min(20, Math.sqrt(iw * ih) / 6));
-      const pctSize = Math.max(8, tkrSize - 4);
-      const radius = Math.min(6, iw / 4, ih / 4);
-      return React.createElement("button", {
-        key: 't:' + priceKey(t.market, t.ticker),
-        className: 'tm-cell' + (hasData ? '' : (loading ? ' loading' : ' nodata')),
-        style: {
-          left: (cell.x + GAP) + 'px', top: (cell.y + GAP) + 'px',
-          width: iw + 'px', height: ih + 'px',
-          borderRadius: radius + 'px',
-          background: c.bg, color: c.fg
-        },
-        onClick: () => onOpenDetail && onOpenDetail(t.ticker, t.market),
-        title: hasData ? `${t.ticker} ${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}%` : t.ticker
-      },
-        showTkr ? React.createElement("span", { className: 'tm-cell-tkr', style: { fontSize: tkrSize + 'px' } }, t.ticker) : null,
-        showPct ? React.createElement("span", { className: 'tm-cell-pct', style: { fontSize: pctSize + 'px' } },
-          (t.changePct >= 0 ? '+' : '') + t.changePct.toFixed(2) + '%'
-        ) : null
-      );
-    })
-  );
-}
-// Reusable pinch / scroll / double-tap zoom + drag-pan treemap. Zoom is realised
-// by RE-LAYING-OUT the treemap at a larger pixel size (not a CSS scale) so cells
-// physically grow and their labels stay sharp. Used both by the fullscreen
-// heatmap and the in-place sector popup, so the popup behaves exactly like the
-// big heatmap without ever going fullscreen.
-function ZoomPanHeatmap(_refZP) {
-  let { rows, loading, onOpenDetail, onOpenSector, lockScroll, stageClass, contentClass, portraitStretch } = _refZP;
-  const { useBodyScrollLock } = window.PBApp;
-  useBodyScrollLock(!!lockScroll);
-  const wrapRef = useRef(null);
-  const [stage, setStage] = useState({ w: 0, h: 0 });
-  // Latest content geometry, mirrored into a ref so commit()'s pan clamp works
-  // against the ACTUAL laid-out size (which can be taller than the stage when
-  // portraitStretch is on) instead of assuming content = stage x zoom.
-  const geomRef = useRef({ w: 0, h: 0, baseH: 0 });
-  const [z, setZ] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const zRef = useRef(1);
-  const panRef = useRef({ x: 0, y: 0 });
-  const ptrs = useRef(new Map());
-  const pinch = useRef(null);
-  const drag = useRef(null);
-  const movedRef = useRef(false);
-  const rafRef = useRef(0);
-  const nextRef = useRef({ z: 1, x: 0, y: 0 });
-  const MIN = 1, MAX = 5;
-  const commit = (nz, x, y) => {
-    nz = Math.max(MIN, Math.min(MAX, nz));
-    // Clamp the pan to the real content box. Content height is baseH*nz (baseH
-    // may exceed the stage height under portraitStretch), so at zoom 1 there is
-    // still vertical room to pan into — that's what lets you reach the bottom
-    // sectors the fixed-height fullscreen used to clip.
-    const g = geomRef.current;
-    const w = g.w || (wrapRef.current ? wrapRef.current.clientWidth : 0);
-    const h = g.h || (wrapRef.current ? wrapRef.current.clientHeight : 0);
-    const cw = w * nz, ch = (g.baseH || h) * nz;
-    x = Math.min(0, Math.max(w - cw, x));
-    y = Math.min(0, Math.max(h - ch, y));
-    nextRef.current = { z: nz, x, y };
-    zRef.current = nz; panRef.current = { x, y };
-    if (!rafRef.current) rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = 0;
-      setZ(nextRef.current.z); setPan({ x: nextRef.current.x, y: nextRef.current.y });
-    });
-  };
-  const reset = () => { movedRef.current = false; commit(1, 0, 0); };
+// Fingers on the map. One that moves up or down scrolls the page; one that rests, or goes
+// sideways, reads off the tile under it; two zoom. (`whole`: the map fills the screen, so there
+// is no page to scroll.) Native events on the box around the drawing, as for the graphs: see
+// useGraphTouch.
+function useMapTouch(ref, on, whole) {
+  const live = useRef(on);
+  live.current = on;
   useEffect(() => {
-    const measure = () => { const el = wrapRef.current; if (el) setStage({ w: el.clientWidth, h: el.clientHeight }); };
-    measure();
-    // Re-measure on the next frame too — inside an animating popup the first
-    // measurement can land mid-transition.
-    const raf = requestAnimationFrame(measure);
-    window.addEventListener('resize', measure);
-    // visualViewport fires when the mobile browser's retractable toolbar shows/
-    // hides — the fixed overlay's usable height changes then, so re-measure to
-    // keep the treemap sized to what's actually on screen.
-    const vv = window.visualViewport;
-    if (vv) vv.addEventListener('resize', measure);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', measure);
-      if (vv) vv.removeEventListener('resize', measure);
-    };
-  }, []);
-  useEffect(() => {
-    const el = wrapRef.current; if (!el) return;
-    const onDown = e => {
-      el.setPointerCapture && el.setPointerCapture(e.pointerId);
-      ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptrs.current.size === 2) {
-        const [a, b] = [...ptrs.current.values()];
-        pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zRef.current, px: panRef.current.x, py: panRef.current.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, rect: el.getBoundingClientRect() };
-        drag.current = null; movedRef.current = true;
-      } else if (ptrs.current.size === 1) {
-        drag.current = { x: e.clientX, y: e.clientY, px: panRef.current.x, py: panRef.current.y };
-        movedRef.current = false;
+    const el = ref.current;
+    if (!el) return;
+    let mode = null, start = null, timer = 0, apart = 1;
+    const at = t => { const r = el.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+    const gap = ts => Math.max(1, Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY));
+    const keep = e => { if (e.cancelable) e.preventDefault(); };
+    const read = t => { mode = 'read'; clearTimeout(timer); live.current.hold(...at(t)); };
+    const onStart = e => {
+      const ts = e.targetTouches;
+      clearTimeout(timer);
+      if (e.target.closest('button')) { mode = 'page'; return; }      // the readout, which is tapped like any button
+      if (ts.length > 1) {
+        if (mode === 'page') return;
+        keep(e);
+        mode = 'zoom'; apart = gap(ts);
+        const a = at(ts[0]), b = at(ts[1]);
+        live.current.zoomStart((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        return;
       }
+      const t = ts[0];
+      start = { clientX: t.clientX, clientY: t.clientY };
+      mode = null;
+      timer = setTimeout(() => read(start), 170);
     };
     const onMove = e => {
-      if (!ptrs.current.has(e.pointerId)) return;
-      ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptrs.current.size === 2 && pinch.current) {
-        const [a, b] = [...ptrs.current.values()];
-        const nd = Math.hypot(a.x - b.x, a.y - b.y);
-        const g = pinch.current;
-        const nz = Math.max(MIN, Math.min(MAX, g.z * (nd / g.d)));
-        const k = nz / g.z;
-        const fx = g.mx - g.rect.left, fy = g.my - g.rect.top;
-        commit(nz, fx - (fx - g.px) * k, fy - (fy - g.py) * k);
-        e.preventDefault();
-      } else if (ptrs.current.size === 1 && drag.current && (zRef.current > 1.01 || geomRef.current.baseH * zRef.current > geomRef.current.h + 1)) {
-        const g = drag.current;
-        const dx = e.clientX - g.x, dy = e.clientY - g.y;
-        // Until the finger clears the threshold, treat it as a tap, not a pan:
-        // panning here calls preventDefault + re-pans mid-gesture, which swallows
-        // the cell button's click when zoomed in. Only commit once it's a drag.
-        if (!movedRef.current && Math.abs(dx) + Math.abs(dy) <= 5) return;
-        movedRef.current = true;
-        commit(zRef.current, g.px + dx, g.py + dy);
-        e.preventDefault();
+      const ts = e.targetTouches;
+      if (!mode) {
+        const dx = Math.abs(ts[0].clientX - start.clientX), dy = Math.abs(ts[0].clientY - start.clientY);
+        if (dx < 6 && dy < 6) return;
+        if (dy > dx && !whole) { clearTimeout(timer); mode = 'page'; }
       }
+      if (mode === 'page') return;
+      keep(e);
+      if (mode === 'zoom') { if (ts.length > 1) live.current.zoom(gap(ts) / apart); }
+      else read(ts[0]);
     };
-    const onUp = e => {
-      ptrs.current.delete(e.pointerId);
-      if (ptrs.current.size < 2) pinch.current = null;
-      if (ptrs.current.size === 0) drag.current = null;
+    const onEnd = e => {
+      clearTimeout(timer);
+      if (e.targetTouches.length) return;
+      if (mode !== 'page') keep(e);                // no mouse click made up from this tap
+      const was = mode;
+      mode = null;
+      if (was === 'zoom') live.current.zoomEnd();
+      else if (was === 'read') live.current.release();
+      else if (!was && e.type === 'touchend') live.current.tap(...at(start));
     };
-    const onWheel = e => {
-      e.preventDefault();
-      const rect = el.getBoundingClientRect();
-      const fx = e.clientX - rect.left, fy = e.clientY - rect.top;
-      const cz = zRef.current;
-      const nz = Math.max(MIN, Math.min(MAX, cz * (e.deltaY < 0 ? 1.18 : 0.85)));
-      const k = nz / cz;
-      commit(nz, fx - (fx - panRef.current.x) * k, fy - (fy - panRef.current.y) * k);
-    };
-    const onDbl = e => { e.preventDefault(); if (zRef.current > 1.01) commit(1, 0, 0); else { const rect = el.getBoundingClientRect(); const fx = e.clientX - rect.left, fy = e.clientY - rect.top; const nz = 2.5; commit(nz, fx - fx * nz, fy - fy * nz); } };
-    el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointermove', onMove, { passive: false });
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onUp);
-    el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('dblclick', onDbl);
+    el.addEventListener('touchstart', onStart, { passive: false });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd, { passive: false });
+    el.addEventListener('touchcancel', onEnd);
     return () => {
-      el.removeEventListener('pointerdown', onDown);
-      el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerup', onUp);
-      el.removeEventListener('pointercancel', onUp);
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('dblclick', onDbl);
+      clearTimeout(timer);
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
     };
-  }, []);
-  // Suppress tap-throughs that happened during a pan/pinch gesture.
-  const handleOpen = (tk, mk) => { if (movedRef.current) return; onOpenDetail && onOpenDetail(tk, mk); };
-  const handleSector = onOpenSector ? (name) => { if (movedRef.current) return; onOpenSector(name); } : undefined;
-  // In portrait fullscreen, lay the map out TALLER than the stage so all the
-  // sectors get legible tiles and the bottom rows stop being clipped to slivers;
-  // the user pans/pinches to explore. Landscape/desktop (and the sector popup,
-  // which passes no stretch) keep the fit-to-stage behaviour.
-  const portrait = stage.w > 0 && stage.h > stage.w;
-  const baseH = (portraitStretch && portraitStretch > 1 && portrait) ? Math.round(stage.h * portraitStretch) : stage.h;
-  geomRef.current = { w: stage.w, h: stage.h, baseH };
-  const cw = Math.round(stage.w * z), ch = Math.round(baseH * z);
-  return React.createElement("div", { className: stageClass || "zoompan-stage", ref: wrapRef },
-    React.createElement("div", {
-      className: contentClass || "zoompan-content",
-      style: { transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`, width: cw + 'px', height: ch + 'px' }
-    },
-      stage.w > 0 ? React.createElement(HeatmapTreemap, { rows: rows, width: cw, height: ch, onOpenDetail: handleOpen, onOpenSector: handleSector, loading: loading }) : null
-    ),
-    (z > 1.01 || pan.y < -1) ? React.createElement("div", { className: "zoompan-badge" },
-      React.createElement("span", null, z > 1.01 ? z.toFixed(1) + '×' : 'Top'),
-      React.createElement("button", { className: "zoompan-reset", onClick: reset }, "Reset")
-    ) : null
-  );
+  }, [whole]);
 }
-// Full-screen pinch-to-zoom & pan heatmap — thin chrome around ZoomPanHeatmap.
-function HeatmapFullscreen(_refFS) {
+// From one drawing of the map to another: where everything on either comes from (a) and goes to
+// (b). `way` null: new prices, or another period, and each tile moves to its new place.
+// 'in' to a group or 'out' of it: one zoom. The larger map grows until the group's box (on it)
+// fills the screen, and the map of the group alone comes up inside that box as it does.
+function heatMoves(from, to, way, group, W, H) {
+  const list = [], gone = d => ({ ...d, alpha: 0 });
+  const wide = way === 'in' ? from : to, inner = way === 'in' ? to : from;
+  const own = way ? [...wide.values()].filter(d => d.group === group) : [];
+  if (!own.length) {
+    to.forEach((d, key) => list.push({ key, a: from.get(key) || gone(d), b: d, d }));
+    from.forEach((d, key) => { if (!to.has(key)) list.push({ key, a: d, b: gone(d), d }); });
+    return list;
+  }
+  const x0 = Math.min(...own.map(d => d.x)), y0 = Math.min(...own.map(d => d.y));
+  const kx = W / (Math.max(...own.map(d => d.x + d.w)) - x0), ky = H / (Math.max(...own.map(d => d.y + d.h)) - y0);
+  const add = (level, part, other) => (d, key) => {
+    const o = other(d), [a, b] = (level === inner) === (way === 'in') ? [o, d] : [d, o];
+    list.push({ key: level === to ? key : '~' + key, a, b, d, part: part(d) });
+  };
+  wide.forEach(add(wide, d => d.group === group ? 'own' : 'rest', d => ({ ...d, x: (d.x - x0) * kx, y: (d.y - y0) * ky, w: d.w * kx, h: d.h * ky })));
+  // A plain sheet under the group's map, so the larger one never shows through its gaps.
+  const within = add(inner, () => 'inner', d => ({ ...d, x: x0 + d.x / kx, y: y0 + d.y / ky, w: d.w / kx, h: d.h / ky }));
+  within({ kind: 'sheet', group, x: 0, y: 0, w: W, h: H, rgb: [0, 0, 0] }, 'sheet');
+  inner.forEach(within);
+  return list;
+}
+const heatEase = t => 1 - Math.pow(1 - t, 3), heatEaseBoth = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+// The map. rows + path say what is on it; `height` null = as tall as the box it is in.
+//   note(rows): the line under the name in the readout; onOpen(row), onEnter(group), onUp(),
+//   onMore(): a "+N" that can't be opened any further was tapped.
+const HeatMap = React.memo(function HeatMap({ id, rows, path, period, height, note, onOpen, onEnter, onUp, onMore }) {
   const { Icon } = window.PBApp;
-  let { rows, title, loading, onOpenDetail, onOpenSector, onClose } = _refFS;
-  // Escape closes the map, unless a card opened from it is on top (that one goes first).
-  const closeRef = useRef(onClose); closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal')) closeRef.current(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  const boxRef = useRef(null), canvasRef = useRef(null);
+  const [size, setSize] = useState({ W: 0, H: 0 });
+  const [held, setHeld] = useState(null);            // { d, low, pinned }: the tile being read off
+  const theme = PBContent.appTheme(PBStore.useSetting('theme'));
+  const live = useRef({ shown: new Map(), anim: null, raf: 0, ring: null, zoom: null }).current;
+  const widths = useRef(new Map()).current;
+  const ask = useRef(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    const measure = () => setSize(s => s.W === el.clientWidth && s.H === el.clientHeight ? s : { W: el.clientWidth, H: el.clientHeight });
+    measure();
+    if (typeof ResizeObserver === 'undefined') { window.addEventListener('resize', measure); return () => window.removeEventListener('resize', measure); }
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
   }, []);
-  return React.createElement("div", { className: "heatmap-fs" },
-    React.createElement("div", { className: "heatmap-fs-bar" },
-      React.createElement("div", { className: "heatmap-fs-title" }, title || 'Heatmap',
-        React.createElement("span", { className: "heatmap-fs-hint" }, "Pinch, scroll or double-tap to zoom · drag to pan · tap a sector name to dive in")),
-      React.createElement("div", { className: "heatmap-fs-actions" },
-        React.createElement("button", { className: "btn btn-ghost btn-xs", onClick: onClose, "aria-label": "Close fullscreen" },
-          React.createElement(Icon, { name: "x", size: 16 }))
-      )
-    ),
-    React.createElement(ZoomPanHeatmap, {
-      rows: rows, loading: loading, onOpenDetail: onOpenDetail, onOpenSector: onOpenSector,
-      lockScroll: true, stageClass: "heatmap-fs-stage", contentClass: "heatmap-fs-content",
-      portraitStretch: 1.5
-    })
+  const { W, H } = size;
+  // Where everything goes is worked out once for a place, whatever the period.
+  const layouts = useMemo(() => new Map(), [rows, W, H]);
+  // Everything on the map at `at`, with its colour and words.
+  const sceneAt = useCallback(at => {
+    const full = HEAT_PERIOD[period].full, out = new Map();
+    if (!W || !H) return out;
+    const paint = pct => heatColor(pct == null || Math.abs(pct) < 0.005 ? null : pct * 3 / full, theme.mode === 'light', theme.heat);
+    const where = at.join('>');
+    if (!layouts.has(where)) layouts.set(where, PBCore.heatLayout(heatGroupsAt(rows, at), W, H, { keyOf: r => r.k || r.m + ':' + r.t, labelOf: r => r.l || r.t }));
+    layouts.get(where).forEach(c => {
+      const pct = c.row ? (c.row.d[period] == null ? null : c.row.d[period]) : PBCore.basketMove(c.rows, period);
+      const art = c.row && PBContent.logoFor(c.row.t, c.row.m, c.row.n);
+      const ink = paint(pct);
+      // "+N" is drawn half as strong, so on a light page it needs the dark text of a pale tile.
+      if (c.kind === 'rest' && pct && theme.mode === 'light') ink.fg = heatColor(pct > 0 ? 0.1 : -0.1, true).fg;
+      out.set(c.key, { ...c, pct, alpha: 1, ...ink, label: c.row ? c.row.l || c.row.t : c.kind === 'rest' ? '+' + c.rows.length : c.group, file: art && art.f });
+    });
+    return out;
+  }, [rows, period, W, H, theme]);
+  // ── Drawing ──
+  const draw = () => {
+    const cv = canvasRef.current;
+    if (!cv || !W || !H) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d');
+    if (!live.ink) { const s = getComputedStyle(cv), v = n => s.getPropertyValue(n).trim(); live.ink = { font: s.fontFamily, text: v('--text'), dim: v('--text-dim'), up: v('--emerald'), down: v('--rose'), page: v('--bg') }; }
+    const ink = live.ink;
+    const wide = (text, bold) => { const k = bold + text; if (!widths.has(k)) { g.font = `${bold} 100px ${ink.font}`; widths.set(k, g.measureText(text).width / 100); } return widths.get(k); };
+    const cut = (text, bold, px, room) => { if (wide(text, bold) * px <= room) return text; let s = text; while (s.length > 1 && wide(s + '\u2026', bold) * px > room) s = s.slice(0, -1).trimEnd(); return s + '\u2026'; };
+    // Whole sizes while things move: letters are only drawn afresh for a size not seen yet.
+    const moving = live.anim && live.anim.p < 1;
+    const write = (text, x, y, size, bold, colour, align) => { const px = moving ? Math.floor(size) : size; g.font = `${bold} ${px}px ${ink.font}`; g.fillStyle = colour; g.textAlign = align || 'center'; g.fillText(text, x, y); };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.textBaseline = 'middle';
+    const name = d => {
+      g.globalAlpha = d.alpha;
+      const pct = heatPct(d.pct), small = heatShort(d.label), room = d.w - 4, y = d.y + d.h / 2 + 1;
+      const label = [d.label, small].find(n => wide(n, 650) * 11.5 + wide(pct, 600) * 10.5 + 8 <= room), px = Math.max(9, Math.min(11.5, room / wide(label || small, 650)));
+      write(label || cut(small, 650, px, room), d.x + 3, y, px, 650, ink.text, 'left');
+      if (label) write(pct, d.x + 3 + wide(label, 650) * px + 5, y, 10.5, 600, ink[heatTone(d.pct)] || ink.dim, 'left');
+    };
+    let heads = [];
+    live.shown.forEach(d => {
+      if (d.alpha <= 0.01 || d.x > W || d.y > H || d.x + d.w < 0 || d.y + d.h < 0) return;
+      if (d.kind === 'head') { heads.push(d); return; }
+      if (d.kind === 'sheet') { heads.forEach(name); heads = []; g.globalAlpha = d.alpha; g.fillStyle = ink.page; g.fillRect(d.x, d.y, d.w, d.h); return; }
+      const x = d.x + 1, y = d.y + 1, w = Math.max(0, d.w - 2), h = Math.max(0, d.h - 2), r = Math.min(5, w / 4, h / 4);
+      // "+N" is not one company, and looks quieter than the ones that are.
+      g.globalAlpha = d.alpha * (d.kind === 'rest' ? 0.5 : 1);
+      g.fillStyle = heatRgb(d.rgb);
+      g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill();
+      g.globalAlpha = d.alpha;
+      const cx = x + w / 2, cy = y + h / 2, pct = heatPct(d.pct);
+      let label = d.label, px = Math.min(d.kind === 'tile' ? 24 : 14, h * 0.4, (w - 6) / wide(label, 700));
+      if (d.kind === 'group' && px < 9) { label = heatShort(label); px = Math.min(11, h * 0.4, Math.max(8.5, (w - 6) / wide(label, 700))); label = cut(label, 700, px, w - 5); }
+      px = Math.max(px, Math.min(9, h * 0.6));
+      if (w < 14 || h < 10 || wide(label, 700) * px > w - 1) return;
+      const sub = Math.min(14, Math.max(8.5, px * 0.72), (w - 6) / wide(pct, 500)), two = d.pct != null && sub >= 8.5 && h >= px + sub + 7;
+      const img = d.kind === 'tile' && d.file && w >= 54 && h >= 74 ? heatLogo(d.file) : null, art = img ? Math.min(34, h * 0.26, w * 0.42) : 0;
+      const all = px + (two ? sub + 3 : 0) + (art ? art + 6 : 0);
+      let top = cy - all / 2;
+      if (art) {
+        g.save();
+        g.beginPath(); g.roundRect ? g.roundRect(cx - art / 2, top, art, art, art * 0.28) : g.rect(cx - art / 2, top, art, art); g.clip();
+        g.drawImage(img, cx - art / 2, top, art, art);
+        g.restore();
+        top += art + 6;
+      }
+      write(label, cx, top + px / 2 + 0.5, px, 700, d.fg);
+      if (two) { g.globalAlpha = d.alpha * 0.9; write(pct, cx, top + px + 3 + sub / 2, sub, 500, d.fg); }
+    });
+    heads.forEach(name);
+    g.globalAlpha = 1;
+    const ring = live.ring && live.shown.get(live.ring);
+    if (ring) {
+      g.strokeStyle = ink.text; g.lineWidth = 2;
+      g.beginPath(); g.roundRect ? g.roundRect(ring.x + 1, ring.y + 1, ring.w - 2, ring.h - 2, 5) : g.rect(ring.x + 1, ring.y + 1, ring.w - 2, ring.h - 2); g.stroke();
+    }
+  };
+  live.draw = draw;
+  // How far the move under way has got, 0 to 1.
+  const show = p => {
+    const mix = (a, b) => a + (b - a) * p, deep = live.anim.way === 'in' ? p : 1 - p;
+    // On a zoom the group's own map comes up over the larger one, early on, while both are small.
+    const over = Math.min(1, deep / (live.anim.way === 'in' ? 0.3 : 0.15));
+    const seen = m => m.part === 'inner' ? over : m.part === 'own' && over === 1 ? 0 : m.part ? 1 : mix(m.a.alpha, m.b.alpha);
+    live.shown = p >= 1 ? live.anim.to : new Map(live.anim.list.map(m => { const { key, a, b, d } = m; return [key, { ...d,
+      x: mix(a.x, b.x), y: mix(a.y, b.y), w: mix(a.w, b.w), h: mix(a.h, b.h), alpha: seen(m), rgb: a.rgb === b.rgb ? b.rgb : [0, 1, 2].map(i => mix(a.rgb[i], b.rgb[i])) }]; }));
+    live.anim.p = p;
+    live.draw();
+  };
+  const run = (target, ms, done) => {
+    cancelAnimationFrame(live.raf);
+    const from = live.anim.p, t0 = performance.now(), ease = live.anim.way === 'out' ? heatEaseBoth : heatEase;
+    const step = now => {
+      const t = Math.max(0, Math.min(1, (now - t0) / ms));
+      show(from + (target - from) * ease(t));
+      if (t < 1) live.raf = requestAnimationFrame(step); else if (done) done();
+    };
+    live.raf = requestAnimationFrame(step);
+  };
+  const start = (to, way, group) => { cancelAnimationFrame(live.raf); if (way && live.anim && live.anim.p < 1) show(1); live.anim = { list: heatMoves(live.shown, to, way, group, W, H), to, way, p: 0 }; };
+  const quiet = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const place = path.join('>');
+  useLayoutEffect(() => {
+    if (!W || !H) return;
+    live.ink = null;
+    const was = live.was, to = sceneAt(path);
+    live.was = { id, place, path, W, H, theme };
+    if (held) { const d = to.get(held.d.key); if (d) setHeld(v => v && { ...v, d }); else { live.ring = null; setHeld(null); } }
+    const deeper = was && was.id === id && path.length > was.path.length, up = was && was.id === id && path.length < was.path.length;
+    start(to, deeper ? 'in' : up ? 'out' : null, deeper ? path[path.length - 1] : up ? was.path[path.length] : null);
+    if (!was || was.W !== W || was.H !== H || was.theme !== theme || quiet()) show(1); else run(1, deeper || up ? 420 : 320);
+  }, [sceneAt, place, id]);
+  useEffect(() => {
+    const again = () => { widths.clear(); live.draw(); };
+    _heatRedraw.add(again);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (_heatRedraw.has(again)) again(); });
+    return () => { _heatRedraw.delete(again); cancelAnimationFrame(live.raf); };
+  }, []);
+  // ── Reading off, opening, zooming ──
+  const under = (x, y) => {
+    let hit = null;
+    live.shown.forEach(d => { if (d.alpha > 0.5 && x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h) hit = d; });
+    return hit;
+  };
+  // Is there more to see inside this group than the map already shows?
+  const opens = group => path.length === 0 || (path.length === 1 && heatGroupsAt(rows, path).length > 1);
+  const ringOn = key => { if (live.ring !== key) { live.ring = key; live.draw(); } };
+  const hold = (x, y) => {
+    const d = under(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y)));
+    if (!d) return;
+    ringOn(d.key);
+    // The readout stands at the top, and moves down only once the finger is about to cover it.
+    setHeld(v => { const low = v && v.low ? y < H - 96 : y < 96; const left = x > W / 2; return v && !v.pinned && v.d.key === d.key && v.low === low && v.left === left ? v : { d, low, left, pinned: false }; });
+  };
+  const drop = () => { ringOn(null); setHeld(null); };
+  const open = d => {
+    if (d.row) onOpen(d.row);
+    else if (d.rows.length === 1) onOpen(d.rows[0]);
+    else if (opens(d.group)) onEnter(d.group);
+    else onMore();
+  };
+  const tap = (x, y) => {
+    const d = under(x, y), was = held;
+    drop();
+    if (d && (!was || !was.pinned || was.d.key === d.key)) open(d);
+  };
+  ask.current = {
+    hold, tap,
+    release: () => setHeld(v => v && { ...v, pinned: true }),
+    zoomStart: (x, y) => {
+      drop();
+      const d = under(x, y);
+      live.zoom = { group: d && opens(d.group) ? d.group : null, way: null };
+    },
+    // The map follows the fingers all the way there, and back again if they change their mind.
+    zoom: ratio => {
+      const z = live.zoom;
+      if (!z) return;
+      if (!z.way) {
+        if (ratio > 1.04 && z.group) z.way = 'in';
+        else if (ratio < 0.96 && path.length) z.way = 'out';
+        else return;
+        const at = z.at = z.way === 'in' ? [...path, z.group] : path.slice(0, -1);
+        z.back = live.shown;
+        start(sceneAt(at), z.way, z.way === 'in' ? z.group : path[path.length - 1]);
+      }
+      z.p = Math.max(0, Math.min(1, z.way === 'in' ? (ratio - 1.04) / 0.9 : (0.96 - ratio) / 0.45));
+      show(z.p);
+    },
+    zoomEnd: () => {
+      const z = live.zoom;
+      live.zoom = null;
+      if (!z || !z.way) return;
+      const go = z.p > 0.3;
+      run(go ? 1 : 0, 260, () => {
+        if (go) { live.was = { ...live.was, path: z.at, place: z.at.join('>') }; if (z.way === 'in') onEnter(z.group); else onUp(); }
+        else { live.shown = z.back; live.draw(); }
+      });
+    },
+  };
+  useMapTouch(boxRef, { hold: (...a) => ask.current.hold(...a), tap: (...a) => ask.current.tap(...a), release: () => ask.current.release(),
+    zoomStart: (...a) => ask.current.zoomStart(...a), zoom: r => ask.current.zoom(r), zoomEnd: () => ask.current.zoomEnd() }, height == null);
+  const mouse = f => e => { const r = e.currentTarget.getBoundingClientRect(); f(e.clientX - r.left, e.clientY - r.top); };
+  const d = held && held.d, one = d && (d.row || (d.rows.length === 1 && d.rows[0]));
+  return React.createElement("div", { ref: boxRef, className: "heat-map" + (height == null ? " whole" : ""), style: height == null ? undefined : { height: height + 'px' } },
+    React.createElement("canvas", { ref: canvasRef, className: "heat-canvas", role: "img",
+      "aria-label": "Heat map. The same figures are in the lists below it.",
+      onMouseMove: mouse(hold), onMouseLeave: drop, onClick: mouse((x, y) => { const at = under(x, y); drop(); if (at) open(at); }) }),
+    d ? React.createElement(held.pinned ? "button" : "div", { className: "heat-read" + (held.low ? " low" : "") + (held.left ? " left" : "") + (held.pinned ? " pinned" : ""),
+      ...(held.pinned ? { type: "button", onClick: () => { drop(); open(d); } } : {}) },
+      one ? React.createElement(LogoMark, { ticker: one.t, market: one.m, name: one.n }) : null,
+      React.createElement("span", { className: "heat-read-text" },
+        React.createElement("span", { className: "heat-read-name" }, one ? one.n : d.kind === 'rest' ? d.rows.length + ' more in ' + d.group : d.group),
+        React.createElement("span", { className: "heat-read-sub" }, note(one ? [one] : d.rows, d.kind))),
+      React.createElement("span", { className: "heat-read-pct " + heatTone(d.pct) }, heatPct(d.pct)),
+      held.pinned ? React.createElement(Icon, { name: "chevron", size: 16, className: "opt-chevron" }) : null) : null
   );
-}
+});
 
-function HeatmapView(_ref8b) {
-  const { Icon, resolveTickerName, usePersistedState } = window.PBApp;
-  const SectorDetailModal = PBModals.SectorDetailModal;
+// One line of the lists under the map: a group, or a share.
+function HeatLine({ row, name, sub, pct, most, onClick }) {
+  const tone = heatTone(pct), len = pct == null ? 0 : Math.min(1, Math.abs(pct) / most) * 50;
+  return React.createElement("button", { type: "button", className: "heat-line", onClick },
+    row ? React.createElement(LogoMark, { ticker: row.t, market: row.m, name: row.n }) : null,
+    React.createElement("span", { className: "heat-line-text" },
+      React.createElement("span", { className: "heat-line-name" }, name),
+      sub ? React.createElement("span", { className: "heat-line-sub" }, sub) : null),
+    React.createElement("span", { className: "heat-bar", "aria-hidden": true },
+      React.createElement("i", { className: tone, style: { width: len + '%', [pct < 0 ? 'right' : 'left']: '50%' } })),
+    React.createElement("span", { className: "heat-line-pct " + tone }, heatPct(pct)));
+}
+const HEAT_SORTS = [['big', 'Largest'], ['up', 'Best'], ['down', 'Worst']];
+const heatSorted = (list, how, pctOf) => how === 'big' ? list
+  : list.filter(x => pctOf(x) != null).sort((a, b) => (pctOf(b) - pctOf(a)) * (how === 'up' ? 1 : -1));
+
+const HEAT_FRESH = 45_000, HEAT_POLL = 60_000;
+// An index whose shares are asked for one at a time: what the app has while TradingView doesn't answer.
+function heatListed(def, nameOf) {
+  const total = def.constituents.reduce((n, c) => n + c.m, 0);
+  return def.constituents.map(c => ({ t: c.t, m: def.market, n: nameOf(c.t, def.market) || c.t, s: c.s, i: c.i, w: c.m / total * 100, p: null, d: {} })).sort((a, b) => b.w - a.w);
+}
+// The indexes' maps: { maps, levels, load }. The last ones are kept on the phone, so opening the
+// tab always shows a map at once, and the new prices colour it in.
+function useHeatMaps(def, active) {
+  const { usePersistedState, resolveTickerName } = window.PBApp;
   const DATA = window.PB_DATA;
-  let { positions, onOpenDetail, displayCurrency, fxRates } = _ref8b;
+  const [maps, setMaps] = usePersistedState('pb.heatmap.lastgood.v1', {});
+  const [busy, setBusy] = useState({});             // id -> { done, total } while loading one by one, or true
+  const [failed, setFailed] = useState({});
+  const now = useRef(null);
+  now.current = maps;
+  const going = useRef({});
+  const load = useCallback(async (index, force) => {
+    const { id } = index, have = now.current[id] && now.current[id].v === 2 ? now.current[id] : null;
+    if (going.current[id] || (!force && have && Date.now() - have.at < HEAT_FRESH)) return;
+    going.current[id] = true;
+    if (force || !have) setBusy(b => ({ ...b, [id]: true }));      // the quiet refresh each minute shows nothing
+    const put = entry => PBStore.whenCalm(() => setMaps(m => ({ ...m, [id]: { v: 2, ...entry } })));
+    try {
+      const quoted = DATA.HEATMAPS.filter(h => h.quote);
+      PBData.fetchHeatMoves(quoted.map(h => ({ key: h.id, symbol: h.quote }))).then(got => {
+        if (got && Object.keys(got).length) PBStore.whenCalm(() => setMaps(m => ({ ...m, levels: got })));
+      });
+      const got = await PBData.fetchHeatmap(index, DATA.sectorOfTvSymbol);
+      let ok = !!got;
+      if (got) put({ at: Date.now(), ...got });
+      else if (!have || Date.now() - have.at > 15 * 60_000) {
+        // One request a share, through the proxies: slow, and only today's move.
+        const base = have ? have.rows : heatListed(index, resolveTickerName);
+        const fill = (quotes, end) => base.map(r => { const q = quotes[priceKey(r.m, r.t)]; return q ? { ...r, p: q.price, d: { '1d': q.changePct } } : end ? { ...r, d: {} } : r; });
+        const quotes = await fetchQuoteBatchLight(index.constituents.map(c => ({ ticker: c.t, market: index.market })), (done, total, part) => {
+          setBusy(b => ({ ...b, [id]: { done, total } }));
+          if (Object.keys(part).length) put({ at: 0, slow: true, day: null, rows: fill(part) });
+        });
+        ok = Object.keys(quotes).length > 0;
+        if (ok) put({ at: Date.now(), slow: true, day: null, rows: fill(quotes, true) });
+        else if (have) put(have);
+      }
+      setFailed(f => ({ ...f, [id]: !ok }));
+    } finally {
+      going.current[id] = false;
+      setBusy(b => ({ ...b, [id]: false }));
+    }
+  }, []);
+  useEffect(() => {
+    if (!active) return;
+    load(def);
+    const tick = () => { if (!document.hidden && ['pre', 'open', 'post'].includes(marketSession(def.market).phase)) load(def); };
+    const back = () => { if (!document.hidden) load(def); };
+    const timer = setInterval(tick, HEAT_POLL);
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back); };
+  }, [def, active]);
+  return { maps, levels: maps.levels || {}, busy: busy[def.id], failed: failed[def.id], load };
+}
+// The user's own shares over a week, a month, a year: from the screener, by listing.
+function useOwnMoves(positions, active) {
+  const [moves, setMoves] = useState({});
+  const prices = useRef(null);
+  prices.current = PBStore.getPrices();
+  const list = [...new Set(positions.map(p => priceKey(p.market, p.ticker)))].sort().join('|');
+  useEffect(() => {
+    if (!active || !list) return;
+    let on = true;
+    const ask = () => PBData.fetchHeatMoves(list.split('|').map(key => {
+      const cut = key.indexOf(':'), q = PBStore.getPrices()[key];
+      return { key, market: key.slice(0, cut), ticker: key.slice(cut + 1), price: q && q.price };
+    })).then(got => { if (on && got) PBStore.whenCalm(() => { if (on) setMoves(got); }); });
+    ask();
+    const timer = setInterval(() => { if (!document.hidden) ask(); }, 10 * 60_000);
+    return () => { on = false; clearInterval(timer); };
+  }, [list, active]);
+  return moves;
+}
+const heatDay = day => { const d = new Date(day + 'T00:00:00'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + CHART_MONTHS[d.getMonth()]; };
+
+function HeatmapView({ positions, onOpenDetail, displayCurrency, fxRates }) {
+  const { Icon, positionDisplayName, usePersistedState, useBodyScrollLock, MARKET_LABELS } = window.PBApp;
+  const DATA = window.PB_DATA, h = React.createElement;
   const prices = PBStore.usePricesMap();
   const sectorCache = PBStore.useCollection('sectorCache');
-  const exchanges = DATA.HEATMAPS;
   const [mode, setMode] = usePersistedState('pb.heatmap.mode.v1', 'market');
-  const [selectedId, setSelectedId] = usePersistedState('pb.heatmap.exchange.v1', exchanges[0].id);
-  const [portfolioFilter, setPortfolioFilter] = usePersistedState('pb.heatmap.pf.v1', 'all');
-  const exchange = exchanges.find(e => e.id === selectedId) || exchanges[0];
-  // Last-good rows are persisted per exchange so reopening the tab paints the
-  // previous heatmap instantly while a fresh fetch runs in the background.
-  const [persisted, setPersisted] = usePersistedState('pb.heatmap.lastgood.v1', {});
-  const [cache, setCache] = useState(() => ({ ...persisted }));
-  const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState(null);
-  const [error, setError] = useState(null);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [sectorDetail, setSectorDetail] = useState(null);
-  const [lastUpdate, setLastUpdate] = useState(() => persisted[exchange.id]?.fetchedAt ? new Date(persisted[exchange.id].fetchedAt) : null); // the SELECTED exchange's stamp, not the first one's
-  const cacheKey = exchange.id;
-  const cached = cache[cacheKey];
-  const loadRef = useRef(false);
-  // Same single-flight trap as Rotation: an exchange switch mid-load must reload
-  // the new exchange once the old load finishes (see keyRef there).
-  const keyRef = useRef(cacheKey);
-  keyRef.current = cacheKey;
-  const loadLatest = useRef(null);
-  const mkSkeleton = (c) => ({ ticker: c.t, market: exchange.market, sector: c.s, industry: c.i, value: c.m, price: null, changePct: null });
-  const load = useCallback(async (force) => {
-    if (loadRef.current) return;
-    const existing = cache[cacheKey];
-    if (!force && existing && existing.fetchedAt && Date.now() - existing.fetchedAt < 300_000) return;
-    loadRef.current = true;
-    setLoading(true);
-    setError(null);
-    const constituents = exchange.constituents;
-    setProgress({ done: 0, total: constituents.length });
-    // Paint the full grid immediately — its layout is driven by market cap
-    // (known up-front), so structure is stable and only colour fills in as
-    // quotes arrive. On a refresh we keep the previous (stale) colours visible
-    // and overwrite them per batch, so cells never flash back to grey.
-    const prevMap = {};
-    if (existing && existing.rows) existing.rows.forEach(r => { if (r.changePct != null) prevMap[priceKey(r.market, r.ticker)] = r; });
-    const buildRows = (quotes) => constituents.map(c => {
-      const key = priceKey(exchange.market, c.t);
-      const q = quotes[key];
-      if (q) return { ticker: c.t, market: exchange.market, sector: c.s, industry: c.i, value: c.m, price: q.price, changePct: q.changePct };
-      const prev = prevMap[key];
-      return prev || mkSkeleton(c);
-    });
-    setCache(prev => ({ ...prev, [cacheKey]: { rows: buildRows({}), fetchedAt: 0 } }));
-    try {
-      const items = constituents.map(c => ({ ticker: c.t, market: exchange.market }));
-      const quotes = await fetchQuoteBatchLight(items, (done, total, partial) => {
-        setProgress({ done, total });
-        if (partial) setCache(prev => ({ ...prev, [cacheKey]: { rows: buildRows(partial), fetchedAt: 0 } }));
-      });
-      const rows = buildRows(quotes);
-      if (rows.filter(r => r.changePct != null).length === 0) {
-        if (keyRef.current === cacheKey) setError('No live data returned. Try again shortly.');
-        setCache(prev => { const n = { ...prev }; delete n[cacheKey]; return n; });
-      } else {
-        const entry = { rows, fetchedAt: Date.now() };
-        setCache(prev => ({ ...prev, [cacheKey]: entry }));
-        setPersisted(prev => ({ ...prev, [cacheKey]: entry }));
-        if (keyRef.current === cacheKey) setLastUpdate(new Date());
-      }
-    } catch (e) {
-      if (keyRef.current === cacheKey) setError('Failed to load heatmap. Check your connection.');
-    } finally {
-      loadRef.current = false;
-      setLoading(false);
-      setProgress(null);
-      if (keyRef.current !== cacheKey) setTimeout(() => loadLatest.current && loadLatest.current(false), 0);
-    }
-  }, [cacheKey, exchange, cache, setPersisted]);
-  loadLatest.current = load;
-  useEffect(() => {
-    if (mode === 'market') {
-      const e = cache[cacheKey];
-      if (e && e.fetchedAt) setLastUpdate(new Date(e.fetchedAt));
-      load(false);
-    }
-  }, [cacheKey, mode]);
-  const portfolioMarkets = useMemo(() => {
-    const mkts = new Set();
-    positions.forEach(p => mkts.add(p.market));
-    return Array.from(mkts).sort();
-  }, [positions]);
-  const portfolioRows = useMemo(() => {
-    if (mode !== 'portfolio') return [];
+  const [selected, setSelected] = usePersistedState('pb.heatmap.exchange.v1', DATA.HEATMAPS[0].id);
+  const [ownMarket, setOwnMarket] = usePersistedState('pb.heatmap.pf.v1', 'all');
+  const [wanted, setPeriod] = usePersistedState('pb.heatmap.period.v1', '1d');
+  const [path, setPath] = useState([]);
+  const [whole, setWhole] = useState(false);
+  const [sort, setSort] = useState('big');
+  const [all, setAll] = useState(false);
+  const mine = mode === 'portfolio';
+  const def = DATA.HEATMAPS.find(e => e.id === selected) || DATA.HEATMAPS[0];
+  const { maps, levels, busy, failed, load } = useHeatMaps(def, !mine);
+  const ownMoves = useOwnMoves(positions, mine);
+  const topRef = useRef(null), listRef = useRef(null);
+  useBodyScrollLock(whole);
+  // ── The rows ──
+  const entry = !mine && maps[def.id] && maps[def.id].v === 2 ? maps[def.id] : null;
+  const listed = useMemo(() => mine || entry ? null : heatListed(def, window.PBApp.resolveTickerName), [def, mine, !entry]);
+  const ownRows = useMemo(() => {
+    if (!mine) return [];
     const rates = fxRates?.rates || null;
-    return positions.filter(p => portfolioFilter === 'all' || p.market === portfolioFilter).map(p => {
-      const q = prices[priceKey(p.market, p.ticker)];
-      // Size every holding by its market value in the display currency, so US,
-      // JSE and TFSA positions are comparable in one treemap (the raw native
-      // price would let a rand-quoted position dwarf a dollar one). Falls back
-      // to cost basis when no live quote has arrived yet, so the holding still
-      // appears — coloured grey, exactly like a market-heatmap constituent whose
-      // quote is still streaming in — instead of vanishing from the grid.
-      const native = marketCurrency(p.market);
-      // Live value is in the market's native currency; the cost-basis fallback is
-      // in the currency the holding was booked in (crypto-in-ZAR keeps its rand).
-      const value = (q && q.price > 0)
-        ? convertCcy(p.shares * q.price, native, displayCurrency, rates)
+    const rows = positions.map(p => {
+      const key = priceKey(p.market, p.ticker), q = prices[key];
+      // Every holding by what it is worth in the display currency, so markets compare. No price
+      // yet: what it cost, so it is there from the start, without a colour.
+      const value = q && q.price > 0 ? convertCcy(p.shares * q.price, marketCurrency(p.market), displayCurrency, rates)
         : convertCcy(p.shares * p.costBasis, positionCostCcy(p), displayCurrency, rates);
-      if (value == null || value <= 0) return null;
-      // Same session gate as the holding row. A quote a session behind would
-      // otherwise colour its tile by YESTERDAY's move and drag the weighted
-      // average in `stats` with it. null is already the "no data yet" value here,
-      // so a stale tile simply goes grey alongside the ones still streaming in.
-      const changePct = q && typeof q.changePct === 'number' && isFinite(q.changePct)
-        && quoteSessionState(q, p.market) !== 'stale' ? q.changePct : null;
-      const sec = DATA.resolveSector(p.ticker, p.market, { cache: sectorCache, name: p.name || resolveTickerName(p.ticker, p.market, q) || '' });
-      return { ticker: p.ticker, market: p.market, sector: sec.sector, industry: sec.industry, value, price: q ? q.price : null, changePct };
+      if (!(value > 0)) return null;
+      // Same session gate as the holding row: yesterday's move must not colour today's map.
+      const today = q && typeof q.changePct === 'number' && isFinite(q.changePct) && quoteSessionState(q, p.market) !== 'stale' ? q.changePct : null;
+      const ext = q && q.extKind && typeof q.extChangePct === 'number' && isFinite(q.extChangePct) ? q.extChangePct : null;
+      const name = positionDisplayName(p, p.market, q);
+      return { k: p.id, t: p.ticker, m: p.market, n: name, l: isUnitTrustId(p.ticker) ? name.split(' ')[0].slice(0, 8) : p.ticker, w: value, p: q ? q.price : null,
+        s: DATA.resolveSector(p.ticker, p.market, { cache: sectorCache, name: p.name || name }).sector,
+        d: { ...ownMoves[key], '1d': today, ext, all: valuePositionInCostCcy(p, q, rates).gainPct } };
     }).filter(Boolean);
-  }, [mode, positions, prices, portfolioFilter, displayCurrency, fxRates, sectorCache]);
-  const activeRows = mode === 'market' ? (cached ? cached.rows : []) : portfolioRows;
-  const stats = useMemo(() => {
-    if (!activeRows || activeRows.length === 0) return null;
-    const dataRows = activeRows.filter(r => r.changePct != null && isFinite(r.changePct));
-    if (dataRows.length === 0) return null;
-    const up = dataRows.filter(r => r.changePct > 0).length;
-    const down = dataRows.filter(r => r.changePct < 0).length;
-    const flat = dataRows.length - up - down;
-    const totalVal = dataRows.reduce((s, r) => s + r.value, 0);
-    const wAvg = totalVal > 0 ? dataRows.reduce((s, r) => s + r.changePct * r.value, 0) / totalVal : 0;
-    return { up, down, flat, avg: wAvg, total: dataRows.length };
-  }, [activeRows]);
-  const aspectRatio = mode === 'market' ? 0.62 : 0.82;
-  // Market mode is an at-a-glance overview, so the grid is sized to the space
-  // left in the viewport (under the toggles/stats, above the bottom safe-area)
-  // rather than a fixed canvas that ran off the bottom of the screen. We measure
-  // the grid's own top offset so it adapts to whatever chrome sits above it, then
-  // reserve room below for the "tap a sector" hint, page padding and safe-area.
-  const treemapWrapRef = useRef(null);
-  const [marketFitH, setMarketFitH] = useState(500);
+    const total = rows.reduce((n, r) => n + r.w, 0);
+    return rows.map(r => ({ ...r, w: r.w / total * 100 })).sort((a, b) => b.w - a.w);
+  }, [mine, positions, prices, displayCurrency, fxRates, sectorCache, ownMoves]);
+  const markets = useMemo(() => [...new Set(positions.map(p => p.market))].sort(), [positions]);
+  const market = markets.includes(ownMarket) ? ownMarket : 'all';
+  const rows = useMemo(() => !mine ? (entry ? entry.rows : listed) : market === 'all' ? ownRows : ownRows.filter(r => r.m === market), [mine, entry, listed, ownRows, market]);
+  // ── The period ──
+  const has = key => rows.some(r => r.d[key] != null);
+  const periods = PBCore.HEAT_PERIODS.filter(p => p.key === 'ext' ? has('ext') : p.key === 'all' ? mine : true);
+  const period = periods.some(p => p.key === wanted) ? wanted : '1d';
+  const extLabel = (mine ? marketSession('US').phase !== 'pre' : entry && entry.session === 'post_market') ? 'After' : 'Pre';
+  // ── Where on the map ──
+  const groups = useMemo(() => heatGroupsAt(rows, path), [rows, path]);
+  const at = groups.length || !path.length ? path : [];
+  const here = useMemo(() => heatRowsAt(rows, at), [rows, at]);
+  const title = mine ? (market === 'all' ? 'My holdings' : MARKET_LABELS[market] || market) : def.label.replace(/ \(.*/, '');
+  const id = mine ? 'own:' + market : def.id;
+  const go = next => { setPath(next); setAll(false); };
+  const pick = f => { go([]); f(); };
+  const enter = useCallback(name => { setPath(p => [...p, name]); setAll(false); }, []);
+  const up = useCallback(() => { setPath(p => p.slice(0, -1)); setAll(false); }, []);
+  const open = useCallback(r => onOpenDetail && onOpenDetail(r.t, r.m), [onOpenDetail]);
+  const more = useCallback(() => { setWhole(false); setAll(true); setTimeout(() => listRef.current && listRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }, []);
+  // A group opened from the list is shown on the map, which may be off the screen by then.
+  const enterFromList = name => {
+    enter(name);
+    const top = topRef.current && topRef.current.getBoundingClientRect().top;
+    if (top < 100) window.scrollBy({ top: top - 116, behavior: 'smooth' });
+  };
+  useEffect(() => {
+    if (!whole && !at.length) return undefined;
+    const onKey = e => { if (e.key !== 'Escape' || document.querySelector('.modal')) return; if (at.length) up(); else setWhole(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [whole, at.length]);
+  // What this place did over each period. An index's own level where it has one.
+  const moveOf = key => !at.length && !mine && levels[def.id] && levels[def.id][key] != null && entry && !entry.slow ? levels[def.id][key] : PBCore.basketMove(here, key);
+  const breadth = PBCore.heatBreadth(here, period), counted = breadth.up + breadth.down + breadth.flat;
+  const whose = mine ? 'your holdings' : 'the index', count = n => n + (mine ? n === 1 ? ' holding' : ' holdings' : n === 1 ? ' company' : ' companies');
+  const note = useCallback((list, kind) => {
+    const w = list.reduce((n, r) => n + r.w, 0), part = (w >= 9.95 ? w.toFixed(0) : w.toFixed(1)) + '% of ' + whose;
+    if (kind === 'rest') return list.slice(0, 5).map(r => r.l || r.t).join(', ') + ' and others';
+    if (list.length === 1) { const r = list[0]; return [r.l || r.t, r.p > 0 ? PBCore.fmtPrice(r.p, CURRENCY_SYMBOLS[marketCurrency(r.m)] || '') : null, part].filter(Boolean).join(' \u00b7 '); }
+    return count(list.length) + ' \u00b7 ' + part;
+  }, [whose]);
+  // ── Height: to the bottom of the screen, within reason ──
+  const [H, setH] = useState(0);
   useLayoutEffect(() => {
-    if (mode !== 'market') return;
-    const measure = () => {
-      const el = treemapWrapRef.current;
+    const fit = () => {
+      const el = topRef.current;
       if (!el) return;
-      const top = el.getBoundingClientRect().top;
-      // On phones the chrome above (mode + exchange toggles + meta) is taller and
-      // the viewport shorter, so the old fixed 400px floor pushed the grid's bottom
-      // rows (and the "tap a sector" hint) below the fold. Size the grid to the
-      // space actually left under the toggles and above the bottom hint / safe-area,
-      // with a much lower floor on narrow screens so the whole map fits the screen
-      // instead of overflowing — the desktop look, scaled down for mobile.
-      const isNarrow = window.innerWidth <= 680;
-      const BOTTOM_RESERVE = isNarrow ? 100 : 110; // sector hint + page padding + safe-area
-      const avail = Math.round(window.innerHeight - top - BOTTOM_RESERVE);
-      // Clamp keeps tiles a sensible size on very short / very tall screens; the
-      // upper bound stops the grid getting "too long" on big displays.
-      const floor = isNarrow ? 240 : 400;
-      const ceil = isNarrow ? 600 : 580;
-      const clamped = Math.max(floor, Math.min(ceil, avail));
-      setMarketFitH(prev => Math.abs(prev - clamped) > 2 ? clamped : prev);
+      const narrow = window.innerWidth <= 680, room = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 44;
+      setH(Math.round(Math.max(narrow ? el.clientWidth * 1.22 : 440, Math.min(narrow ? 620 : 680, room))));
     };
-    measure();
-    const raf = requestAnimationFrame(measure);
-    window.addEventListener('resize', measure);
-    window.addEventListener('orientationchange', measure);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('orientationchange', measure);
-    };
-  }, [mode, selectedId, portfolioFilter, loading, !!error, !!progress, activeRows.length, portfolioMarkets.length]);
-  // Portfolio: scale the canvas with holding count so sectors (and the bottom
-  // rows) always have room to render their tiles instead of being clipped to a
-  // header strip.
-  const minHeight = mode === 'market'
-    ? marketFitH
-    : Math.max(480, Math.min(1200, (activeRows.length || 0) * 40 + 140));
-  const progressPct = progress ? Math.round(progress.done / progress.total * 100) : 0;
-  return React.createElement("div", null,
-    React.createElement("div", { className: "heatmap-mode-toggle" },
-      React.createElement("button", {
-        className: `heatmap-mode-btn ${mode === 'portfolio' ? 'active' : ''}`,
-        onClick: () => setMode('portfolio')
-      }, "Portfolio"),
-      React.createElement("button", {
-        className: `heatmap-mode-btn ${mode === 'market' ? 'active' : ''}`,
-        onClick: () => setMode('market')
-      }, "Market")
-    ),
-    mode === 'market' ? React.createElement("div", { className: "heatmap-toggle" },
-      exchanges.map(ex => React.createElement("button", {
-        key: ex.id,
-        className: `heatmap-toggle-btn ${ex.id === selectedId ? 'active' : ''}`,
-        onClick: () => setSelectedId(ex.id)
-      }, ex.label))
-    ) : null,
-    mode === 'portfolio' && portfolioMarkets.length > 1 ? React.createElement("div", { className: "heatmap-toggle" },
-      React.createElement("button", {
-        className: `heatmap-toggle-btn ${portfolioFilter === 'all' ? 'active' : ''}`,
-        onClick: () => setPortfolioFilter('all')
-      }, "All"),
-      portfolioMarkets.map(m => React.createElement("button", {
-        key: m,
-        className: `heatmap-toggle-btn ${portfolioFilter === m ? 'active' : ''}`,
-        onClick: () => setPortfolioFilter(m)
-      }, m))
-    ) : null,
-    React.createElement("div", { className: "heatmap-meta" },
-      React.createElement("div", { className: "heatmap-meta-left" },
-        stats ? React.createElement(React.Fragment, null,
-          React.createElement("span", { className: "stat-up" }, "▲ ", stats.up),
-          React.createElement("span", { className: "stat-down" }, "▼ ", stats.down),
-          stats.flat > 0 ? React.createElement("span", { className: "stat-flat" }, "● ", stats.flat) : null,
-          React.createElement("span", { className: `stat-avg ${stats.avg >= 0 ? 'up' : 'down'}` },
-            "weighted ", stats.avg >= 0 ? '+' : '', stats.avg.toFixed(2), '%'
-          )
-        ) : React.createElement("span", { className: "text-dim text-sm" }, loading ? waiting('heatmap') : (mode === 'portfolio' && positions.length === 0 ? "Add positions to see your portfolio heatmap." : ""))
-      ),
-      React.createElement("div", { className: "heatmap-meta-right" },
-        mode === 'market' && lastUpdate ? React.createElement("span", { className: "text-dim text-sm" },
-          "Updated ", lastUpdate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        ) : null,
-        activeRows.length > 0 ? React.createElement("button", {
-          className: "btn btn-ghost btn-xs",
-          onClick: () => setFullscreen(true),
-          "aria-label": "Open heatmap fullscreen"
-        }, React.createElement(Icon, { name: "maximize", size: 13 }), " Expand") : null,
-        mode === 'market' ? React.createElement("button", {
-          className: `btn btn-ghost btn-xs ${loading ? 'spin' : ''}`,
-          onClick: () => load(true),
-          disabled: loading,
-          "aria-label": "Refresh heatmap"
-        }, React.createElement(Icon, { name: "refresh", size: 13 }), " ", loading ? "Loading" : "Refresh") : null
-      )
-    ),
-    error && mode === 'market' ? React.createElement("div", { className: "verify-error" }, error) : null,
-    mode === 'market' && loading ? React.createElement("div", { className: "heatmap-progress" },
-      React.createElement("div", { className: "heatmap-progress-bar" },
-        React.createElement("div", { className: "heatmap-progress-fill", style: { width: progressPct + '%' } })),
-      React.createElement("span", { className: "heatmap-progress-text" },
-        progress ? progress.done + " / " + progress.total + " quotes" : "Loading " + exchange.label + "…")
-    ) : null,
-    activeRows.length > 0 ? React.createElement("div", { ref: treemapWrapRef }, React.createElement(HeatmapTreemap, {
-      rows: activeRows,
-      height: mode === 'market' ? marketFitH : undefined,
-      aspectRatio: aspectRatio,
-      minHeight: minHeight,
-      onOpenDetail: onOpenDetail,
-      onOpenSector: (name) => setSectorDetail(name),
-      loading: loading
-    })) : (mode === 'portfolio' && !loading ? React.createElement("div", { className: "heatmap-loading" }, positions.length === 0 ? "You don't have any positions yet." : (portfolioRows.length === 0 && portfolioFilter !== 'all' ? "No " + portfolioFilter + " positions with live data." : waiting('heatmap', 'lg'))) : null),
-    activeRows.length > 0 ? React.createElement("div", { className: "heatmap-sector-hint" },
-      React.createElement(Icon, { name: "maximize", size: 11 }), " Tap a sector name to zoom in") : null,
-    fullscreen ? React.createElement(HeatmapFullscreen, {
-      rows: activeRows,
-      loading: loading,
-      title: mode === 'market' ? exchange.label : 'Your portfolio',
-      onOpenDetail: (tk, mk) => { setFullscreen(false); onOpenDetail && onOpenDetail(tk, mk); },
-      onOpenSector: (name) => setSectorDetail(name),
-      onClose: () => setFullscreen(false)
-    }) : null,
-    sectorDetail ? React.createElement(SectorDetailModal, {
-      sectorName: sectorDetail,
-      rows: activeRows,
-      exchangeLabel: mode === 'market' ? exchange.label : 'Your portfolio',
-      onOpenDetail: onOpenDetail,
-      onClose: () => setSectorDetail(null)
-    }) : null
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [mode]);
+  // ── The parts ──
+  const chip = (key, on, label, pct, onClick) => h("button", { key, type: "button", className: "heat-chip" + (on ? " active" : ""), "aria-pressed": on, onClick }, label,
+    pct == null ? null : h("span", { className: heatTone(pct) }, heatPct(pct)));
+  const crumbs = h("div", { className: "heat-crumbs" },
+    h("button", { type: "button", className: "heat-back", onClick: up, "aria-label": "Back" }, h(Icon, { name: "chevron", size: 18 })),
+    [title, ...at].map((name, i) => i === at.length ? h("span", { key: i, className: "heat-crumb", "aria-current": true }, name)
+      : h("button", { key: i, type: "button", className: "heat-crumb", onClick: () => go(at.slice(0, i)) }, name)));
+  const chips = at.length ? crumbs : h("div", { className: "heat-chips" }, mine
+    ? markets.length > 1 ? ['all', ...markets].map(m => chip(m, m === market, m === 'all' ? 'All' : MARKET_LABELS[m] || m,
+      PBCore.basketMove(m === 'all' ? ownRows : ownRows.filter(r => r.m === m), period), () => pick(() => setOwnMarket(m)))) : null
+    : DATA.HEATMAPS.map(e => chip(e.id, e.id === def.id, e.label.replace(/ \(.*/, ''), e.id === def.id ? moveOf(period)
+      : levels[e.id] ? levels[e.id][period] : maps[e.id] && maps[e.id].v === 2 ? PBCore.basketMove(maps[e.id].rows, period) : null, () => pick(() => setSelected(e.id)))));
+  const cells = h("div", { className: "heat-periods", role: "group", "aria-label": "Period" }, periods.map(p => {
+    const v = moveOf(p.key);
+    return h("button", { key: p.key, type: "button", className: "heat-period" + (p.key === period ? " active" : ""), "aria-pressed": p.key === period, onClick: () => setPeriod(p.key) },
+      h("span", null, p.key === 'ext' ? extLabel : p.label), h("b", { className: heatTone(v) }, heatPct(v)));
+  }));
+  const map = height => h(HeatMap, { id, rows, path: at, period, height, note, onOpen: open, onEnter: enter, onUp: up, onMore: more });
+  const today = entry && entry.day === marketDayKey(Date.now(), def.market), phase = marketSession(def.market).phase;
+  const status = mine ? null
+    : busy && busy.total ? `Getting prices one by one: ${busy.done} of ${busy.total}`
+    : !entry ? (failed ? '' : waiting('heatmap'))
+    : (entry.slow ? 'Today\u2019s moves only' : period === 'ext' ? (extLabel === 'Pre' ? 'Before the bell' : 'After hours') : today && phase === 'open' ? 'Open, about 15 min behind' : '')
+      || (entry.day ? 'At close, ' + heatDay(entry.day) : '');
+  const theme = PBContent.appTheme(PBStore.useSetting('theme')), full = HEAT_PERIOD[period].full;
+  const legend = h("div", { className: "heat-legend" },
+    h("span", { className: "heat-scale", "aria-label": `Colours run from \u2212${full}% to +${full}%` }, '\u2212' + full + '%',
+      h("span", { "aria-hidden": true }, [-3, -2, -1, 0, 1, 2, 3].map(v => h("i", { key: v, style: { background: heatRgb(heatColor(v || null, theme.mode === 'light', theme.heat).rgb) } }))), '+' + full + '%'),
+    h("span", { className: "heat-status" }, status));
+  const share = r => h(HeatLine, { key: r.k || r.m + ':' + r.t, row: r, name: r.n, sub: (r.l || r.t) + ' \u00b7 ' + (r.w >= 0.095 ? r.w.toFixed(1) : '<0.1') + '%', pct: r.d[period], most: full, onClick: () => open(r) });
+  const inside = at.length ? here : null, moved = here.filter(r => r.d[period] != null).sort((a, b) => b.d[period] - a.d[period]);
+  const shares = inside && heatSorted(inside, sort, r => r.d[period]);
+  const rank = g => g.name === 'Other' || g.pct == null ? -1e9 : g.pct;
+  const names = groups.length > 1 ? groups.map(g => ({ ...g, pct: PBCore.basketMove(g.rows, period) })).sort((a, b) => rank(b) - rank(a)) : [];
+  const most = Math.max(full / 3, ...names.map(g => Math.abs(g.pct || 0)));
+  const empty = mine && !rows.length;
+  return h("div", { className: "heat" },
+    h("div", { className: "heat-top" },
+      h("div", { className: "seg-toggle quiet", role: "group", "aria-label": "Which map" }, [['market', 'Market'], ['portfolio', 'My holdings']].map(([k, label]) =>
+        h("button", { key: k, type: "button", className: "seg-opt" + (mode === k ? " active" : ""), "aria-pressed": mode === k, onClick: () => pick(() => setMode(k)) }, label))),
+      h("div", { className: "heat-tools" },
+        mine ? null : h("button", { type: "button", className: "icon-btn", onClick: () => load(def, true), disabled: !!busy, "aria-label": "Refresh the map" }, busy ? h(LoadMark, null) : h(Icon, { name: "refresh", size: 16 })),
+        empty ? null : h("button", { type: "button", className: "icon-btn", onClick: () => setWhole(true), "aria-label": "Fill the screen" }, h(Icon, { name: "maximize", size: 16 })))),
+    empty ? h("div", { className: "heat-empty" }, "Your holdings show here as a map once you add some on the Holdings tab.") : h(React.Fragment, null,
+      chips, cells,
+      h("div", { ref: topRef, className: "heat-stage" }, whole ? h("div", { style: { height: H + 'px' } }) : H ? map(H) : null,
+        !mine && !entry && failed && !busy ? h("div", { className: "heat-failed" }, "No prices right now.", h("button", { type: "button", className: "text-btn", onClick: () => load(def, true) }, "Try again")) : null),
+      legend,
+      counted ? h("div", { className: "heat-breadth" },
+        h("span", { className: "heat-breadth-bar", "aria-hidden": true }, ['up', 'flat', 'down'].map(k => breadth[k] ? h("i", { key: k, className: k, style: { flexGrow: breadth[k] } }) : null)),
+        h("span", { className: "up" }, breadth.up, ' up'), h("span", { className: "down" }, breadth.down, ' down')) : null,
+      names.length ? h("section", { className: "heat-card" },
+        h("h3", null, at.length ? "Groups" : "Sectors"),
+        names.map(g => h(HeatLine, { key: g.name, name: g.name, sub: (g.w >= 9.95 ? g.w.toFixed(0) : g.w.toFixed(1)) + '% \u00b7 ' + count(g.rows.length), pct: g.pct, most, onClick: () => enterFromList(g.name) }))) : null,
+      !inside && moved.length > 5 ? h("section", { className: "heat-card" },
+        h("h3", null, "Biggest moves"),
+        h("div", { className: "heat-moves" }, [['Up most', moved.filter(r => r.d[period] > 0).slice(0, 5)], ['Down most', moved.filter(r => r.d[period] < 0).slice(-5).reverse()]].map(([label, list]) =>
+          h("div", { key: label }, h("h4", null, label), list.length ? list.map(r => h("button", { key: r.k || r.t, type: "button", className: "heat-move", onClick: () => open(r) },
+            h(LogoMark, { ticker: r.t, market: r.m, name: r.n }), h("span", null, r.l || r.t), h("b", { className: heatTone(r.d[period]) }, heatPct(r.d[period])))) : h("p", null, "None"))))) : null,
+      inside ? h("section", { className: "heat-card", ref: listRef },
+        h("div", { className: "heat-card-head" }, h("h3", null, mine ? "Holdings" : "Companies"),
+          h("div", { className: "seg-toggle quiet", role: "group", "aria-label": "Order" }, HEAT_SORTS.map(([k, label]) => h("button", { key: k, type: "button", className: "seg-opt" + (sort === k ? " active" : ""), "aria-pressed": sort === k, onClick: () => setSort(k) }, label)))),
+        shares.slice(0, all ? undefined : 10).map(share),
+        shares.length > 10 && !all ? h("button", { type: "button", className: "heat-all", onClick: () => setAll(true) }, `Show all ${shares.length}`) : null) : null,
+      h("p", { className: "heat-about" }, mine
+        ? "The more you own of it, the bigger the tile. " + (period === 'all' ? "Total is what each one made since you bought it, in the currency you paid in, without dividends." : "The figures are what the holdings you have now did in that time, not your own profit.")
+        : (def.tv && entry && !entry.slow ? `All ${rows.length} companies in the index. ` : def.coverageNote.replace(/^\w/, c => c.toUpperCase()).replace(/ ~ /, ', about ') + '. ')
+          + (def.byPrice ? "The Dow goes by share price, so the dearest share has the biggest tile." : "The bigger its share of the index, the bigger the tile.") + " Hold a tile to read it, tap or pinch a sector to go in.")),
+    whole ? h("div", { className: "heatmap-fs", role: "dialog", "aria-label": title + " heat map" },
+      h("div", { className: "heat-fs-top" }, at.length ? crumbs : h("div", { className: "heat-fs-title" }, title),
+        h("button", { type: "button", className: "icon-btn", onClick: () => setWhole(false), "aria-label": "Close" }, h(Icon, { name: "x", size: 16 }))),
+      cells, map(null), legend) : null
   );
 }
 
@@ -1762,7 +1712,6 @@ const LOADING_WORDS = {
   heatmap: ["Getting live prices", "Sorting gainers from losers", "Colouring in the map"],
   rotation: ["Getting sector prices", "Weighing up the sectors", "Following the money"],
   lines: ["Getting today\u2019s prices", "Drawing the lines"],
-  trend: ["Getting the sector\u2019s past year", "Comparing the months"],
   search: ["Searching global exchanges", "Looking a little further"],
   calc: ["Getting prices and dividends", "Reinvesting the dividends", "Doing the sums"],
   file: ["Reading your file", "Going through the rows", "Checking the dates"]
@@ -5469,7 +5418,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
 // Floating breakdown of exactly which holdings make up a sector wedge — opened
 // by tapping a sector in the allocation chart. Lists each position with its
 // value, share of the sector, and a proportional bar; tapping a row dives into
-// that stock. Mirrors the heatmap's SectorDetailModal pop-in animation.
+// that stock.
 function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal, displayCurrency, onOpenDetail, onEditWeights, onClose, kind }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
   const valueHidden = PBStore.useSetting('valueHidden');
@@ -6206,8 +6155,6 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.HotTopicsView = HotTopicsView;
   window.PBViews.MarketRotationView = MarketRotationView;
   window.PBViews.HeatmapView = HeatmapView;
-  window.PBViews.HeatmapTreemap = HeatmapTreemap;
-  window.PBViews.ZoomPanHeatmap = ZoomPanHeatmap;
   window.PBViews.DashboardView = DashboardView;
   window.PBViews.SplitNotice = SplitNotice;
   window.PBViews.CurrentView = CurrentView;

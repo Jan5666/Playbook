@@ -64,15 +64,6 @@ test('PBContent.SECTOR_ETF maps sector names to {etf, name}', () => {
   }
 });
 
-test('PBContent.SECTOR_TREND_WINDOWS is a list of {key, days>0}', () => {
-  assert.ok(Array.isArray(PBContent.SECTOR_TREND_WINDOWS), 'SECTOR_TREND_WINDOWS is an array');
-  assert.ok(PBContent.SECTOR_TREND_WINDOWS.length > 0, 'non-empty');
-  for (const w of PBContent.SECTOR_TREND_WINDOWS) {
-    assert.ok(typeof w.key === 'string' && w.key.length, `window has a string key`);
-    assert.ok(typeof w.days === 'number' && w.days > 0, `window ${w.key} has days > 0`);
-  }
-});
-
 test('PBContent.SECTOR_FWD_PE maps lowercased sectors to numbers', () => {
   assert.ok(PBContent.SECTOR_FWD_PE && typeof PBContent.SECTOR_FWD_PE === 'object', 'SECTOR_FWD_PE is an object');
   const entries = Object.entries(PBContent.SECTOR_FWD_PE);
@@ -132,6 +123,7 @@ test('PBContent.CURRENCY_SYMBOLS agrees with DISPLAY_CURRENCIES', () => {
 import { readFileSync } from 'node:fs';
 const appSrc = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
 const modSrc = readFileSync(new URL('../../pb-modals.js', import.meta.url), 'utf8');
+const viewSrc = readFileSync(new URL('../../pb-views.js', import.meta.url), 'utf8');
 
 test('app.js no longer defines the content blocks inline', () => {
   assert.ok(!appSrc.includes('const RIBBON_CATALOG = ['), 'RIBBON_CATALOG not inline');
@@ -139,7 +131,6 @@ test('app.js no longer defines the content blocks inline', () => {
   assert.ok(!appSrc.includes('const INDICATOR_INFO = {'), 'INDICATOR_INFO not inline');
   assert.ok(!appSrc.includes('const BUILTIN_MACRO = ['), 'BUILTIN_MACRO not inline');
   assert.ok(!appSrc.includes('const SECTOR_ETF = {'), 'SECTOR_ETF not inline');
-  assert.ok(!appSrc.includes('const SECTOR_TREND_WINDOWS = ['), 'SECTOR_TREND_WINDOWS not inline');
   assert.ok(!appSrc.includes('const SECTOR_FWD_PE = {'), 'SECTOR_FWD_PE not inline');
   assert.ok(!appSrc.includes('const MARKETS = ['), 'MARKETS not inline');
   assert.ok(!appSrc.includes('const DISPLAY_CURRENCIES = ['), 'DISPLAY_CURRENCIES not inline');
@@ -151,11 +142,8 @@ test('app.js delegates the content blocks to PBContent', () => {
   assert.ok(appSrc.includes('const RIBBON_CATALOG_MAP = PBContent.RIBBON_CATALOG_MAP'), 'binds RIBBON_CATALOG_MAP');
   assert.ok(appSrc.includes('const INDICATOR_INFO = PBContent.INDICATOR_INFO'), 'binds INDICATOR_INFO');
   assert.ok(appSrc.includes('const BUILTIN_MACRO = PBContent.BUILTIN_MACRO'), 'binds BUILTIN_MACRO');
-  // SECTOR_ETF / SECTOR_TREND_WINDOWS's only consumer (fetchSectorTrend -> SectorDetailModal)
-  // moved to pb-modals.js in inc-35, so their PBContent delegation now lives in the bucket —
-  // still delegated, not inlined.
-  assert.ok((appSrc + modSrc).includes('const SECTOR_ETF = PBContent.SECTOR_ETF'), 'binds SECTOR_ETF');
-  assert.ok((appSrc + modSrc).includes('const SECTOR_TREND_WINDOWS = PBContent.SECTOR_TREND_WINDOWS'), 'binds SECTOR_TREND_WINDOWS');
+  // SECTOR_ETF is read by the Rotation tab, which takes it straight from PBContent.
+  assert.ok(viewSrc.includes('PBContent.SECTOR_ETF'), 'reads SECTOR_ETF');
   // SECTOR_FWD_PE's only consumer (FundamentalsBlock -> sectorForwardPE) moved to pb-modals.js
   // in inc-16, so its PBContent delegation now lives in the bucket — still delegated, not inlined.
   assert.ok((appSrc + modSrc).includes('const SECTOR_FWD_PE = PBContent.SECTOR_FWD_PE'), 'binds SECTOR_FWD_PE');

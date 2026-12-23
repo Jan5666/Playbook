@@ -88,8 +88,8 @@ pb-import.js   874 ln  Pure import engine: Yahoo-suffix→market mapping, fuzzy
                        name/ticker matching, CSV/table→holdings mapper, and the
                        EasyEquities screenshot OCR parsers.
 pb-views.js  4,829 ln  Phase 4 view bucket (browser-only classic script): the 7
-                       tab views + the Heatmap cluster (HeatmapTreemap/ZoomPanHeatmap
-                       + treemap math), the growth-chart cluster, HoldingRow/
+                       tab views + the heat maps (HeatmapView, HeatMap: drawn on a
+                       canvas; sums and layout are in pb-core), the growth-chart cluster, HoldingRow/
                        HoldingsListHead, PortfolioPieChart, useContainerWidth. Reads
                        shared app.js internals at render time via window.PBApp.
                        (11 tab views until 2026-09-08, when the New picks / Hedges /

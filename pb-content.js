@@ -162,14 +162,6 @@ const SECTOR_ETF = {
   'Real Estate':             { etf: 'XLRE', name: 'Real Estate Select Sector' },
   'Utilities':               { etf: 'XLU',  name: 'Utilities Select Sector' },
 };
-const SECTOR_TREND_WINDOWS = [
-  { key: '1W', days: 7 },
-  { key: '1M', days: 30 },
-  { key: '1Y', days: 365 },
-  { key: '2Y', days: 730 },
-  { key: '3Y', days: 1095 },
-  { key: '5Y', days: 1825 },
-];
 const SECTOR_FWD_PE = {
   'technology': 27, 'information technology': 27,
   'communication services': 19, 'communications': 19,
@@ -286,6 +278,70 @@ const ROTATION_SECTOR_SHORT = {
   'Energy': 'Energy',
   'Utilities': 'Utilities',
 };
+
+// ─── The groups inside a sector on the heat map ──────────────────────────────
+// TradingView files a share under one of about 130 industries: too fine for a phone, and some
+// read oddly (Apple is "Telecommunications Equipment"). These are the ones worth a heading. An
+// industry not named here stands under "Other", and a sector without an entry has no groups.
+const HEAT_INDUSTRY = {
+  'Technology': {
+    'Chips': 'Semiconductors|Electronic Production Equipment|Industrial Machinery',
+    'Software': 'Packaged Software|Internet Software/Services',
+    'Devices & hardware': 'Telecommunications Equipment|Computer Peripherals|Computer Processing Hardware|Computer Communications|Electronic Components|Electronic Equipment/Instruments|Electronics/Appliances',
+    'IT services': 'Information Technology Services|Data Processing Services',
+  },
+  'Communication Services': {
+    'Internet & media': 'Internet Software/Services|Movies/Entertainment|Broadcasting|Media Conglomerates|Advertising/Marketing Services|Publishing: Newspapers|Publishing: Books/Magazines|Packaged Software',
+    'Telecoms': 'Wireless Telecommunications|Major Telecommunications|Specialty Telecommunications|Cable/Satellite TV',
+  },
+  'Consumer Cyclical': {
+    'Online': 'Internet Retail',
+    'Cars': 'Motor Vehicles|Auto Parts: OEM|Automotive Aftermarket',
+    'Shops': 'Home Improvement Chains|Apparel/Footwear Retail|Specialty Stores|Department Stores|Electronics/Appliance Stores|Catalog/Specialty Distribution|Wholesale Distributors|Discount Stores',
+    'Travel & eating out': 'Restaurants|Hotels/Resorts/Cruise lines|Casinos/Gaming|Other Consumer Services|Air Freight/Couriers|Airlines',
+    'Clothes & luxury': 'Apparel/Footwear|Other Consumer Specialties|Textiles',
+    'Homes': 'Homebuilding|Home Furnishings|Electronics/Appliances',
+  },
+  'Consumer Defensive': {
+    'Food shops': 'Specialty Stores|Food Retail|Discount Stores|Food Distributors|Drugstore Chains|Department Stores',
+    'Food': 'Food: Specialty/Candy|Food: Major Diversified|Food: Meat/Fish/Dairy|Agricultural Commodities/Milling',
+    'Drinks': 'Beverages: Non-Alcoholic|Beverages: Alcoholic',
+    'Household': 'Household/Personal Care|Consumer Sundries',
+    'Tobacco': 'Tobacco',
+  },
+  'Healthcare': {
+    'Drugmakers': 'Pharmaceuticals: Major|Pharmaceuticals: Other|Pharmaceuticals: Generic|Biotechnology',
+    'Devices & labs': 'Medical Specialties|Medical/Nursing Services|Services to the Health Industry',
+    'Insurers & care': 'Managed Health Care|Hospital/Nursing Management|Medical Distributors|Drugstore Chains',
+  },
+  'Financial Services': {
+    'Banks': 'Major Banks|Regional Banks|Savings Banks',
+    'Payments & lending': 'Finance/Rental/Leasing|Data Processing Services|Packaged Software|Miscellaneous Commercial Services',
+    'Insurance': 'Property/Casualty Insurance|Multi-Line Insurance|Life/Health Insurance|Specialty Insurance|Insurance Brokers/Services',
+    'Markets & funds': 'Investment Banks/Brokers|Investment Managers|Financial Conglomerates|Financial Publishing/Services|Investment Trusts/Mutual Funds',
+  },
+  'Industrials': {
+    'Defence & aircraft': 'Aerospace & Defense',
+    'Machinery': 'Trucks/Construction/Farm Machinery|Industrial Machinery|Industrial Conglomerates|Tools & Hardware|Auto Parts: OEM|Metal Fabrication|Miscellaneous Manufacturing',
+    'Electrical': 'Electrical Products|Electronic Production Equipment|Electronic Equipment/Instruments|Electronic Components',
+    'Transport': 'Railroads|Air Freight/Couriers|Airlines|Trucking|Marine Shipping|Other Transportation',
+    'Building & services': 'Engineering & Construction|Building Products|Construction Materials|Environmental Services|Packaged Software|Data Processing Services|Miscellaneous Commercial Services|Personnel Services|Financial Publishing/Services|Wholesale Distributors|Finance/Rental/Leasing',
+  },
+  'Energy': {
+    'Oil & gas producers': 'Integrated Oil|Oil & Gas Production|Coal',
+    'Pipes & refineries': 'Oil & Gas Pipelines|Oil Refining/Marketing|Gas Distributors',
+    'Drilling & services': 'Contract Drilling|Oilfield Services/Equipment',
+  },
+  'Basic Materials': {
+    'Gold & platinum': 'Precious Metals',
+    'Mining & steel': 'Other Metals/Minerals|Aluminum|Steel',
+    'Chemicals': 'Chemicals: Specialty|Chemicals: Major Diversified|Chemicals: Agricultural|Industrial Specialties|Food: Specialty/Candy',
+    'Building & packaging': 'Construction Materials|Containers/Packaging|Pulp & Paper|Forest Products',
+  },
+};
+const _heatIndustry = {};
+for (const s in HEAT_INDUSTRY) for (const g in HEAT_INDUSTRY[s]) HEAT_INDUSTRY[s][g].split('|').forEach(i => { _heatIndustry[s + ':' + i] = g; });
+const heatIndustry = (sector, industry) => _heatIndustry[sector + ':' + industry] || null;
 
 // ─── What a fund is made of, by sector ───────────────────────────────────────
 // So an ETF lands in the sectors it really holds, without anyone typing them in.
@@ -4661,6 +4717,6 @@ function logoFor(ticker, market, name) {
   return hit && hit.f ? hit : houseFor(String(ticker), market, name) || hit;
 }
 
-return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, APP_THEMES, appTheme, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, get LOGO_MANIFEST() { return logoIndex(); }, logoFor,
+return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_FWD_PE, MARKETS, APP_THEMES, appTheme, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, heatIndustry, get LOGO_MANIFEST() { return logoIndex(); }, logoFor,
   SPLIT_SECTORS, FUND_SPLITS, FUND_TICKERS, FUND_NAME_SKIP, FUND_NAME_NEAR, FUND_NAME_RULES };
 });

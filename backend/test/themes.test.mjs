@@ -97,11 +97,11 @@ for (const t of mine) for (const scale of ['spectrum', 'indigo']) {
   ok(`${t.key}: ${scale} gives every holding its own colour, and a lone one the accent`, wrong.length === 0, wrong);
 }
 for (const t of mine) ok(`${t.key}: donut neighbours differ clearly`, t.donut.hues.every((h, i, l) => i === 0 || apart(h, l[i - 1]) >= 12));
-const heat = new Function(views.slice(views.indexOf('function heatColor('), views.indexOf('function squarify(')) + '\nreturn heatColor;')();
-const tile = s => '#' + s.match(/\d+/g).map(v => (+v).toString(16).padStart(2, '0')).join('');
-ok('Dark keeps its heatmap', heat(3, false).bg === 'rgb(22, 163, 74)' && heat(-3, false).bg === 'rgb(220, 38, 38)');
+const heat = new Function(views.slice(views.indexOf('function heatColor('), views.indexOf('const heatRgb =')) + '\nreturn heatColor;')();
+const tile = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+ok('Dark keeps its heatmap', same(heat(3, false).rgb, '22,163,74') && same(heat(-3, false).rgb, '220,38,38'));
 for (const t of mine) {
-  const [up, down] = [3, -3].map(v => tile(heat(v, false, t.heat).bg));
+  const [up, down] = [3, -3].map(v => tile(heat(v, false, t.heat).rgb));
   ok(`${t.key}: heatmap tiles are this theme's green and red, and white reads on them`, apart(up, own(t)['fill-up']) < 10 && apart(down, own(t)['fill-down']) < 4 && ratio('#ffffff', up) >= 3.5 && ratio('#ffffff', down) >= 3.5, [up, down, ratio('#ffffff', up)]);
 }
 if (bad) { console.log(bad + ' failed'); process.exit(1); }
