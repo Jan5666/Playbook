@@ -123,7 +123,7 @@ test('every case yields a non-empty string for a plausible payload', () => {
     assert.strictEqual(typeof msg, 'string', `${code} returns a string`);
     assert.ok(msg.length > 0, `${code} returns a non-empty string`);
   }
-  assert.strictEqual(CASES.length, 64, 'case count is 64 (update this if copy is added)');
+  assert.strictEqual(CASES.length, 65, 'case count is 65 (update this if copy is added)');
 });
 
 test('price-server-connected: names the test-quote latency only when it is a number', () => {
@@ -306,8 +306,8 @@ test('anti-drift: the copy seam stays in app.js and the data layer never toasts'
     assert.ok(!/describeOutcome/.test(read(f)),
       `${f} must not call describeOutcome — the App edge owns toasting`);
   }
-  // And app.js only toasts at the edge: inside useToastEvents plus the two
-  // direct App-level calls (preview-load-failed, feed-unreachable). Counted over
+  // And app.js only toasts at the edge: inside useToastEvents plus the three
+  // direct App-level calls (preview-load-failed, deposits-repaired, feed-unreachable). Counted over
   // real code only — the declaration line and the three explanatory comments that
   // mention describeOutcome() must not inflate the count.
   const callSites = appSrc.split('\n').filter(l =>
@@ -315,8 +315,8 @@ test('anti-drift: the copy seam stays in app.js and the data layer never toasts'
     !l.startsWith('function describeOutcome(') &&
     /describeOutcome\(/.test(l)
   );
-  assert.strictEqual(callSites.length, 4,
-    'describeOutcome has 4 call sites (2 in useToastEvents, 2 at the App edge); ' +
+  assert.strictEqual(callSites.length, 5,
+    'describeOutcome has 5 call sites (2 in useToastEvents, 3 at the App edge); ' +
     'a new one means copy resolution is leaking away from the edge. Found:\n' +
     callSites.map(l => '  ' + l.trim()).join('\n'));
 });

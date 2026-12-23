@@ -272,7 +272,7 @@ PBData._setFxTimeoutMs(8000);   // restore the shipped deadline for later cases
 // ─── Anti-drift guards ──────────────────────────────────────────────────────
 for (const fn of ['fetchFxRates', 'fetchHistoricalFx']) {
   ok(`app.js has no local function ${fn}`, !new RegExp(`function\\s+${fn}\\s*\\(`).test(appSrc));
-  ok(`app.js binds ${fn} from PBData`, new RegExp(`const\\s+${fn}\\s*=\\s*PBData\\.${fn}`).test(appSrc));
+  ok(`app.js binds ${fn} from PBData`, new RegExp(`const\\s+${fn}\\s*=\\s*PBData\\.${fn}`).test(appSrc) || (fn === 'fetchFxRates' && /const fetchLiveRates = PBData\.fetchLiveRates/.test(appSrc)));
   ok(`pb-data.js defines ${fn}`, new RegExp(`function\\s+${fn}\\s*\\(`).test(dataSrc));
 }
 ok('app.js no longer declares the FX_PROXIES ladder', !/const\s+FX_PROXIES\s*=/.test(appSrc));

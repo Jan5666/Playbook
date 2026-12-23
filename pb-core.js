@@ -1075,7 +1075,8 @@
         held += t.shares;
       } else held = Math.max(0, held - t.shares);
     }
-    return avg > 0 && held >= sale.shares * (1 - 1e-6) ? avg : null;
+    // Over ten times what it sold for is a price typed wrong in the log, not a cost.
+    return avg > 0 && avg <= sale.price * 10 && held >= sale.shares * (1 - 1e-6) ? avg : null;
   }
   // Coins bought in rand before a buy said so (22 Dec 2026): no `currency`, so R3,000 read
   // as $3,000. Fill it in where what the holding (or the row a sale came from) cost proves
@@ -1635,34 +1636,71 @@
       return { ...r, first: d[0] || '', last: d[d.length - 1] || '', stray: !!s, later: !!s && d.length > 0 && d[0] > s.to, twin: s ? sameTradesAs(r.trades, reported) : null };
     });
   }
+  // What the shares outside the reports really cost, one entry per buy: [{ day, amount, currency,
+  // locked, key, ticker, buyId, shares }]. By what Unrealised and Realised profit go by, the
+  // holding's cost and the sales' cost, never by the log's own prices: a mistyped price stays in
+  // the log after the holding was corrected, and so does a buy whose holding was deleted. Adding
+  // those up logged a deposit of over a billion rand. A log that agrees is taken as it is; one
+  // that doesn't is spread over its buys by their shares. The TFSA is left out: a buy there logs
+  // its own deposit.
+  function outsideBuys({ positions, transactions, rates, today }) {
+    const out = [];
+    growthListings(positions, transactions, today || localDateKey()).forEach(l => {
+      if (l.market === 'TFSA') return;
+      const p = l.rows[0], sells = l.trades.filter(x => x.t.type === 'sell').map(x => x.t), buys = l.trades.filter(x => x.t.type === 'buy');
+      const ccy = p ? positionCostCcy(p) : txCcy(sells[0]), to = (v, from) => convertCcy(v, from, ccy, rates) || 0;
+      // What a sold share cost. Not known, or over ten times what it sold for with no buy near
+      // that price: what it sold for, so no wrong cost becomes a deposit.
+      const costOf = t => { const c = t.costBasis > 0 ? t.costBasis : workOutSaleCost(t, transactions, positions, rates);
+        return c > 0 && (c <= t.price * 10 || buys.some(x => Math.abs(Math.log(x.t.price / c)) < Math.LN2)) ? c : t.price; };
+      let real = l.rows.reduce((n, r) => n + to(r.shares * r.costBasis, positionCostCcy(r)), 0) + sells.reduce((n, t) => n + to(tookOff(t) * costOf(t), txCcy(t)), 0);
+      (transactions || []).forEach(t => {          // coins that went on a fee were paid for too
+        const from = t && t.type === 'fee' && recKey(t) === l.key && (t.soldFrom || p);
+        if (from) real += to(tookOff(t) * from.costBasis, positionCostCcy(from));
+      });
+      const reported = l.trades.some(x => isReport(x.t)), worth = t => to(t.shares * t.price, txCcy(t)) || 0;
+      const mine = buys.filter(x => !isReport(x.t)).map(x => ({ day: x.day, shares: x.t.shares, logged: worth(x.t), t: x.t }));
+      // Shares with no buy on record. After a split the log is in an older share count, so it can't tell.
+      const split = l.rows.some(r => (r.splitsSeen || []).length);
+      const rest = l.rows.reduce((n, r) => n + r.shares, 0) + sells.reduce((n, t) => n + tookOff(t), 0) - buys.reduce((n, x) => n + x.t.shares, 0);
+      const each = p ? p.costBasis : to(costOf(sells[0]), txCcy(sells[0]));
+      if (!reported && rest > 1e-6 && rest * each > 0 && !(split && buys.length)) mine.push({ day: l.from, shares: rest, logged: rest * each, t: null });
+      const sum = mine.reduce((n, x) => n + x.logged, 0), shares = mine.reduce((n, x) => n + x.shares, 0);
+      const due = Math.max(0, real - buys.reduce((n, x) => isReport(x.t) ? n + worth(x.t) : n, 0));
+      // Two currencies at today's rate never add up exactly.
+      const mixed = buys.some(x => txCcy(x.t) !== ccy) || sells.some(t => txCcy(t) !== ccy), slack = real * (mixed ? 0.25 : 0.01);
+      // Beside a report's own buys the log can only be too high: what it is short of is the report's.
+      const fits = sum <= due + slack && (reported || sum >= due - slack);
+      mine.forEach(({ day, shares: n, t }) => {
+        const amount = !fits ? due * n / shares : t ? t.shares * t.price : n * each, currency = fits && t ? txCcy(t) : ccy;
+        out.push({ day, amount, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
+      });
+    });
+    return out;
+  }
+  // The buys outside the reports, each at what it really cost: what may be paid from a sale.
+  function pricedBuys(transactions, needs, rates) {
+    const real = new Map(needs.filter(x => x.buyId).map(x => [x.buyId, x]));
+    return transactions.map(t => {
+      if (!t || t.type !== 'buy' || isReport(t) || t.market === 'TFSA') return t;
+      const x = real.get(t.id), amount = x ? convertCcy(x.amount, x.currency, txCcy(t), rates) || 0 : 0;
+      return Math.abs(amount - t.shares * t.price) <= amount * 1e-9 ? t : { ...t, price: amount / t.shares };
+    });
+  }
   // Money spent outside the reports that no deposit or sale on record explains, compared the
   // simple way: what was bought against what was put in. Deposits pay for the oldest buys first.
   // { spent, total, entries: [{ day, amount, currency, key, ticker, buyId }] }, spent and total in
   // the display currency. Shares with no buy on record (held, or sold later) count at what they
-  // cost, or at what they sold for when that is not known: no profit is claimed on them. The TFSA
-  // is left out: a buy there logs its own deposit.
+  // cost, or at what they sold for when that is not known: no profit is claimed on them.
   function unfunded({ positions, transactions, contributions, rates, displayCurrency, today }) {
-    const all = transactions || [], ccyOut = displayCurrency;
+    const ccyOut = displayCurrency;
     const val = (v, ccy, locked) => ccy === ccyOut ? v
       : (locked > 1e-6 ? convertCcy(v / locked, 'USD', ccyOut, rates) : convertCcy(v, ccy, ccyOut, rates)) || 0;
-    const needs = [];
-    const lockOf = t => { const p = (positions || []).find(x => x && recKey(x) === recKey(t)) || (all.find(x => x && x.soldFrom && recKey(x) === recKey(t)) || {}).soldFrom; return p && positionCostCcy(p) === txCcy(t) ? p.fxRateAtCost : null; };
-    all.forEach(t => {
-      if (!t || t.type !== 'buy' || isReport(t) || t.market === 'TFSA' || !(t.shares * t.price > 0)) return;
-      const amount = splitBuy(t.shares * t.price, t.fromSales || 0).deposit;
-      if (amount > 0) needs.push({ day: txDay(t), amount, currency: txCcy(t), locked: lockOf(t), key: recKey(t), ticker: t.ticker, buyId: t.id });
-    });
-    const reported = new Set(all.filter(isReport).map(recKey));
-    growthListings(positions, all, today || localDateKey()).forEach(l => {
-      if (reported.has(l.key) || l.market === 'TFSA') return;
-      const p = l.rows[0], sale = l.trades.find(x => x.t.type === 'sell');
-      if (l.trades.length && p && (p.splitsSeen || []).length) return;        // the log is in an older share count
-      const gone = l.trades.reduce((n, x) => n + (x.t.type === 'buy' ? x.t.shares : -tookOff(x.t)), 0);
-      const n = l.rows.reduce((s, r) => s + r.shares, 0) - gone;
-      const each = p ? p.costBasis : sale ? sale.t.costBasis || sale.t.price : 0, ccy = p ? positionCostCcy(p) : sale ? txCcy(sale.t) : null;
-      if (!(n > 1e-6) || !(n * each > 0)) return;
-      needs.push({ day: l.from, amount: n * each, currency: ccy, locked: p ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: null });
-    });
+    const byId = new Map((transactions || []).filter(t => t && t.type === 'buy').map(t => [t.id, t]));
+    const needs = outsideBuys({ positions, transactions, rates, today }).map(({ shares: _n, ...x }) => {
+      const t = byId.get(x.buyId), used = t && t.fromSales > 0 ? convertCcy(t.fromSales, txCcy(t), x.currency, rates) || 0 : 0;
+      return { ...x, amount: splitBuy(x.amount, used).deposit };
+    }).filter(x => x.amount > 0);
     needs.sort((a, b) => a.day.localeCompare(b.day));
     let have = (contributions || []).reduce((n, c) => c && !c.tfsa && c.source !== 'ee' && c.amount > 0 ? n + val(c.amount, c.currency, c.fxRateAtContrib) : n, 0);
     let spent = 0, total = 0;
@@ -1721,7 +1759,12 @@
   // for everything, all after the choice.
   function reviewRecords(book, choice, ctx) {
     const { rates, displayCurrency, tfsaInDeposits, today, uid } = ctx, c = choice || {};
-    const rows = outsideReports({ ...book, spans: ctx.spans }).filter(r => !r.later);
+    const rows = outsideReports({ ...book, spans: ctx.spans }).filter(r => !r.later), paid = new Map();
+    outsideBuys({ ...book, rates, today }).forEach(x => {
+      const n = paid.get(x.key);
+      paid.set(x.key, { amount: (n ? n.amount : 0) + convertCcy(x.amount, x.currency, n ? n.currency : x.currency, rates), currency: n ? n.currency : x.currency });
+    });
+    rows.forEach(r => { r.paid = paid.get(r.key) || null; });       // what it really cost
     const drop = new Set((c.drop || []).filter(k => rows.some(r => r.key === k))), rand = new Set(c.rand || []);
     const out = x => drop.has(recKey(x));
     const positions = drop.size ? (book.positions || []).filter(p => !p || !out(p)) : book.positions || [];
@@ -1734,18 +1777,21 @@
     if (rand.size) transactions = transactions.map(t => t && t.market === 'CRYPTO' && !t.currency && rand.has(recKey(t)) && t.price > 0 ? coinTradeIn(t, 'ZAR', rates) : t);
     if (rand.size || (book.transactions || []).some(t => t && t.type === 'sell' && out(t))) transactions = retagBuys(transactions, contributions, rates);
     if (c.fund) {
-      // A buy made while sale money was unspent, never answered: that money paid for it.
-      const open = buysAfterSales(transactions, contributions, rates).filter(b => !b.answered && b.tx.market !== 'TFSA').map(b => b.tx);
+      // A buy made while sale money was unspent, never answered: that money paid for it, as far
+      // as the buy really cost it.
+      const priced = pricedBuys(transactions, outsideBuys({ positions, transactions, rates, today }), rates);
+      const open = buysAfterSales(priced, contributions, rates).filter(b => !b.answered && b.tx.market !== 'TFSA').map(b => b.tx);
       if (open.length) {
-        const done = new Map(tagBuys(open, transactions.filter(t => !open.includes(t)), contributions, rates, () => true).map(t => [t.id, t]));
-        transactions = transactions.map(t => open.includes(t) ? done.get(t.id) : t);
+        const done = new Map(tagBuys(open, priced.filter(t => !open.includes(t)), contributions, rates, () => true).map(t => [t.id, t]));
+        transactions = transactions.map((t, i) => { const { fromSales, saleCashUsed } = open.includes(priced[i]) ? done.get(t.id) : {};
+          return fromSales == null ? t : { ...withoutSource(t), fromSales, ...(saleCashUsed ? { saleCashUsed } : {}) }; });
       }
     }
     let missing = unfunded({ positions, transactions, contributions, rates, displayCurrency, today });
     if (c.fund && missing.entries.length) {
       const mk = typeof uid === 'function' ? uid : () => Math.random().toString(36).slice(2, 11);
       contributions = [...contributions, ...missing.entries.map(e => ({ id: mk(), amount: e.amount, currency: e.currency, date: e.day, note: 'Paid for ' + e.ticker,
-        fxRateAtContrib: null, fxBase: 'USD', buyKey: e.key, ...(e.buyId ? { buyId: e.buyId } : {}) }))].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        fxRateAtContrib: null, fxBase: 'USD', buyKey: e.key, atCost: true, ...(e.buyId ? { buyId: e.buyId } : {}) }))].sort((a, b) => String(a.date).localeCompare(String(b.date)));
       missing = { ...missing, total: 0, entries: [], funded: missing.total };
     }
     const after = { ...book, positions, transactions, contributions, tfsaDeposits };
@@ -1757,6 +1803,20 @@
     const reports = !own.length ? null : check(positions.filter(p => p && keys.has(recKey(p)) && !since.has(recKey(p))), own.filter(t => !since.has(recKey(t))),
       contributions.filter(x => x && x.source === 'ee'), tfsaDeposits.filter(d => d && d.source === 'ee'));
     return { rows, strays: rows.filter(r => r.stray), missing, book: after, gap: check(positions, transactions, contributions, tfsaDeposits), reports };
+  }
+
+  // The deposits "Count as deposits" logged on 22 and 23 Dec 2026 went by the log's prices, and one
+  // mistyped price made a deposit of over a billion rand. Those (they lack `atCost`) are taken
+  // out and logged again at what the shares cost, once. What was typed in, or came from a report,
+  // is not touched. The same book back when there are none.
+  function repairLoggedDeposits(book, ctx) {
+    const wrong = c => !!c && !!c.buyKey && !c.atCost && c.source !== 'ee';
+    if (!ctx.rates || !(book.contributions || []).some(wrong)) return book;
+    const transactions = book.transactions || [];
+    const cost = pricedBuys(transactions, outsideBuys({ positions: book.positions, transactions, rates: ctx.rates, today: ctx.today }), ctx.rates);
+    // A buy at a wrong price also took more sale money than it cost: that is worked out again.
+    const clean = transactions.map((t, i) => t && t.type === 'buy' && t.fromSales > cost[i].shares * cost[i].price + 0.01 ? withoutSource(t) : t);
+    return reviewRecords({ ...book, transactions: clean, contributions: book.contributions.filter(c => !wrong(c)) }, { fund: true }, ctx).book;
   }
 
   // ─── Portfolio growth chart ──────────────────────────────────────────────────
@@ -1867,6 +1927,60 @@
         ccy: p ? positionCostCcy(p) : sold ? txCcy(sold.t) : marketCurrency(listing.market) });
     }
     return steps.reverse();
+  }
+  // Forex gain or loss on what is held: what the shares cost at today's rate, less what they cost
+  // at the rate on the day of each buy, in the display currency `ccy`. Only shares paid for in
+  // another currency have one: a rand share gains nothing from the rand for someone who counts in
+  // rand. Until 23 Dec 2026 it was measured against the dollar whatever the display currency, so
+  // in rand it left out every US share and showed a loss on every South African one.
+  // `dayRates`: { 'YYYY-MM-DD': units of `ccy` per dollar }. Returns { gain, days }: the days whose
+  // rate is still needed; while there are any, `gain` is null rather than wrong.
+  function forexGain({ positions, transactions, rates, displayCurrency, dayRates, today }) {
+    const ccy = displayCurrency, now = today || localDateKey(), known = dayRates || {}, days = new Set();
+    let gain = 0;
+    if (!rates || !(rates[ccy] > 1e-6)) return { gain: null, days: [] };
+    growthListings(positions, transactions, now).forEach(l => {
+      const rows = l.rows.filter(p => positionCostCcy(p) !== ccy && p.costBasis > 0);
+      if (!rows.length) return;
+      const cost = positionCostCcy(rows[0]), each = rows[0].costBasis;
+      // The average rate of the dollars still in these shares: a sale takes out its part.
+      let held = 0, paid = 0, sum = 0;
+      if (ccy !== 'USD') growthSteps(l, []).forEach(s => {
+        if (s.add > 0) {
+          const at = s.day >= now ? rates[ccy] : known[s.day];
+          if (!(at > 0)) { days.add(s.day); return; }
+          const price = convertCcy(s.price, s.ccy, cost, rates), v = s.add * (price > each / 10 && price < each * 10 ? price : each);
+          held += s.add; paid += v; sum += v * at;
+        } else if (s.sold > 0 && held > 0) {
+          const f = Math.max(0, held - s.sold) / held;
+          held *= f; paid *= f; sum *= f;
+        }
+      });
+      const rate = ccy === 'USD' ? 1 : paid > 0 ? sum / paid : rates[ccy];
+      rows.forEach(p => {
+        const c = positionCostCcy(p), v = p.shares * p.costBasis;
+        const then = c === 'USD' ? v : p.fxRateAtCost > 1e-6 ? v / p.fxRateAtCost : convertCcy(v, c, 'USD', rates);
+        gain += (convertCcy(v, c, ccy, rates) || 0) - (then || 0) * rate;
+      });
+    });
+    return days.size ? { gain: null, days: [...days].sort() } : { gain, days: [] };
+  }
+  // The rate on each of `days` out of day-sorted `bars`: that day's, or the last one before it.
+  function ratesOnDays(bars, days) {
+    const out = {};
+    days.forEach(d => { const i = lastOnOrBefore(bars, d); if (i >= 0) out[d] = bars[i].close; });
+    return out;
+  }
+  // Yahoo's live rates for these currencies, out of one answer: { ZAR: 17.86, ... }, units per
+  // dollar, or null when it holds none. The same rate comes back as GBP=X one minute and as
+  // USDGBP=X the next; GBPUSD=X would be the other way round.
+  function parseLiveRates(json, codes) {
+    const list = json && json.spark && json.spark.result, out = {};
+    (Array.isArray(list) ? list : []).forEach(r => {
+      const m = r && r.response && r.response[0] && r.response[0].meta, c = m && m.currency;
+      if (codes.indexOf(c) >= 0 && (m.symbol === c + '=X' || m.symbol === 'USD' + c + '=X') && m.regularMarketPrice > 0 && isFinite(m.regularMarketPrice)) out[c] = m.regularMarketPrice;
+    });
+    return Object.keys(out).length ? out : null;
   }
   // Last entry of a day-sorted list on or before `day`, or -1.
   function lastOnOrBefore(list, day) {
@@ -4827,7 +4941,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

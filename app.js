@@ -26,6 +26,7 @@ const BACKUP_SKIP = new Set([
   'pb.prices.v1',          // live quote cache, refetched on load
   'pb.nameCache.v1',       // ticker→name cache, rebuilt on demand
   'pb.fxRates.v1',         // refreshed from network
+  'pb.fxDays.v1',          // the exchange rate on past buy days, refetched
   'pb.sectorCache.v1',     // sector classifications, refetched
   'pb.heatmap.lastgood.v1',// last-good heatmap snapshot, recomputed
   'pb.rotation.lastgood.v1',// last-good rotation aggregates + series, recomputed
@@ -1261,7 +1262,7 @@ async function buildHotTopics(apiKey, userSymbols, fundamentals, heldTickers) {
 // PBData.configure above (pb-data never reaches into app.js/pb-content globals). Bound to
 // local names here so the 4 call sites below are unchanged; PBData is initialized before
 // app.js runs, so these binds are TDZ-safe.
-const fetchFxRates = PBData.fetchFxRates;
+const fetchLiveRates = PBData.fetchLiveRates;
 const fetchHistoricalFx = PBData.fetchHistoricalFx;
 // The money helpers (convertCcy, contribInDisplay, marketCurrency, positionCostCcy,
 // valuePositionInCostCcy) now live in pb-core.js — pure,
@@ -2476,6 +2477,15 @@ function usePortfolio(fxRates) {
     // One row per listing (PBCore keeps the first row's identity).
     setPositions(prev => PBCore.mergeDuplicatePositions(prev, fxRates?.rates || null));
   }, []);
+  // Deposits Playbook itself logged at a wrong price (see PBCore.repairLoggedDeposits), after the
+  // coins below know their currency.
+  const [depositsRepaired, setDepositsRepaired] = useState(false);
+  const repairDeposits = () => {
+    const now = readBook(), book = PBCore.repairLoggedDeposits(now, recordContext());
+    if (book === now) return;
+    saveBook(book);
+    setDepositsRepaired(true);
+  };
   // Rand coins logged before a buy kept its currency (see PBCore.fillCoinCurrency).
   const haveRates = !!fxRates?.rates;
   useEffect(() => {
@@ -2484,12 +2494,13 @@ function usePortfolio(fxRates) {
     // A coin sold out before that has no holding left to tell by, so those go by what the coin
     // cost that day. Asked for once; a trade it settles says its currency from then on.
     const open = (PBStore.getCollection('transactions') || []).filter(t => t && t.market === 'CRYPTO' && !t.currency && t.price > 0 && (t.type === 'buy' || t.type === 'sell') && t.date);
-    if (!open.length) return;
+    if (!open.length) { repairDeposits(); return; }
     const from = PBCore.localDateKey(Date.parse(open.reduce((d, t) => t.date < d ? t.date : d, '9999') + 'T12:00:00') - 10 * 864e5);
     const coins = [...new Set(open.map(t => t.ticker))], closes = {};
     Promise.all([PBData.fetchDailyRates('ZAR', from).catch(() => null),
       ...coins.map(c => PBData.fetchDailyCloses(c, 'CRYPTO', from).then(h => { if (h) closes[c] = h.bars; }).catch(() => {}))]).then(([zar]) => {
       if (zar) setTransactions(prev => PBCore.settleCoinCurrency(prev, PBStore.getCollection('positions'), PBStore.getCollection('contributions'), fxRates.rates, closes, { ZAR: zar }));
+      repairDeposits();
     });
   }, [haveRates, inPreview]);
   // opts.fromSales: true = paid for with money from an earlier sale, false = new money,
@@ -2765,13 +2776,13 @@ function usePortfolio(fxRates) {
   // Save an Easy Equities statement import. `args` is what the review settled on; the result is
   // worked out again from the live store, so anything logged while it was open is kept.
   const importStatements = async (args) => {
-    const get = k => PBStore.getCollection(k) || [];
-    const plan = PBImport.planEeImport({ ...args, uid, current: { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits'), moneyLines: get('moneyLines') } });
+    const plan = PBImport.planEeImport({ ...args, uid, current: readBook() });
     // What was in the app and no report has: the review's answers about it.
     saveBook(PBCore.reviewRecords(plan, args.records, recordContext(plan.spans)).book);
     return { ok: true, code: 'statements-imported', trades: plan.added.trades, deposits: plan.added.deposits + plan.added.tfsa };
   };
   const recordContext = spans => ({ rates: fxRates?.rates || null, displayCurrency: PBStore.getSetting('displayCurrency'), tfsaInDeposits: !!PBStore.getSetting('tfsaInDeposits'), spans, uid });
+  const readBook = () => Object.fromEntries(['positions', 'transactions', 'contributions', 'tfsaDeposits', 'moneyLines'].map(k => [k, PBStore.getCollection(k) || []]));
   const saveBook = b => {
     setPositions(b.positions);
     setTransactions(b.transactions);
@@ -2781,8 +2792,7 @@ function usePortfolio(fxRates) {
   };
   // The same answers for a book that was imported before the review asked them (RecordsSheet).
   const fixRecords = choice => {
-    const get = k => PBStore.getCollection(k) || [], n = b => b.transactions.length;
-    const now = { positions: get('positions'), transactions: get('transactions'), contributions: get('contributions'), tfsaDeposits: get('tfsaDeposits'), moneyLines: get('moneyLines') };
+    const now = readBook(), n = b => b.transactions.length;
     const { book } = PBCore.reviewRecords(now, choice, recordContext());
     saveBook(book);
     return { ok: true, code: 'records-fixed', removed: n(now) - n(book), deposits: Math.max(0, book.contributions.filter(c => c.buyKey).length - now.contributions.filter(c => c.buyKey).length) };
@@ -3034,7 +3044,7 @@ function usePortfolio(fxRates) {
     moneyLines: inPreview ? EMPTY_DEMO.moneyLines : moneyLines,
     sectorCache, setSectorCache,
     sectorWeights, setSectorWeights, setSectorWeightsFor,
-    previewLoadError,
+    previewLoadError, depositsRepaired,
     // Write side: every user-facing mutator is read-only in preview (raw
     // setters stay live — cloud restore/import wiring uses them deliberately).
     addPosition: guardPreview(addPosition), updatePosition: guardPreview(updatePosition),
@@ -3085,6 +3095,7 @@ function describeOutcome(o) {
     case 'split-adjusted':         return `${d.ticker} adjusted to ${d.shares} shares`;
     case 'split-kept':             return `${d.ticker} left as it is`;
     case 'buy-source-saved':       return d.count > 1 ? `${d.count} buys updated` : 'Buy updated';
+    case 'deposits-repaired':      return 'Fixed the deposits Playbook had logged at a wrong amount';
     case 'records-fixed':          return 'Records updated' + ([
         d.removed ? `${d.removed} old ${d.removed !== 1 ? 'entries' : 'entry'} removed` : '',
         d.deposits ? `${d.deposits} deposit${d.deposits !== 1 ? 's' : ''} added` : ''
@@ -3515,7 +3526,7 @@ function App() {
   // Reactive reads pass straight through — they must change every render.
   const {
     positions, watchlist, watchlistGroups, alerts, contributions, transactions,
-    tfsaDeposits, moneyLines, sectorCache, sectorWeights, previewLoadError, inPreview,
+    tfsaDeposits, moneyLines, sectorCache, sectorWeights, previewLoadError, depositsRepaired, inPreview,
   } = _p;
   const splitEvents = useSplitEvents(positions, inPreview);
   // Stable-identity action wrappers (built once) so memo'd leaves skip re-render on
@@ -3605,16 +3616,15 @@ function App() {
     });
     if (Object.keys(updates).length) setSectorCache(prev => ({ ...prev, ...updates }));
   }, [fundamentalsByTicker, positions, sectorCache, setSectorCache]);
+  // Every five minutes, on coming back to the app, and with the refresh button. It was every six
+  // hours, from a table that only changes once a day.
+  const fxRef = useRef(fxRates);
+  fxRef.current = fxRates;
   const refreshFx = useCallback(async () => {
-    const r = await fetchFxRates();
+    const r = await fetchLiveRates(fxRef.current);
     if (r) setFxRates(r);
   }, [setFxRates]);
-  useEffect(() => {
-    const age = fxRates?.fetchedAt ? Date.now() - fxRates.fetchedAt : Infinity;
-    if (age > 6 * 3600 * 1000) refreshFx();
-    const handle = setInterval(refreshFx, 6 * 3600 * 1000);
-    return () => clearInterval(handle);
-  }, [refreshFx]);
+  usePolledRefresh(refreshFx, 5 * 60000, 2 * 60000);
   useEffect(() => {
     const handler = e => {
       e.preventDefault();
@@ -3694,7 +3704,7 @@ function App() {
   const lastUpdateMs = lastUpdate ? lastUpdate.getTime() : null;
   // A tap acknowledges instantly (chip → Updating…) even if a sweep is mid-flight
   // and the press is queued; routes both the chip and the header refresh button.
-  const onChipRefresh = () => { setPendingAck(true); setLastManual(true); refreshPricesNow(); };
+  const onChipRefresh = () => { setPendingAck(true); setLastManual(true); refreshPricesNow(); refreshFx(); };
   // lastUpdate only moves on SUCCESS (a failed sweep leaves it unchanged), so a
   // change here means fresh data landed: flash ✓ for 2s and clear ack/manual.
   useEffect(() => {
@@ -3758,6 +3768,10 @@ function App() {
     const t = setTimeout(() => setBooting(false), minMs - elapsed);
     return () => clearTimeout(t);
   }, [booting, warmStart, lastUpdate, computePositionsCached, failStreak, fetchOrder.length]);
+  // Once the splash is gone: under it nobody sees a message.
+  useEffect(() => {
+    if (depositsRepaired && !booting) { const m = describeOutcome({ code: 'deposits-repaired' }); if (m) toast(m); }
+  }, [depositsRepaired, booting]);
   // Absolute fail-safe so a slow/unreachable feed never traps the user behind
   // the splash, even on a cold open.
   useEffect(() => {
@@ -5897,62 +5911,6 @@ const SellModal = PBModals.SellModal;
 // mutator (data layer). positionCostCcy is read from the PBCore global inside the bucket;
 // Icon, useSwipeDownToClose, useBodyScrollLock, sanitizeDecimalInput via the PBApp bridge.
 const BuyModal = PBModals.BuyModal;
-function computeFxSnapshot({ positions, contributions, prices, fxRates, displayCurrency }) {
-  const rates = fxRates?.rates || null;
-  let combinedValue = 0;
-  let combinedCostToday = 0;
-  let combinedCostAtPurchase = 0;
-  let anyPositionMissing = false;
-  positions.forEach(p => {
-    const q = prices[priceKey(p.market, p.ticker)];
-    const native = marketCurrency(p.market);
-    // Value is in the market's native currency; cost is in the currency the user
-    // paid in (native for normal holdings, the booked fiat for crypto-in-ZAR).
-    const costCcy = positionCostCcy(p);
-    const valueNative = q ? p.shares * q.price : null;
-    const costInCostCcy = p.shares * p.costBasis;
-    const valueInDisplay = convertCcy(valueNative, native, displayCurrency, rates);
-    const costNowInDisplay = convertCcy(costInCostCcy, costCcy, displayCurrency, rates);
-    const fxAtCost = p.fxRateAtCost && isFinite(p.fxRateAtCost) && p.fxRateAtCost > 1e-6 ? p.fxRateAtCost : null;
-    const fxCostCcy = rates && rates[costCcy] && isFinite(rates[costCcy]) && rates[costCcy] > 1e-6 ? rates[costCcy] : null;
-    const fxDisplay = rates && rates[displayCurrency] && isFinite(rates[displayCurrency]) && rates[displayCurrency] > 1e-6 ? rates[displayCurrency] : null;
-    const costAtPurchaseUSD = fxAtCost
-      ? costInCostCcy / fxAtCost
-      : (fxCostCcy ? costInCostCcy / fxCostCcy : null);
-    const costAtPurchaseDisplay = costAtPurchaseUSD != null && isFinite(costAtPurchaseUSD) && fxDisplay
-      ? costAtPurchaseUSD * fxDisplay
-      : null;
-    if (valueInDisplay != null) combinedValue += valueInDisplay;
-    else anyPositionMissing = true;
-    if (costNowInDisplay != null) combinedCostToday += costNowInDisplay;
-    if (costAtPurchaseDisplay != null) combinedCostAtPurchase += costAtPurchaseDisplay;
-  });
-  let contributedAtSnapshot = 0;
-  let contributedAtToday = 0;
-  contributions.forEach(c => {
-    const todayConv = convertCcy(c.amount, c.currency, displayCurrency, rates);
-    if (todayConv != null) contributedAtToday += todayConv;
-    const contribRate = c.fxRateAtContrib && isFinite(c.fxRateAtContrib) && c.fxRateAtContrib > 1e-6 ? c.fxRateAtContrib : null;
-    const dispRate = rates && rates[displayCurrency] && isFinite(rates[displayCurrency]) && rates[displayCurrency] > 1e-6 ? rates[displayCurrency] : null;
-    if (contribRate && dispRate) {
-      const usd = c.amount / contribRate;
-      if (isFinite(usd)) contributedAtSnapshot += usd * dispRate;
-    } else if (todayConv != null) {
-      contributedAtSnapshot += todayConv;
-    }
-  });
-  const priceGain = combinedValue - combinedCostToday;
-  const fxGainOnCost = combinedCostToday - combinedCostAtPurchase;
-  const totalGain = combinedValue - combinedCostAtPurchase;
-  const fxGainOnContrib = contributedAtToday - contributedAtSnapshot;
-  return {
-    combinedValue, combinedCostToday, combinedCostAtPurchase,
-    priceGain, fxGainOnCost, totalGain,
-    contributedAtToday, contributedAtSnapshot, fxGainOnContrib,
-    anyPositionMissing
-  };
-}
-
 // Premium drag-to-reorder list for Settings → Tabs. Pointer-driven (works with
 // mouse + touch via setPointerCapture). The dragged row lifts and tracks the
 // finger 1:1; the others glide to their new slots with a FLIP animation. The
@@ -6023,7 +5981,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 // App-runtime bridge: shared primitives that extracted view/modal scripts read at render.
-window.PBApp = { Icon, timeAgo, hotToDate, hotDayDiff, prettyName, PriceBlock, fmt, useBodyScrollLock, sanitizeDecimalInput, uid, parseCashFlowsFromText, parseCashFlowFile, fmtCcy, fmtCcySigned, fmtIndicator, resolveTickerName, indicatorFor, watchListIds, computeFxSnapshot, formatCode, normalizeCode, positionDisplayName, resolvePositionSector, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE, TAB_LABELS, usePersistedState, TickerSearch, useStockSearch, parseImportFile, ocrImageFile, searchListingsMulti, MarketPicker, fmtNum, SessionBadge, useHotStocks, buildSuggestions };
+window.PBApp = { Icon, timeAgo, hotToDate, hotDayDiff, prettyName, PriceBlock, fmt, useBodyScrollLock, sanitizeDecimalInput, uid, parseCashFlowsFromText, parseCashFlowFile, fmtCcy, fmtCcySigned, fmtIndicator, resolveTickerName, indicatorFor, watchListIds, formatCode, normalizeCode, positionDisplayName, resolvePositionSector, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE, TAB_LABELS, usePersistedState, TickerSearch, useStockSearch, parseImportFile, ocrImageFile, searchListingsMulti, MarketPicker, fmtNum, SessionBadge, useHotStocks, buildSuggestions };
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(React.createElement(ErrorBoundary, null, React.createElement(ToastProvider, null, React.createElement(App, null))));
 // SW registration handled in index.html with auto-update logic

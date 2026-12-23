@@ -136,7 +136,7 @@ console.log('E. Records no report has');
   const report = { positions: [pos('A', 'JSE', 80, 100)], moneyLines: [], tfsaDeposits: [],
     transactions: [ee('buy', 'A', 100, 100, '2026-01-05'), ee('sell', 'A', 20, 150, '2026-09-01'), ee('buy', 'B', 30, 100, '2026-09-02', { fromSales: 3000 }), ee('sell', 'B', 30, 110, '2026-12-01')],
     contributions: [dep(10000, '2026-01-04', 'ZAR', { source: 'ee', account: 'ZAR' })] };
-  const btc = tx('buy', 'BTC', 'CRYPTO', 0.01, 500000, '2026-05-04', { currency: 'ZAR' }), coin = pos('BTC', 'CRYPTO', 0.01, 500000, { costCurrency: 'ZAR' });
+  const btc = tx('buy', 'BTC', 'CRYPTO', 0.01, 500000, '2026-05-04', { currency: 'ZAR' }), coin = pos('BTC', 'CRYPTO', 0.01, 500000, { costCurrency: 'ZAR', purchaseDate: '2026-05-04' });
   const old = [tx('sell', 'OLD', 'JSE', 700, 100, '2026-05-28'), tx('buy', 'GONE', 'JSE', 100, 100, '2026-03-01'), tx('sell', 'GONE', 'JSE', 100, 130, '2026-05-28', { costBasis: 100 })];
   const book = { ...report, positions: [...report.positions, coin], transactions: [...report.transactions, ...old, btc] };
   const ctx = { rates, displayCurrency: 'ZAR', today: '2026-12-22' }, look = (c, b = book) => PBCore.reviewRecords(b, c, ctx);
@@ -188,6 +188,74 @@ console.log('F. Coins priced in rand and read as dollars');
   ok('F6 a cost worked out in dollars moves to rand with it; one typed in rand stays', near(stored[0].costBasis, 46800) && stored[1].costBasis === 47000, stored);
   const app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8'), modals = readFileSync(new URL('../../pb-modals.js', import.meta.url), 'utf8');
   ok('F7 a coin is sold in the currency it was bought in', /onSell\(position\.ticker, position\.market, numShares, numPrice, sellDate, notes, costCcy\)/.test(modals) && /"Sell price per coin \(" \+ costCcy/.test(modals) && /\(ccy \? \{ currency: ccy \} : \{\}\)/.test(app));
+}
+
+console.log('G. The log is not proof of what was paid');
+{
+  // On 23 Dec 2026 "Count as deposits" added up the log's own prices, and logged over a billion rand.
+  const report = { positions: [pos('A', 'JSE', 100, 100)], moneyLines: [], tfsaDeposits: [], contributions: [dep(10000, '2026-01-04', 'ZAR', { source: 'ee' })],
+    transactions: [tx('buy', 'A', 'JSE', 100, 100, '2026-01-05', { source: 'ee', ref: 'R1', fromSales: 0 })] };
+  const ctx = { rates, displayCurrency: 'ZAR', today: '2026-12-23' };
+  const coin = (ticker, shares, price, date, x) => tx('buy', ticker, 'CRYPTO', shares, price, date, { currency: 'ZAR', ...x });
+  const held = (ticker, shares, cost, purchaseDate) => pos(ticker, 'CRYPTO', shares, cost, { costCurrency: 'ZAR', purchaseDate });
+  const plus = (positions, transactions, x) => ({ ...report, positions: [...report.positions, ...positions], transactions: [...report.transactions, ...transactions], ...x });
+  const fund = b => PBCore.reviewRecords(b, { fund: true }, ctx).book;
+  const logged = b => b.contributions.filter(c => c.buyKey).map(c => c.amount);
+  const cash = b => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, rates), 'ZAR', rates);
+
+  const total = plus([held('DOGE', 4000, 2, '2026-03-02')], [coin('DOGE', 4000, 8000, '2026-03-02')]);
+  ok('G1 the total typed as the price, the holding corrected after: a deposit of what it cost', JSON.stringify(logged(fund(total))) === '[8000]', logged(fund(total)));
+  const again = plus([held('XRP', 50, 30, '2026-03-02')], [coin('ADA', 9000, 9000, '2026-03-02'), coin('XRP', 50, 30, '2026-03-02')]);
+  ok('G2 a buy typed wrong whose holding was deleted: no deposit at all', JSON.stringify(logged(fund(again))) === '[1500]', logged(fund(again)));
+  const cents = plus([held('SOL', 3, 1500, '2026-03-02')], [coin('SOL', 1, 1200, '2026-03-02'), coin('SOL', 2, 16.5, '2026-04-02')]);
+  ok('G3 a price typed too low: brought up to what the holding cost', near(logged(fund(cents)).reduce((a, b) => a + b, 0), 4500) && logged(fund(cents)).length === 2, logged(fund(cents)));
+  const fine = plus([held('BTC', 0.03, 700000, '2026-03-02')], [coin('BTC', 0.01, 900000, '2026-03-02'), coin('BTC', 0.02, 600000, '2026-04-02')]);
+  ok('G4 a log that agrees with the holding is taken as it is, buy by buy', JSON.stringify(logged(fund(fine))) === '[9000,12000]', logged(fund(fine)));
+  const sold = plus([], [coin('ETH', 1, 3000000, '2026-03-02'), tx('sell', 'ETH', 'CRYPTO', 1, 33000, '2026-05-02', { currency: 'ZAR' })]);
+  ok('G5 sold, at a cost worked out from a wrong price: that cost is not known, and no loss of millions', PBCore.saleProfits(sold.transactions, sold.positions, rates)[0].cost === null && JSON.stringify(logged(fund(sold))) === '[33000]', logged(fund(sold)));
+  const crash = plus([], [coin('LUNC', 10, 1000, '2026-03-02'), tx('sell', 'LUNC', 'CRYPTO', 10, 20, '2026-05-02', { currency: 'ZAR', costBasis: 1000 })]);
+  ok('G6 ...but a real loss of 98%, cost and log agreeing, is kept', JSON.stringify(logged(fund(crash))) === '[10000]', logged(fund(crash)));
+  const beside = { ...report, positions: [pos('A', 'JSE', 110, 100)], transactions: [...report.transactions, tx('buy', 'A', 'JSE', 10, 100000, '2026-06-01')] };
+  ok('G7 a typed buy beside a report\'s own, a thousand times too dear', near(logged(fund(beside))[0], 1000), logged(fund(beside)));
+  const spare = plus([held('DOGE', 4000, 2, '2026-06-02')], [tx('buy', 'S', 'JSE', 10, 100, '2026-02-01', { fromSales: 0 }), tx('sell', 'S', 'JSE', 10, 1200, '2026-05-02', { costBasis: 100 }), coin('DOGE', 4000, 8000, '2026-06-02')]);
+  ok('G8 it takes no more sale money than it cost either', near(cash(fund(spare)), 4000) && JSON.stringify(logged(fund(spare))) === '[1000]', [cash(fund(spare)), logged(fund(spare))]);
+
+  // The book as that version left it: the deposit at the log's price, and it said nothing about how it got there.
+  const broken = { ...total, contributions: [...total.contributions, dep(700, '2026-01-02'), { id: 'bad', amount: 32000000, currency: 'ZAR', date: '2026-03-02', note: 'Paid for DOGE', fxRateAtContrib: null, fxBase: 'USD', buyKey: 'CRYPTO:DOGE', buyId: total.transactions[1].id }] };
+  const fixed = PBCore.repairLoggedDeposits(broken, ctx);
+  ok('G9 it puts itself right: only its own deposit changes, less what was typed in', JSON.stringify(logged(fixed)) === '[7300]' && fixed.contributions.length === 3 && fixed.contributions.some(c => c.source === 'ee' && c.amount === 10000) && fixed.contributions.some(c => c.amount === 700), fixed.contributions);
+  ok('G10 once: after that there is nothing to do, whatever is logged later', PBCore.repairLoggedDeposits(fixed, ctx) === fixed && PBCore.repairLoggedDeposits({ ...fixed, contributions: [...fixed.contributions, dep(9999, '2026-12-23')] }, ctx).contributions.length === 4);
+  ok('G11 nothing to repair, or no rates yet: the same book back', PBCore.repairLoggedDeposits(total, ctx) === total && PBCore.repairLoggedDeposits(broken, { ...ctx, rates: null }) === broken);
+  const greedy = { ...spare, transactions: spare.transactions.map(t => t.ticker === 'DOGE' ? { ...t, fromSales: 12000 } : t), contributions: [...spare.contributions, { id: 'bad', amount: 31988000, currency: 'ZAR', date: '2026-06-02', buyKey: 'CRYPTO:DOGE' }] };
+  const back = PBCore.repairLoggedDeposits(greedy, ctx);
+  ok('G12 the sale money a wrong price swallowed comes back', near(cash(back), 4000) && near(back.transactions.find(t => t.ticker === 'DOGE').fromSales, 8000), [cash(back), logged(back)]);
+
+  // Random books, prices wrong in every way seen so far: with each buy funded, the return is the profit on the shares.
+  let seed = 23, off = 0, dear = 0;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = (a, b) => a + rnd() * (b - a), day = i => new Date(Date.UTC(2026, 0, 6) + i * 864e5).toISOString().slice(0, 10);
+  for (let k = 0; k < 400; k++) {
+    const P = [], T = [];
+    for (let i = 0; i < 4; i++) {
+      const level = 10 ** R(-4, 5); let have = 0, cost = 0, d = 0, first = null;
+      for (let j = 0; j < 3; j++) {
+        d += Math.floor(R(1, 50)); first = first || day(d);
+        const price = level * R(0.6, 1.7), shares = R(200, 6000) / price, wrong = [1, 1, 1, 100, 0.01, shares, 18, 0][Math.floor(rnd() * 8)];
+        cost = (have * cost + shares * price) / (have + shares); have += shares;
+        T.push(coin('C' + i, shares, price * wrong, day(d)));
+        if (rnd() < 0.3) { const q = have * R(0.1, 0.9); d += 3; T.push(tx('sell', 'C' + i, 'CRYPTO', q, cost * R(0.6, 1.7), day(d), { currency: 'ZAR', costBasis: cost })); have -= q; }
+      }
+      P.push(held('C' + i, have, cost, first));
+    }
+    const b = plus(P, T), out = fund(b), atCost = b.positions.reduce((s, p) => s + p.shares * p.costBasis, 0);
+    const made = PBCore.saleProfits(T, P, rates).reduce((s, x) => s + x.profit, 0), put = out.contributions.reduce((s, c) => s + c.amount, 0);
+    if (Math.abs(atCost + cash(out) - put - made) > atCost * 0.02) off++;
+    if (put > atCost + T.filter(t => t.type === 'sell').reduce((s, t) => s + t.shares * t.costBasis, 0) + 100) dear++;
+  }
+  ok('G13 400 random books: deposits = what was paid, return = realised + unrealised', off === 0 && dear === 0, [off, dear]);
+  const app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8'), views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1');
+  ok('G14 the repair runs when the app opens, once the coins know their currency', /if \(!open\.length\) \{ repairDeposits\(\); return; \}/.test(app) && /\{ ZAR: zar \}\)\);\n\s+repairDeposits\(\);/.test(app));
+  ok('G15 the sheet can show every buy behind the amount', /left\.entries\.slice\(\)\.sort/.test(views));
 }
 
 console.log('D. On screen');

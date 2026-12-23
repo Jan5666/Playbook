@@ -92,6 +92,7 @@ function seedRealistic() {
     'pb.prices.v1': JSON.stringify({ 'US:NVDA': { price: 181.2 } }),
     'pb.nameCache.v1': JSON.stringify({ 'US:NVDA': 'NVIDIA Corporation' }),
     'pb.fxRates.v1': JSON.stringify({ ZAR: 18.1 }),
+    'pb.fxDays.v1': JSON.stringify({ ZAR: { '2026-01-05': 18.1 } }),
     'pb.sectorCache.v1': JSON.stringify({ 'US:NVDA': 'Technology' }),
     'pb.heatmap.lastgood.v1': JSON.stringify({ sp500: { rows: [] } }),
     'pb.rotation.lastgood.v1': JSON.stringify({ sp500: { series: null } }),
@@ -132,7 +133,7 @@ test('gatherBackup excludes every BACKUP_SKIP key', () => {
   for (const skipped of BACKUP_SKIP) {
     assert.ok(!(skipped in keys), `${skipped} is excluded from the envelope`);
   }
-  assert.equal(BACKUP_SKIP.size, 10, 'the skip set still has 10 members (update this test if it changes)');
+  assert.equal(BACKUP_SKIP.size, 11, 'the skip set still has 11 members (update this test if it changes)');
 });
 
 test('gatherBackup ignores keys outside the pb. prefix', () => {

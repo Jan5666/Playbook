@@ -58,3 +58,21 @@ the reports were checked, never the reports together with what was in the app al
     A coin is now sold in the currency it was bought in, like "Buy more".
 
 Tests: `backend/test/records-gap.test.mjs` E and F, `ee-statement.test.mjs` J15-J22.
+
+## Correction, 23 Dec 2026: the log is not proof of what was paid
+
+Rule 16 as first shipped added up the prices in the transaction log. A price typed wrong stays there after the holding is corrected,
+and a buy stays after its holding is deleted, so on Jan's phone it logged over a billion rand of deposits. The tests only had
+books whose log agreed with their holdings.
+
+20. **What outside shares cost** (`outsideBuys`) is the holding's cost plus the cost of the shares sold: what Unrealised and Realised
+    profit go by. If the log agrees within 1% its own amounts are used; if not, that cost is spread over the buys by their shares.
+    A deleted holding with no sale costs nothing. Beside a report's own buys, the log is only ever brought down.
+21. A sale's cost worked out from the log is not known if it is over ten times what the shares sold for.
+22. A buy takes no more sale money than it really cost.
+23. **Repair** (`repairLoggedDeposits`): deposits logged before this lack `atCost`. They are taken out and logged again under rules
+    20-22, once, when the app opens. Typed deposits and the reports' own are not touched.
+24. The check lists every buy behind "Count as deposits", largest first.
+
+So with every buy funded, Overall Return = realised + unrealised profit, whatever the log says. `records-gap.test.mjs` G holds that over random
+books with prices wrong by x100, x0.01, x18, zero, and the total typed as the price.

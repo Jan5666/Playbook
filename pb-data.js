@@ -1607,6 +1607,28 @@
     return null;
   }
 
+  // The live rates, as the share prices are: Yahoo, all currencies in one request. The table above
+  // changes once a day, which left the forex figure standing still all day; it is the fallback,
+  // and the second opinion on a rate more than a tenth away from the one held. `held` = what the app has now.
+  // null = keep that: a day-old rate must not replace one from five minutes ago.
+  const near = (a, b, by) => Object.keys(a).every(c => !(b && b[c] > 0) || Math.abs(a[c] / b[c] - 1) < by);
+  async function fetchLiveRates(held) {
+    const codes = (cfg.displayCurrencies || []).map(c => c.code).filter(c => c !== 'USD');
+    let live = null;
+    for (const host of ['query1', 'query2']) {
+      const text = await fetchViaProxies(`https://${host}.finance.yahoo.com/v7/finance/spark?symbols=${codes.map(c => c + '%3DX').join('%2C')}&range=1d&interval=1d&_b=${Math.floor(Date.now() / 60000)}`, { timeoutMs: 9000, priority: true });
+      try { live = text ? PBCore.parseLiveRates(JSON.parse(text), codes) : null; } catch (_e) { live = null; }
+      if (live) break;
+    }
+    // A currency it left out keeps the rate held; with none held, the daily table has to do.
+    const all = live && { ...(held && held.rates), ...live, USD: 1 };
+    const out = all && codes.every(c => all[c] > 0) ? { base: 'USD', rates: all, fetchedAt: Date.now(), source: 'Yahoo Finance' } : null;
+    if (out && held && near(live, held.rates, 0.1)) return out;
+    if (!out && held && held.source === 'Yahoo Finance' && Date.now() - held.fetchedAt < 864e5) return null;
+    const daily = await fetchFxRates();
+    return out && (!daily || near(live, daily.rates, 0.1)) ? out : daily;
+  }
+
   const PBData = {
     configure,
     fetchViaProxies, looksLikeProxyError, orderedProxies, EDGE_HOSTS, probeEdge,
@@ -1618,7 +1640,7 @@
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
     fetchIndicatorQuote, fetchIndicatorHistory,
     cacheName, cachedName,
-    fetchFxRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, workerStatus,
+    fetchFxRates, fetchLiveRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, workerStatus,
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },

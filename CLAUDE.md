@@ -18,10 +18,10 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (75)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (76)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
-#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement
+#   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
 
 # Browser smoke (spawns local Chrome + HTTP server, mocks Yahoo). THE mount gate:
 node backend/test/verify-refresh-behavior.mjs
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v148`), or installed PWAs serve stale assets offline.
+`playbook-shell-v149`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -717,6 +717,15 @@ Adding a **new runtime file** additionally requires ALL of:
   `RecordsSheet`, with the same rows (`useRecords` + `RecordRows`, pb-views.js). Anything that merges into an existing book goes through it, and is
   tested on a book with old sales in it. `buyKey` on a deposit = logged for a buy no report has. Rules 10-19 of
   `docs/superpowers/specs/2026-12-22-records-add-up-design.md`; `records-gap.test.mjs` E.
+- **Never add up the transaction log's prices.** "Count as deposits" did, and logged over a billion rand on Jan's phone: a mistyped price
+  stays in the log after the holding is corrected, and so does a buy whose holding was deleted. What outside shares cost is
+  `PBCore.outsideBuys` (the holding's cost + the sales' cost, which is what Unrealised and Realised profit go by). `atCost` on a logged
+  deposit = made that way; `repairLoggedDeposits` redoes older ones at startup. Test money code on a log that is WRONG
+  (x100, x0.01, the total as the price, x18, a deleted holding), never only on clean books. `records-gap.test.mjs` G.
+- **Forex gain = `PBCore.forexGain`**: cost at today's rate less cost at the rate on each buy's day, only for shares paid for in another
+  currency than the one shown. The old one measured against the dollar whatever was shown: in rand it left out every US share and
+  showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a
+  day and is only the fallback. Yahoo names the pound `GBP=X` one minute and `USDGBP=X` the next. `forex-gain.test.mjs`.
 - **A coin trade without `currency` may be in rand.** `settleCoinCurrency` tells by the coin's price that day; new ones always store it.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
@@ -747,7 +756,7 @@ reached its floor (38 members)** as of **inc-35**, and inc-36 **verified that fl
 `THESIS_SNAPSHOT` (OverviewView's only reader) with it. That is a tab removal, not a floor correction —
 the other 37 are unchanged and still at their audited floor. **38 again since 2026-12-11**: `useStockSearch`
 (the watchlist's search-any-stock, an impure `DATA`+network reader) joined it — a product
-addition, not a floor correction. The living roadmap a fresh chat should read is
+addition, not a floor correction. **37 since 2026-12-23**: `computeFxSnapshot` became `PBCore.forexGain`. The living roadmap a fresh chat should read is
 **[docs/superpowers/REFACTOR_STATUS.md](docs/superpowers/REFACTOR_STATUS.md)**. `pb-views.js` holds the
 **7** tab views (11 until the New picks / Hedges / Rules / Thesis tabs were removed 2026-09-08) + the
 Heatmap cluster + the growth-chart cluster; `pb-modals.js` holds all 11 modals (incl. the

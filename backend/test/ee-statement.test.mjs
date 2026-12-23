@@ -437,7 +437,7 @@ console.log('J. Dividends and costs');
   ok('J15b ...and what was sold out in a rounded count stays sold out', !pos(later, 'ZET') && !pos(both, 'ZET'), later.positions);
 }
 {
-  const cur = { positions: [{ id: 'q', ticker: 'GMT', market: 'JSE', shares: 5, costBasis: 50 }, { id: 'b', ticker: 'BTC', market: 'CRYPTO', shares: 1, costBasis: 5 }],
+  const cur = { positions: [{ id: 'q', ticker: 'GMT', market: 'JSE', shares: 5, costBasis: 50 }, { id: 'b', ticker: 'BTC', market: 'CRYPTO', shares: 1, costBasis: 900, costCurrency: 'ZAR' }],
     transactions: [{ id: 'x', type: 'buy', ticker: 'GMT', market: 'JSE', shares: 5, price: 50, date: '2024-08-07' }, { id: 'y', type: 'buy', ticker: 'BTC', market: 'CRYPTO', currency: 'ZAR', shares: 1, price: 900, fromSales: 100, date: '2024-08-07' }] };
   const p = plan(read(ALL), { current: cur }), review = c => PBCore.reviewRecords(p, c, { rates, displayCurrency: 'ZAR', spans: p.spans, today: '2025-01-05' });
   const all = review({}), out = review({ drop: ['JSE:GMT'] }).book;
@@ -466,7 +466,7 @@ console.log('I. Wiring');
   const app = text('app.js'), modals = text('pb-modals.js');
   const review = modals.slice(modals.indexOf('function StatementReview('), modals.indexOf('// A price of one unit, in a currency code'));
   ok('I1 a spreadsheet and a CSV are both tried as a statement first', (app.match(/PBImport\.parseEeStatement\(/g) || []).length === 2 && /raw: true/.test(app));
-  ok('I2 the import is worked out again from the live store, read-only in preview', /const importStatements = async[\s\S]{0,400}PBStore\.getCollection/.test(app) && /importStatements: guardPreview\(importStatements\)/.test(app));
+  ok('I2 the import is worked out again from the live store, read-only in preview', /const importStatements = async[\s\S]{0,120}current: readBook\(\)/.test(app) && /const readBook = \(\) => [^\n]*PBStore\.getCollection/.test(app) && /importStatements: guardPreview\(importStatements\)/.test(app));
   ok('I3 several files at once', /ref: fileRef, type: "file", multiple: true/.test(modals));
   ok('I4 "Hide values": every amount and share count goes through M or Q', review.length > 5000 && (review.match(/fmtCcy\(/g) || []).length === 1 && (review.match(/fmtQty\(/g) || []).length === 1 && /M = \(n, ccy\) => h\("span", \{ className: hidden/.test(review) && /Q = n => h\("span", \{ className: hidden/.test(review));
   ok('I7 an account that can\'t be worked out is asked for before the review', /statements\.some\(s => !s\.market\) \? React\.createElement\(StatementAccounts/.test(modals) && /PBImport\.eeForAccount\(s, picked\[i\]\)/.test(modals));

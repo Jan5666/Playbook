@@ -1982,7 +1982,7 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
     React.createElement("span", { key: 'v', className: "growth-key" }, alone ? "Without new deposits" : series.cash > 0.005 ? "Value, with cash from sales" : sharesOnly ? "Value of your shares" : "Value"),
     alone ? React.createElement("span", { key: 'c', className: "growth-key real" }, "What really happened")
       : React.createElement("span", { key: 'c', className: "growth-key in" }, inLabel,
-        far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(rough(points[last].contributed))), cLo > hi ? ' (above this view)' : ' (below this view)'] : null),
+        far ? [' ', React.createElement("span", { key: 'm', className: "mono" + blur }, short(rough(points[last].contributed))), points[last].contributed > hi ? ' (above this view)' : ' (below this view)'] : null),
   ];
   const since = chartDayLabel(points[0].date, true);
   const notes = [
@@ -2146,7 +2146,9 @@ function RecordRows({ records, displayCurrency }) {
     const buys = of('buy'), sells = of('sell'), ccy = t => t.currency || marketCurrency(t.market), all = l => sum(l, t => t.shares * t.price);
     const last = sells.map(t => t.date || '').sort().pop(), bits = [];
     if (r.held > 0) bits.push(h(React.Fragment, null, "You hold ", blur(PBCore.fmtQty(Number(r.held.toFixed(4))))));
-    if (all(buys) > 0) bits.push(h(React.Fragment, null, bits.length ? "bought for " : "Bought for ", M(all(buys), ccy(buys[0]))));
+    // What it really cost, not the log's own prices, which can be typed wrong.
+    if ((r.held > 0 || buys.length) && (r.paid ? r.paid.amount > 0 : all(buys) > 0)) bits.push(h(React.Fragment, null, bits.length ? "bought for " : "Bought for ", r.paid ? M(r.paid.amount, r.paid.currency) : M(all(buys), ccy(buys[0]))));
+    if (!(r.held > 0) && !sells.length) bits.push("not held any more");
     if (sells.length) bits.push(h(React.Fragment, null, bits.length ? "sold for " : "Sold for ", M(all(sells), ccy(sells[0])), last ? (sells.length > 1 ? ", the last on " : " on ") + day(last) : ""));
     if (sells.length && sum(sells, t => t.shares) > sum(buys, t => t.shares) * 1.0001 + 1e-6) bits.push("no buy on record");
     return h(React.Fragment, null, bits.map((b, i) => h(React.Fragment, { key: i }, i ? " \u00b7 " : null, b)),
@@ -2154,6 +2156,7 @@ function RecordRows({ records, displayCurrency }) {
   };
   const flip = (list, k) => list.indexOf(k) < 0 ? [...list, k] : list.filter(x => x !== k);
   const size = r => r.trades.reduce((n, t) => Math.max(n, convertCcy(t.shares * t.price, t.currency || marketCurrency(t.market), 'USD', records.rates) || 0), 0);
+  const inUsd = e => convertCcy(e.amount, e.currency, 'USD', records.rates) || 0;
   const big = l => l.slice().sort((a, b) => size(b) - size(a));
   const keep = r => h(React.Fragment, { key: r.key }, switchRow(choice.drop.indexOf(r.key) < 0, r.ticker + " \u00b7 " + r.market, about(r), () => setChoice({ ...choice, drop: flip(choice.drop, r.key) })));
   const short = new Set(base.missing.entries.map(e => e.key));
@@ -2161,6 +2164,7 @@ function RecordRows({ records, displayCurrency }) {
   const undecided = r => r.market === 'CRYPTO' && r.trades.some(t => !t.currency && t.price > 0);
   const seg = [[true, "Yes, keep them"], [false, "No, take them out"]];
   const left = ready ? review.missing : null;
+  const [listed, setListed] = useState(false);
   return h(React.Fragment, null,
     base.strays.length ? h(React.Fragment, null,
       h("div", { className: "sheet-title" }, "Not in your Easy Equities reports"),
@@ -2179,7 +2183,9 @@ function RecordRows({ records, displayCurrency }) {
       h("div", { className: "sheet-title" }, "Money you put in"),
       h("div", { className: "opt-list ees-list" }, switchRow(choice.fund, h(React.Fragment, null, "Count ", M(left.total), " as deposits"),
         "Every buy needs money behind it. This logs a deposit on the day of each buy that has none." + (left.entries.some(e => !e.buyId) ? " Shares with no buy on record count at what they cost or sold for." : ""),
-        () => setChoice({ ...choice, fund: !choice.fund })))) : null);
+        () => setChoice({ ...choice, fund: !choice.fund })),
+        linkRow(listed ? "Hide the buys" : left.entries.length === 1 ? "See the buy" : "See the " + left.entries.length + " buys", null, null, () => setListed(!listed)),
+        listed ? left.entries.slice().sort((a, b) => inUsd(b) - inUsd(a)).map((e, i) => h("div", { key: i, className: "opt-row" }, optText(e.ticker, day(e.day)), h("span", { className: "opt-value" }, M(e.amount, e.currency)))) : null)) : null);
 }
 // "Check your records", opened from the Dashboard when the money in and the money spent differ.
 function RecordsSheet({ book, ctx, onApply, onBackup, onClose }) {
@@ -2262,8 +2268,28 @@ function CostsSheet({ costs, displayCurrency, fromReports, onClose }) {
     React.createElement("div", { className: "opt-list" }, costs.byMarket.map(m => row(m.market, MARKET_LABELS[m.market] || m.market,
       m.traded > 0 ? React.createElement(React.Fragment, null, "Buying and selling cost ", (m.onTrades / m.traded * 100).toFixed(2), "% of ", M(m.traded, m.currency), " traded") : null, M(m.total), share(m.total)))));
 }
+// Forex gain or loss on what is held, or null until the rate of every buy day is in. Those rates
+// don't change any more, so they are kept on the phone and only a new day is asked for.
+function useForexGain({ positions, transactions, displayCurrency, rates }) {
+  const { usePersistedState } = window.PBApp;
+  const [kept, setKept] = usePersistedState('pb.fxDays.v1', {});
+  const today = PBCore.localDateKey(), dayRates = kept[displayCurrency];
+  const { gain, days } = useMemo(() => PBCore.forexGain({ positions, transactions, rates, displayCurrency, dayRates, today }),
+    [positions, transactions, rates, displayCurrency, dayRates, today]);
+  const lacking = days.join();
+  useEffect(() => {
+    if (!lacking) return undefined;
+    let live = true;
+    const from = PBCore.localDateKey(Date.parse(days[0] + 'T12:00:00') - 10 * 864e5);
+    PBData.fetchDailyRates(displayCurrency, from).then(bars => {
+      if (live && bars) setKept(prev => ({ ...prev, [displayCurrency]: { ...prev[displayCurrency], ...PBCore.ratesOnDays(bars, days) } }));
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [lacking, displayCurrency]);
+  return gain;
+}
 function DashboardView(_ref6) {
-  const { Icon, fmt, fmtCcy, fmtCcySigned, computeFxSnapshot, fmtNum } = window.PBApp;
+  const { Icon, fmt, fmtCcy, fmtCcySigned, fmtNum } = window.PBApp;
   const ContributionModal = PBModals.ContributionModal;
   const ContributionImportModal = PBModals.ContributionImportModal;
   let {
@@ -2450,6 +2476,7 @@ function DashboardView(_ref6) {
   // Under 2% of the money is not worth a word, as in recordGap.
   const unexplained = outside && outside.missing.total > (totalValue + salesInfo.cash) * 0.02 ? outside.missing.total : 0;
   const broken = totalContribDisplay > 0 && ((!!gap && gap.level === 'bad') || unexplained > (totalValue + salesInfo.cash) * 0.1);
+  const fxGain = useForexGain({ positions, transactions, displayCurrency, rates });
   const [showRecords, setShowRecords] = useState(false);
   const tracked = totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0);
   const recordsRef = useRef(null);
@@ -2486,11 +2513,8 @@ function DashboardView(_ref6) {
           "Unrealised ", totalPnlPct >= 0 ? '+' : '', totalPnlPct.toFixed(2), "% \xB7 ",
           fmtCcySigned(totalPnl, displayCurrency)),
         (() => {
-          const snap = computeFxSnapshot({ positions, contributions, prices, fxRates, displayCurrency });
-          const hasRates = !!fxRates?.rates;
           const overallProfit = overallReturn;
-          const fxGain = snap.fxGainOnCost;
-          const hasFx = hasRates && Math.abs(fxGain) > 0.01;
+          const hasFx = fxGain != null && Math.abs(fxGain) > 0.01;
           const hasContrib = totalContribDisplay > 0;
           return (hasFx || hasContrib) ? React.createElement("div", {
             className: "portfolio-summary-row" + (valueHidden ? " val-blur" : "")

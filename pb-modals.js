@@ -1134,7 +1134,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                         tabOrder, hiddenTabs,
                         pushStatus, onConnectPush, onTestPush, onDisconnectPush,
                         onConnectPriceServer, onDisconnectPriceServer, onClose }) {
-  const { Icon, fmt, fmtCcy, useBodyScrollLock, computeFxSnapshot, formatCode, normalizeCode, positionDisplayName, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE } = window.PBApp;
+  const { Icon, fmt, fmtCcy, useBodyScrollLock, formatCode, normalizeCode, positionDisplayName, DEFAULT_TAB_ORDER, MARKET_LABELS, TAB_ALWAYS_VISIBLE } = window.PBApp;
   const prices = PBStore.usePricesMap();
   // Settings edited here are read/written directly on the store (no prop-drilling).
   const displayCurrency = PBStore.useSetting('displayCurrency');
@@ -1221,10 +1221,6 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
       setTimeout(() => setDiagCopied(false), 2000);
     } catch (_e) { setDiagCopied(false); }
   };
-  const snap = useMemo(
-    () => computeFxSnapshot({ positions, contributions, prices, fxRates, displayCurrency }),
-    [positions, contributions, prices, fxRates, displayCurrency]
-  );
   const refresh = async () => {
     setRefreshing(true);
     try { await onRefreshFx(); } finally { setRefreshing(false); }
@@ -1405,9 +1401,9 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
           ),
           React.createElement("div", { className: "settings-info-box" },
             React.createElement("div", { className: "settings-info-title" },
-              React.createElement(Icon, { name: "globe", size: 12 }), " How FX gain/loss is calculated"),
+              React.createElement(Icon, { name: "globe", size: 12 }), " How forex gain and loss is worked out"),
             React.createElement("div", { className: "settings-info-body" },
-              "When you add a position, the live exchange rate is stored. Price P/L tracks native-currency changes. FX impact shows how much your ", displayCurrency, " value has shifted purely from currency moves.")
+              "What you paid for shares in another currency, at today\u2019s rate, less the same at the rate on the days you bought them. Shares you paid for in ", displayCurrency, " have none. The rate updates every few minutes.")
           )
         ),
         activeSection === 'preview' && React.createElement("div", { className: "settings-section" },
