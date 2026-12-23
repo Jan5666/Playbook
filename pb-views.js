@@ -2990,25 +2990,21 @@ function HoldingsListHead(_refHLH) {
     React.createElement("span", { className: "hlh-more" }));
 }
 // ─── Instrument logo ─────────────────────────────────────────────────────────
-// The mark shown beside a holding/watchlist name. Pure in (ticker, market) —
+// The mark shown beside a holding/watchlist name. Pure in (ticker, market, name) —
 // no state, no effects — so HoldingRow's React.memo still skips unchanged rows.
 //
-// Four states, decided at build time by tools/build-logos.mjs and baked into
-// PBContent.LOGO_MANIFEST:
-//   b (bleed)       — opaque, bright art that IS the tile; fills it edge to edge
-//   k (needsBacking)— dark or sparse art; gets the white tile behind it
-//   neither         — bright transparent art; floats on the surface, no tile
-//   no entry        — monogram, deterministic hue per ticker
-// The white tile is what makes the set coherent: the sources return three
-// incompatible kinds of art (see the logo spec, §1 Claim C).
+// PBContent.logoFor answers with one of three things: a tile from the pack, a
+// brand colour for a monogram, or nothing (a monogram in a colour made from the
+// ticker). Pass `name` wherever there is one: it is how a fund that is in no list
+// (a unit trust, an ETF listed last week) still gets its fund house's mark.
 function logoHue(s) {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
   return h;
 }
 function LogoMark(_refLM) {
-  const { ticker, market } = _refLM;
-  const hit = logoFor(ticker, market);
+  const { ticker, market, name } = _refLM;
+  const hit = logoFor(ticker, market, name);
   if (!hit || !hit.f) {
     // Longer codes — fund tickers like STX40, SYGWD, ETF500 — read better on
     // three characters than two. (The old rule required a trailing digit, so
@@ -3120,7 +3116,7 @@ const HoldingRow = React.memo(function HoldingRow(_refHR) {
     // LEFT — ticker (main), company name (sub). Avg cost lives on the position
     // detail now, not on the row (Jan, 2026-07-28).
     React.createElement("div", { className: "row-main" },
-      React.createElement(LogoMark, { ticker: p.ticker, market: market }),
+      React.createElement(LogoMark, { ticker: p.ticker, market: market, name: name }),
       React.createElement("div", { className: "hold-txt" },
         React.createElement("div", { className: "hold-id" },
           React.createElement("span", { className: "hold-tkr-main" }, mainLabel),
@@ -3628,7 +3624,7 @@ function WatchlistSearchResults(_refWS) {
       className: "wl-result" + (opts && opts.exact ? " wl-result-exact" : ""),
       onClick: () => open(s)
     },
-      React.createElement(LogoMark, { ticker: s.ticker, market: s.market }),
+      React.createElement(LogoMark, { ticker: s.ticker, market: s.market, name: s.name }),
       React.createElement("span", { className: "wl-result-text" },
         React.createElement("span", { className: "wl-result-tkr" }, s.ticker),
         name ? React.createElement("span", { className: "wl-result-name" }, name) : null),
@@ -4373,7 +4369,7 @@ function WatchlistView(_ref8) {
           },
             React.createElement("div", { className: "pos-head" },
               React.createElement("div", { className: "flex-1 wl-id" },
-                React.createElement(LogoMark, { ticker: w.ticker, market: w.market }),
+                React.createElement(LogoMark, { ticker: w.ticker, market: w.market, name: displayName }),
                 React.createElement("div", { className: "wl-idtxt" },
                 React.createElement("div", { className: "flex items-center gap-2" },
                   React.createElement("span", { className: "tkr" }, w.ticker),
@@ -5858,7 +5854,7 @@ function CalcSaved({ saved, activeId, onLoad, onRemove }) {
       const ccy = s.currency || PBCore.marketCurrency(e.market);
       return React.createElement("div", { key: e.id, className: "calc-saved-row" + (e.id === activeId ? " active" : "") },
         React.createElement("button", { type: "button", className: "calc-saved-main", onClick: () => onLoad(e) },
-          React.createElement(LogoMark, { ticker: e.ticker, market: e.market }),
+          React.createElement(LogoMark, { ticker: e.ticker, market: e.market, name: e.name }),
           React.createElement("span", { className: "calc-saved-text" },
             React.createElement("span", { className: "calc-saved-tkr" }, e.ticker, React.createElement("span", { className: "market-badge" }, e.market)),
             React.createElement("span", { className: "calc-saved-plan" },
@@ -6049,14 +6045,14 @@ function CalculatorView({ onOpenDetail }) {
       stock ? React.createElement("button", { type: "button", className: "calc-input-post calc-cancel", onClick: () => { setPicking(false); setQuery(''); } }, "Cancel") : null),
     query.trim().length > 0 ? React.createElement("div", { className: "wl-results-list calc-results" },
       search.results.map(s => React.createElement("button", { key: s.market + ':' + s.ticker, type: "button", className: "wl-result", onClick: () => pickStock(s) },
-        React.createElement(LogoMark, { ticker: s.ticker, market: s.market }),
+        React.createElement(LogoMark, { ticker: s.ticker, market: s.market, name: s.name }),
         React.createElement("span", { className: "wl-result-text" },
           React.createElement("span", { className: "wl-result-tkr" }, s.ticker),
           s.name ? React.createElement("span", { className: "wl-result-name" }, prettyName(s.name)) : null),
         React.createElement("span", { className: "market-badge" }, s.market),
         React.createElement(Icon, { name: "chevron", size: 14, className: "wl-result-go" }))),
       search.exact ? React.createElement("button", { key: 'exact', type: "button", className: "wl-result wl-result-exact", onClick: () => pickStock(search.exact) },
-        React.createElement(LogoMark, { ticker: search.exact.ticker, market: search.exact.market }),
+        React.createElement(LogoMark, { ticker: search.exact.ticker, market: search.exact.market, name: search.exact.name }),
         React.createElement("span", { className: "wl-result-text" },
           React.createElement("span", { className: "wl-result-tkr" }, search.exact.ticker),
           React.createElement("span", { className: "wl-result-name" }, "Use this exact symbol")),
@@ -6065,7 +6061,7 @@ function CalculatorView({ onOpenDetail }) {
       !search.loading && !search.results.length && !search.exact ? React.createElement("div", { className: "wl-results-note calc-results-note" }, "No shares found. Try the company name or the exact symbol.") : null) : null);
 
   const stockHead = stock ? React.createElement("div", { className: "calc-stock" },
-    React.createElement(LogoMark, { ticker: stock.ticker, market: stock.market }),
+    React.createElement(LogoMark, { ticker: stock.ticker, market: stock.market, name: name }),
     React.createElement("button", { type: "button", className: "calc-stock-text", onClick: () => onOpenDetail && onOpenDetail(stock.ticker, stock.market), title: "Open the stock card" },
       React.createElement("span", { className: "calc-stock-tkr" }, stock.ticker, React.createElement("span", { className: "market-badge" }, stock.market)),
       name ? React.createElement("span", { className: "calc-stock-name" }, prettyName(name)) : null),

@@ -12,90 +12,528 @@
 export const TV_SLUG = {
   "AMS:AALB": "aalberts-n-v", // Aalberts N.V.
   "AMS:ABN": "abn-amro", // ABN AMRO Bank N.V. Depositary receipts
+  "AMS:ACOMO": "amsterdam-commodities", // Acomo N.V.
   "AMS:AD": "ahold-delhaize", // Koninklijke Ahold Delhaize N.V.
   "AMS:ADYEN": "adyen", // Adyen NV
   "AMS:AGN": "aegon", // Aegon Ltd.
+  "AMS:AJAX": "afc-ajax-nv", // AFC Ajax N.V.
   "AMS:AKZA": "akzo-nobel", // Akzo Nobel N.V.
+  "AMS:ALLFG": "allfunds-group-plc", // Allfunds Group plc
+  "AMS:AMG": "amg-advanced-metallurgical-group", // AMG Critical Materials N.V.
+  "AMS:AMUND": "almunda-professional-n-v", // Almunda Professionals N.V.
+  "AMS:APAM": "aperam", // Aperam S.A.
+  "AMS:ARCAD": "arcadis", // Arcadis NV
   "AMS:ASM": "asm-international", // ASM International N.V.
   "AMS:ASML": "asml", // ASML Holding NV
   "AMS:ASRNL": "asr-nederland", // ASR Nederland N.V.
+  "AMS:AVTX": "avantium", // Avantium N.V.
+  "AMS:AXS": "accsys-technologies-plc", // Accsys Technologies PLC
+  "AMS:BAMNB": "koninklijke-bam-groep-n-v", // Koninklijke BAM Groep NV
   "AMS:BESI": "be-semiconductor-industries", // BE Semiconductor Industries N.V.
+  "AMS:BFIT": "basic-fit", // Basic-Fit NV
+  "AMS:BNJ": "banijay-65-gtd-snr-nts-01-03-26-eur100000-regs", // Banijay Group N.V. Class A
+  "AMS:BRNL": "brunel-internat", // Brunel International N.V.
+  "AMS:CCEP": "coca-cola", // Coca-Cola Europacific Partners plc
+  "AMS:COLT": "colt-cz-se", // COLT CZ GROUP SE
+  "AMS:CRBN": "corbion", // Corbion NV
+  "AMS:CSG": "csg-bv", // CSG N.V.
+  "AMS:CTAC": "ctac", // Ctac NV
+  "AMS:CTPNV": "ctp-nv", // CTP N.V.
+  "AMS:CVC": "cvc-capital-partners-plc", // CVC Capital Partners plc
+  "AMS:DSFIR": "dsm-kon", // DSM-Firmenich AG
+  "AMS:EAS2P": "ease2pay-nv", // Ease2pay N.V.
+  "AMS:ECMPA": "eurocommercial-properties", // Eurocommercial Properties NV
   "AMS:EXO": "exor", // EXOR N.V.
+  "AMS:FAST": "fastned", // Fastned BV Shs Depositary Receipt 1 Shs
+  "AMS:FERGR": "ferrari-group", // Ferrari Group PLC
+  "AMS:FFARM": "forfarmers", // ForFarmers NV
+  "AMS:FLOW": "flow-traders-ltd", // Flow Traders Ltd
+  "AMS:FUR": "fugro", // Fugro NV
+  "AMS:HAL": "hal-trust", // HAL Holding N.V.
+  "AMS:HAVAS": "havas-nv", // Havas NV
   "AMS:HEIA": "heineken", // Heineken NV
+  "AMS:HEIJM": "heijmans", // Koninklijke Heijmans N.V.
+  "AMS:HEIO": "heineken", // Heineken Holding N.V.
+  "AMS:HOLCO": "holland-colours", // Holland Colours NV
   "AMS:IMCD": "imcd", // IMCD N.V.
   "AMS:INGA": "ing", // ING Groep N.V.
+  "AMS:KENDR": "kendrion-n-v", // Kendrion N.V.
   "AMS:KPN": "kpn-kon", // Royal KPN NV
+  "AMS:LIGHT": "signify-nv", // Signify NV
+  "AMS:LKFT": "galapagos", // Lakefront Biotherapeutics
+  "AMS:MICC": "the-magnum-ice-cream-company-nv", // Magnum Ice Cream Co. N.V.
+  "AMS:MORE": "morefield-group-n-v", // Morefield Group N.V.
   "AMS:MT": "arcelormittal", // ArcelorMittal SA
+  "AMS:NEDAP": "nedap", // Nedap N.V
+  "AMS:NEDSE": "mkb-nedsense-n-v", // MKB NedSense N.V.
   "AMS:NN": "nn-group", // NN Group N.V.
+  "AMS:NRP": "nepi-rockcastle-nv", // NEPI Rockcastle N.V.
+  "AMS:NSI": "nsi-nv", // NSI NV
   "AMS:OCI": "oci-n-v", // OCI NV [no longer listed]
+  "AMS:PHARM": "pharming-group", // Pharming Group NV
   "AMS:PHIA": "philips", // Koninklijke Philips N.V.
   "AMS:PNL": "postnl", // PostNL NV
   "AMS:PRX": "prosus", // Prosus N.V. Class N
   "AMS:RAND": "randstad", // Randstad NV
+  "AMS:REINA": "reinetin", // Reinet Investments S.C.A.
   "AMS:REN": "relx", // RELX PLC
+  "AMS:SBMO": "sbm-offshore", // SBM Offshore NV
+  "AMS:SHELL": "shell", // Shell Plc
+  "AMS:SIFG": "sif-holding", // Sif Holding N.V.
+  "AMS:SLIGR": "sligro-food-group-n-v", // Sligro Food Group N.V.
+  "AMS:SWICH": "swi-capital-ltd", // SWI Capital Holding Ltd.
+  "AMS:TFG": "tetragon-financial-group", // Tetragon Financial Group Limited
+  "AMS:THEON": "theon-international-plc", // Theon International Plc
+  "AMS:TOM2": "tomtom", // TomTom NV
+  "AMS:TRIO": "triodos-bank-nv-225-frn-lt2-05-02-2032-eur100000-regs", // TRIODOS BANK NV Depositary Receipt
+  "AMS:TWEKA": "tkh-group-n-v", // TKH Group N.V. Cert
   "AMS:UMG": "universal-music-group-n-v", // Universal Music Group N.V.
   "AMS:UNA": "unilever", // Unilever PLC
+  "AMS:VLK": "v-lanschot-kempen", // Van Lanschot Kempen NV cert. of shs
+  "AMS:VPK": "vopak", // Royal Vopak NV
+  "AMS:VVY": "vivoryon-therapeutics-n-v", // Vivoryon Therapeutics N.V.
+  "AMS:WHA": "wereldhave-belgium", // Wereldhave N.V.
   "AMS:WKL": "wolters-kluwer", // Wolters Kluwer N.V.
+  "ASX:29M": "29metals-ltd", // 29Metals Limited
+  "ASX:360": "life360", // Life360, Inc. Shs Chess Depository Interests R
+  "ASX:3DA": "abn-amro", // Amaero Inc. CDI
+  "ASX:4DX": "4dmedical-ltd", // 4DMedical Ltd.
+  "ASX:88E": "88-energy", // 88 Energy Limited
+  "ASX:A11": "atlantic-lithium-limited", // Atlantic Lithium Limited.
+  "ASX:A1M": "aic-mines-ltd", // AIC Mines Limited
   "ASX:A2M": "a2-milk", // a2 Milk Company Limited
+  "ASX:A4N": "alpha-hpa-ltd", // Alpha HPA Limited
+  "ASX:AA2": "ariana-resources-ord-gbp0001", // Ariana Resources PLC Shs CHESS DEPOSITARY INTE
+  "ASX:AAC": "australian-agricultural-co-ltd", // Australian Agricultural Company Limited
+  "ASX:AAI": "alcoa", // Alcoa Corporation shs Chess Depository Interes
+  "ASX:ABB": "aussie-broadband", // Aussie Broadband Ltd.
+  "ASX:ABG": "abacus-group", // Abacus Group
+  "ASX:ACF": "acrow-limited", // Acrow Limited
+  "ASX:ACL": "australian-clinical-labs-limited", // Australian Clinical Labs Ltd
+  "ASX:AEE": "aura-energy-ltd", // Aura Energy Ltd
+  "ASX:AEF": "australian-ethical-investment", // Australian Ethical Investment Ltd
+  "ASX:AEL": "amplitude-energy", // Amplitude Energy Limited
+  "ASX:AFG": "australian-finance-group-ltd", // Australian Finance Group Ltd.
+  "ASX:AFP": "aft-pharmaceutical-npv", // AFT Pharmaceuticals Ltd.
+  "ASX:AGI": "ainsworth-game-technology-ltd", // Ainsworth Game Technology Limited
+  "ASX:AGL": "agl-energy", // AGL Energy Limited
+  "ASX:AIA": "auckland", // Auckland International Airport Limited
+  "ASX:AIS": "aeris-resources-ltd", // Aeris Resources Limited
+  "ASX:AIZ": "air-new-zealand", // Air New Zealand Limited
+  "ASX:ALD": "ampol-limited", // Ampol Limited
+  "ASX:ALK": "alkane-resources", // Alkane Resources Ltd
   "ASX:ALL": "aristocrat-leisure", // Aristocrat Leisure Limited
+  "ASX:ALQ": "als-limited", // ALS Ltd.
+  "ASX:ALX": "atlas-arteria", // Atlas Arteria
   "ASX:AMC": "amcor", // Amcor PLC Shs Chess Depository Interests
+  "ASX:AMI": "aurelia-metals-ltd", // Aurelia Metals Limited
+  "ASX:AMP": "amp", // AMP Limited
+  "ASX:ANN": "ansell", // Ansell Limited
   "ASX:ANZ": "australia-and-new-zealand-banking", // ANZ Group Holdings Limited
+  "ASX:AOV": "g-u-d-holdings-limited", // Amotiv Limited
   "ASX:APA": "apa-group", // APA Group
+  "ASX:APE": "eagers-automotive-limited", // Eagers Automotive Limited
   "ASX:APX": "appen", // Appen Ltd.
+  "ASX:APZ": "aspen-limited-australia-stapled-npv", // Aspen Group Limited
+  "ASX:ARB": "arb-corporation-limited", // ARB Corporation Limited
+  "ASX:ARF": "arena-reit", // Arena REIT
+  "ASX:ARU": "arafura-resources-nl", // Arafura Rare Earths Limited
+  "ASX:ASB": "austal-ltd", // Austal Limited
   "ASX:ASX": "asx", // ASX Limited
+  "ASX:ATM": "antam", // PT ANTAM (Persero) Tbk Shs CHESS Units of Fore
+  "ASX:AUB": "aub-group-limited", // AUB Group Limited
+  "ASX:AVH": "avita-medical", // AVITA Medical Inc Shs Chess Depository Interes
+  "ASX:AVR": "anteris-technologies-ltd", // Anteris Technologies Global Corp.
+  "ASX:AX1": "accent-group-ltd", // Accent Group Ltd
+  "ASX:AYA": "artrya-limited", // Artrya Limited
   "ASX:AZJ": "aurizon-holdings-limited", // Aurizon Holdings Ltd.
+  "ASX:BAP": "bapcor-limited", // Bapcor Ltd
+  "ASX:BC8": "black-cat-syndicate-limited", // Black Cat Syndicate Ltd.
+  "ASX:BCI": "bci-minerals-ltd", // BCI Minerals Ltd
+  "ASX:BEN": "bendigo-and-adelaide-bank-limited", // Bendigo & Adelaide Bank Ltd.
+  "ASX:BFG": "bell-financial-limited", // Bell Financial Group Limited
+  "ASX:BFL": "bsp-financial-group-limited", // BSP Financial Group Ltd.
+  "ASX:BGA": "bega-cheese", // Bega Cheese Limited
+  "ASX:BGL": "bellevue-gold", // Bellevue Gold Limited
   "ASX:BHP": "bhp", // BHP Group Ltd
+  "ASX:BJY": "magellan-financial-group-limited", // Barrenjoey Group Limited
+  "ASX:BKY": "berkeley-energia", // Berkeley Energia Limited
+  "ASX:BLX": "beacon-lighting-group-ltd", // Beacon Lighting Group Ltd
+  "ASX:BMN": "bannerman-energy", // Bannerman Energy Ltd
+  "ASX:BNZ": "benz-mining", // Benz Mining Corp. Shs Chess Depository Interes
+  "ASX:BOE": "boss-energy", // Boss Energy Limited
+  "ASX:BOQ": "bank-of-queensland-limited", // Bank of Queensland Limited
+  "ASX:BPT": "beach-energy", // Beach Energy Limited
+  "ASX:BRE": "brazilian-rare-earths-limited", // Brazilian Rare Earths Limited
+  "ASX:BRG": "breville-group", // Breville Group Limited
+  "ASX:BSL": "bluescope-steel-limited", // Bluescope Steel Limited
+  "ASX:BTL": "beetaloo-energy-australia-limited", // Beetaloo Energy Australia Limited
+  "ASX:BTR": "brightstar-resources-limited", // Brightstar Resources Limited
+  "ASX:BVS": "bravura-solutions", // Bravura Solutions Limited
+  "ASX:BWP": "bwp-trust-ordinary-units-fp", // BWP Group
   "ASX:BXB": "brambles-limited", // Brambles Limited
+  "ASX:C79": "chrysos-corporation-ltd", // Chrysos Corp. Ltd.
   "ASX:CAR": "carsales-com-limited", // CAR Group Limited
+  "ASX:CAT": "catapult", // Catapult Sports Ltd.
   "ASX:CBA": "commonwealth-bank", // Commonwealth Bank of Australia
+  "ASX:CBO": "cobram-estate-olives-ltd", // Cobram Estate Olives Ltd.
+  "ASX:CC9": "chariot-ltd", // Chariot Resources Ltd
+  "ASX:CCL": "cuscal-ltd-on", // Cuscal Limited
+  "ASX:CCP": "credit-corp-group", // Credit Corp Group Limited
+  "ASX:CDA": "codan", // Codan Limited
+  "ASX:CDP": "carindale-property-trust", // Carindale Property Trust
+  "ASX:CEN": "contact-energy-npv", // Contact Energy Limited
+  "ASX:CGF": "challenger-limited", // Challenger Limited
+  "ASX:CGS": "cogstate-ltd", // Cogstate Ltd
+  "ASX:CHC": "charter-hall", // Charter Hall Group
+  "ASX:CHN": "chalice-mining", // Chalice Mining Limited
+  "ASX:CIA": "champion-iron", // Champion Iron Ltd.
+  "ASX:CIP": "centuria-capital-group", // Centuria Industrial REIT
+  "ASX:CKF": "collins-foods-limited", // Collins Foods Limited
+  "ASX:CLA": "celsius-resources-ltd", // Celsius Resources Ltd.
+  "ASX:CLW": "charter-hall", // Charter Hall Long WALE REIT
+  "ASX:CMM": "capricorn-metals-ltd", // Capricorn Metals Ltd
+  "ASX:CMW": "cromwell", // Cromwell Property Group
+  "ASX:CNI": "centuria-capital-group", // Centuria Capital Group
+  "ASX:CNU": "chorus-ltd-npv", // Chorus Limited
+  "ASX:COF": "centuria-office-reit", // Centuria Office REIT
+  "ASX:COG": "cog-financial-services-limited", // COG Financial Services Limited
   "ASX:COH": "cochlear", // Cochlear Limited
   "ASX:COL": "coles-group", // Coles Group Ltd.
   "ASX:CPU": "computershare-limited", // Computershare Limited
+  "ASX:CQE": "charter-hall-social-infrastructure-reit", // Charter Hall Social Infrastructure REIT
+  "ASX:CQR": "charter-hall-social-infrastructure-reit", // Charter Hall Retail REIT
+  "ASX:CSC": "capstone-mining", // Capstone Copper Corp. Shs Chess Depository Int
   "ASX:CSL": "csl", // CSL Limited
+  "ASX:CTD": "corporate-travel-management", // Corporate Travel Management Limited
+  "ASX:CU6": "clarity-pharmaceuticals-ltd", // Clarity Pharmaceuticals Ltd.
+  "ASX:CUP": "count-limited", // Count Limited
+  "ASX:CVL": "civmec-limited", // Civmec Limited
+  "ASX:CWP": "cedar-woods-properties", // Cedar Woods Properties Limited
+  "ASX:CWY": "cleanaway", // Cleanaway Waste Management Ltd.
+  "ASX:CXO": "core-lithium", // Core Lithium Ltd
+  "ASX:CYL": "catalyst-metals-ltd", // Catalyst Metals Limited
+  "ASX:DBI": "dalrymple-bay-infrastructure-ltd", // Dalrymple Bay Infrastructure Ltd.
+  "ASX:DDR": "dicker-data", // Dicker Data Limited
+  "ASX:DGT": "digico-infrastructure-reit", // Digico Infrastructure REIT
   "ASX:DMP": "domino-s-pizza-enterprises-limited", // Domino's Pizza Enterprises Limited
+  "ASX:DN1": "dominion-income-trust-1", // Dominion Income Trust 1
+  "ASX:DNL": "incitec-pivot-limited", // Dyno Nobel Limited
+  "ASX:DOW": "downer-edi-limited", // Downer EDI Limited
+  "ASX:DPM": "dundee-precious-metals", // DPM Metals Inc. Chess Depository Interests Rep
+  "ASX:DRO": "droneshield", // DroneShield Limited
+  "ASX:DRR": "deterra-royalties-limited", // Deterra Royalties Ltd
+  "ASX:DTL": "data-3", // Data#3 Limited.
+  "ASX:DTR": "dateline-resources-limited", // Dateline Resources Limited
+  "ASX:DUR": "duratec-ltd", // Duratec Limited
+  "ASX:DVP": "develop-global-ltd", // Develop Global Limited
+  "ASX:DXC": "dexus-industria-reit", // Dexus Convenience Retail REIT
+  "ASX:DXI": "dexus-industria-reit", // Dexus Industria REIT
+  "ASX:DXS": "dexus", // Dexus
+  "ASX:DYL": "deep-yellow", // Deep Yellow Limited
+  "ASX:EBO": "ebos-limited-npv", // EBOS Group Limited
+  "ASX:EDV": "endeavour-group-limited", // Endeavour Group Ltd
+  "ASX:EGH": "eureka-hldgs-ltd", // Eureka Group Holdings Limited
+  "ASX:EHL": "emeco-ltd", // Emeco Holdings Limited
+  "ASX:EIQ": "nuclear-fuels", // EchoIQ Limited
+  "ASX:ELD": "elders-limited", // Elders Limited
+  "ASX:ELS": "elsight-limited", // Elsight Ltd.
+  "ASX:ELV": "sayona-mining-limited", // Elevra Lithium Limited
+  "ASX:EMH": "european-metals-ltd", // European Metals Holdings Ltd
+  "ASX:EMR": "emerald-oil-and-gas-nl", // Emerald Resources NL
+  "ASX:EOL": "energy-one-ltd", // Energy One Limited
+  "ASX:EOS": "electro-optic-systems", // Electro Optic Systems Holdings Limited
+  "ASX:EQR": "eq-resources-limited", // EQ Resources Limited
+  "ASX:EQT": "eqt-limited", // EQT Holdings Ltd.
+  "ASX:EUZ": "europa-metals", // Europa Metals Limited
   "ASX:EVN": "evolution-mining", // Evolution Mining Limited
+  "ASX:EVT": "event-hospitality-and-entertainment-ltd", // EVT Limited
+  "ASX:EWC": "energy-world-ltd", // Energy World Corporation Ltd
+  "ASX:FBU": "fletcher-building-npv", // Fletcher Building Limited
+  "ASX:FCL": "fineos-hldg-plc", // FINEOS Corporation Holdings Plc Shs Chess Depo
+  "ASX:FFM": "auteco-minerals-ltd", // FireFly Metals Ltd
+  "ASX:FLT": "flight-centre-travel-group", // Flight Centre Travel Group Limited
   "ASX:FMG": "fortescue-metals-group", // Fortescue Ltd
+  "ASX:FML": "focus-minerals-limited", // Focus Minerals Ltd
+  "ASX:FPH": "paykel", // Fisher & Paykel Healthcare Corporation Limited
+  "ASX:FPR": "fleetpartners-group-ltd", // FleetPartners Group Limited
+  "ASX:FRS": "forrestania-resources-limited", // Forrestania Resources Limited
+  "ASX:FRW": "freightways-ltd-npv", // Freightways Group Limited
+  "ASX:GDG": "generation-development-limited", // Generation Development Group Limited
+  "ASX:GDI": "gdi-property-group", // GDI Property Group
+  "ASX:GG8": "gorilla-gold-mines-ltd", // Gorilla Gold Mines Ltd
+  "ASX:GGP": "greatland-resources-limited", // Greatland Resources Limited
+  "ASX:GL1": "global-lithium-resources-limited", // Global Lithium Resources Ltd.
+  "ASX:GLF": "gemlife-communities", // Gemlife Communities Group
+  "ASX:GMD": "genesis-minerals-limited", // Genesis Minerals Limited
   "ASX:GMG": "goodman", // Goodman Group
+  "ASX:GNC": "graincorp-limited", // Graincorp Limited Class A
+  "ASX:GNE": "genesis-energy-ltd-npv", // Genesis Energy Limited
+  "ASX:GNG": "gr-engineering-services-limited", // GR Engineering Services Ltd
+  "ASX:GNP": "genusplus-ltd", // GenusPlus Group Ltd.
+  "ASX:GOZ": "growthpoint-prop-ltd", // Growthpoint Properties Australia
   "ASX:GPT": "gpt-stapled-securities-fp", // GPT Group
+  "ASX:GQG": "gqg-partners-inc", // GQG Partners, Inc. Shs Chess Depository Intere
+  "ASX:GRX": "greenx-metals-ltd", // GreenX Metals Limited
+  "ASX:GTK": "gentrack-ltd-npv", // Gentrack Group Ltd
+  "ASX:GWA": "gwa-ltd", // GWA Group Limited
+  "ASX:GYG": "guzman-y-gomez-limited", // Guzman y Gomez Ltd.
+  "ASX:HAV": "havilah-resources-limited", // Havilah Resources Limited
+  "ASX:HCW": "healthco-healthcare-and-wellness", // HealthCo Healthcare & Wellness REIT
+  "ASX:HDN": "homeco-daily-needs", // HomeCo Daily Needs REIT
+  "ASX:HGH": "heartland-hl-npv", // Heartland Group Holdings Ltd.
+  "ASX:HLI": "helia-group-ltd", // Helia Group Limited
+  "ASX:HLS": "healius-limited", // Healius Limited
+  "ASX:HMC": "home-consortium-ltd", // HMC Capital Limited
+  "ASX:HSN": "hansen-technologies-ltd", // Hansen Technologies Limited
+  "ASX:HUB": "hub24-limited", // HUB24 Limited
   "ASX:HVN": "harvey-norman", // Harvey Norman Holdings Ltd
+  "ASX:HZN": "horizon-oil-ltd", // Horizon Oil Limited
   "ASX:IAG": "insurance-australia-group-limited", // Insurance Australia Group Ltd
+  "ASX:IDX": "integral-diagnostics-ltd", // Integral Diagnostics Ltd
+  "ASX:IEL": "idp-education-limited", // IDP Education Ltd.
+  "ASX:IFT": "infratil-ltd-npv", // Infratil Limited
+  "ASX:IGL": "ive-group-ltd", // IVE Group Ltd.
   "ASX:IGO": "igo-limited", // IGO Limited
+  "ASX:ILU": "iluka-resources-limited", // Iluka Resources Limited
+  "ASX:IMD": "imdex-ltd", // Imdex Ltd
+  "ASX:IMR": "imricor-medical-systems", // Imricor Medical Systems, Inc. Shs Chess Deposi
+  "ASX:INA": "ingenia-communities", // Ingenia Communities Group
+  "ASX:ING": "inghams", // Inghams Group Ltd.
+  "ASX:IPG": "ipd-group-ltd", // IPD Group Ltd
+  "ASX:IPH": "iph-limited", // IPH Ltd.
+  "ASX:IPX": "iperionx-limited", // Iperionx Ltd.
+  "ASX:IRE": "iress-limited", // IRESS Limited
   "ASX:JBH": "jb-hi-fi", // JB Hi-Fi Limited
+  "ASX:JDO": "judo-capital-holdings-limited", // Judo Capital Holdings Limited
   "ASX:JHX": "james-hardie", // James Hardie Industries PLC Chess Units of For
+  "ASX:JIN": "jumbo-interactive", // Jumbo Interactive Limited
+  "ASX:JMS": "jupiter-mines-ltd", // Jupiter Mines Limited
+  "ASX:KAR": "karoon-gas-australia-ltd", // Karoon Energy Ltd
+  "ASX:KCN": "kingsgate-consolidated-ltd", // Kingsgate Consolidated Limited
+  "ASX:KGN": "kogan-com", // Kogan.com Ltd.
+  "ASX:KLS": "kelsian-group-ltd", // Kelsian Group Limited
+  "ASX:KOA": "koala-company-limited", // Koala Company Limited
+  "ASX:KP2": "kore-potash", // Kore Potash PLC Shs Chess Deposit Interests Re
+  "ASX:KSC": "k-and-s-limited", // K & S Corporation Limited
+  "ASX:KSL": "kina-securities-limited", // Kina Securities Ltd.
+  "ASX:L1G": "platinum-asia-investments-limited", // L1 Group Limited
+  "ASX:LAM": "laramide-resources-ltd", // Laramide Resources Ltd. Shs Chess Depository I
+  "ASX:LFG": "liberty-financial-group", // Liberty Financial Group Ltd
+  "ASX:LFS": "latitude-group-holdings-limited", // Latitude Group Holdings Ltd.
+  "ASX:LGF": "l1-gold-fund-limited", // L1 Gold Fund Limited
+  "ASX:LIC": "lifestyle-communities-limited", // Lifestyle Communities Ltd
+  "ASX:LIN": "lindian-resources-ltd", // Lindian Resources Limited
+  "ASX:LLC": "lendlease", // Lendlease Group
+  "ASX:LNW": "scientific-games", // Light & Wonder, Inc. Shs Chess Depository Inte
+  "ASX:LOV": "lovisa-holdings-limited", // Lovisa Holdings Ltd.
+  "ASX:LTR": "liontown-resources", // Liontown Limited
   "ASX:LYC": "lynas", // Lynas Rare Earths Limited
+  "ASX:LYL": "lycopodium-limited", // Lycopodium Limited
+  "ASX:MA1": "ma-credit-income-trust", // MA Credit Income Trust
+  "ASX:MAD": "mader-ltd", // Mader Group Ltd
+  "ASX:MAF": "ma-financial-group-ltd", // MA Financial Group Limited
+  "ASX:MAH": "macmahon-ltd", // Macmahon Holdings Limited
+  "ASX:MAQ": "macquarie-technology-group-ltd", // Macquarie Technology Group Limited
+  "ASX:MC2": "marimaca-copper", // Marimaca Copper Corp Chess Depositary Interest
+  "ASX:MCM": "mc-mining", // MC Mining Ltd
+  "ASX:MCY": "mercury", // Mercury NZ Ltd.
+  "ASX:MEI": "meteoric-resorces-nl", // Meteoric Resources Limited
+  "ASX:MEK": "meeka-metals-ltd", // Meeka Metals Limited
+  "ASX:MEZ": "meridian-energy", // Meridian Energy Limited
+  "ASX:MFF": "mff-capital-investments-limited", // MFF Capital Investments Ltd.
   "ASX:MFG": "magellan-financial-group-limited", // Magellan Financial Group Ltd [no longer listed]
+  "ASX:MGH": "maas-group-holdings-ltd", // MAAS Group Holdings Ltd.
   "ASX:MGR": "mirvac", // Mirvac Group
+  "ASX:MGX": "mount-gibson-iron-ltd", // MGX Resources Limited
+  "ASX:MI6": "minerals-260-limited", // Minerals 260 Limited
   "ASX:MIN": "mineral-resources", // Mineral Resources Limited
+  "ASX:MIR": "mirrabooka-investments", // Mirrabooka Investments Ltd
+  "ASX:MLX": "metals-x-ltd", // Metals X Limited
+  "ASX:MM8": "medallion-metals-limited", // Medallion Metal Ltd
+  "ASX:MMI": "metro-mining-limited", // Metro Mining Limited
+  "ASX:MMS": "mcmillan-shakespeare", // Mcmillan Shakespeare Limited
+  "ASX:MND": "monadelphous", // Monadelphous Group Limited
+  "ASX:MP1": "megaport", // Megaport Ltd.
+  "ASX:MPL": "medibank-private-limited", // Medibank Private Ltd.
   "ASX:MQG": "macquarie", // Macquarie Group, Ltd.
+  "ASX:MSB": "mesoblast", // Mesoblast Limited
+  "ASX:MTS": "metcash-limited", // Metcash Limited
+  "ASX:MYR": "myer-holdings", // Myer Holdings Limited
+  "ASX:MYS": "mystate", // Mystate Limited
+  "ASX:MYX": "mayne-pharma", // Mayne Pharma Group Ltd.
   "ASX:NAB": "national-australia-bank", // National Australia Bank Limited
+  "ASX:NAN": "nanosonics", // Nanosonics Limited
+  "ASX:NCK": "nick-scali-ltd", // Nick Scali Limited
+  "ASX:NEC": "nine-entertainment-co-holdings-limited", // Nine Entertainment Co. Holdings Limited
   "ASX:NEM": "newmont", // Newmont Corporation Registered Chess Depositar
+  "ASX:NEU": "neuren-pharmaceuticals-ltd", // Neuren Pharmaceuticals Limited
+  "ASX:NFM": "new-frontier-minerals-limited-npv-di", // New Frontier Minerals Limited
+  "ASX:NGI": "navigator-global-invts-ltd", // Navigator Global Investments Ltd
+  "ASX:NHC": "new-hope-corporation-limited", // New Hope Corporation Limited
+  "ASX:NHF": "nib-holdings-limited", // NIB Holdings Ltd
+  "ASX:NIC": "nickel-mines", // Nickel Industries Limited
+  "ASX:NMG": "new-murchison-gold-limited", // New Murchison Gold Limited
   "ASX:NST": "northern-star-resources", // Northern Star Resources Ltd
+  "ASX:NUF": "nufarm-limited", // Nufarm Limited
+  "ASX:NWH": "nrw-limited", // NRW Holdings Limited
+  "ASX:NWL": "netwealth", // Netwealth Group Ltd.
+  "ASX:NWS": "news-corporation", // News Corporation Shs B Chess Depository Intere
+  "ASX:NWSLV": "news-corporation", // News Corporation Shs A Chess Depository Intere
+  "ASX:NXG": "nexgen-energy", // NexGen Energy Ltd. Shs Chess Depository Intere
+  "ASX:NXL": "nuix-ltd", // Nuix Ltd.
+  "ASX:NXT": "nextdc", // Nextdc Limited
+  "ASX:OBL": "omni-bridgeway-ltd", // Omni Bridgeway Ltd
+  "ASX:OBM": "ora-banda-mining-ltd", // Ora Banda Mining Ltd.
+  "ASX:OCA": "oceania-healthcare-npv", // Oceania Healthcare Ltd.
+  "ASX:OCL": "objective-corporation-ltd", // Objective Corporation Limited
+  "ASX:OMA": "omega-oil-and-gas-limited", // Omega Oil & Gas Limited
+  "ASX:ORA": "orora-limited", // Orora Limited
+  "ASX:ORE": "orezone-gold", // Orezone Gold Corporation CDI
   "ASX:ORG": "origin-energy", // Origin Energy Limited
+  "ASX:ORI": "orica-limited", // Orica Limited
+  "ASX:PDI": "predictive-discovery-ltd", // PDI Gold Limited
+  "ASX:PDN": "paladin", // Paladin Energy Ltd
+  "ASX:PEB": "pacific-edge-ltd-npv", // Pacific Edge Limited
+  "ASX:PFP": "propel-funeral-partners", // Propel Funeral Partners Ltd.
+  "ASX:PLA": "pacific-lime-and-cement-limited", // Pacific Lime and Cement Limited
   "ASX:PLS": "pilbara-minerals", // PLS Group Limited
   "ASX:PME": "pro-medicus", // Pro Medicus, Ltd.
+  "ASX:PMT": "patriot-battery-metals", // PMET Resources Inc. Shs Chess Depository Inter
+  "ASX:PMV": "premier-investments-limited", // Premier Investments Limited
+  "ASX:PNI": "pinnacle-investment-management-group-limited", // Pinnacle Investment Management Group Limited
+  "ASX:PNR": "pantoro-limited", // Pantoro Gold Limited
+  "ASX:PNV": "polynovo", // Polynovo Limited
+  "ASX:PPC": "peet-limited", // Peet Limited
+  "ASX:PPM": "pepper-money-limited", // Pepper Money Ltd
+  "ASX:PPS": "praemium-limited", // Praemium Ltd
+  "ASX:PPT": "perpetual-limited", // Perpetual Limited
+  "ASX:PRN": "perenti-global", // Perenti Limited
+  "ASX:PRU": "perseus-mining", // Perseus Mining Limited
+  "ASX:PWH": "pwr-ltd", // PWR Holdings Ltd.
+  "ASX:PXA": "pexa-group-limited", // PEXA Group Limited
+  "ASX:PYC": "pyc-therapeutics-ltd", // PYC Therapeutics Limited
+  "ASX:QAL": "qualitas-limited", // Qualitas Limited
   "ASX:QAN": "qantas-airways", // Qantas Airways Limited
   "ASX:QBE": "qbe", // QBE Insurance Group Limited
+  "ASX:QRI": "qualitas-real-estate-income-fund", // Qualitas Real Estate Income Fund Units
+  "ASX:RDX": "redox-limited", // Redox Limited
   "ASX:REA": "rea-group", // REA Group Ltd
+  "ASX:REG": "regis-healthcare-limited", // Regis Healthcare Ltd.
+  "ASX:REH": "reece-limited", // Reece Limited
+  "ASX:RFF": "rural-funds-stapled-securities", // Rural Funds Group
+  "ASX:RGN": "region-npv", // Region Group
   "ASX:RHC": "ramsay-health-care-limited", // Ramsay Health Care Limited
+  "ASX:RIC": "ridley-ltd", // Ridley Corporation Limited
   "ASX:RIO": "rio-tinto", // Rio Tinto Limited
+  "ASX:RMC": "resimac-ltd", // Resimac Group Limited
   "ASX:RMD": "resmed", // ResMed Inc. CHESS Depositary Interests on a ra
+  "ASX:RMS": "ramelius-resources", // Ramelius Resources Limited
+  "ASX:RPL": "regal-partners-limited", // Regal Partners Limited
+  "ASX:RRL": "regis-resources", // Regis Resources Limited
+  "ASX:RSG": "resolute-mining", // Resolute Mining Limited
+  "ASX:RXL": "rox-resources-limited", // Rox Resources Ltd
+  "ASX:RYM": "ryman-healthcare", // Ryman Healthcare Ltd.
   "ASX:S32": "south32", // South32 Ltd.
+  "ASX:SBM": "st-barbara", // St. Barbara Ltd.
   "ASX:SCG": "scentre-group", // Scentre Group
+  "ASX:SDF": "steadfast-group-limited", // Steadfast Group Limited
+  "ASX:SDR": "siteminder-limited", // SiteMinder Limited
   "ASX:SEK": "seek-limited", // Seek Limited
+  "ASX:SFR": "sandfire-resources-limited", // Sandfire Resources Ltd
+  "ASX:SGH": "seven-group-holdings-limited", // SGH Limited
+  "ASX:SGLLV": "sunrice-b-ltdvote", // Ricegrowers Ltd. Class B
+  "ASX:SGM": "sims-limited", // Sims Ltd.
   "ASX:SGP": "stockland", // Stockland
+  "ASX:SGQ": "st-george-mining-limited", // St. George Mining Ltd.
+  "ASX:SGR": "the-star-entertainment-group-limited", // Star Entertainment Group Limited
+  "ASX:SHA": "shape-australia-limited", // Shape Australia Corporation Limited
   "ASX:SHL": "sonic-healthcare", // Sonic Healthcare Limited
+  "ASX:SHV": "select-harvests-ltd", // Select Harvests Limited
+  "ASX:SIG": "sigma-healthcare", // Sigma Healthcare Ltd
+  "ASX:SIQ": "smartgroup-ltd", // Smartgroup Corporation Ltd
+  "ASX:SKC": "skycity-ent-gp-npv", // SkyCity Entertainment Group Limited
+  "ASX:SKG": "abacus-storage-king", // Storage King Group
+  "ASX:SKS": "sks-technologies-limited", // SKS Technologies Group Limited
+  "ASX:SKT": "sky-network-televi-npv", // SKY Network Television Ltd
+  "ASX:SLC": "superloop-limited", // Superloop Ltd.
+  "ASX:SLS": "solstice-minerals-limited", // Solstice Minerals Limited
+  "ASX:SLX": "silex-systems-ltd", // Silex Systems Limited
+  "ASX:SMI": "santana-minerals-limited-npv", // Santana Minerals Ltd.
+  "ASX:SMR": "stanmore-res-ltd", // Stanmore Resources Ltd
+  "ASX:SNL": "supply-network-limited", // Supply Network Limited
+  "ASX:SNZ": "summerset-ho-npv", // Summerset Group Holdings Limited
+  "ASX:SOL": "washington-h-soul-pattinson-and-company-limited", // Washington H. Soul Pattinson and Company Limit
+  "ASX:SPD": "southern-palladium-ltd", // Southern Palladium Ltd.
+  "ASX:SPK": "spark-nz", // Spark New Zealand Limited
+  "ASX:SRG": "srg-global-ltd", // SRG Global Limited
+  "ASX:SRL": "sunrise-energy-metals-ltd", // Sunrise Energy Metals Limited
+  "ASX:SRV": "servcorp-limited", // Servcorp Limited
+  "ASX:SSM": "service-stream-limited", // Service Stream Limited
   "ASX:STO": "santos", // Santos Limited
+  "ASX:STX": "strike-energy-ltd", // Strike Energy Limited
+  "ASX:SUL": "super-retail-group-limited", // Super Retail Group Limited
   "ASX:SUN": "suncorp-group-limited", // Suncorp Group Limited
+  "ASX:SVM": "sovereign-metals-ltd", // Sovereign Metals Limited
+  "ASX:SX2": "mawson-gold-ltd", // Southern Cross Gold Consolidated Ltd. Chees De
+  "ASX:SXE": "southern-cross-electrical-engineering-ltd", // Southern Cross Electrical Engineering Limited
+  "ASX:SYL": "symal-limited", // Symal Group Limited
+  "ASX:TAH": "tabcorp-holdings-limited", // Tabcorp Holdings Limited
+  "ASX:TBN": "tamboran-res-ltd", // Tamboran Resources Corporation Chess Depositor
+  "ASX:TCG": "turaco-gold-limited", // Turaco Gold Ltd
   "ASX:TCL": "transurban", // Transurban Group Ltd.
+  "ASX:TEA": "tasmea-limited", // Tasmea Limited
+  "ASX:THL": "tourism-npv", // Tourism Holdings Limited
+  "ASX:THR": "thor-energy-plc", // Thor Energy Plc Shs CHESS Depository Interests
+  "ASX:TLC": "lottery-ltd", // Lottery Corporation Limited
   "ASX:TLS": "telstra", // Telstra Group Limited
+  "ASX:TLX": "telix-pharmaceuticals-limited", // Telix Pharmaceuticals Limited
+  "ASX:TNE": "technology-one-limited", // Technology One Limited
+  "ASX:TPG": "tpg-telecom-limited", // TPG Telecom Limited
+  "ASX:TPW": "temple-and-webster-group", // Temple & Webster Group Ltd
+  "ASX:TRA": "turners-automotive-npv", // Turners Automotive Group Ltd
+  "ASX:TRE": "toubani-res", // Toubani Resources Limited Registered Shs
+  "ASX:TUA": "tuas-limited", // Tuas Ltd.
+  "ASX:TVN": "tivan-ltd", // Tivan Limited
   "ASX:TWE": "treasury-wine-estates", // Treasury Wine Estates Limited
+  "ASX:TWR": "tower-ltd-npv", // Tower Limited
+  "ASX:TYR": "tyro-payments-limited", // Tyro Payments Ltd.
+  "ASX:UNI": "universal-store-limited", // Universal Store Holdings Ltd.
+  "ASX:UOS": "uoa", // United Overseas Australia Ltd
+  "ASX:USL": "unico-silver-limited", // Unico Silver Limited
+  "ASX:VCX": "vicinity-centres", // Vicinity Centres
+  "ASX:VEA": "viva-energy-group-limited", // Viva Energy Group Ltd.
+  "ASX:VGL": "vista-intl-npv-post-consolidation", // Vista Group International Ltd
+  "ASX:VGN": "virgin-money-uk-plc-ord-gbp0-10", // Virgin Australia Holdings Limited
+  "ASX:VMM": "viridis-mining-and-minerals-limited", // Viridis Mining and Minerals Limited
+  "ASX:VNT": "ventia-services-group-limited", // Ventia Services Group Limited
+  "ASX:VSL": "vulcan-steel-limit-npv", // Vulcan Steel Ltd.
+  "ASX:VUL": "vulcan-energy-resources", // Vulcan Energy Resources Ltd.
+  "ASX:VYS": "vysarn-limited", // Vysarn Ltd
+  "ASX:WA1": "wa1-resources-ltd", // WA1 Resources Ltd
+  "ASX:WAF": "west-african-resources", // West African Resources Ltd
   "ASX:WBC": "westpac", // Westpac Banking Corporation
+  "ASX:WBT": "weebit-nano", // Weebit Nano Ltd.
+  "ASX:WC8": "wildcat-resources-limited", // Wildcat Resources Ltd.
   "ASX:WDS": "woodside-petroleum", // Woodside Energy Group Ltd
+  "ASX:WEB": "webjet", // WebBeds Group Limited
   "ASX:WES": "wesfarmers", // Wesfarmers Limited
+  "ASX:WGN": "wagners-company-limited", // Wagners Holding Co. Ltd.
+  "ASX:WGX": "westgold-resources-ltd-registered-shares-on", // Westgold Resources Ltd
   "ASX:WHC": "whitehaven-coal", // Whitehaven Coal Limited
+  "ASX:WHI": "whitefield-cpvm6qu", // Whitefield income limited
+  "ASX:WIA": "wia-gold-limited", // WIA Gold Limited
+  "ASX:WMX": "wam-income-maximiser-limited", // WAM Income Maximiser Limited
+  "ASX:WNX": "wellnex-life-limited", // Wellnex Life Ltd
+  "ASX:WOR": "worley-limited", // Worley Limited
   "ASX:WOW": "woolworths", // Woolworths Group Ltd
+  "ASX:WPR": "waypoint-reit", // Waypoint REIT Ltd.
   "ASX:WTC": "wisetech-global", // Wisetech Global Ltd.
+  "ASX:XRF": "xrf-scientific-limited", // XRF Scientific Limited
   "ASX:XRO": "xero", // Xero Limited
+  "ASX:XYZ": "block", // Block, Inc. Shs Chess Depository Interests Rep
+  "ASX:YAL": "yancoal-australia-limited", // Yancoal Australia Ltd.
+  "ASX:ZIM": "zimplats-holdings-limited", // Zimplats Holdings Limited
   "ASX:ZIP": "zip-co-limited", // Zip Co Ltd.
   "CRYPTO:AAVE": "crypto/XTVCAAVE", // Aave
   "CRYPTO:ADA": "crypto/XTVCADA", // Cardano
@@ -148,6 +586,7 @@ export const TV_SLUG = {
   "CRYPTO:ONDO": "crypto/XTVCONDO", // Ondo
   "CRYPTO:OP": "crypto/XTVCOP", // Optimism
   "CRYPTO:PEPE": "crypto/XTVCPEPE", // Pepe
+  "CRYPTO:POL": "crypto/XTVCPOLYG", // Polygon (prev. MATIC)
   "CRYPTO:PYTH": "crypto/XTVCPYTH", // Pyth Network
   "CRYPTO:QNT": "crypto/XTVCQNT", // Quant
   "CRYPTO:RNDR": "crypto/XTVCRNDR", // Render
@@ -176,46 +615,1543 @@ export const TV_SLUG = {
   "CRYPTO:XRP": "crypto/XTVCXRP", // XRP
   "CRYPTO:XTZ": "crypto/XTVCXTZ", // Tezos
   "CRYPTO:ZEC": "crypto/XTVCZEC", // Zcash
+  "FRA:01P": "medpace-holdings", // Medpace Holdings, Inc.
+  "FRA:02H0": "hexatronic", // Hexatronic Group AB
+  "FRA:02M": "mosaic", // Mosaic Company
+  "FRA:04Q": "nordea-bank-abp", // Nordea Bank Abp
+  "FRA:07G0": "fleetcor-technologies", // Corpay, Inc.
+  "FRA:08D": "mirum-pharmaceuticals", // Mirum Pharmaceuticals, Inc.
+  "FRA:096": "hubspot", // HubSpot, Inc.
+  "FRA:0AK": "aramark", // Aramark
+  "FRA:0B2": "bawag-group-ag", // BAWAG Group AG
+  "FRA:0EF": "e-l-f-beauty", // e.l.f. Beauty, Inc.
+  "FRA:0GS": "guidewire-software", // Guidewire Software, Inc.
+  "FRA:0IK": "raspberry-pi-plc", // Raspberry PI Holdings plc
+  "FRA:0L5": "lamb-weston-hldgs", // Lamb Weston Holdings, Inc.
+  "FRA:0L8": "lantheus", // Lantheus Holdings Inc
+  "FRA:0M5": "bill-com", // BILL Holdings, Inc.
+  "FRA:0ME": "twist-bioscience", // Twist Bioscience Corp.
+  "FRA:0NU": "nutanix", // Nutanix, Inc. Class A
+  "FRA:0OK": "okta", // Okta, Inc. Class A
+  "FRA:0P0": "galaxy-digital", // Galaxy Digital Inc. Class A
+  "FRA:0P7": "paylocity", // Paylocity Holding Corp.
+  "FRA:0P8": "penumbra", // Penumbra, Inc.
+  "FRA:0Q30": "beyond-meat", // Beyond Meat, Inc.
+  "FRA:0QF": "moderna", // Moderna, Inc.
+  "FRA:0QN": "ares-management", // Ares Management Corporation Class A
+  "FRA:0R1": "royal-unibrew-a-s", // Royal Unibrew A/S
+  "FRA:0S0": "siteone-landscape-supply", // SiteOne Landscape Supply, Inc.
+  "FRA:0S1": "onemain", // OneMain Holdings, Inc.
+  "FRA:0SE0": "sezzle", // Sezzle Inc.
+  "FRA:0SU": "digitalocean", // DigitalOcean Holdings, Inc.
+  "FRA:0UB": "ubs-group", // UBS Group AG
+  "FRA:0V6": "vistra-energy", // Vistra Corp.
+  "FRA:0VD": "universal-music-group-n-v", // Universal Music Group N.V.
+  "FRA:0YB0": "ionq", // IonQ, Inc.
+  "FRA:0ZC": "zscaler", // Zscaler, Inc.
+  "FRA:0ZG2": "zillow-group", // Zillow Group, Inc. Class C
+  "FRA:1170": "arista-networks", // Arista Networks Inc
+  "FRA:12DA": "dell", // Dell Technologies, Inc. Class C
+  "FRA:17M": "moelis-and-company", // Moelis & Co. Class A
+  "FRA:19T": "idorsia-n", // Idorsia Ltd.
+  "FRA:19V": "vat-n", // VAT Group AG
+  "FRA:19X": "axsome-therapeutics", // Axsome Therapeutics, Inc.
+  "FRA:1A7": "allison-transmission", // Allison Transmission Holdings, Inc.
+  "FRA:1AE": "argenx", // argenx SE
+  "FRA:1AST": "atlas-energy-solutions", // Asta Energy Solutions AG
+  "FRA:1AW": "argan", // Argan, Inc.
+  "FRA:1B8": "ondas", // Ondas Inc.
+  "FRA:1BF": "phoenix-group-holdings-plc-ord-10p", // Standard Life plc
+  "FRA:1BR1": "unibail-rodamco-westfield", // Unibail-Rodamco-Westfield SE
+  "FRA:1C5": "citizens-financial-group", // Citizens Financial Group, Inc.
+  "FRA:1CG": "crispr-therapeutics-ag", // CRISPR Therapeutics AG
+  "FRA:1F80": "fincantieri", // Fincantieri S.p.A.
+  "FRA:1FA": "sprouts-farmers-markets", // Sprouts Farmers Market, Inc.
+  "FRA:1FC": "facc-ag", // FACC AG
+  "FRA:1FD": "floor-and-decor", // Floor & Decor Holdings, Inc. Class A
+  "FRA:1HTA": "hyatt-hotels", // Hyatt Hotels Corporation Class A
+  "FRA:1INN": "innoscripta-ag", // innoscripta SE
+  "FRA:1KJ": "10x-genomics", // 10x Genomics Inc Class A
+  "FRA:1KT": "keysight-technologies", // Keysight Technologies Inc
+  "FRA:1M0": "hamilton-lane", // Hamilton Lane Incorporated Class A
+  "FRA:1MA": "macom-technology-solutions", // MACOM Technology Solutions Holdings, Inc.
+  "FRA:1MS": "munters-ab", // Munters Group AB
+  "FRA:1MU": "murphy-usa", // Murphy USA, Inc.
+  "FRA:1N8": "adyen", // Adyen NV
+  "FRA:1NBA": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV
+  "FRA:1OQ0": "strive", // Strive, Inc. Class A
+  "FRA:1PM": "primoris-services-corporation", // Primoris Services Corporation
+  "FRA:1QZ": "coinbase", // Coinbase Global, Inc. Class A
+  "FRA:1RV": "rhythm-pharmaceuticals", // Rhythm Pharmaceuticals, Inc.
+  "FRA:1S2": "figma", // Figma, Inc. Class A
+  "FRA:1SI": "snap", // Snap, Inc. Class A
+  "FRA:1SXP": "schott-pharma-ag-and-co-kgaa", // SCHOTT Pharma AG & Co. KGaA
+  "FRA:1T1": "technipfmc", // TechnipFMC plc
+  "FRA:1T4": "torm", // TORM PLC Class A
+  "FRA:1TY": "prosus", // Prosus N.V. Class N
+  "FRA:1U1": "1-1-ag-inh-o-n", // 1&1 AG
+  "FRA:1VT": "viking-therapeutics", // Viking Therapeutics, Inc.
+  "FRA:1WE": "la-francaise-des", // FDJ United
+  "FRA:1WF": "wayfair", // Wayfair, Inc. Class A
+  "FRA:1XJ": "viper-energy", // Viper Energy, Inc.
+  "FRA:1YD": "broadcom", // Broadcom Inc.
+  "FRA:1YE": "energean", // Energean Plc
+  "FRA:1YQA": "sig-combibloc-grp-n", // SIG Group AG
+  "FRA:1ZB": "bloom-energy", // Bloom Energy Corporation Class A
+  "FRA:1ZG": "zegona-communications-plc-ord-1", // Zegona Communications Plc
+  "FRA:22UA": "biontech", // BioNTech SE Sponsored ADR
+  "FRA:22Z": "zealand-pharma-a-s", // Zealand Pharma A/S
+  "FRA:25M": "opendoor", // Opendoor Technologies Inc
+  "FRA:26CA": "immunitybio", // ImmunityBio Inc
+  "FRA:27M": "melrose-industries-plc-ords-160-21p", // Melrose Industries PLC
+  "FRA:27V0": "avantium", // Avantium N.V.
+  "FRA:28K1": "bigbear-ai", // BigBear.ai Holdings, Inc.
+  "FRA:2B4": "bonesupport-ab", // BONESUPPORT HOLDING AB
+  "FRA:2BD": "redwire", // Redwire Corp
+  "FRA:2BH": "hca-healthcare", // HCA Healthcare Inc
+  "FRA:2CL": "bridgebio-pharma", // BridgeBio Pharma, Inc.
+  "FRA:2DG": "sivers-semiconductors-ab", // Sivers Semiconductors AB
+  "FRA:2ED": "solaredge-technologies", // SolarEdge Technologies, Inc.
+  "FRA:2FE": "ferrari", // Ferrari NV
+  "FRA:2G2": "globant", // Globant SA
+  "FRA:2G3": "groupe-gorge", // Exail Technologies SA
+  "FRA:2GB": "2g-energy-ag", // 2G Energy AG
+  "FRA:2H51": "ocugen", // Ocugen Inc
+  "FRA:2HE": "healthequity", // HealthEquity Inc
+  "FRA:2HL": "houlihan-lokey", // Houlihan Lokey, Inc. Class A
+  "FRA:2HP": "hewlett-packard-enterprise", // Hewlett Packard Enterprise Co.
+  "FRA:2HQ0": "tilray", // Tilray Brands, Inc.
+  "FRA:2HRA": "handr-gmbh-and-co-kgaa", // H&R GmbH & Co. KGaA
+  "FRA:2IL": "installed-building-products", // Installed Building Products, Inc.
+  "FRA:2IS": "trane-technologies", // Trane Technologies plc
+  "FRA:2KD": "kinder-morgan", // Kinder Morgan Inc Class P
+  "FRA:2LB": "iovance-biotherapeutics", // Iovance Biotherapeutics Inc
+  "FRA:2LO": "liberty-oilfield-services", // Liberty Energy, Inc. Class A
+  "FRA:2M6": "medtronic", // Medtronic Plc
+  "FRA:2NN": "nn-group", // NN Group N.V.
+  "FRA:2PP": "paypal", // PayPal Holdings, Inc.
+  "FRA:2S3": "apa-corporation", // APA Corporation
+  "FRA:2SI": "stifel-financial", // Stifel Financial Corp
+  "FRA:2U3": "alcon", // Alcon AG
+  "FRA:2U9": "pinterest", // Pinterest, Inc. Class A
+  "FRA:2VO": "valmet", // Valmet Corp
+  "FRA:2WY": "wyndham-hotels", // Wyndham Hotels & Resorts, Inc.
+  "FRA:2X0": "corteva", // Corteva Inc
+  "FRA:2X1": "abivax-sa", // Abivax SA
+  "FRA:2Y7": "fastly-inc", // Fastly, Inc. Class A
+  "FRA:307": "shopify", // Shopify, Inc. Class A
+  "FRA:30G": "fedex", // FedEx Freight Holding Company, Inc.
+  "FRA:33L": "lululemon-athletica", // lululemon athletica inc.
+  "FRA:34U": "ulta-beauty", // Ulta Beauty Inc.
+  "FRA:37C": "cnh", // CNH Industrial NV
+  "FRA:38D": "godaddy", // GoDaddy, Inc. Class A
+  "FRA:38I": "intellia-therapeutics", // Intellia Therapeutics, Inc.
+  "FRA:3920": "aeglea-biotherapeutics", // Spyre Therapeutics, Inc
+  "FRA:3A9": "cipher-mining", // Cipher Digital Inc.
+  "FRA:3E1": "elastic-n-v", // Elastic NV
+  "FRA:3E2": "etsy", // Etsy, Inc.
+  "FRA:3E7": "evergy", // Evergy, Inc.
+  "FRA:3EC": "eaton", // Eaton Corp. Plc
+  "FRA:3HD": "hyperliquid-strategies", // Hyperliquid Strategies, Inc
+  "FRA:3HH": "chewy", // Chewy, Inc. Class A
+  "FRA:3HM": "msci", // MSCI Inc. Class A
+  "FRA:3HS": "sitime", // SiTime Corporation
+  "FRA:3HY": "sirius-xm", // SiriusXM Holdings Inc.
+  "FRA:3LN": "live-nation", // Live Nation Entertainment, Inc.
+  "FRA:3P7": "pandora-a-s", // Pandora A/S
+  "FRA:3PL": "planet-fitness", // Planet Fitness, Inc. Class A
+  "FRA:3QD": "datadog", // Datadog, Inc. Class A
+  "FRA:3RB0": "reckitt", // Reckitt Benckiser Group plc
+  "FRA:3RCA": "ringcentral", // RingCentral, Inc. Class A
+  "FRA:3S9": "sunrun", // Sunrun Inc.
+  "FRA:3SM": "smith-a-o", // A. O. Smith Corporation
+  "FRA:3U6": "ugi", // UGI Corporation
+  "FRA:3UB": "ubiquiti-networks", // Ubiquiti Inc.
+  "FRA:3UX": "cleanspark", // Cleanspark, Inc.
+  "FRA:3V64": "visa", // Visa Inc. Class A
+  "FRA:3VU": "the-carlyle-group", // Carlyle Group Inc
+  "FRA:3YZ": "ctp-nv", // CTP N.V.
+  "FRA:3ZU0": "ast-spacemobile", // AST SpaceMobile, Inc. Class A
+  "FRA:41L": "laboratorios-farmaceuticos", // Laboratorios Farmaceuticos Rovi, S.A.
+  "FRA:42Z": "revolution-medicines", // Revolution Medicines, Inc.
+  "FRA:43D": "darling-ingredients", // Darling Ingredients Inc
+  "FRA:44B": "vistry-group-plc-ord-50p", // Vistry Group PLC
+  "FRA:45C": "crowdstrike", // CrowdStrike Holdings, Inc. Class A
+  "FRA:45E": "natera", // Natera, Inc.
+  "FRA:472": "cellnex-telecom", // Cellnex Telecom S.A.
+  "FRA:47Q": "ovintiv", // Ovintiv Inc
+  "FRA:48CA": "caixabank", // CaixaBank SA
+  "FRA:48D": "atlassian", // Atlassian Corp Class A
+  "FRA:48Z": "howmet-aerospace", // Howmet Aerospace Inc.
+  "FRA:49G": "on-holding", // On Holding AG Class A
+  "FRA:49J": "caris-life-sciences", // Caris Life Sciences, Inc.
+  "FRA:49V": "vertiv-holdings", // Vertiv Holdings Co. Class A
+  "FRA:4A3": "immatics", // Immatics N.V.
+  "FRA:4AB": "abbvie", // AbbVie, Inc.
+  "FRA:4AJ0": "alk-abello-b-a-s", // ALK-abello A/S Class B
+  "FRA:4BE": "bper-banca", // BPER Banca S.p.A.
+  "FRA:4BW": "bwx-technologies", // BWX Technologies, Inc.
+  "FRA:4F1": "fluidra", // Fluidra, S.A.
+  "FRA:4I1": "philip-morris", // Philip Morris International Inc.
+  "FRA:4J2": "jones-lang-lasalle", // Jones Lang LaSalle Incorporated
+  "FRA:4KB": "krystal-biotech", // Krystal Biotech, Inc.
+  "FRA:4LN2": "capricor-therapeutics", // Capricor Therapeutics, Inc.
+  "FRA:4LT1": "northern-oil-and-gas", // Northern Oil and Gas, Inc.
+  "FRA:4MGN": "match-group-inc", // Match Group, Inc.
+  "FRA:4P41": "surgical-science-sweden-ab", // Surgical Science Sweden AB
+  "FRA:4PG": "otis-worldwide", // Otis Worldwide Corporation
+  "FRA:4PN": "carrier-global-corporation", // Carrier Global Corp.
+  "FRA:4R0": "oxford-nanopore-technologies-plc-ord-gbp0-0001", // Oxford Nanopore Technologies Plc
+  "FRA:4S0": "servicenow", // ServiceNow, Inc.
+  "FRA:4SP": "spie", // SPIE SA
+  "FRA:4T0": "tradeweb", // Tradeweb Markets, Inc. Class A
+  "FRA:4VK": "aon", // Aon Plc Class A
+  "FRA:4XY": "api-group", // APi Group Corporation
+  "FRA:526": "mongodb", // MongoDB, Inc. Class A
+  "FRA:541": "adt", // ADT, Inc.
+  "FRA:55H0": "mp-materials", // MP Materials Corp Class A
+  "FRA:56S1": "sartorius", // Sartorius Stedim Biotech SA
+  "FRA:58H": "campari", // Davide Campari-Milano N.V.
+  "FRA:5AP": "palo-alto-networks", // Palo Alto Networks, Inc.
+  "FRA:5B9": "broadridge", // Broadridge Financial Solutions, Inc.
+  "FRA:5CI": "logista", // Logista Integral, S.A.
+  "FRA:5G5": "gopro", // GoPro, Inc. Class A
+  "FRA:5GD": "ingersoll-rand", // Ingersoll Rand Inc.
+  "FRA:5GH": "guardant-health", // Guardant Health, Inc.
+  "FRA:5NR": "nanobiotix", // Nanobiotix SA
+  "FRA:5PT": "procore", // Procore Technologies Inc
+  "FRA:5Q5": "snowflake", // Snowflake, Inc.
+  "FRA:5QZ0": "quantumscape", // QuantumScape Corporation Class A
+  "FRA:5UR": "raytheon", // RTX Corporation
+  "FRA:5VA": "vaxcyte", // Vaxcyte, Inc.
+  "FRA:5ZM": "zoom-video-communications", // Zoom Communications, Inc. Class A
+  "FRA:60A": "allegion-plc", // Allegion Public Limited Company
+  "FRA:639": "spotify-technology", // Spotify Technology SA
+  "FRA:64B": "astera-labs", // Astera Labs, Inc.
+  "FRA:64K": "volex-plc", // Volex plc
+  "FRA:65C": "coface", // Coface SA
+  "FRA:68F": "technip-energies-n-v", // Technip Energies NV
+  "FRA:68S": "solaris-oilfield-infrastructure", // Solaris Energy Infrastructure, Inc. Class A
+  "FRA:68V": "baker-hughes", // Baker Hughes Company Class A
+  "FRA:690D": "haier-smart-home", // Haier Smart Home Co., Ltd. Class D
+  "FRA:6B0": "sofi", // SoFi Technologies Inc
+  "FRA:6D8": "dupont-de-nemours", // DuPont de Nemours, Inc.
+  "FRA:6DA": "advanced-drainage-system", // Advanced Drainage Systems, Inc.
+  "FRA:6E2": "endeavour-mining", // Endeavour Mining PLC
+  "FRA:6EQ": "eqt-ab", // EQT AB
+  "FRA:6F1": "five-below", // Five Below, Inc.
+  "FRA:6GJ": "glaukos-corporation", // Glaukos Corp
+  "FRA:6IV": "inventiva", // Inventiva SA
+  "FRA:6L8": "pulse-biosciences", // Pulse Biosciences, Inc.
+  "FRA:6MK": "merck-and-co", // Merck & Co., Inc.
+  "FRA:6PU": "pure-storage", // Everpure, Inc. Class A
+  "FRA:6Q81": "enovix", // Enovix Corporation
+  "FRA:6R9": "verisure-plc", // Verisure Plc
+  "FRA:6RJ0": "rocket-lab", // Rocket Lab Corporation
+  "FRA:6RL": "stadler-rail-n", // Stadler Rail AG
+  "FRA:6RV": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A
+  "FRA:6V5": "allegro-microsystems", // Allegro MicroSystems, Inc.
+  "FRA:6VO": "reddit", // Reddit, Inc. Class A
+  "FRA:6Z1": "airbnb", // Airbnb, Inc. Class A
+  "FRA:71Y": "toast", // Toast, Inc. Class A
+  "FRA:7710": "sharplink-gaming", // Sharplink, Inc.
+  "FRA:77F": "aurora-innovation", // Aurora Innovation, Inc. Class A
+  "FRA:788": "coupang", // Coupang, Inc. Class A
+  "FRA:78P": "affirm", // Affirm Holdings, Inc. Class A
+  "FRA:7A6": "antero-resources", // Antero Resources Corporation
+  "FRA:7AA": "aperam", // Aperam S.A.
+  "FRA:7B0": "sentinelone", // SentinelOne, Inc. Class A
+  "FRA:7DB": "diamondback", // Diamondback Energy, Inc.
+  "FRA:7DG": "dollar-general", // Dollar General Corporation
+  "FRA:7DY": "dynatrace", // Dynatrace, Inc.
+  "FRA:7DZ": "exxon", // Exxonmobil Holdings Corporation
+  "FRA:7FP": "freshpet", // Freshpet Inc
+  "FRA:7HP": "hp", // HP Inc.
+  "FRA:7J70": "navitas-semiconductor", // Navitas Semiconductor Corporation
+  "FRA:7JA": "butterfly-network", // Butterfly Network, Inc. Class A
+  "FRA:7KY": "robinhood", // Robinhood Markets, Inc. Class A
+  "FRA:7LB": "lotus-bakeries", // Lotus Bakeries NV
+  "FRA:7LI": "lpl-finl", // LPL Financial Holdings Inc.
+  "FRA:7M1": "mips-ab", // Mips AB
+  "FRA:7MP": "m-and-g-plc-ord-5", // M&G Plc
+  "FRA:7MR": "matador-resources-company", // Matador Resources Company
+  "FRA:7PI": "poste-italiane", // Poste Italiane SpA
+  "FRA:7RA": "acadia-healthcare", // Acadia Healthcare Company, Inc.
+  "FRA:7U7": "ovh-groupe", // OVH Groupe S.A.
+  "FRA:7VR": "celcuity", // Celcuity Inc.
+  "FRA:7ZD": "core-scientific", // Core Scientific Inc
+  "FRA:801": "academy-sports-and-outdoors", // Academy Sports and Outdoors, Inc.
+  "FRA:813": "acm-research", // ACM Research, Inc. Class A
+  "FRA:82W": "hims-and-hers-health", // Hims & Hers Health, Inc. Class A
+  "FRA:847": "seagate", // Seagate Technology Holdings PLC
+  "FRA:855": "upstart", // Upstart Holdings, Inc.
+  "FRA:85E": "the-vita-coco-company", // Vita Coco Company, Inc.
+  "FRA:85H1": "planet-labs", // Planet Labs PBC Class A
+  "FRA:87E": "magenta-therapeutics", // Dianthus Therapeutics, Inc.
+  "FRA:87P": "sharonai", // SharonAI Holdings, Inc. Class A
+  "FRA:88E": "smart-global", // Penguin Solutions Incorporation
+  "FRA:88Q": "4basebio-plc-ord-eur1", // 4basebio PLC
+  "FRA:89C": "firefly-aerospace", // Firefly Aerospace, Inc.
+  "FRA:8AC": "amsterdam-commodities", // Acomo N.V.
+  "FRA:8AK": "alkermes", // Alkermes Public Limited Company
+  "FRA:8BJ": "bjs-whsl-club-hldgs", // BJ's Wholesale Club Holdings, Inc.
+  "FRA:8CF": "cloudflare-inc", // Cloudflare Inc Class A
+  "FRA:8EO": "zeta", // Zeta Global Holdings Corp. Class A
+  "FRA:8FR": "victorias-secret", // Victoria's Secret & Company
+  "FRA:8FS": "sofina", // Sofina SA
+  "FRA:8GM": "general-motors", // General Motors Company
+  "FRA:8JO1": "volvo-car", // Volvo Car AB Class B
+  "FRA:8K2": "gitlab", // Gitlab, Inc. Class A
+  "FRA:8T8": "transmedics", // TransMedics Group, Inc.
+  "FRA:8TI": "stellantis", // Stellantis N.V.
+  "FRA:8TQ": "joby-aviation", // Joby Aviation, Inc.
+  "FRA:8TRA": "traton-se-inh-o-n", // TRATON SE
+  "FRA:8ZI": "scandinavian-tobacco-a-s", // Scandinavian Tobacco Group A/S
+  "FRA:8ZQ": "ferrovial", // Ferrovial N.V.
+  "FRA:91A": "armstrong-world-industries", // Armstrong World Industries, Inc.
+  "FRA:91D": "compass", // Compass Inc Class A
+  "FRA:93M1": "mph-health-care-ag", // MPH Health Care AG
+  "FRA:98W": "fluence-energy", // Fluence Energy, Inc. Class A
+  "FRA:99U": "rivian", // Rivian Automotive, Inc. Class A
+  "FRA:9CF": "comfort-systems-usa", // Comfort Systems USA, Inc.
+  "FRA:9FS": "forgent-power-solutions", // Forgent Power Solutions, Inc. Class A
+  "FRA:9MK": "keel-infrastructure", // Keel Infrastructure Corp.
+  "FRA:9MW": "marvell-tech", // Marvell Technology, Inc.
+  "FRA:9PC": "wiit", // WIIT SpA
+  "FRA:9SH": "shake-shack", // Shake Shack, Inc. Class A
+  "FRA:9TG": "gtt-gaztransport", // Gaztransport & Technigaz SA
+  "FRA:9U8": "dave", // Dave, Inc. Class A
+  "FRA:9UV": "uipath", // UiPath, Inc. Class A
+  "FRA:9VY": "oscar-health", // Oscar Health, Inc. Class A
+  "FRA:9WY": "texas-pacific-land-corporation", // Texas Pacific Land Corporation
+  "FRA:A00": "rigetti-computing-redeemable", // Rigetti Computing, Inc.
+  "FRA:A16": "asr-nederland", // ASR Nederland N.V.
+  "FRA:A1C0": "archer-aviation", // Archer Aviation Inc Class A
+  "FRA:A1G": "american-airlines-group", // American Airlines Group Inc.
+  "FRA:A2A": "essential-utilities", // Essential Utilities, Inc.
+  "FRA:A441": "aena", // Aena SME SA
+  "FRA:A4S": "ameriprise-financial", // Ameriprise Financial, Inc.
+  "FRA:A58": "anthem", // Elevance Health, Inc.
+  "FRA:A59": "applied-optoelectronics", // Applied Optoelectronics, Inc.
+  "FRA:A5SA": "aston-martin-lagonda", // Aston Martin Lagonda Global Holdings Plc
+  "FRA:A83": "crescent-energy-company", // Crescent Energy Company Class A
+  "FRA:A8E": "solstice-advanced-materials", // Solstice Advanced Materials, Inc.
+  "FRA:A9L1": "alight", // Alight, Inc. Class A
+  "FRA:AACA": "aalberts-n-v", // Aalberts N.V.
+  "FRA:AAO": "aaon-inc", // AAON, Inc.
+  "FRA:AAQ1": "aap-implantate", // aap Implantate AG
+  "FRA:AB2": "abn-amro", // ABN AMRO Bank N.V. Depositary receipts
+  "FRA:ABEA": "alphabet", // Alphabet Inc. Class A
+  "FRA:ABEC": "alphabet", // Alphabet Inc. Class C
+  "FRA:ABG": "amerisourcebergen", // Cencora, Inc.
+  "FRA:ABJ": "abb", // ABB Ltd.
+  "FRA:ABL": "abbott", // Abbott Laboratories
+  "FRA:ABR0": "barrick-gold", // Barrick Mining Corporation
+  "FRA:ABS2": "porr-ag", // PORR AG
+  "FRA:ACE1": "acerinox", // Acerinox SA
+  "FRA:ACO4": "atlas-copco-ab", // Atlas Copco AB Class A
+  "FRA:ACR": "accor", // Accor SA
+  "FRA:ACT0": "alzchem-ag", // Alzchem Group AG
+  "FRA:ADB": "adobe", // Adobe Inc.
+  "FRA:ADE": "bitcoin-se", // Bitcoin Group SE
+  "FRA:ADG": "amg-advanced-metallurgical-group", // AMG Critical Materials N.V.
+  "FRA:ADI1": "adecco-n", // Adecco Group AG
+  "FRA:ADM": "archer-daniels-midland", // Archer-Daniels-Midland Company
+  "FRA:ADN1": "adesso-ag", // adesso SE
+  "FRA:ADP": "automatic-data-processing", // Automatic Data Processing, Inc.
   "FRA:ADS": "adidas", // adidas AG
+  "FRA:ADV": "adva-optical-networking-se", // Adtran Networks SE
+  "FRA:AEC1": "american-express", // American Express Company
+  "FRA:AEIN": "allgeier-se", // Allgeier SE
+  "FRA:AEP": "american-electric-power", // American Electric Power Company, Inc.
+  "FRA:AEU": "prysmian", // Prysmian S.p.A.
+  "FRA:AEX": "chubb", // Chubb Limited
+  "FRA:AFG": "american-eagle-outfitters", // American Eagle Outfitters, Inc.
+  "FRA:AFL": "aflac", // Aflac Incorporated
+  "FRA:AFR0": "air-france-klm", // Air France-KLM SA
+  "FRA:AFS": "affiliated-managers", // Affiliated Managers Group, Inc.
+  "FRA:AFT": "abercrombie-and-fitch", // Abercrombie & Fitch Co. Class A
+  "FRA:AFW": "align-technology", // Align Technology, Inc.
+  "FRA:AFX": "carl-zeiss-meditec", // Carl Zeiss Meditec AG
+  "FRA:AG1": "auto1-group-se-inh-o-n", // AUTO1 Group SE
+  "FRA:AG8": "agilent-technologies", // Agilent Technologies, Inc.
+  "FRA:AGB2": "agrana-beteiligungs-ag", // AGRANA Beteiligungs-AG
+  "FRA:AGJ": "agco", // AGCO Corporation
+  "FRA:AH91": "amc-entertainment-holdings", // AMC Entertainment Holdings, Inc. Class A
+  "FRA:AHLA": "alibaba", // Alibaba Group Holding Limited Sponsored ADR
+  "FRA:AHOG": "ahold-delhaize", // Koninklijke Ahold Delhaize N.V.
+  "FRA:AHV": "axt", // AXT, Inc.
+  "FRA:AI3A": "amadeus", // Amadeus IT Group SA Class A
+  "FRA:AIL": "liquide", // Air Liquide SA
+  "FRA:AINN": "american-international", // American International Group, Inc.
   "FRA:AIR": "airbus", // Airbus SE
+  "FRA:AIXA": "aixtron", // AIXTRON SE
+  "FRA:AK1": "ametek", // AMETEK, Inc.
+  "FRA:AK3": "akamai", // Akamai Technologies, Inc.
+  "FRA:AKU1": "akzo-nobel", // Akzo Nobel N.V.
+  "FRA:ALD0": "honeywell", // Honeywell International Inc.
+  "FRA:ALI1": "almonty-industries", // Almonty Industries Inc.
+  "FRA:ALS": "allstate", // Allstate Corporation
   "FRA:ALV": "allianz", // Allianz SE
+  "FRA:AMC": "albemarle", // Albemarle Corporation
+  "FRA:AMD": "advanced-micro-devices", // Advanced Micro Devices, Inc.
+  "FRA:AMG": "amgen", // Amgen Inc.
+  "FRA:AMK": "amkor-technology", // Amkor Technology, Inc.
+  "FRA:AMV0": "aumovio-se-sponsored-adr", // Aumovio SE
+  "FRA:AMZ": "amazon", // Amazon.com, Inc.
+  "FRA:ANI": "amundi", // Amundi SA
+  "FRA:ANL": "analog-devices", // Analog Devices, Inc.
+  "FRA:AOF": "atoss-software-ag", // ATOSS Software SE
+  "FRA:AOMD": "alstom", // Alstom SA
+  "FRA:AOO": "aedifica", // Aedifica SA
+  "FRA:AOR": "solaria-energia-y-medio-ambiente", // Solaria Energia y Medio Ambiente, S.A.
+  "FRA:AP2": "applied-materials", // Applied Materials, Inc.
+  "FRA:AP3": "air-products-and-chemicals", // Air Products and Chemicals, Inc.
+  "FRA:AP4N": "riot-blockchain", // Riot Platforms, Inc.
+  "FRA:APC": "apple", // Apple Inc.
+  "FRA:AQ8": "acuity-brands", // Acuity Inc.
+  "FRA:ARRD": "arcelormittal", // ArcelorMittal SA
+  "FRA:AS5": "corebridge-financial-inc", // Corebridge Financial, Inc.
+  "FRA:ASG": "generali-assicurazioni", // Assicurazioni Generali S.p.A.
+  "FRA:ASME": "asml", // ASML Holding NV
+  "FRA:AT1": "aroundtown-eo-01", // Aroundtown SA
+  "FRA:AT4": "applied-industrial-technologies", // Applied Industrial Technologies, Inc.
+  "FRA:ATD": "allegheny-technologies", // ATI Inc
+  "FRA:AUD": "autodesk", // Autodesk, Inc.
+  "FRA:AUS": "at-s-austr-t-systemt", // AT & S Austria Technologie & Systemtechnik Akt
+  "FRA:AV3": "avery-dennison", // Avery Dennison Corporation
+  "FRA:AVG": "avantor", // Avantor, Inc.
+  "FRA:AVS": "asm-international", // ASM International N.V.
+  "FRA:AVX": "advanced-energy-industries", // Advanced Energy Industries, Inc.
+  "FRA:AWC": "american-water-works", // American Water Works Company, Inc.
+  "FRA:AWM": "skyworks-solutions", // Skyworks Solutions, Inc.
+  "FRA:AWN": "advance-auto-parts", // Advance Auto Parts, Inc.
+  "FRA:AXA": "axa", // AXA SA
+  "FRA:AXF1": "construcciones-y-auxiliar-de-ferrocarriles", // Construcciones y Auxiliar de Ferrocarriles, S.
+  "FRA:AXI1": "atos", // Atos Group
+  "FRA:AXNA": "amplifon", // Amplifon SpA
+  "FRA:AYB": "aehr-test-systems", // Aehr Test Systems
+  "FRA:AYJ": "valneva-se", // Valneva SE
+  "FRA:AZ2": "andritz-ag", // ANDRITZ AG
+  "FRA:AZ5": "autozone", // AutoZone, Inc.
+  "FRA:AZU": "ebro-foods", // Ebro Foods SA
+  "FRA:B1F": "builders-firstsource", // Builders FirstSource, Inc.
+  "FRA:B1X": "rbc-bearings", // RBC Bearings Incorporated
+  "FRA:B3K": "ackermans-vhaaren", // Ackermans & van Haaren NV
+  "FRA:B7J1": "srv-yhti-t-oyj-registered-shares-on", // SRV Yhtiot Oyj
+  "FRA:B81": "tpg-partners", // TPG Inc Class A
+  "FRA:B8FK": "biofrontera", // Biofrontera AG
+  "FRA:BAC": "verizon", // Verizon Communications Inc.
+  "FRA:BAKA": "bankinter", // Bankinter SA
   "FRA:BAS": "basf", // BASF SE
   "FRA:BAYN": "bayer", // Bayer AG
+  "FRA:BBK": "truist-financial", // Truist Financial Corporation
+  "FRA:BBN1": "blackstone", // Blackstone Inc.
+  "FRA:BBZA": "bb-biotech", // BB Biotech AG
+  "FRA:BC8": "bechtle-ag-inhaber-aktien-o-n", // Bechtle AG
+  "FRA:BCLN": "barry-callebaut-n", // Barry Callebaut AG
+  "FRA:BCO": "boeing", // Boeing Company
+  "FRA:BCY": "barclays", // Barclays PLC
+  "FRA:BDSB": "banco-de-sabadell", // Banco de Sabadell SA
   "FRA:BEI": "beiersdorf", // Beiersdorf AG
+  "FRA:BEZ": "berentzen-gruppe-ag", // Berentzen-Gruppe AG
+  "FRA:BF5B": "brown-forman", // Brown-Forman Corporation Class B
+  "FRA:BFSA": "befesa-s-a-ord-o-n", // Befesa SA
+  "FRA:BH3": "ptc-therapeutics", // PTC Therapeutics, Inc.
+  "FRA:BHA": "bright-horizons", // Bright Horizons Family Solutions, Inc.
+  "FRA:BIJ": "bijou-brigitte-modi-access", // Bijou Brigitte modische Accessoires AG
+  "FRA:BKD": "bruker", // Bruker Corporation
+  "FRA:BKHT": "brockhaus-technologies-ag", // Brockhaus Technologies AG
+  "FRA:BKJ": "brinker-international", // Brinker International, Inc.
+  "FRA:BMT": "british-american-tobacco", // British American Tobacco p.l.c.
   "FRA:BMW": "bmw", // Bayerische Motoren Werke AG
+  "FRA:BN9": "bank-of-new-york-mellon", // Bank of New York Mellon Corp
+  "FRA:BNN": "brain-biotech-ag", // BRAIN Biotech AG
+  "FRA:BNP": "paribas", // BNP Paribas S.A. Class A
   "FRA:BNR": "brenntag-se-na-o-n", // Brenntag SE
+  "FRA:BO5": "boyd-gaming", // Boyd Gaming Corporation
+  "FRA:BOP": "bollore", // Bollore SE
+  "FRA:BOSS": "hugo-boss", // HUGO BOSS AG
+  "FRA:BOX": "becton-dickinson", // Becton, Dickinson and Company
+  "FRA:BOY": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A.
+  "FRA:BPE5": "bp", // BP PLC
+  "FRA:BPM": "banco-bpm", // Banco BPM SpA
+  "FRA:BQ73": "red-cat", // Red Cat Holdings Inc
+  "FRA:BRM": "bristol-myers-squibb", // Bristol-Myers Squibb Company
+  "FRA:BRYN": "berkshire-hathaway", // Berkshire Hathaway Inc. Class B
+  "FRA:BS81": "bentley-systems", // Bentley Systems, Incorporated Class B
+  "FRA:BSD2": "santander", // Banco Santander, S.A.
+  "FRA:BSI": "be-semiconductor-industries", // BE Semiconductor Industries N.V.
+  "FRA:BSL": "basler-ag", // Basler AG
+  "FRA:BSN": "danone", // Danone SA
+  "FRA:BSP": "bae-systems", // BAE Systems plc
+  "FRA:BST": "bastei-lubbe-ag", // Bastei Luebbe AG
+  "FRA:BSX": "boston-scientific", // Boston Scientific Corporation
+  "FRA:BTQ": "bt-group", // BT Group plc
+  "FRA:BTW": "brown-and-brown", // Brown & Brown, Inc.
+  "FRA:BUI": "burlington", // Burlington Stores, Inc.
+  "FRA:BUY": "best-buy", // Best Buy Co., Inc.
+  "FRA:BV0": "bravida-ab", // Bravida Holding AB
+  "FRA:BV3": "bavarian-nordic-a-s", // Bavarian Nordic A/S
+  "FRA:BVB": "borussia-dortmund", // Borussia Dortmund GmbH & Co. KGaA
+  "FRA:BW3": "babcock-international", // Babcock International Group PLC
+  "FRA:BW9": "sandisk", // Sandisk Corporation
+  "FRA:BWB": "baader-bank-ag", // Baader Bank Aktiengesellschaft
+  "FRA:BWJ": "boliden-ab", // Boliden AB
+  "FRA:BYG": "bouygues", // Bouygues SA
+  "FRA:BYNN": "rubis", // Rubis SCA
+  "FRA:BYW": "baywa-bayerische-warenvermit", // BayWa AG
+  "FRA:BYW6": "baywa-bayerische-warenvermit", // BayWa AG
+  "FRA:BZ4": "te-connectivity", // TE Connectivity plc
+  "FRA:BZ9": "booz-allen", // Booz Allen Hamilton Holding Corporation Class 
+  "FRA:C43": "cosmo-pharm-n", // Cosmo N.V.
+  "FRA:C4F": "cf-industries", // CF Industries Holdings, Inc.
+  "FRA:C5X": "sunbelt-rentals", // Sunbelt Rentals Holdings Inc
+  "FRA:C67": "cboe-global-markets", // Cboe Global Markets Inc
+  "FRA:C6F": "cbrain-a-s", // cBrain A/S
+  "FRA:C7N": "crocs", // Crocs, Inc.
+  "FRA:C9F": "chipotle-mexican-grill", // Chipotle Mexican Grill, Inc.
+  "FRA:C9X0": "consol-energy", // Core Natural Resources, Inc.
+  "FRA:CA8A": "caci-international", // CACI International Inc Class A
+  "FRA:CAO": "conagra-brands", // Conagra Brands, Inc.
+  "FRA:CAR": "carrefour", // Carrefour SA
+  "FRA:CAT1": "caterpillar", // Caterpillar Inc.
+  "FRA:CB1A": "constellation-brands", // Constellation Brands, Inc. Class A
+  "FRA:CBGB": "carlsberg-b-a-s", // Carlsberg AS Class B
+  "FRA:CBHD": "coloplast-b-a-s", // Coloplast A/S Class B
   "FRA:CBK": "commerzbank", // Commerzbank AG
+  "FRA:CCC3": "coca-cola", // Coca-Cola Company
+  "FRA:CCJ": "cincinnati-financial", // Cincinnati Financial Corporation
+  "FRA:CDM1": "coeur-mining", // Coeur Mining, Inc.
+  "FRA:CDS": "cadence-design-systems", // Cadence Design Systems, Inc.
+  "FRA:CDW": "cdw", // CDW Corporation
+  "FRA:CEC": "ceconomy-ag", // CECONOMY AG
+  "FRA:CENB": "centrica", // Centrica plc
+  "FRA:CFJA": "ceres-power-plc", // Ceres Power Holdings plc
+  "FRA:CFX": "capital-one", // Capital One Financial Corp
+  "FRA:CGD": "cnx-resources-corporation", // CNX Resources Corporation
+  "FRA:CGM": "capgemini", // Capgemini SE
+  "FRA:CGN": "cigna", // Cigna Group
+  "FRA:CH1A": "ch-robinson", // C.H. Robinson Worldwide, Inc.
+  "FRA:CH2": "lucid-group", // Lucid Group, Inc.
+  "FRA:CHG": "mediqon-ag", // CHAPTERS Group AG
+  "FRA:CHQ1": "cheniere-energy-partners", // Cheniere Energy, Inc.
+  "FRA:CHR": "churchill-downs", // Churchill Downs Incorporated
+  "FRA:CHV": "chevron", // Chevron Corporation
+  "FRA:CIE1": "ciena", // Ciena Corporation
+  "FRA:CIS": "cisco", // Cisco Systems, Inc.
+  "FRA:CIT": "cintas", // Cintas Corporation
+  "FRA:CLE": "carlisle-cos", // Carlisle Companies Incorporated
+  "FRA:CLH": "cardinal-health", // Cardinal Health, Inc.
+  "FRA:CLRN": "clariant-n", // Clariant AG
+  "FRA:CM9": "commscope", // Vistance Networks, Inc.
+  "FRA:CMAB": "mapfre", // Mapfre SA
+  "FRA:CMC": "jpmorgan-chase", // JPMorgan Chase & Co.
+  "FRA:CNP": "ingredion", // Ingredion Incorporated
+  "FRA:CO6": "copart", // Copart, Inc.
+  "FRA:COK": "cancom-se-o-n", // CANCOM SE
   "FRA:CON": "continental-ag", // Continental AG
+  "FRA:COY": "tapestry", // Tapestry, Inc.
+  "FRA:COZ": "cognizant", // Cognizant Technology Solutions Corporation Cla
+  "FRA:CP60": "cooper-cos", // Cooper Companies, Inc.
+  "FRA:CPA": "colgate-palmolive", // Colgate-Palmolive Company
+  "FRA:CQD": "charter", // Charter Communications, Inc. Class A
+  "FRA:CRIN": "unicredit", // UniCredit S.p.A.
+  "FRA:CRU": "cirrus-logic", // Cirrus Logic, Inc.
+  "FRA:CS1": "chesapeake-energy", // Expand Energy Corporation
+  "FRA:CS2": "casey-s-general-stores", // Casey's General Stores, Inc.
+  "FRA:CSA": "accenture", // Accenture Plc Class A
+  "FRA:CSC": "campbell-soup", // Campbell's Company
+  "FRA:CSF": "thales", // Thales SA
+  "FRA:CSG": "cms-energy", // CMS Energy Corporation
+  "FRA:CSH": "cenit-ag", // Cenit AG
+  "FRA:CSUA": "corbion", // Corbion NV
+  "FRA:CTO": "costco-wholesale", // Costco Wholesale Corporation
+  "FRA:CTP2": "comcast", // Comcast Corporation Class A
+  "FRA:CUCA": "avis-budget-group", // Avis Budget Group, Inc.
+  "FRA:CUM": "cummins", // Cummins Inc.
+  "FRA:CV0": "carvana", // Carvana Co. Class A
+  "FRA:CVA": "cleveland-cliffs", // Cleveland-Cliffs Inc
+  "FRA:CVS": "cvs-health", // CVS Health Corporation
+  "FRA:CWC": "cewe-stiftung-and-co-kgaa", // CEWE Stiftung & Co. KGaA
+  "FRA:CWT": "curtiss-wright", // Curtiss-Wright Corporation
+  "FRA:CXM": "chemed", // Chemed Corporation
+  "FRA:CXR": "csx", // CSX Corporation
+  "FRA:CXU": "church-and-dwight", // Church & Dwight Co., Inc.
+  "FRA:CXX": "clorox", // Clorox Company
+  "FRA:D2G": "orsted", // Orsted
+  "FRA:D2MN": "duke-energy", // Duke Energy Corporation
+  "FRA:D6I": "commvault-systems", // Commvault Systems, Inc.
+  "FRA:D8Y": "sandoz-ag", // Sandoz Group Ltd
+  "FRA:DAM": "data-modul-ag", // DATA MODUL AG
+  "FRA:DAP": "danaher", // Danaher Corporation
+  "FRA:DAU0": "dassault-aviation", // Dassault Aviation SA
   "FRA:DB1": "deutsche-boerse-na-o-n", // Deutsche Boerse AG
+  "FRA:DBAN": "deutsche-beteiligungs-ag", // Deutsche Beteiligungs AG
   "FRA:DBK": "deutsche-bank-ag", // Deutsche Bank Aktiengesellschaft
+  "FRA:DBV": "dbv-technologies", // DBV Technologies SA
+  "FRA:DC4": "dexcom", // DexCom, Inc.
+  "FRA:DCO": "deere", // Deere & Company
+  "FRA:DD2": "doordash", // DoorDash, Inc. Class A
+  "FRA:DDN": "darden", // Darden Restaurants, Inc.
+  "FRA:DEQ": "deutsche-euroshop", // Deutsche EuroShop SE
+  "FRA:DEZ": "deutz-ag", // DEUTZ AG
+  "FRA:DFTK": "df-deutsche-forfait-ag", // DF Deutsche Forfait AG
+  "FRA:DG3": "celanese", // Celanese Corporation
+  "FRA:DGY": "dte-energy", // DTE Energy Company
+  "FRA:DHER": "delivery-hero", // Delivery Hero SE
+  "FRA:DHL": "deutsche-post-ag", // DHL AG
+  "FRA:DIO": "dior", // Christian Dior SE
+  "FRA:DJDA": "d-ieteren", // D'Ieteren Group SA/NV
+  "FRA:DKG": "dtkonsum-reit-ag", // Deutsche Konsum Real Estate AG
+  "FRA:DLY": "lyondellbasell", // LyondellBasell Industries NV
+  "FRA:DMP": "dermapharm-hldg-inh-o-n", // Dermapharm Holding SE
+  "FRA:DMRE": "demire-dt-mts-real-estate-ag", // DEMIRE Deutsche Mittelstand Real Estate AG
+  "FRA:DO2": "deckers-outdoor", // Deckers Outdoor Corporation
+  "FRA:DOD": "dominion-energy", // Dominion Energy Inc
+  "FRA:DOQ": "do-co", // DO & CO Aktiengesellschaft
+  "FRA:DOU": "douglas-ag", // Douglas AG
+  "FRA:DOV": "dover", // Dover Corporation
+  "FRA:DP4A": "a-p-moller-maersk", // A.P. Moller - Maersk A/S Class A
+  "FRA:DP4B": "a-p-moller-maersk", // A.P. Moller - Maersk A/S Class B
+  "FRA:DP5": "keurig-dr-pepper", // Keurig Dr Pepper Inc.
+  "FRA:DQW": "ams-osram", // ams-OSRAM AG
+  "FRA:DR0": "deutsche-rohstoff-ag", // Deutsche Rohstoff AG
+  "FRA:DRW3": "draegerwerk-st-a-o-n", // Draegerwerk AG & Co. KGaA Pref
+  "FRA:DRW8": "draegerwerk-st-a-o-n", // Draegerwerk AG & Co. KGaA
+  "FRA:DS3": "docusign", // DocuSign, Inc.
+  "FRA:DS81": "dsv-a-s", // DSV A/S
+  "FRA:DSG": "dicks-sporting-goods", // Dick's Sporting Goods, Inc.
+  "FRA:DSN": "danske-bank-a-s", // Danske Bank A/S
+  "FRA:DSYA": "dassault-systemes", // Dassault Systemes SE
+  "FRA:DT3": "dollar-tree", // Dollar Tree, Inc.
+  "FRA:DTD2": "bands-banksysteme-ag", // B+S Banksysteme Aktiengesellschaft
   "FRA:DTE": "deutsche-telekom", // Deutsche Telekom AG
+  "FRA:DTG": "daimler-truck-hldg-jge-na", // Daimler Truck Holding AG
+  "FRA:DUE": "duerr-ag-o-n", // Durr AG
+  "FRA:DUL": "alnylam-pharmaceuticals", // Alnylam Pharmaceuticals, Inc
+  "FRA:DUT": "moodys", // Moody's Corporation
+  "FRA:DW3": "venture-global", // Venture Global, Inc. Class A
+  "FRA:DWD": "morgan-stanley", // Morgan Stanley
+  "FRA:DWNI": "deutsche-wohnen-se-inh", // Deutsche Wohnen SE
+  "FRA:DWS": "dws-group", // DWS Group GmbH & Co. KGaA
+  "FRA:DYH": "target", // Target Corporation
+  "FRA:DYI": "dycom-industries", // Dycom Industries, Inc.
+  "FRA:E0P": "enphase-energy", // Enphase Energy, Inc.
+  "FRA:E20": "echostar", // EchoStar Corporation Class A
+  "FRA:E3B": "eutelsat-communic", // Eutelsat Communications SA
+  "FRA:E3G1": "evolution", // Evolution AB
+  "FRA:E3M": "epam-sys", // EPAM Systems, Inc.
+  "FRA:E3X1": "expedia", // Expedia Group, Inc.
+  "FRA:E5M": "eagle-materials", // Eagle Materials Inc.
+  "FRA:E5N": "everspin-technologies", // Everspin Technologies, Inc.
+  "FRA:E6Z": "aecom", // AECOM
+  "FRA:E7P": "indivior-pharmaceuticals", // Supernus, Inc.
+  "FRA:E7S": "constellation-energy-cad-hedged-cibc-cdr", // Constellation Energy Corporation
+  "FRA:E7V": "rexel", // Rexel SA
+  "FRA:EAC": "eastman", // Eastman Chemical Company
+  "FRA:EBA": "ebay", // eBay Inc.
+  "FRA:EBK": "enbw-energie-bad-wue-on", // ENBW Energie Baden-Wuerttemberg AG
+  "FRA:EBO": "erste-group-bnk-inh-o-n", // Erste Group Bank AG
+  "FRA:ECJ": "ecolab", // Ecolab Inc.
+  "FRA:EDC": "consolidated-edison", // Consolidated Edison, Inc.
+  "FRA:EF3": "eiffage", // Eiffage SA
+  "FRA:EFX": "equifax", // Equifax Inc.
+  "FRA:EG4": "enagas", // Enagas SA
+  "FRA:EGB": "ensign-group", // Ensign Group, Inc.
+  "FRA:EH8": "esso-thailand-public-company-limited", // North Atlantic Energies
+  "FRA:EIN": "einhell-germany-ag-vorzug", // Einhell Germany AG Pref
+  "FRA:EIX": "edison-international", // Edison International
+  "FRA:EJT1": "easyjet", // easyJet plc
+  "FRA:EKT": "energiekontor-ag", // EnergieKontor AG
+  "FRA:ELAA": "estee-lauder", // Estee Lauder Companies Inc. Class A
+  "FRA:ELB": "elumeo-se", // elumeo SE
+  "FRA:ELG": "elmos-semiconductor-se", // Elmos Semiconductor SE
+  "FRA:ELO1": "eldorado-gold", // Eldorado Gold Corporation
+  "FRA:ELXC": "electrolux-ab-ser-b", // Electrolux AB Class B
+  "FRA:EM4": "emcor", // EMCOR Group, Inc.
+  "FRA:EMR": "emerson", // Emerson Electric Co.
+  "FRA:ENA": "endesa", // Endesa S.A.
+  "FRA:ENI": "eni", // Eni S.p.A.
+  "FRA:ENL": "enel", // Enel SpA
+  "FRA:ENQ": "entegris", // Entegris, Inc.
   "FRA:ENR": "siemens-energy", // Siemens Energy AG
+  "FRA:ENUR": "stora-enso", // Stora Enso Oyj Class R
+  "FRA:ENXB": "euronext", // Euronext NV
+  "FRA:EO5": "eog", // EOG Resources, Inc.
   "FRA:EOAN": "e-on", // E.ON SE
+  "FRA:EQ6": "eqt", // EQT Corporation
+  "FRA:ERCB": "ericsson", // Telefonaktiebolaget LM Ericsson Class B
+  "FRA:ERCG": "ericsson", // Telefonaktiebolaget LM Ericsson Class A
+  "FRA:ESF0": "eurofins-scientific", // Eurofins Scientific SE
+  "FRA:ESL": "essilorluxottica", // EssilorLuxottica SA
+  "FRA:ESWB": "essity-ab-ser-b", // Essity AB Class B
+  "FRA:ET9": "circle-internet-group-inc", // Circle Internet Group, Inc. Class A
+  "FRA:ETY": "entergy", // Entergy Corporation
+  "FRA:EUBG": "eurohold", // Eurohold Bulgaria AD
+  "FRA:EUZ": "eckert-and-ziegler-strahlen-un", // Eckert & Ziegler SE
+  "FRA:EVD": "cts-eventim-kgaa", // CTS Eventim AG & Co. KGaA
+  "FRA:EVK": "evonik-industries-na-o-n", // Evonik Industries AG
+  "FRA:EVN": "evn-ag", // EVN AG
+  "FRA:EVT": "evotec", // Evotec SE
+  "FRA:EWL": "edwards", // Edwards Lifesciences Corporation
+  "FRA:EYX": "exor", // EXOR N.V.
+  "FRA:EZV": "dominos-pizza", // Domino's Pizza, Inc.
+  "FRA:F03": "fortive", // Fortive Corp.
+  "FRA:F1EF": "fidelity", // Fidelity National Financial, Inc. - FNF Group
+  "FRA:F3A": "first-solar", // First Solar, Inc.
+  "FRA:F3C": "sfc-energy-ag-br", // SFC Energy AG
+  "FRA:F3M": "tempus-ai", // Tempus AI, Inc. Class A
+  "FRA:F9Q": "eos-energy-enterprises", // Eos Energy Enterprises, Inc. Class A
+  "FRA:FA1": "factset-research-systems", // FactSet Research Systems Inc.
+  "FRA:FAA": "fabasoft-ag", // Fabasoft AG
+  "FRA:FAS": "fastenal", // Fastenal Company
+  "FRA:FAU": "faurecia", // Forvia SE
+  "FRA:FB2A": "meta-platforms", // Meta Platforms Inc Class A
+  "FRA:FC6A": "first-citizens-bancshares", // First Citizens BancShares, Inc. Class A
+  "FRA:FDX": "fedex", // FedEx Corporation
+  "FRA:FE7": "firstenergy", // FirstEnergy Corp.
+  "FRA:FEV": "fortec-elektronik-ag", // FORTEC Elektronik AG
+  "FRA:FEY": "fuelcell-energy", // FuelCell Energy, Inc.
+  "FRA:FFH": "fifth-third-bancorp", // Fifth Third Bancorp
+  "FRA:FFV": "f5-network", // F5, Inc.
+  "FRA:FG1": "antofagasta", // Antofagasta plc
+  "FRA:FIE": "fielmann-ag-o-n", // Fielmann Group AG
+  "FRA:FIV": "fiserv", // Fiserv, Inc.
+  "FRA:FLH0": "applied-digital", // Applied Digital Corporation
+  "FRA:FLN": "admiral-group", // Admiral Group plc
+  "FRA:FLU": "fluor", // Fluor Corporation
+  "FRA:FMC1": "ford", // Ford Motor Company
+  "FRA:FME": "fresenius-medical-care", // Fresenius Medical Care AG
+  "FRA:FMF": "formfactor", // FormFactor, Inc.
+  "FRA:FMNB": "leonardo", // Leonardo SpA
+  "FRA:FMQ": "fmc", // FMC Corporation
+  "FRA:FMV": "first-majestic-silver", // First Majestic Silver Corp.
+  "FRA:FN2": "fnb-pa", // F.N.B. Corporation
+  "FRA:FNTN": "freenet-ag-na-o-n", // freenet AG
+  "FRA:FO4N": "ageas", // ageas SA/NV
+  "FRA:FO5": "fox-corporation", // Fox Corporation Class A
+  "FRA:FO5B": "fox-corporation", // Fox Corporation Class B
+  "FRA:FO8": "fortinet", // Fortinet, Inc.
+  "FRA:FOO": "salesforce", // Salesforce, Inc.
+  "FRA:FOT": "fortum", // Fortum Oyj
+  "FRA:FP3": "nextera-energy", // NextEra Energy, Inc.
+  "FRA:FPE": "fuchs-petrolub-na-st-o-n", // FUCHS SE
+  "FRA:FPE3": "fuchs-petrolub-na-st-o-n", // FUCHS SE Pref Registered Shs
+  "FRA:FPMB": "freeport-mcmoran", // Freeport-McMoRan, Inc.
+  "FRA:FQT": "frequentis-ag", // Frequentis AG
+  "FRA:FRA": "fraport", // Fraport AG
   "FRA:FRE": "fresenius-medical-care", // Fresenius SE & Co. KGaA
+  "FRA:FRI": "fair-isaac", // Fair Isaac Corporation
+  "FRA:FRYA": "swedbank-ab-ser-a", // Swedbank AB Class A
+  "FRA:FSF": "fastned", // Fastned BV Shs Depositary Receipt 1 Shs
+  "FRA:FT2": "first-horizon", // First Horizon Corporation
+  "FRA:FTE": "orange", // Orange SA
+  "FRA:FTK": "flatexdegiro", // flatexDEGIRO SE
+  "FRA:FWF": "flowers-foods", // Flowers Foods, Inc.
+  "FRA:FWV": "flowserve", // Flowserve Corporation
+  "FRA:FYB": "formycon-ag", // Formycon AG
+  "FRA:G14": "signify-nv", // Signify NV
+  "FRA:G1A": "gea-group-ag", // GEA Group Aktiengesellschaft
+  "FRA:G24": "scout24-se-na-o-n", // Scout24 SE
+  "FRA:G7W": "games-workshop-group-plc-ord-5p", // Games Workshop Group PLC
+  "FRA:G84": "generac", // Generac Holdings Inc.
+  "FRA:GA8": "graco", // Graco Inc.
+  "FRA:GAH": "gallagher", // Arthur J. Gallagher & Co.
+  "FRA:GAN": "naturgy", // Naturgy Energy Group, S.A.
+  "FRA:GAP": "gap", // Gap, Inc.
+  "FRA:GBF": "bilfinger-se", // Bilfinger SE
+  "FRA:GBRA": "geberit-n", // Geberit AG
+  "FRA:GCP": "ge-aerospace", // GE Aerospace
+  "FRA:GDX": "general-dynamics", // General Dynamics Corporation
+  "FRA:GE9": "genmab-a-s", // Genmab A/S
+  "FRA:GEY": "garmin-ltd", // Garmin Ltd.
+  "FRA:GFG": "global-fashion-sa", // Global Fashion Group S.A.
+  "FRA:GFT": "gft-technologies-se", // GFT Technologies SE
+  "FRA:GGRA": "gartner", // Gartner, Inc.
+  "FRA:GIL": "dmg-mori-ag-o-n", // DMG MORI Aktiengesellschaft
+  "FRA:GIN": "givaudan-n", // Givaudan SA
+  "FRA:GIS": "gilead", // Gilead Sciences, Inc.
+  "FRA:GLJ": "grenke", // GRENKE AG
+  "FRA:GLO": "global-payments", // Global Payments Inc.
+  "FRA:GLW": "corning", // Corning Inc
+  "FRA:GM0N": "globus-med", // Globus Medical Inc Class A
+  "FRA:GME": "geratherm-medical-ag", // Geratherm Medical AG
+  "FRA:GMM": "grammer-ag", // Grammer AG
+  "FRA:GNN": "gn-store-nord-a-s", // GN Store Nord A/S
+  "FRA:GOB": "saint-gobain", // Compagnie de Saint-Gobain SA
+  "FRA:GOS": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc.
+  "FRA:GOV": "insulet", // Insulet Corporation
+  "FRA:GRG": "granite-construction", // Granite Construction Incorporated
+  "FRA:GRM": "general-mills", // General Mills, Inc.
+  "FRA:GS2C": "gamestop", // GameStop Corp. Class A
+  "FRA:GS71": "glaxosmithkline", // GSK plc
+  "FRA:GSC1": "gesco-ag", // GESCO AG
+  "FRA:GU81": "aviva", // Aviva plc
+  "FRA:GUI": "diageo", // Diageo plc
+  "FRA:GWW": "grainger", // W.W. Grainger, Inc.
+  "FRA:GXE": "galapagos", // Lakefront Biotherapeutics
+  "FRA:GXI": "gerresheimer-ag", // Gerresheimer AG
+  "FRA:GYC": "grand-city-propert-eo-10", // Grand City Properties SA
+  "FRA:GZF": "engie", // ENGIE S.A.
+  "FRA:H1W": "klarna", // Klarna Group Plc
+  "FRA:H2A": "exceet-sa", // H2APEX Group SCA
+  "FRA:H3M": "hochschild-mining-plc", // Hochschild Mining plc
+  "FRA:H3V": "fermi", // Fermi Inc.
+  "FRA:H6D0": "haleon-plc", // Haleon PLC
+  "FRA:H7B": "coherent", // Coherent Corp.
+  "FRA:HAG": "hensoldt-ag", // HENSOLDT AG
+  "FRA:HAL": "halliburton", // Halliburton Company
+  "FRA:HAW": "hawesko-se", // Hawesko Holding SE
+  "FRA:HBC1": "hsbc", // HSBC Holdings Plc
+  "FRA:HBH": "hornbach-hold", // HORNBACH Holding AG & Co. KGaA
+  "FRA:HC1": "heico", // HEICO Corporation
+  "FRA:HCL": "hecla-mining", // Hecla Mining Company
+  "FRA:HDD": "heidelberger-druckmaschinen", // Heidelberger Druckmaschinen AG
+  "FRA:HDI": "home-depot", // Home Depot, Inc.
+  "FRA:HDP1": "arrowhead-pharmaceuticals", // Arrowhead Pharmaceuticals, Inc.
   "FRA:HEI": "heidelbergcement-i", // Heidelberg Materials AG
+  "FRA:HEN": "henkel", // Henkel AG & Co. KGaA
   "FRA:HEN3": "henkel", // Henkel AG & Co. KGaA Pref
+  "FRA:HFF": "hartford-financial-services-grp", // Hartford Insurance Group, Inc.
   "FRA:HFG": "hellofresh", // HelloFresh SE
+  "FRA:HGUA": "huber-suhner-n", // Huber + Suhner AG
+  "FRA:HI91": "hilton-worldwide", // Hilton Worldwide Holdings Inc.
+  "FRA:HIJ2": "arcadis", // Arcadis NV
+  "FRA:HL80": "hf-sinclair", // HF Sinclair Corporation
+  "FRA:HLAG": "hapag-lloyd-ag", // Hapag-Lloyd AG
+  "FRA:HLBN": "holcim-n", // Holcim Ltd
+  "FRA:HLE": "hella-gmbh", // HELLA GmbH & Co. KGaA
+  "FRA:HMI": "hermes", // Hermes International SCA
+  "FRA:HMSB": "h-and-m", // H&M Hennes & Mauritz AB Class B
+  "FRA:HNK1": "heineken", // Heineken NV
   "FRA:HNR1": "hannover-rueck", // Hannover Rueck SE
+  "FRA:HO2": "dr-horton", // D.R. Horton, Inc.
+  "FRA:HO7": "hormel-foods", // Hormel Foods Corporation
   "FRA:HOT": "hochtief", // HOCHTIEF Aktiengesellschaft
+  "FRA:HOU": "centerpoint-energy", // CenterPoint Energy, Inc.
+  "FRA:HPHA": "heidelberg-pharma-ag", // Heidelberg Pharma AG
+  "FRA:HQ1": "arca-biopharma", // Oruka Therapeutics, Inc.
+  "FRA:HRB": "block-h-and-r", // H&R Block, Inc.
+  "FRA:HRPK": "7c-solarparken-ag", // 7C Solarparken AG
+  "FRA:HRS": "l3-harris", // L3Harris Technologies Inc
+  "FRA:HSOA": "encompass-health", // Encompass Health Corporation
+  "FRA:HSY": "hershey", // Hershey Company
+  "FRA:HT3": "anglogold-ashanti", // Anglogold Ashanti PLC
+  "FRA:HTR": "huntsman", // Huntsman Corporation
+  "FRA:HU3": "huntington-bancshares", // Huntington Bancshares Incorporated
+  "FRA:HUEC": "hubbell", // Hubbell Incorporated
+  "FRA:HUM": "humana", // Humana Inc.
+  "FRA:HXG": "hexagon-ab", // Hexagon AB Class B
+  "FRA:HYQ": "hypoport-se-na-o-n", // Hypoport SE
+  "FRA:I1V": "coreweave", // CoreWeave, Inc. Class A
+  "FRA:I56": "lottomatica", // Lottomatica Group S.P.A.
+  "FRA:IBE1": "iberdrola", // Iberdrola SA
+  "FRA:IBM": "international-bus-mach", // International Business Machines Corporation
+  "FRA:IBU": "ibu-tec-advanced-materials-ag", // IBU-tec advanced materials AG
+  "FRA:IC1H": "intercontinental-hotels", // InterContinental Hotels Group PLC
+  "FRA:IC2": "intercontinental-exchange", // Intercontinental Exchange, Inc.
+  "FRA:ICY": "incyte", // Incyte Corporation
+  "FRA:ID6": "innodata", // Innodata Inc.
+  "FRA:ID7": "idex", // IDEX Corporation
+  "FRA:IDA": "indra-sistemas", // Indra Sistemas, S.A. Class A
+  "FRA:IDP": "biogen", // Biogen Inc.
+  "FRA:IES": "intesa", // Intesa Sanpaolo S.p.A.
   "FRA:IFX": "infineon-technologies", // Infineon Technologies AG
+  "FRA:IHCB": "sbm-offshore", // SBM Offshore NV
+  "FRA:IJ8": "itm-power", // ITM Power PLC
+  "FRA:IJF": "icon", // ICON Plc
+  "FRA:IJU": "intrum-ab", // Intrum AB
+  "FRA:IK1": "draftkings", // DraftKings, Inc. Class A
+  "FRA:ILM1": "medios-ag", // Medios AG
+  "FRA:ILT": "illinois-tool-works", // Illinois Tool Works Inc.
+  "FRA:ILU": "illumina", // Illumina, Inc.
+  "FRA:IM8N": "insmed", // Insmed Incorporated
+  "FRA:INH": "indus-ag", // INDUS Holding AG
+  "FRA:INL": "intel", // Intel Corporation
+  "FRA:INN1": "ing", // ING Groep N.V.
+  "FRA:INP": "international-paper", // International Paper Company
+  "FRA:INR": "international-consolidated-airlines-group", // International Consolidated Airlines Group SA
+  "FRA:INS": "instone-real-estate-ag", // Instone Real Estate Group SE
+  "FRA:INX": "imcd", // IMCD N.V.
+  "FRA:IOB": "ion-beam-applications", // Ion Beam Applications SA
+  "FRA:IOOA": "ip-plc", // IP Group plc
+  "FRA:IOS": "ionos-se", // IONOS Group SE
+  "FRA:ISI": "ionis-pharmaceuticals", // Ionis Pharmaceuticals, Inc.
+  "FRA:ITB": "imperial-brands", // Imperial Brands PLC
+  "FRA:ITH0": "nektar-therapeutics", // Nektar Therapeutics
+  "FRA:ITU": "intuit", // Intuit Inc.
+  "FRA:IUI1": "intuitive-surgical", // Intuitive Surgical, Inc.
+  "FRA:IUR": "kap-ag", // KAP AG
+  "FRA:IV1": "independent-bank-group", // SouthState Bank Corporation
+  "FRA:IVS": "investor-ab", // Investor AB Class A
+  "FRA:IVSD": "investor-ab", // Investor AB Class B
+  "FRA:IVU": "ivu-traffic-technologies-ag", // IVU Traffic Technologies AG
+  "FRA:IX1": "idexx-laboratories", // IDEXX Laboratories, Inc.
+  "FRA:IXD1": "inditex", // Industria de Diseno Textil, S.A.
+  "FRA:IXX": "traffic-systems-se", // init innovation in traffic systems SE
+  "FRA:J4F": "jungfraubahn-hld-n", // Jungfraubahn Holding AG
+  "FRA:J7Z": "jazz-pharmaceuticals", // Jazz Pharmaceuticals Public Limited Company
+  "FRA:J8W": "intuitive-machines", // Intuitive Machines, Inc. Class A
+  "FRA:JB1": "j-b-hunt", // J.B. Hunt Transport Services, Inc.
+  "FRA:JBL": "jabil", // Jabil Inc.
+  "FRA:JBT": "john-bean-technologies-corporation", // JBT Marel Corporation
+  "FRA:JCA": "compagnie-des-alpes", // Compagnie des Alpes SA
+  "FRA:JEN": "jenoptik-ag", // Jenoptik AG
+  "FRA:JHA1": "james-hardie", // James Hardie Industries PLC
+  "FRA:JM2": "smucker", // J.M. Smucker Company
+  "FRA:JMX": "maxlinear", // MaxLinear, Inc.
+  "FRA:JNJ": "johnson-and-johnson", // Johnson & Johnson
+  "FRA:JPX": "aerovironment", // AeroVironment, Inc.
+  "FRA:JST": "jost-werke-ag", // JOST Werke SE
+  "FRA:JYS1": "jyske-bank-a-s", // Jyske Bank A/S
+  "FRA:K34": "konecranes-plc", // Konecranes Oyj
+  "FRA:K7O0": "satellogic", // Satellogic Inc. Class A
+  "FRA:K8B": "technoprobe", // Technoprobe SpA
+  "FRA:KAB0": "dormakaba-n", // dormakaba Holding AG
+  "FRA:KBX": "knorr-bremse-ag-inh-o-n", // Knorr-Bremse AG
+  "FRA:KC4": "kone", // KONE Oyj Class B
+  "FRA:KCH": "kinsale-capital", // Kinsale Capital Group, Inc.
+  "FRA:KDB": "kbc-groep-nv", // KBC Group N.V.
+  "FRA:KEY": "keycorp", // KeyCorp
+  "FRA:KFI1": "kingfisher-plc-ord-15-5-7p", // Kingfisher Plc
+  "FRA:KGX": "kion-group-ag", // KION GROUP AG
+  "FRA:KHNZ": "kraft-heinz", // Kraft Heinz Company
+  "FRA:KIY": "kirby", // Kirby Corporation
+  "FRA:KK3A": "cytokinetics", // Cytokinetics, Incorporated
+  "FRA:KLA": "kla-tencor", // KLA Corporation
+  "FRA:KNIA": "kuehne-nagel", // Kuehne & Nagel International AG
+  "FRA:KOG": "kroger", // Kroger Co.
+  "FRA:KPN": "kpn-kon", // Royal KPN NV
+  "FRA:KPSN": "kinepolis", // Kinepolis Group NV
+  "FRA:KRN": "krones-ag-o-n", // Krones AG
+  "FRA:KSB": "ksb-ag-vorzug", // KSB SE & Co. KGaA
+  "FRA:KSB3": "ksb-ag-vorzug", // KSB SE & Co. KGaA Vorz.Akt. ohne Stimmrecht
+  "FRA:KSC": "kps-ag", // KPS AG
+  "FRA:KSX": "knight-swift", // Knight-Swift Transportation Holdings Inc. Clas
+  "FRA:KTF": "mondelez", // Mondelez International, Inc. Class A
+  "FRA:KTN": "kontron-ag", // Kontron AG
+  "FRA:KWG": "khd-humboldt-wedag-internati", // KHD Humboldt Wedag International AG
+  "FRA:KWS": "kws-saat-kgaa-inh-o-n", // KWS SAAT SE & Co KGaA
+  "FRA:KY6": "interactive-brokers-group", // Interactive Brokers Group, Inc. Class A
+  "FRA:L0T": "ge-healthcare-technologies", // GE Healthcare Technologies Inc.
+  "FRA:L10": "medline", // Medline, Inc. Class A
+  "FRA:LA5": "silicon-laboratories", // Silicon Laboratories Inc.
+  "FRA:LAR0": "lam-research", // Lam Research Corporation
+  "FRA:LCO": "lincoln-national", // Lincoln National Corp
+  "FRA:LCR": "las-vegas-sands", // Las Vegas Sands Corp.
+  "FRA:LDBB": "h-lundbeck-a-s-b", // H. Lundbeck A/S Class A
+  "FRA:LDS": "landstar-systems", // Landstar System, Inc.
+  "FRA:LE0": "lemonade", // Lemonade Inc
   "FRA:LEG": "leg-immobilien-se-na-o-n", // LEG Immobilien SE
+  "FRA:LEI": "leifheit-ag", // Leifheit AG
+  "FRA:LEN": "lenzing-ag", // Lenzing AG
+  "FRA:LGI": "legal-and-general", // Legal & General Group Plc
+  "FRA:LHA": "lufthansa", // Deutsche Lufthansa AG
   "FRA:LIN": "linde", // Linde plc
+  "FRA:LIV": "autoliv", // Autoliv Inc.
+  "FRA:LKQ1": "lkq", // LKQ Corporation
+  "FRA:LLD": "lloyds", // Lloyds Banking Group plc
+  "FRA:LLY": "eli-lilly", // Eli Lilly and Company
+  "FRA:LM0F": "liberty-media", // Liberty Media Corporation Series C
+  "FRA:LN3": "jefferies-financial", // Jefferies Financial Group Inc.
+  "FRA:LNE": "lincoln-electric", // Lincoln Electric Holdings, Inc.
+  "FRA:LNN": "lennar", // Lennar Corporation Class A
+  "FRA:LO3": "lonza-n", // Lonza Group AG
+  "FRA:LOM": "lockheed-martin", // Lockheed Martin Corporation
+  "FRA:LOR": "l-oreal", // L'Oreal S.A.
+  "FRA:LP3": "louisiana-pacific", // Louisiana-Pacific Corporation
+  "FRA:LRC": "legrand", // Legrand SA
+  "FRA:LS4C": "london-stock-exchange", // London Stock Exchange Group plc
+  "FRA:LSPN": "lindt-n", // Chocoladefabriken Lindt & Spruengli AG
+  "FRA:LSX": "ls-telcom-ag", // LS telcom AG
+  "FRA:LT4": "liquidia", // Liquidia Corporation
+  "FRA:LTEC": "logitech-international", // Logitech International S.A.
+  "FRA:LTR": "loews", // Loews Corporation
+  "FRA:LTT": "lattice-semiconductor", // Lattice Semiconductor Corporation
+  "FRA:LU2": "lumentum-hldgs", // Lumentum Holdings, Inc.
+  "FRA:LUS1": "lang-and-schwarz-ag", // Lang & Schwarz AG
+  "FRA:LWE": "lowe-s", // Lowe's Companies, Inc.
+  "FRA:LXI": "lennox-international", // Lennox International Inc.
+  "FRA:LXS": "lanxess-ag", // LANXESS AG
+  "FRA:LY0": "lyft", // Lyft, Inc. Class A
+  "FRA:M12": "m1-kliniken-ag", // M1 Kliniken AG
+  "FRA:M44": "marathon-digital-holdings", // MARA Holdings, Inc.
+  "FRA:M4I": "mastercard", // Mastercard Incorporated Class A
+  "FRA:M4M1": "millicom", // Millicom International Cellular SA
+  "FRA:M5S": "h2-core-ag-npv-br", // H2 Core AG
+  "FRA:M6Q": "metso-outotec-oyj", // Metso Corporation
+  "FRA:MAK": "maternus-kliniken", // MATERNUS-Kliniken AG
+  "FRA:MAQ": "marriott", // Marriott International, Inc. Class A
+  "FRA:MBB": "mbb-se", // MBB SE
   "FRA:MBG": "daimler", // Mercedes-Benz Group AG
+  "FRA:MBY": "middleby", // Middleby Corporation
+  "FRA:MCHA": "michelin", // Cie Generale des Etablissements Michelin SA
+  "FRA:MCK": "mckesson", // McKesson Corporation
+  "FRA:MCP": "microchip-technology", // Microchip Technology Incorporated
+  "FRA:MDO": "mcdonalds", // McDonald's Corporation
+  "FRA:ME9": "mediobanca", // Mediobanca - Banca di Credito Finanziario S.p.
+  "FRA:MED": "mediclin-ag", // MEDICLIN Aktiengesellschaft
+  "FRA:MEQA": "merlin-properties", // MERLIN Properties SOCIMI, S.A.
+  "FRA:MEX": "melexis", // Melexis NV
+  "FRA:MHG": "molina-healthcare", // Molina Healthcare, Inc.
+  "FRA:MHL": "s-and-p-global", // S&P Global, Inc.
+  "FRA:MHT": "manhattan-associates", // Manhattan Associates, Inc.
+  "FRA:MIGA": "strategy-cad-hedged-cibc-cdr", // Strategy Inc Class A
+  "FRA:MKT": "mks-instruments", // MKS Inc.
+  "FRA:MKV": "markel", // Markel Group Inc.
+  "FRA:MLB1": "mercadolibre", // MercadoLibre, Inc.
+  "FRA:MLP": "mlp-se", // MLP SE
+  "FRA:MMF": "modine-manufacturing", // Modexus Solutions, Inc.
+  "FRA:MMM": "3m", // 3M Company
+  "FRA:MMX": "martin-marietta", // Martin Marietta Materials, Inc.
+  "FRA:MO7A": "moog", // Moog Inc. Class A
+  "FRA:MOB": "monster-beverage", // Monster Beverage Corporation
+  "FRA:MOH": "lvmh", // LVMH Moet Hennessy Louis Vuitton SE
+  "FRA:MOV": "moncler", // Moncler SpA
+  "FRA:MPI0": "bca-mps", // Banca Monte dei Paschi di Siena S.p.A.
+  "FRA:MPN": "marathon-petroleum", // Marathon Petroleum Corporation
+  "FRA:MQ2": "madison-square-garden", // Sphere Entertainment Co. Class A
   "FRA:MRK": "merck-kgaa", // Merck KGaA
+  "FRA:MRS": "morningstar", // Morningstar, Inc.
+  "FRA:MRX": "mister-spex-se", // Mister Spex SE
+  "FRA:MS1": "marley-spoon-se-eur0016-class-a-shares", // Marley Spoon Group SE
+  "FRA:MS51": "super-micro-computer", // Super Micro Computer, Inc.
+  "FRA:MS8": "madison-square-garden", // MSG Knickerbockers Corp. Class A
+  "FRA:MSAG": "ms-industrie-ag", // MS Industrie AG
+  "FRA:MSF": "microsoft", // Microsoft Corporation
+  "FRA:MSN": "marsh-and-mclennan", // Marsh & McLennan Companies, Inc.
+  "FRA:MTA": "wartsila", // Wartsila Oyj Abp
+  "FRA:MTE": "micron-technology", // Micron Technology, Inc.
+  "FRA:MTLA": "motorola-solutions", // Motorola Solutions, Inc.
+  "FRA:MTO": "mettler-toledo-international", // Mettler-Toledo International Inc.
   "FRA:MTX": "mtu-aero-engines", // MTU Aero Engines AG
+  "FRA:MTZ": "m-and-t-bank", // M&T Bank Corporation
+  "FRA:MUB": "muehlbauer-ag", // Muhlbauer Holding AG & Co. KGaA
+  "FRA:MUD": "mueller-industries", // Mueller Industries, Inc.
+  "FRA:MULT": "ferratum-oyj", // Multitude AG
+  "FRA:MUM": "mensch-und-maschon", // Mensch und Maschine Software SE
+  "FRA:MUQ": "murphy-oil", // Murphy Oil Corporation
   "FRA:MUV2": "munichre", // Munchener Ruckversicherungs-Gesellschaft AG
+  "FRA:MUX": "mutares-ag", // Mutares SE & Co. KGaA
+  "FRA:MVV1": "mvv-energie-ag-na-o-n", // MVV Energie AG
+  "FRA:MWK": "mohawk-industries", // Mohawk Industries, Inc.
+  "FRA:MWZ": "metlife", // MetLife, Inc.
+  "FRA:MX4A": "cme", // CME Group Inc. Class A
+  "FRA:MXHN": "max-automation-se", // MAX Automation SE
+  "FRA:MY8": "mastec", // MasTec, Inc.
+  "FRA:MYD": "myriad-genetics", // Myriad Genetics, Inc.
+  "FRA:MYM": "mayr-melnhof-karton", // Mayr-Melnhof Karton AG
+  "FRA:MYP": "myr-group", // MYR Group Inc.
+  "FRA:MZX": "masterflex-se", // Masterflex SE
+  "FRA:N0XA": "nexi", // Nexi S.p.A.
+  "FRA:N2S": "mandatum-oyj", // Mandatum Oyj
+  "FRA:N4G0": "naga-ag", // Naga Group AG
+  "FRA:N4U": "smurfit-kappa", // Smurfit Westrock PLC
+  "FRA:N6B": "laboratory-amer", // Labcorp Holdings Inc.
+  "FRA:N7I": "apollo", // Apollo Global Management Inc
+  "FRA:N7T": "nutrien", // Nutrien Ltd.
+  "FRA:NA9": "nagarro", // Nagarro SE
+  "FRA:NAQ": "nasdaq", // Nasdaq, Inc.
+  "FRA:NB3": "neurocrine-biosciences", // Neurocrine Biosciences, Inc.
+  "FRA:NC0": "news-corporation", // News Corporation Class A
+  "FRA:NC5A": "norcom-information-technolog", // NorCom Information Technology GmbH & Co. KGaA
+  "FRA:NCB": "bank-of-america", // Bank of America Corp
+  "FRA:NCH2": "thyssenkrupp-nucera", // thyssenkrupp nucera AG & Co. KGaA
+  "FRA:NDA": "aurubis-ag", // Aurubis AG
+  "FRA:NDX1": "nordex", // Nordex SE
+  "FRA:NEF": "neste", // Neste Corporation
+  "FRA:NEM": "nemetschek-se-on", // Nemetschek SE
+  "FRA:NESR": "nestle", // Nestle S.A.
+  "FRA:NFC": "netflix", // Netflix, Inc.
+  "FRA:NFS": "norfolk-southern", // Norfolk Southern Corporation
+  "FRA:NGL0": "anglo-american", // Anglo American plc
+  "FRA:NJB": "nibe-industrier-ab-ser-b", // NIBE Industrier AB Class B
+  "FRA:NKE": "nike", // NIKE, Inc. Class B
+  "FRA:NKT": "nkt-a-s", // NKT A/S
+  "FRA:NMM": "newmont", // Newmont Corporation
+  "FRA:NNGF": "national-grid", // National Grid plc
+  "FRA:NNM": "onto-innovation", // Onto Innovation, Inc.
+  "FRA:NO8": "national-oilwell-varco", // NOV Inc.
+  "FRA:NOA3": "nokia", // Nokia Oyj
+  "FRA:NOT": "novartis", // Novartis AG
+  "FRA:NOU": "nisource", // NiSource Inc
+  "FRA:NOV": "novo-nordisk", // Novo Nordisk A/S Class B
+  "FRA:NP5": "newron-pharma-n", // Newron Pharmaceuticals S.p.A.
+  "FRA:NPW1": "smith-and-nephew", // Smith & Nephew plc
+  "FRA:NQG": "monolithic-power-system", // Monolithic Power Systems, Inc.
+  "FRA:NRA": "nrg-energy", // NRG Energy, Inc.
+  "FRA:NRE": "nokian-tyres-plc", // Nokian Renkaat Oyj
+  "FRA:NRN": "xcel-energy", // Xcel Energy Inc.
+  "FRA:NT4": "northern-trust", // Northern Trust Corporation
+  "FRA:NTA": "netapp", // NetApp, Inc.
+  "FRA:NTH": "northrop-grumman", // Northrop Grumman Corp.
+  "FRA:NUO": "nucor", // Nucor Corporation
+  "FRA:NVD": "nvidia", // NVIDIA Corporation
+  "FRA:NVE": "nvr", // NVR, Inc.
+  "FRA:NVJP": "umicore", // Umicore SA
+  "FRA:NVV1": "novavax", // Novavax, Inc.
+  "FRA:NW0": "csg-bv", // CSG N.V.
+  "FRA:NWT": "wells-fargo", // Wells Fargo & Company
+  "FRA:NXS": "nexans", // Nexans SA
+  "FRA:NXZ": "nexstar-media", // Nexstar Media Group, Inc.
+  "FRA:NYT": "new-york-times", // New York Times Company Class A
+  "FRA:NZM2": "novozymes-b-a-s", // Novonesis A/S Class B
+  "FRA:O3P": "oesterreich-post-ag", // Osterreichische Post AG
+  "FRA:O4B": "ovb-ag-npv-br", // OVB Holding AG
+  "FRA:O5F": "rezolve-ai-limited", // Rezolve AI PLC
+  "FRA:O5G": "cpi-property-grp-eo-10", // CPI PROPERTY GROUP S.A.
+  "FRA:OBB": "boot-barn", // Boot Barn Holdings, Inc.
+  "FRA:OBCK": "ottobock-se-and-co-kgaa", // Ottobock SE & Co. KGaA
+  "FRA:OCI1": "acs-actividades-de-construccion-y-servicios", // ACS, Actividades de Construccion y Servicios S
+  "FRA:OCN": "omnicom-group", // Omnicom Group Inc
+  "FRA:ODF": "old-dominion", // Old Dominion Freight Line, Inc.
+  "FRA:OEWA": "verbund-ag-inh-a", // VERBUND AG Class A
+  "FRA:OHB": "ohb-se-on", // OHB SE
+  "FRA:OL6": "ollies-bargain-outlet", // Ollie's Bargain Outlet Holdings Inc
+  "FRA:OM6": "o-reilly-auto", // O'Reilly Automotive, Inc.
+  "FRA:OMV": "omv-ag", // OMV Aktiengesellschaft
+  "FRA:OO6": "legence", // Legence Corp. Class A
+  "FRA:OPC": "occidental-petroleum", // Occidental Petroleum Corporation
+  "FRA:OR8": "sopra-steria-group", // Sopra Steria Group SA
+  "FRA:ORC": "oracle", // Oracle Corporation
+  "FRA:OYC": "delta-air-lines", // Delta Air Lines, Inc.
+  "FRA:OZTA": "grifols", // Grifols, S.A. Class A
+  "FRA:P09": "pacific-biosciences", // Pacific Biosciences of California, Inc.
+  "FRA:P2H": "partners-n", // Partners Group Holding AG
+  "FRA:P5F": "performance-food", // Performance Food Group Co
+  "FRA:P8S0": "globalstar", // Globalstar, Inc.
   "FRA:P911": "porsche-automobil-holding", // Porsche AG
+  "FRA:PA9": "travelers", // Travelers Companies, Inc.
+  "FRA:PAE": "paccar", // PACCAR Inc
   "FRA:PAH3": "porsche-automobil-holding", // Porsche Automobil Holding SE Pref
+  "FRA:PAR": "parker-hannifin", // Parker-Hannifin Corporation
+  "FRA:PAT": "patrizia-ag-na-on", // PATRIZIA SE
+  "FRA:PBB": "dt-pfandbriefbk-ag", // Deutsche Pfandbriefbank AG
+  "FRA:PCE1": "booking", // Booking Holdings Inc.
+  "FRA:PCG": "pg-and-e", // PG&E Corporation
+  "FRA:PCU": "southern-copper", // Southern Copper Corporation
+  "FRA:PCX": "paychex", // Paychex, Inc.
+  "FRA:PCZ": "procredit-ag", // ProCredit Holding AG
+  "FRA:PEA": "pegasystems", // Pegasystems Inc.
+  "FRA:PEN": "pbf-energy", // PBF Energy, Inc. Class A
+  "FRA:PEO": "exelon", // Exelon Corporation
+  "FRA:PEP": "pepsico", // PepsiCo, Inc.
+  "FRA:PER": "pernod", // Pernod Ricard SA
+  "FRA:PES": "pearson", // Pearson PLC
+  "FRA:PFE": "pfizer", // Pfizer Inc.
+  "FRA:PFI": "palfinger-ag", // PALFINGER AG
+  "FRA:PFS0": "pfisterer-hldg-se-inh-on", // PFISTERER Holding SE
+  "FRA:PFV": "pfeiffer-vacuum-tech-o-n", // Pfeiffer Vacuum Technology AG
+  "FRA:PFZ0": "pinnacle-financial-partners", // Pinnacle Financial Partners, Inc.
+  "FRA:PG4": "principal", // Principal Financial Group, Inc.
+  "FRA:PGV": "progressive-ohio", // Progressive Corporation
+  "FRA:PHBN": "sonova-n", // Sonova Holding AG
+  "FRA:PHGN": "pharming-group", // Pharming Group NV
+  "FRA:PHI1": "philips", // Koninklijke Philips N.V.
+  "FRA:PHM7": "altria", // Altria Group, Inc.
+  "FRA:PI3": "gubra-a-s", // Gubra A/S
+  "FRA:PK5": "basilea-n", // Basilea Pharmaceutica AG
+  "FRA:PKA": "packaging-of-america", // Packaging Corporation of America
+  "FRA:PKN": "perkinelmer", // Revvity, Inc.
+  "FRA:PKTM": "pierer-mobility-ag", // Bajaj Mobility AG
+  "FRA:PL6": "polaris", // Polaris Inc.
+  "FRA:PLL": "prudential", // Prudential Financial, Inc.
+  "FRA:PLQ": "element-solutions", // Element Solutions Inc
+  "FRA:PLUN": "plug-power", // Plug Power Inc.
+  "FRA:PMTA": "ptc", // PTC Inc.
+  "FRA:PNE3": "pne-wind-ag-reg", // PNE AG
+  "FRA:PNP": "pnc-financial", // PNC Financial Services Group, Inc.
+  "FRA:PO0": "ballard-power-systems", // Ballard Power Systems Inc.
+  "FRA:PP9": "ppl-units-15022029", // PPL Corporation
+  "FRA:PPX": "kering", // Kering SA
+  "FRA:PQQ0": "harbour-energy", // Harbour Energy Plc
+  "FRA:PRG": "procter-and-gamble", // Procter & Gamble Company
+  "FRA:PRL": "ralph-lauren", // Ralph Lauren Corporation Class A
+  "FRA:PRU": "prudential-plc", // Prudential plc
+  "FRA:PSE": "public-service-enterprise", // Public Service Enterprise Group Inc
+  "FRA:PSM": "prosiebensat-1-na-o-n", // ProSiebenSat.1 Media SE
+  "FRA:PTX": "palantir", // Palantir Technologies Inc. Class A
+  "FRA:PU4": "publicis-groupe-sa", // Publicis Groupe SA
+  "FRA:PU7": "pulte-group", // PulteGroup, Inc.
   "FRA:PUM": "puma", // PUMA SE
+  "FRA:PVH": "pvh", // PVH Corp.
+  "FRA:PW2": "powell-industries", // Powell Industries, Inc.
+  "FRA:PWO": "progress-werk-oberkirch-ag", // PWO AG
+  "FRA:PY3": "galderma-ag", // Galderma Group AG
+  "FRA:Q23": "bunge", // Bunge Global SA
+  "FRA:Q41": "kodiak-gas-services", // Kodiak Gas Services, Inc.
+  "FRA:QAA": "quanta-services", // Quanta Services, Inc.
+  "FRA:QBY0": "qbeyond-ag", // q.beyond AG
+  "FRA:QCI": "qualcomm", // QUALCOMM Incorporated
+  "FRA:QDI": "quest-diagnostics", // Quest Diagnostics Incorporated
+  "FRA:QEN": "centene", // Centene Corporation
+  "FRA:QGJ": "evercore-inc", // Evercore Inc. Class A
+  "FRA:QH9": "adtran", // ADTRAN Holdings, Inc.
   "FRA:QIA": "qiagen-nv", // QIAGEN NV
+  "FRA:QJQ": "iss", // ISS A/S
+  "FRA:QS51": "straumann-n", // Straumann Holding AG
+  "FRA:QSV": "edenred", // Edenred SA
+  "FRA:QTS": "iqvia", // IQVIA Holdings Inc
+  "FRA:R0V": "revenio", // Revenio Group Oyj
+  "FRA:R1D": "aercap", // AerCap Holdings NV
+  "FRA:R3D": "iveco", // Iveco Group NV
+  "FRA:R3NK": "renk-ag", // RENK Group AG
+  "FRA:R5A": "hycroft-mining", // Hycroft Mining Holding Corporation Class A
+  "FRA:R66": "phillips-66", // Phillips 66
+  "FRA:R6C0": "shell", // Shell Plc
+  "FRA:R7R": "symbotic", // Symbotic, Inc. Class A
+  "FRA:R902": "rockwool-a-s-ser-b", // ROCKWOOL A/S Class B
+  "FRA:RAA": "rational-ag", // Rational Aktiengesellschaft
+  "FRA:RAW": "raiffeisen-bk-intl-inh", // Raiffeisen Bank International AG
+  "FRA:RAX": "range-resources", // Range Resources Corporation
+  "FRA:RB8": "regal-beloit", // Regal Rexnord Corporation
+  "FRA:RCF": "teleperformance", // Teleperformance SE
+  "FRA:RDC": "shop-apotheke", // Redcare Pharmacy N.V.
+  "FRA:RDEB": "relx", // RELX PLC
+  "FRA:RE21": "red-electrica", // Redeia Corporacion SA
+  "FRA:REJA": "reply", // Reply S.p.A.
+  "FRA:REP": "repsol", // Repsol SA
+  "FRA:RF6": "cbre-group", // CBRE Group, Inc. Class A
+  "FRA:RG3": "royal-gold", // Royal Gold, Inc.
+  "FRA:RGN": "repligen", // Repligen Corporation
+  "FRA:RGO": "regeneron-pharmaceuticals", // Regeneron Pharmaceuticals, Inc.
+  "FRA:RHK": "rhoen-klinikum-ag", // RHON-KLINIKUM AG
+  "FRA:RHM": "rheinmetall-ag", // Rheinmetall AG
+  "FRA:RHO": "roche", // Roche Holding Ltd
+  "FRA:RIO1": "rio-tinto", // Rio Tinto plc
+  "FRA:RITN": "richemont-n", // Compagnie Financiere Richemont SA
+  "FRA:RJF": "raymond-james", // Raymond James Financial, Inc.
+  "FRA:RLG": "costar-group", // CoStar Group, Inc.
+  "FRA:RLS": "rollins", // Rollins, Inc.
+  "FRA:RMB": "rambus", // Rambus Inc.
+  "FRA:RME": "resmed", // ResMed Inc.
+  "FRA:RN7": "regions-financial", // Regions Financial Corporation
+  "FRA:RNL": "renault", // Renault SA
+  "FRA:RO7": "roblox", // Roblox Corp. Class A
+  "FRA:ROP": "roper-technologies", // Roper Technologies, Inc.
+  "FRA:ROW": "texas-roadhouse", // Texas Roadhouse, Inc.
+  "FRA:RP8": "rpm-international", // RPM International Inc.
+  "FRA:RPD": "royalty-pharma", // Royalty Pharma Plc Class A
+  "FRA:RPL1": "upm-kymmene", // UPM-Kymmene Oyj
+  "FRA:RPU": "republic-services", // Republic Services, Inc.
+  "FRA:RQ0": "d-wave-quantum", // D-Wave Quantum Inc.
+  "FRA:RRTL": "rtlgroup", // RTL Group S.A.
+  "FRA:RRU": "rolls-royce", // Rolls-Royce Holdings plc
+  "FRA:RS6": "reliance-steel-and-aluminium", // Reliance, Inc.
+  "FRA:RSH": "randstad", // Randstad NV
+  "FRA:RSL2": "r-stahl-ag", // R. STAHL Aktiengesellschaft
+  "FRA:RSO": "ross-stores", // Ross Stores, Inc.
+  "FRA:RTC": "realtech-ag", // REALTECH AG
+  "FRA:RTO1": "rentokil-initial", // Rentokil Initial plc
+  "FRA:RV6": "charles-river-laboratories", // Charles River Laboratories International, Inc.
+  "FRA:RV7": "halozyme-therapeutics", // Halozyme Therapeutics, Inc.
   "FRA:RWE": "rwe", // RWE AG
+  "FRA:RWI": "autonation", // AutoNation, Inc.
+  "FRA:RWL": "rockwell-automation", // Rockwell Automation, Inc.
+  "FRA:RXK3": "sellas-life-sciences-group", // SELLAS Life Sciences Group, Inc.
+  "FRA:RY4C": "ryanair", // Ryanair Holdings Plc
+  "FRA:RYD": "ryder-system", // Ryder System, Inc.
+  "FRA:RYSD": "natwest-group", // NatWest Group Plc
+  "FRA:RZ2": "veralto", // Veralto Corporation
+  "FRA:S4M": "ses-imagotag", // VusionGroup S.A.
+  "FRA:S6IA": "leidos-holdings", // Leidos Holdings, Inc.
+  "FRA:S7MB": "securitas", // Securitas AB Class B
+  "FRA:S92": "sma-solar-technology", // SMA Solar Technology AG
+  "FRA:S94": "sensata-technologies-holding-plc", // Sensata Technologies Holding PLC
   "FRA:SAP": "sap", // SAP SE
+  "FRA:SAX": "stroeer-se-co-kgaa", // Stroeer SE & Co. KGaA
+  "FRA:SAYN": "sanmina", // Sanmina Corporation
+  "FRA:SB1": "smartbroker-ag", // Smartbroker Holding AG
+  "FRA:SBS": "stratec-biomedical-ag", // STRATEC SE
+  "FRA:SCA": "svenska-cellulosa-ab-sca-ser-b", // Svenska Cellulosa AB SCA Class B
+  "FRA:SCE": "schweizer-electronic-ag", // Schweizer Electronic AG
+  "FRA:SCT": "sse-plc", // SSE PLC
+  "FRA:SD5": "steel-dynamics", // Steel Dynamics, Inc.
+  "FRA:SDF": "k-s-ag", // K+S AG
+  "FRA:SDRC": "scor-se", // SCOR SE
+  "FRA:SDV1": "saab-ab-ser-b", // Saab AB Class B
+  "FRA:SE4": "sempra-energy", // Sempra
+  "FRA:SEJ1": "safran", // Safran SA
+  "FRA:SFE": "synchrony", // Synchrony Financial
+  "FRA:SFQ": "saf-holland-se", // SAF-HOLLAND SE
+  "FRA:SFW": "capital-southwest-corporation", // Capital Southwest Corporation
+  "FRA:SGE": "societe-generale", // Societe Generale SA Class A
+  "FRA:SGL": "sgl", // SGL Carbon SE
+  "FRA:SGM": "stmicroelectronics", // STMicroelectronics NV
+  "FRA:SHA0": "schaeffler", // Schaeffler AG
+  "FRA:SHF": "snp-schneider-neureither-and-p", // SNP Schneider-Neureither & Partner SE
   "FRA:SHL": "siemens-health-ag-na-o-n", // Siemens Healthineers AG
+  "FRA:SI3": "sei-investment", // SEI Investments Company
   "FRA:SIE": "siemens", // Siemens AG
+  "FRA:SII": "wheaton-precious-metals", // Wheaton Precious Metals Corp
+  "FRA:SIKA": "sika", // Sika AG
+  "FRA:SIS": "first-sensor-ag", // First Sensor AG
+  "FRA:SIX2": "sixt-se-st-o-n", // Sixt SE
+  "FRA:SIX3": "sixt-se-st-o-n", // Sixt SE Pref
+  "FRA:SJ3": "sherwin-williams", // Sherwin-Williams Company
+  "FRA:SJL": "sm-energy-company", // SM Energy Company
+  "FRA:SKFB": "skf-ab", // SKF AB Class B
+  "FRA:SKWA": "ssab-ab-ser-b", // SSAB AB Class A
+  "FRA:SKWC": "ssab-ab-ser-b", // SSAB AB Class B
+  "FRA:SLL": "schoeller-bleckmann-oilfield", // SBO AG
+  "FRA:SLW": "swiss-life-ag-n", // Swiss Life Holding AG
+  "FRA:SLYG": "shelly-plc", // Shelly Group PLC
+  "FRA:SM1": "slm", // SLM Corp
+  "FRA:SM2": "semtech", // Semtech Corporation
+  "FRA:SMHN": "suess-microtec-se", // SUSS MicroTec SE
+  "FRA:SMP0": "sampo-plc-a", // Sampo Oyj
+  "FRA:SND": "schneider", // Schneider Electric SE
+  "FRA:SNG": "singulus-technologies-br", // SINGULUS TECHNOLOGIES AG
+  "FRA:SNM": "snam", // Snam S.p.A.
+  "FRA:SNW": "sanofi", // Sanofi SA
+  "FRA:SOBA": "at-and-t", // AT&T Inc
+  "FRA:SOH1": "soitec", // Soitec SA
+  "FRA:SOL": "solvay", // Solvay SA
+  "FRA:SOT": "southern", // Southern Company
+  "FRA:SPEA": "saipem", // Saipem S.p.A.
+  "FRA:SPG": "springer-nature-ag-and-co-kgaa", // Springer Nature AG & Co. KGaA
+  "FRA:SPW0": "spx-technologies", // SPX Technologies, Inc.
+  "FRA:SPX": "spacex", // Space Exploration Technologies Corp. Class A
+  "FRA:SQ3": "block", // Block, Inc. Class A
+  "FRA:SQR": "saia", // Saia, Inc.
+  "FRA:SQU": "vinci", // VINCI SA
+  "FRA:SR9": "swiss-re-n", // Swiss Re AG
+  "FRA:SRB": "starbucks", // Starbucks Corporation
+  "FRA:SRT": "sartorius", // Sartorius AG
+  "FRA:SRT3": "sartorius", // Sartorius AG Pref
+  "FRA:ST5": "steico-se", // Steico SE
+  "FRA:STD": "standard-chartered", // Standard Chartered PLC
+  "FRA:STM": "stabilus-se", // Stabilus SE
+  "FRA:STO3": "sto-se-and-co-kgaa-pref-shrs", // Sto SE & Co. KGaA Vorz-Inhaber-Akt ohne Stimmr
+  "FRA:SUX": "synnex", // TD SYNNEX Corporation
+  "FRA:SVC": "service-international", // Service Corporation International
+  "FRA:SVHH": "svenska-handelsbanken-ser-a", // Svenska Handelsbanken AB Class A
+  "FRA:SVKB": "sandvik-ab", // Sandvik AB
+  "FRA:SWA": "schloss-wachenheim-ag", // Schloss Wachenheim AG
+  "FRA:SWG": "schwab", // Charles Schwab Corp
+  "FRA:SWJ": "swisscom-n", // Swisscom AG
   "FRA:SY1": "symrise-ag-inh-o-n", // Symrise AG
+  "FRA:SYK": "stryker", // Stryker Corporation
+  "FRA:SYM": "nortonlifelock", // Gen Digital Inc.
+  "FRA:SYP": "synopsys", // Synopsys, Inc.
+  "FRA:SYZ": "syzygy-ag", // SYZYGY AG
+  "FRA:SZG": "salzgitter-ag-o-n", // Salzgitter AG
+  "FRA:SZU": "suedzucker-ag-o-n", // Suedzucker AG
+  "FRA:T0J2": "mfe-a", // MFE-MediaForEurope NV Class A
+  "FRA:T12": "crane", // Crane Company
+  "FRA:T2T": "freyr-battery", // T1 Energy Inc.
+  "FRA:T2V1": "tryg-a-s", // Tryg A/S
+  "FRA:T54": "everus-construction", // Everus Construction Group, Inc.
+  "FRA:T7D": "transdigm-group", // TransDigm Group Incorporated
+  "FRA:TA1": "telekom-austria-ag", // Telekom Austria AG
+  "FRA:TAR": "targa-resources", // Targa Resources Corp.
+  "FRA:TB5": "trimble", // Trimble Inc.
+  "FRA:TCO0": "tesco", // Tesco PLC
+  "FRA:TCS": "axon-enterprise", // Axon Enterprise Inc
+  "FRA:TE7": "tenable-holdings", // Tenable Holdings, Inc.
+  "FRA:TEG": "tag-immobilien-ag", // TAG Immobilien AG
+  "FRA:TEY": "teradyne", // Teradyne, Inc.
+  "FRA:TF7A": "tyson-foods", // Tyson Foods, Inc. Class A
+  "FRA:TGHN": "logwin-ag", // Logwin AG
+  "FRA:TGR": "yum-brands", // Yum! Brands, Inc.
+  "FRA:TGTA": "11-88-0-solutions-ag", // 11 88 0 Solutions AG
+  "FRA:TH92": "embracer-group", // Embracer Group AB Class B
+  "FRA:THC1": "tenet-healthcare", // Tenet Healthcare Corporation
+  "FRA:TII": "texas-instruments", // Texas Instruments Incorporated
+  "FRA:TIMA": "zeal-network-se", // ZEAL Network SE
+  "FRA:TJX": "tjx-cos", // TJX Companies Inc
+  "FRA:TKA": "thyssenkrupp", // thyssenkrupp AG
+  "FRA:TKE": "take-two-interactive-software", // Take-Two Interactive Software, Inc.
+  "FRA:TKH": "timken", // Timken Company
+  "FRA:TKMS": "tkms-ag-and-co-kgaa", // TKMS AG & Co. KGaA
+  "FRA:TL0": "tesla", // Tesla, Inc.
+  "FRA:TLX": "talanx", // Talanx SE
+  "FRA:TM5": "t-mobile", // T-Mobile US, Inc.
+  "FRA:TMJ": "globe-life", // Globe Life Inc.
+  "FRA:TMV": "teamviewer", // TeamViewer SE
+  "FRA:TN8": "thermo-fisher-scientific", // Thermo Fisher Scientific Inc.
+  "FRA:TNE5": "telefonica", // Telefonica SA
+  "FRA:TNIE": "tonies-se", // tonies SE Class A
+  "FRA:TNTC": "postnl", // PostNL NV
+  "FRA:TOTB": "total", // TotalEnergies SE
+  "FRA:TPD": "tempur-sealy-international", // Somnigroup International Inc.
+  "FRA:TPE": "pva-tepla-ag", // PVA TePla AG
+  "FRA:TQI0": "telecom-italia", // Telecom Italia S.p.A.
+  "FRA:TQK": "wendys-company", // Wendy's Company
+  "FRA:TR4": "tractor-supply", // Tractor Supply Company
+  "FRA:TRL": "davita", // DaVita Inc.
+  "FRA:TRR": "trex-company", // Trex Company, Inc.
+  "FRA:TRVC": "citigroup", // Citigroup Inc.
+  "FRA:TT1": "ttm-technologies", // TTM Technologies, Inc.
+  "FRA:TT6": "tetra-tech", // Tetra Tech, Inc.
+  "FRA:TT8": "the-trade-desk", // Trade Desk, Inc. Class A
+  "FRA:TTR1": "technotrans-se", // technotrans SE
+  "FRA:TUI1": "tui", // TUI AG
+  "FRA:TW10": "tenaris", // Tenaris S.A.
+  "FRA:TWH": "twilio", // Twilio, Inc. Class A
+  "FRA:TXT": "textron", // Textron Inc.
+  "FRA:TYIA": "johnson-controls", // Johnson Controls International plc
+  "FRA:TYP": "tyler-technologies", // Tyler Technologies, Inc.
+  "FRA:TZ8": "iren", // Iren S.p.A.
+  "FRA:U1N": "unifirst", // UniFirst Corporation
+  "FRA:U6Z": "uranium-energy", // Uranium Energy Corp.
+  "FRA:U9R": "under-armour", // Under Armour, Inc. Class A
+  "FRA:UAO": "sterling-construction", // Sterling Infrastructure, Inc.
+  "FRA:UB5": "us-bancorp", // U.S. Bancorp
+  "FRA:UCE": "ultra-clean", // Ultra Clean Holdings, Inc.
+  "FRA:UCM": "buzzi-unicem", // Buzzi Spa
+  "FRA:UEI": "terna", // Terna S.p.A.
+  "FRA:UEN": "ubisoft", // UBISOFT Entertainment
+  "FRA:UEO": "westlake-chemical", // Westlake Corporation
+  "FRA:UFH": "us-foods", // US Foods Holding Corp.
+  "FRA:UG9": "newmarket", // NewMarket Corporation
+  "FRA:UH3": "ferguson", // Ferguson Enterprises Inc.
+  "FRA:UHR": "swatch-group", // Swatch Group Ltd. Bearer
+  "FRA:UHS": "universal-health-services", // Universal Health Services, Inc. Class B
+  "FRA:UIPN": "unipol", // UNIPOL ASSICURAZIONI SPA
+  "FRA:ULC": "united-labels-ag", // United Labels AG
+  "FRA:UMB": "umb-financial", // UMB Financial Corporation
+  "FRA:UN0": "uniper-se-na-o-n", // Uniper SE
+  "FRA:UN9": "uniqa-insurance-group-ag", // UNIQA Insurance Group AG
+  "FRA:UNC": "ucb", // UCB S.A.
+  "FRA:UNH": "unitedhealth", // UnitedHealth Group Incorporated
+  "FRA:UNP": "union-pacific", // Union Pacific Corporation
+  "FRA:UNS1": "viavi-solutions", // Viavi Solutions Inc
+  "FRA:UNV0": "unilever", // Unilever PLC
+  "FRA:UP0": "ultragenyx-pharmaceutical", // Ultragenyx Pharmaceutical, Inc.
+  "FRA:UPAB": "united-parcel", // United Parcel Service, Inc. Class B
+  "FRA:UQ1": "uniqure-n-v", // uniQure N.V.
+  "FRA:UR3": "united-rentals", // United Rentals, Inc.
+  "FRA:US3": "unity", // Unity Software, Inc.
+  "FRA:UT8": "uber", // Uber Technologies, Inc.
+  "FRA:UTDI": "utd-internet-ag-na", // United Internet AG
+  "FRA:UTH": "united-therapeutics", // United Therapeutics Corporation
+  "FRA:UU2": "blackrock", // BlackRock, Inc.
+  "FRA:UUM": "unum-group", // Unum Group
+  "FRA:UUU": "3u-ag", // 3U HOLDING AG
+  "FRA:UVD": "universal-display", // Universal Display Corporation
+  "FRA:UWS": "waste-management", // Waste Management, Inc.
+  "FRA:UX2A": "xpo-logistics", // XPO, Inc.
+  "FRA:UZAA": "flughafen-zuerich-n", // Flughafen Zurich AG
+  "FRA:UZU": "uzin-utz-ag", // Uzin Utz SE
+  "FRA:V0Y": "voya-financial", // Voya Financial, Inc.
+  "FRA:V1L": "valero-energy", // Valero Energy Corporation
+  "FRA:V1NC": "vincorion-se", // VINCORION SE
+  "FRA:V3V": "vita-34-ag", // FamiCord AG
+  "FRA:V6C": "viscom-ag", // Viscom AG
+  "FRA:V71": "hut-8-mining", // Hut 8 Corp.
+  "FRA:V76": "primo-water", // Primo Brands Corporation Class A
+  "FRA:VA7A": "verisk-analytics", // Verisk Analytics, Inc.
+  "FRA:VAD": "pantaflix-ag", // VANEA AG
+  "FRA:VAI": "vail-resorts", // Vail Resorts, Inc.
+  "FRA:VAS": "voestalpine-ag", // voestalpine AG
+  "FRA:VBK": "verbio", // Verbio SE
+  "FRA:VCV": "vicor", // Vicor Corporation
+  "FRA:VEE": "veeva-systems", // Veeva Systems Inc. Class A
+  "FRA:VF4": "karman", // Karman Holdings Inc.
+  "FRA:VH2": "friedrich-vorwerk-se", // Friedrich Vorwerk Group SE
+  "FRA:VHM": "sacyr", // Sacyr SA
+  "FRA:VHY": "vishay-intertechnology", // Vishay Intertechnology, Inc.
+  "FRA:VIA": "viatris", // Viatris, Inc.
+  "FRA:VIB3": "villeroy-and-boch-ag-pref", // Villeroy & Boch AG Pref
+  "FRA:VIH1": "vib-vermoegen-na-o-n", // VIB Vermoegen AG
+  "FRA:VIS": "viscofan", // Viscofan, S.A.
+  "FRA:VMC": "vulcan-materials", // Vulcan Materials Company
   "FRA:VNA": "vonovia", // Vonovia SE
+  "FRA:VNB": "valley-national-bancorp", // Valley National Bancorp
+  "FRA:VNI": "avnet", // Avnet, Inc.
+  "FRA:VNX": "nxp-semiconductors", // NXP Semiconductors NV
+  "FRA:VO51": "energy-fuels", // Energy Fuels Inc.
+  "FRA:VODI": "vodafone", // Vodafone Group Public Limited Company
+  "FRA:VOL1": "volvo-car", // Volvo AB Class B
+  "FRA:VOS": "vossloh-ag", // Vossloh Aktiengesellschaft
+  "FRA:VOTR": "voltabox-ag", // Voltatron AG
+  "FRA:VOW": "volkswagen", // Volkswagen AG
   "FRA:VOW3": "volkswagen", // Volkswagen AG Pref
+  "FRA:VRS": "verisign", // VeriSign, Inc.
+  "FRA:VS1": "viasat", // ViaSat, Inc.
+  "FRA:VS3": "vse", // VSE Corporation
+  "FRA:VTLN": "vontobel-n", // Vontobel Holding AG
+  "FRA:VUL": "vulcan-energy-resources", // Vulcan Energy Resources Ltd.
+  "FRA:VVD": "veolia-environnement", // Veolia Environnement SA
+  "FRA:VVU": "vivendi", // Vivendi SE
+  "FRA:VWSB": "vestas", // Vestas Wind Systems A/S
+  "FRA:VX1": "vertex-pharmaceutical", // Vertex Pharmaceuticals Incorporated
+  "FRA:W3U": "western-union-company", // Western Union Company
+  "FRA:W62": "asp-isotopes", // ASP Isotopes, Inc.
+  "FRA:W7D": "workday", // Workday, Inc. Class A
+  "FRA:WA3": "casella-waste-systems", // Casella Waste Systems, Inc. Class A
+  "FRA:WAC": "wacker-neuson-se-na-o-n", // Wacker Neuson SE
+  "FRA:WAF": "siltronic-ag-na-o-n", // Siltronic AG
+  "FRA:WAZ": "waters", // Waters Corporation
+  "FRA:WB2": "wabtec", // Westinghouse Air Brake Technologies Corporatio
+  "FRA:WCH": "wacker-chemie-o-n", // Wacker Chemie AG
+  "FRA:WDC": "webster-financial", // Western Digital Corporation
+  "FRA:WDH1": "demant-a-s", // Demant A/S
+  "FRA:WDP": "walt-disney", // Walt Disney Company
+  "FRA:WEA": "western-alliance-bancorp", // Western Alliance Bancorp
+  "FRA:WF5A": "kratos-defense-and-security-solutions", // Kratos Defense & Security Solutions, Inc.
+  "FRA:WGSA": "ss-and-c", // SS&C Technologies Holdings, Inc.
+  "FRA:WIB": "wienerberger", // Wienerberger AG
+  "FRA:WIC": "wec-energy", // WEC Energy Group Inc
+  "FRA:WJ4": "warrior-met-coal", // Warrior Met Coal, Inc.
+  "FRA:WL9": "wex", // WEX Inc.
+  "FRA:WM1": "williams-sonoma", // Williams-Sonoma, Inc.
+  "FRA:WMB": "williams", // Williams Companies, Inc.
+  "FRA:WMT": "walmart", // Walmart Inc.
+  "FRA:WO61": "worldline", // Worldline SA
+  "FRA:WOSB": "wolters-kluwer", // Wolters Kluwer N.V.
+  "FRA:WP7": "wesco-international", // WESCO International, Inc.
+  "FRA:WPHB": "warehouses-de-pauw", // Warehouses De Pauw SA
+  "FRA:WST": "wingstop", // Wingstop, Inc.
+  "FRA:WSU": "washtec-ag", // WashTec AG
+  "FRA:WSV2": "vienna-insurance-group-a", // Vienna Insurance Group AG
+  "FRA:WTY": "willis-towers-watson", // Willis Towers Watson Public Limited Company
+  "FRA:WUW": "wuestenrot-wuertt-ag-o-n", // Wuestenrot & Wuerttembergische AG
+  "FRA:WW1": "woodward", // Woodward, Inc.
+  "FRA:WYR": "wynn-resorts", // Wynn Resorts, Limited
+  "FRA:X06": "versant-media-group", // Versant Media Group, Inc. Class A
+  "FRA:X4Z": "metlen-plc-cr", // Metlen Energy & Metals PLC
+  "FRA:X68": "rubrik", // Rubrik, Inc. Class A
+  "FRA:XCA": "credit-agricole", // Credit Agricole SA
+  "FRA:XD4": "strabag-se", // STRABAG SE
+  "FRA:XE3": "ithaca-energy-plc", // Ithaca Energy PLC
+  "FRA:XFB": "x-fab-silicon-foundries-se", // X-FAB Silicon Foundries SE
+  "FRA:XPH": "amphenol", // Amphenol Corporation Class A
+  "FRA:XS4": "on-semiconductor", // ON Semiconductor Corporation
+  "FRA:XTY": "carpenter-technology", // Carpenter Technology Corporation
+  "FRA:XUP": "genfit", // Genfit SA
+  "FRA:XXA1": "axcelis-technologies", // Axcelis Technologies, Inc.
+  "FRA:Y5C": "ge-verona", // GE Vernova Inc.
+  "FRA:Y6G0": "bitmine-immersion-technologies", // BitMine Immersion Technologies Inc
+  "FRA:YCP": "conocophillips", // ConocoPhillips
+  "FRA:YDO1": "madrigal-pharmaceuticals-inc", // Madrigal Pharmaceuticals, Inc.
+  "FRA:YDX": "nebius-group-nv", // Nebius Group N.V. Class A
+  "FRA:YL8": "samsara", // Samsara, Inc. Class A
+  "FRA:YO9": "rumble", // RUM Group Inc. Class A
+  "FRA:YOC": "yoc-ag-on", // YOC AG
+  "FRA:YSN": "secunet-security-ag-o-n", // secunet Security Networks AG
+  "FRA:YTSN": "kuros-n", // Kuros Biosciences Ltd.
+  "FRA:YZ8": "permian-resources", // Permian Resources Corporation Class A
+  "FRA:Z0Y": "jacobs-engineering", // Jacobs Solutions Inc.
+  "FRA:Z5O": "qnity-electronics", // Qnity Electronics, Inc.
+  "FRA:Z98": "jbs-nv-dr2", // JBS N.V. Class A
   "FRA:ZAL": "zalando", // Zalando SE
+  "FRA:ZAS": "assurant", // Assurant, Inc.
+  "FRA:ZFIN": "zurich", // Zurich Insurance Group Ltd
+  "FRA:ZGY": "fidelity-information-services", // Fidelity National Information Services, Inc.
+  "FRA:ZH2": "accelleron-industries-ltd", // Accelleron Industries AG
+  "FRA:ZIL2": "elringklinger-ag-na-on", // ElringKlinger AG
+  "FRA:ZOE": "zoetis", // Zoetis, Inc. Class A
+  "FRA:ZRE": "zur-rose-n", // DocMorris Ltd
+  "FRA:ZS3": "finecobank", // FinecoBank SpA
+  "FRA:ZSV": "ssr-mining", // SSR Mining Inc
+  "FRA:ZT1A": "zebra", // Zebra Technologies Corporation Class A
+  "FRA:ZT8": "terawulf", // TeraWulf Inc.
+  "FRA:ZV5": "lithium-americas", // Lithium Argentina AG
+  "FRA:ZX6": "dsm-kon", // DSM-Firmenich AG
+  "FRA:ZYA": "state-street", // State Street Corporation
   "JSE:27FGMF": "smf-actively-managed-etf", // 27Four Global Multi-Factor Equity Ametf
   "JSE:27FGSE": "gse-actively-managed-etf", // GSE Actively Managed ETF
   "JSE:27FLCE": "lce-actively-managed-etf", // 27four Large Cap Equity AMETF ZAR
@@ -249,7 +2185,7 @@ export const TV_SLUG = {
   "JSE:AMPSTI": "ami-actively-managed-etf", // Amplify Strategic Income Satrix Feeder Activel
   "JSE:ANG": "anglogold-ashanti", // Anglogold Ashanti PLC
   "JSE:ANH": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV
-  "JSE:ANI": "afine-investments", // Afine Investments Limited
+  "JSE:ANI": "afine-investments", // Afine Investments Limited [no longer listed]
   "JSE:AON": "african-over-ent", // African and Overseas Enterprises Limited Class
   "JSE:APACXJ": "10x-wealth-top-20", // 10X All Asia Actively Managed ETF
   "JSE:APETNC": "firstrand-ltd", // FNB ETN on APPLEC SEP25
@@ -335,6 +2271,7 @@ export const TV_SLUG = {
   "JSE:DLT": "delta-property-fund", // Delta Property Fund Limited
   "JSE:DNB": "deneb-investments", // Deneb Investments Limited
   "JSE:DRD": "drdgold", // DRDGOLD Ltd.
+  "JSE:DSBP": "discovery-ltd", // Discovery Limited non.cum.non.part.pref.Shs Cl
   "JSE:DSY": "discovery-ltd", // Discovery Limited
   "JSE:DTC": "datatec-ltd", // Datatec Limited
   "JSE:EASY3": "baf-actively-managed-etf", // EasyETFs CPI Plus 3 Actively Managed ETF Accum
@@ -421,6 +2358,7 @@ export const TV_SLUG = {
   "JSE:INCOME": "10x-genomics", // 10X Income Actively Managed ETF
   "JSE:INL": "investec-ltd", // Investec Limited
   "JSE:INP": "investec-plc-ord-gbp0-0002", // Investec plc
+  "JSE:INPP": "investec-plc-ord-gbp0-0002", // Investec PLC Pref
   "JSE:INPPR": "investec-plc-ord-gbp0-0002", // Investec PLC Pref. (Rand)
   "JSE:INPR": "investec-ltd", // Investec Limited Non-Red.Non-Cum.Non-Ptg.Prf.S
   "JSE:IOC": "eoh-holdings", // iOCO Limited
@@ -457,7 +2395,7 @@ export const TV_SLUG = {
   "JSE:MDI": "master-drilling-grp", // Master Drilling Group Ltd.
   "JSE:MHB": "mahube-infrastructure", // Mahube Infrastructure Ltd.
   "JSE:MKR": "montauk-renewables", // Montauk Renewables, Inc.
-  "JSE:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20
+  "JSE:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20 [no longer listed]
   "JSE:MMP": "marshall-monteagle", // Marshall Monteagle PLC
   "JSE:MNP": "mondi", // Mondi plc
   "JSE:MPT": "mpact", // Mpact Limited
@@ -494,13 +2432,14 @@ export const TV_SLUG = {
   "JSE:NRL": "newpark-reit", // Newpark REIT Ltd. [no longer listed]
   "JSE:NRP": "nepi-rockcastle-nv", // NEPI Rockcastle N.V.
   "JSE:NTC": "netcare-limited", // Netcare Limited
+  "JSE:NTCP": "netcare-limited", // Netcare Ltd Cum.Non-Red.Non-Part.Non-Conv.Pref
   "JSE:NTU": "transaction-capital-ltd", // Nutun Limited
   "JSE:NVETNC": "firstrand-ltd", // FirstRand Bank Ltd Underlying Tracker 2024-25.
   "JSE:NVETNQ": "firstrand-ltd", // FirstRand Bank Limited Structured Note 2024-25
   "JSE:NVS": "novus-limited", // Novus Holdings Ltd.
   "JSE:NWL": "nu-world-hldgs-ltd", // Nu-World Holdings Limited
   "JSE:NY1": "ninety-one-plc-ord-001", // Ninety One Ltd.
-  "JSE:OAO": "oando-plc", // Oando PLC [no longer listed]
+  "JSE:OAO": "oando-plc", // Oando PLC
   "JSE:OAS": "oasis-crescent-prop-fund", // Oasis Crescent Property Fund
   "JSE:OCE": "oceana-ltd", // Oceana Group Limited
   "JSE:OCT": "octodec-invest-ltd", // Octodec Investments Limited
@@ -553,7 +2492,7 @@ export const TV_SLUG = {
   "JSE:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient  [no longer listed]
   "JSE:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR [no longer listed]
   "JSE:RWGPR": "rw-global-income-etf", // Reitway Global Property Prescient ETF
-  "JSE:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient ETF Z
+  "JSE:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient Activ
   "JSE:S32": "south32", // South32 Ltd.
   "JSE:SAC": "sa-real-estate-ltd", // SA Corporate Real Estate Ltd.
   "JSE:SAP": "sappi-ltd", // Sappi Limited
@@ -561,6 +2500,7 @@ export const TV_SLUG = {
   "JSE:SBK": "standard-bank-ltd", // Standard Bank Group Limited
   "JSE:SBOIL": "standard-bank-ltd", // Standard Bank Oil ETN
   "JSE:SBP": "sabvest-capital-limited", // Sabvest Capital Ltd.
+  "JSE:SBPP": "standard-bank-ltd", // Standard Bank Group Limited Non-Red.Non.Cum.No
   "JSE:SCD": "schroder-eur-reit-plc", // Schroder European Real Estate Investment Trust
   "JSE:SDL": "southern-palladium-ltd", // Southern Palladium Ltd.
   "JSE:SDO": "stadio-limited", // Stadio Holdings Pty Ltd.
@@ -570,7 +2510,7 @@ export const TV_SLUG = {
   "JSE:SHC": "shaftesbury-capital", // Shaftesbury Capital PLC
   "JSE:SHG": "sea-harvest-ltd", // Sea Harvest Group Ltd.
   "JSE:SHP": "shoprite-ltd", // Shoprite Holdings Limited
-  "JSE:SKA": "shuka-minerals-plc-ord-gbp001", // Shuka Minerals PLC
+  "JSE:SKA": "shuka-minerals-plc-ord-gbp001", // Shuka Minerals PLC [no longer listed]
   "JSE:SLG": "salungano-limited", // Salungano Group Limited
   "JSE:SLM": "sanlam-limited", // Sanlam Limited
   "JSE:SNT": "santam-limited", // Santam Limited
@@ -651,7 +2591,7 @@ export const TV_SLUG = {
   "JSE:TGA": "thungela-resources-ltd", // Thungela Resources Limited
   "JSE:THA": "tharisa-plc", // Tharisa Plc
   "JSE:TKG": "telkom-sa-soc-ltd", // Telkom SA SOC Ltd.
-  "JSE:TLM": "telemaster-ltd", // TeleMasters Holdings Ltd. [no longer listed]
+  "JSE:TLM": "telemaster-ltd", // TeleMasters Holdings Ltd.
   "JSE:TMT": "trematon-capital-inv-ltd", // Trematon Capital Investments Limited
   "JSE:TPC": "transpaco-ltd", // Transpaco Limited
   "JSE:TRL": "trellidor-hldgs-ltd", // Trellidor Holdings Ltd.
@@ -670,8 +2610,8 @@ export const TV_SLUG = {
   "JSE:VUNGLE": "vge-actively-managed-etf", // Vunani Global Equity Prescient Feeder Actively
   "JSE:WBC": "we-buy-cars-ltd", // We Buy Cars Holdings Ltd.
   "JSE:WBO": "wilson-bayly-hlm-ovc-ltd", // Wilson Bayly Holmes-Ovcon Limited
-  "JSE:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal
-  "JSE:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal
+  "JSE:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal [no longer listed]
+  "JSE:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal [no longer listed]
   "JSE:WEZ": "wesizwe-platinum-ltd", // Wesizwe Platinum Limited
   "JSE:WHL": "woolworths-ltd", // Woolworths Holdings Limited
   "JSE:WNXT40": "10x-genomics", // CoreShares Wealth Next 40 Equal Weighted ETF
@@ -687,16 +2627,18 @@ export const TV_SLUG = {
   "LSE:0A05": "medacta-n", // Medacta Group SA
   "LSE:0A0C": "stadler-rail-n", // Stadler Rail AG
   "LSE:0A0X": "fox-corporation", // Fox Corporation Class A
+  "LSE:0A0Y": "fox-corporation", // Fox Corporation Class B
   "LSE:0A18": "cgi", // CGI Inc. Class A
   "LSE:0A1K": "nio", // NIO Inc. Sponsored ADR Class A
   "LSE:0A1S": "dow", // Dow, Inc.
   "LSE:0A1U": "uber", // Uber Technologies, Inc.
   "LSE:0A1W": "corteva", // Corteva Inc
   "LSE:0A22": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV Sponsored ADR
+  "LSE:0A26": "ellington-financial-6750-series-a-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Ellington Financial Inc.
   "LSE:0A27": "mpc-container-ships", // MPC Container Ships ASA
   "LSE:0A2B": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A. Sponsore
   "LSE:0A2I": "huazhu", // H World Group Limited Sponsored ADR
-  "LSE:0A2K": "ing", // ING Groep N.V. Sponsored ADR
+  "LSE:0A2K": "ing", // ING Groep N.V. Sponsored ADR [no longer listed]
   "LSE:0A2M": "philips", // Koninklijke Philips N.V. Sponsored ADR
   "LSE:0A2N": "lynas", // Lynas Rare Earths Limited
   "LSE:0A2T": "qudian", // High Templar Tech Limited Sponsored ADR Class 
@@ -733,6 +2675,7 @@ export const TV_SLUG = {
   "LSE:0A5S": "hensoldt-ag", // HENSOLDT AG
   "LSE:0A61": "discovery-metals", // Discovery Mining Ltd.
   "LSE:0A6A": "digital-turbine", // Digital Turbine, Inc.
+  "LSE:0A6B": "dupont-de-nemours", // DuPont de Nemours, Inc.
   "LSE:0A6D": "henry-jack-and-associates", // Jack Henry & Associates, Inc.
   "LSE:0A6I": "soligenix", // Soligenix, Inc.
   "LSE:0A6K": "inpost-s-a", // InPost S.A. [no longer listed]
@@ -743,7 +2686,7 @@ export const TV_SLUG = {
   "LSE:0A6Y": "xerox", // Xerox Holdings Corporation
   "LSE:0A70": "ameresco", // Ameresco, Inc. Class A
   "LSE:0A71": "antero-resources", // Antero Resources Corporation
-  "LSE:0A74": "kuaishou-technology", // Kuaishou Technology Class B
+  "LSE:0A74": "kuaishou-technology", // Kuaishou Technology Class B [no longer listed]
   "LSE:0A75": "bill-com", // BILL Holdings, Inc.
   "LSE:0A76": "british-american-tobacco", // British American Tobacco PLC Sponsored ADR
   "LSE:0A77": "cigna", // Cigna Group
@@ -763,6 +2706,7 @@ export const TV_SLUG = {
   "LSE:0A7S": "quantum", // Quantum Corporation
   "LSE:0A7X": "virtu-financial", // Virtu Financial, Inc. Class A
   "LSE:0A7Y": "wabtec", // Westinghouse Air Brake Technologies Corporatio
+  "LSE:0A87": "takeda", // Takeda Pharmaceutical Co. Ltd. Sponsored ADR
   "LSE:0A88": "10x-genomics", // 10x Genomics Inc Class A
   "LSE:0A89": "vnv-global-ab-publ-vnv-global-ord-shs", // VNV Global AB
   "LSE:0A8A": "technip-energies-n-v", // Technip Energies NV
@@ -793,7 +2737,7 @@ export const TV_SLUG = {
   "LSE:0A9M": "pepco", // Pepco Group BV
   "LSE:0A9N": "nacon-sa", // Nacon SAS
   "LSE:0A9V": "mister-spex-se", // Mister Spex SE
-  "LSE:0A9W": "organon-and-co", // Organon & Co. [no longer listed]
+  "LSE:0A9W": "organon-and-co", // Organon & Co.
   "LSE:0A9Z": "acast-ab-publ", // Acast AB
   "LSE:0AA3": "nagarro", // Nagarro SE
   "LSE:0AA6": "azelis-nv", // Azelis Group N.V.
@@ -804,6 +2748,7 @@ export const TV_SLUG = {
   "LSE:0AAJ": "polypeptide-n", // PolyPeptide Group AG
   "LSE:0AAU": "surgical-science-sweden-ab", // Surgical Science Sweden AB
   "LSE:0AAW": "brockhaus-technologies-ag", // Brockhaus Technologies AG
+  "LSE:0AB0": "poujoulat-eur6125", // Poujoulat SA
   "LSE:0AB4": "lilium", // Lilium N.V. Class A
   "LSE:0AB6": "hyloris", // Hyloris Pharmaceuticals SA
   "LSE:0AB9": "daimler-truck-hldg-jge-na", // Daimler Truck Holding AG
@@ -814,6 +2759,7 @@ export const TV_SLUG = {
   "LSE:0ABT": "kalray-sadir", // Kalray SA
   "LSE:0ABV": "odfjell-technology-ltd", // Odfjell Technology Ltd.
   "LSE:0ABW": "egetis-therapeutics-ab-npv", // Egetis Therapeutics AB
+  "LSE:0AC0": "wyld-networks-ab-to3", // Wyld Networks AB
   "LSE:0AC1": "hexagon-purus-asa", // Hexagon Purus ASA
   "LSE:0AC3": "vib-vermoegen-na-o-n", // VIB Vermoegen AG
   "LSE:0ACA": "marley-spoon-se-eur0016-class-a-shares", // Marley Spoon Group SE
@@ -823,14 +2769,14 @@ export const TV_SLUG = {
   "LSE:0ACI": "copart", // Copart, Inc.
   "LSE:0ACJ": "marvell-tech", // Marvell Technology, Inc.
   "LSE:0ACK": "dottikon-es-n", // Dottikon ES Holding AG
-  "LSE:0ACL": "hydrogenpro-as", // HydrogenPro ASA
+  "LSE:0ACL": "hydrogenpro-as", // HydrogenPro ASA [no longer listed]
   "LSE:0ACP": "bc-vaud-n", // Banque Cantonale Vaudoise
   "LSE:0ACT": "alzchem-ag", // Alzchem Group AG
   "LSE:0ACY": "tui", // TUI AG
   "LSE:0AD3": "seagate", // Seagate Technology Holdings PLC
   "LSE:0AD5": "nortonlifelock", // Gen Digital Inc.
   "LSE:0ADC": "monolithic-power-system", // Monolithic Power Systems, Inc. [no longer listed]
-  "LSE:0ADE": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A [no longer listed]
+  "LSE:0ADE": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A
   "LSE:0ADF": "arm", // ARM Holdings PLC Sponsored ADR
   "LSE:0ADJ": "bunge", // Bunge Global SA
   "LSE:0ADL": "ge-healthcare-technologies", // GE Healthcare Technologies Inc.
@@ -847,6 +2793,7 @@ export const TV_SLUG = {
   "LSE:0AJ1": "maple-gold-mines-ltd", // Maple Gold Mines Ltd
   "LSE:0AMJ": "trisura-group", // Trisura Group Ltd.
   "LSE:0APM": "danieli-and-c", // Danieli & C. Officine Meccaniche S.p.A.
+  "LSE:0BMI": "bks-bank-ag", // BKS Bank AG
   "LSE:0BNS": "kesko-b", // Kesko Oyj Class A
   "LSE:0BOE": "boeing", // Boeing Company
   "LSE:0BQD": "ksb-ag-vorzug", // KSB SE & Co. KGaA
@@ -861,6 +2808,7 @@ export const TV_SLUG = {
   "LSE:0D00": "mgi-digital-graphic-technolo", // MGI Digital Graphic Technology
   "LSE:0D1W": "biophytis", // Biophytis SA
   "LSE:0D1X": "groupe-guillin", // Groupe Guillin SA
+  "LSE:0D20": "bank-fuer-tirol-and-vorarlberg", // BTV Vier Lander Bank AG
   "LSE:0D25": "drone-volt", // Drone Volt SA
   "LSE:0D53": "tubize-fin", // Financiere de Tubize S.A.
   "LSE:0DEQ": "neodecortech", // Neodecortech SpA
@@ -870,7 +2818,7 @@ export const TV_SLUG = {
   "LSE:0DH7": "af-gruppen-asa", // AF Gruppen ASA Class A
   "LSE:0DHA": "arendals-fossekampani", // Arendals Fossekompani ASA
   "LSE:0DI7": "afc-ajax-nv", // AFC Ajax N.V.
-  "LSE:0DIP": "akva-asa", // AKVA Group ASA
+  "LSE:0DIP": "akva-asa", // AKVA Group ASA [no longer listed]
   "LSE:0DJN": "alma-media", // Alma Media Oyj
   "LSE:0DK7": "eq-oyj", // eQ Oyj
   "LSE:0DLI": "amsterdam-commodities", // Acomo N.V.
@@ -883,9 +2831,10 @@ export const TV_SLUG = {
   "LSE:0DRP": "biohit-oyj-b", // Biohit Oyj Class B
   "LSE:0DRV": "arcticzymes-technologies-asa", // ArcticZymes Technologies ASA
   "LSE:0DSJ": "nrc-asa", // NRC Group ASA
-  "LSE:0DT1": "bque-nat-belgique", // Banque nationale de Belgique SA
+  "LSE:0DT1": "bque-nat-belgique", // Banque nationale de Belgique SA [no longer listed]
   "LSE:0DTF": "boiron-sa", // Boiron SA
   "LSE:0DTK": "savencia-sa", // Savencia SA
+  "LSE:0DTR": "bioton", // BIOTON S.A.
   "LSE:0DUI": "basler-ag", // Basler AG
   "LSE:0DWL": "adecoagro", // Adecoagro S.A.
   "LSE:0DWV": "cbrain-a-s", // cBrain A/S
@@ -896,10 +2845,10 @@ export const TV_SLUG = {
   "LSE:0DZJ": "groupe-crit", // Groupe Crit SA [no longer listed]
   "LSE:0E1L": "capman-plc", // CapMan Oyj Class B
   "LSE:0E2F": "ctac", // Ctac NV
-  "LSE:0E3F": "data-modul-ag", // DATA MODUL AG [no longer listed]
-  "LSE:0E4J": "delticom-ag", // Delticom AG
+  "LSE:0E3F": "data-modul-ag", // DATA MODUL AG
+  "LSE:0E4J": "delticom-ag", // Delticom AG [no longer listed]
   "LSE:0E63": "ease2pay-nv", // Ease2pay N.V.
-  "LSE:0E9P": "eisen-and-huettenwerke-ag", // Eisen- und Huttenwerke AG
+  "LSE:0E9P": "eisen-and-huettenwerke-ag", // Eisen- und Huttenwerke AG [no longer listed]
   "LSE:0E9V": "energiekontor-ag", // EnergieKontor AG
   "LSE:0E9W": "ekter-sa-cr", // EKTER S.A. [no longer listed]
   "LSE:0EA2": "elica-spa", // Elica S.p.A.
@@ -910,8 +2859,9 @@ export const TV_SLUG = {
   "LSE:0EE0": "uniqure-n-v", // uniQure N.V.
   "LSE:0EEA": "euwax-ag", // EUWAX AG
   "LSE:0EEV": "exmar-ord", // EXMAR NV
+  "LSE:0EFO": "fidia-spa", // Fidia S.p.A.
   "LSE:0EHB": "fnm-spa", // FNM S.p.A.
-  "LSE:0EJQ": "gea", // Grenobloise d'Electronique et d'Automatismes S
+  "LSE:0EJQ": "gea", // Grenobloise d'Electronique et d'Automatismes S [no longer listed]
   "LSE:0EKI": "gefran-spa", // Gefran S.p.A.
   "LSE:0EL9": "geratherm-medical-ag", // Geratherm Medical AG
   "LSE:0ELH": "goodtech-asa-nok2", // Goodtech ASA Class A
@@ -941,24 +2891,24 @@ export const TV_SLUG = {
   "LSE:0F29": "luotea-plc", // Luotea Plc
   "LSE:0F2N": "groupe-ldlc", // Groupe LDLC SA
   "LSE:0F2Z": "leifheit-ag", // Leifheit AG
-  "LSE:0F4L": "lollands-bank-a-s", // Lollands Bank A/S
+  "LSE:0F4L": "lollands-bank-a-s", // Lollands Bank A/S [no longer listed]
   "LSE:0F4O": "lotus-bakeries", // Lotus Bakeries NV
   "LSE:0F55": "apetit-oyj", // Apetit Oyj
-  "LSE:0F5M": "luxor-b-a-s", // Luxor A/S Class B
+  "LSE:0F5M": "luxor-b-a-s", // Luxor A/S Class B [no longer listed]
   "LSE:0F6L": "maurel-et-prom", // Etablissements Maurel & Prom SA
   "LSE:0F7F": "duro-felguera-sa", // Duro Felguera S.A.
   "LSE:0F8T": "hexaom", // HEXAOM SA
   "LSE:0F8V": "akwel", // AKWEL SA
-  "LSE:0F9V": "mueller-die-lila-logistik-se", // Mueller - Die lila Logistik SE
+  "LSE:0F9V": "mueller-die-lila-logistik-se", // Mueller - Die lila Logistik SE [no longer listed]
   "LSE:0FBM": "micro-systemation-ab-b", // Micro Systemation AB Class B
   "LSE:0FBX": "montebalito-sa", // Montebalito, S.A. [no longer listed]
   "LSE:0FCK": "mvv-energie-ag-na-o-n", // MVV Energie AG
   "LSE:0FCT": "masterflex-se", // Masterflex SE
-  "LSE:0FDB": "navamedic-asa", // Navamedic ASA
+  "LSE:0FDB": "navamedic-asa", // Navamedic ASA [no longer listed]
   "LSE:0FDN": "nicolas-correa", // Nicolas Correa, S.A.
   "LSE:0FGS": "orbis-ag", // ORBIS SE [no longer listed]
   "LSE:0FH7": "ohb-se-on", // OHB SE
-  "LSE:0FHO": "pireus-port-authority-sa-cr", // Piraeus Port Authority S.A.
+  "LSE:0FHO": "pireus-port-authority-sa-cr", // Piraeus Port Authority S.A. [no longer listed]
   "LSE:0FHS": "olvi-plc-a", // Olvi Oyj Class A
   "LSE:0FI5": "otello-asa", // Otello Corporation ASA [no longer listed]
   "LSE:0FIW": "ossur-hf", // Embla Medical hf
@@ -968,16 +2918,18 @@ export const TV_SLUG = {
   "LSE:0FPJ": "prologue-reg", // Prologue SA
   "LSE:0FQ8": "pharol-sgps-sa", // Pharol, SA
   "LSE:0FQS": "pescanovasa", // Pescanova, S.A.
-  "LSE:0FRE": "questfor-gr-pricaf", // Quest for Growth NV [no longer listed]
+  "LSE:0FRE": "questfor-gr-pricaf", // Quest for Growth NV
   "LSE:0FRI": "lumibird", // Lumibird SA
   "LSE:0FRW": "rosenbauer-international-ag", // Rosenbauer International AG
   "LSE:0FSJ": "renta-corporacion-real-estate-sa", // Renta Corporacion Real Estate, S.A.
   "LSE:0FT3": "riber-sa", // Riber SA
+  "LSE:0FTQ": "risanamento-spa", // Risanamento S.p.A.
   "LSE:0FUT": "futu-holdings", // Futu Holdings Ltd. Sponsored ADR Class A
   "LSE:0FUW": "raute-a", // Raute Oyj Class A
+  "LSE:0FWN": "sandnes-sparebank", // Rogaland Sparebank
   "LSE:0FXT": "ennogie-solar-a-s", // Ennogie Solar Group A/S
   "LSE:0G19": "skjern-bank-a-s", // Skjern Bank A/S
-  "LSE:0G1T": "wavestone", // Wavestone SA [no longer listed]
+  "LSE:0G1T": "wavestone", // Wavestone SA
   "LSE:0G29": "semperit-ag", // Semperit AG Holding
   "LSE:0G2C": "smtpc", // Societe Marseillaise du Tunnel Prado Carenage 
   "LSE:0G2O": "soprano-oyj", // Wetteri Oyj
@@ -993,9 +2945,9 @@ export const TV_SLUG = {
   "LSE:0G68": "kendrion-n-v", // Kendrion N.V.
   "LSE:0G6J": "schloss-wachenheim-ag", // Schloss Wachenheim AG
   "LSE:0G6X": "clavister-ab-npv", // Clavister AB
-  "LSE:0G73": "softing-ag", // Softing AG
+  "LSE:0G73": "softing-ag", // Softing AG [no longer listed]
   "LSE:0G8X": "immunovia-ab-npv", // Immunovia AB
-  "LSE:0G99": "oxurion", // Oxurion NV
+  "LSE:0G99": "oxurion", // Oxurion NV [no longer listed]
   "LSE:0GBU": "storytel-ab", // Storytel AB Class B
   "LSE:0GCJ": "tulikivi-oyj-a", // Tulikivi Oyj Class A
   "LSE:0GCM": "saga-furs-oyj-c", // Saga Furs Oyj Class C
@@ -1007,9 +2959,10 @@ export const TV_SLUG = {
   "LSE:0GFE": "embracer-group", // Embracer Group AB Class B
   "LSE:0GFN": "aac-clyde-space-ab", // AAC Clyde Space AB
   "LSE:0GFY": "viking-line-abp", // Viking Line Abp
+  "LSE:0GH9": "terranet-ab-terranet-ord-shs", // Blincvision AB Class B
   "LSE:0GHZ": "xspray-pharma-ab-publ-xspray-pharma-ord-shs", // Xspray Pharma AB
   "LSE:0GID": "warehouses-estates-belgium-web", // Warehouses Estates N.V.
-  "LSE:0GJ1": "mag-interactive-ab", // MAG Interactive AB
+  "LSE:0GJ1": "mag-interactive-ab", // MAG Interactive AB [no longer listed]
   "LSE:0GJA": "wolford-ag", // Wolford Aktiengesellschaft
   "LSE:0GJS": "xilam-animation", // Xilam Animation SA
   "LSE:0GLY": "samse-sa", // Groupe Samse
@@ -1030,16 +2983,17 @@ export const TV_SLUG = {
   "LSE:0GT8": "beijer-electronics-ab", // Ependion AB
   "LSE:0GTI": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Bri
   "LSE:0GTO": "kapsch-trafficcom-ag", // Kapsch TrafficCom AG
-  "LSE:0GTU": "tradedoubler-ab", // Nyorda AB
+  "LSE:0GTU": "tradedoubler-ab", // Nyorda AB [no longer listed]
   "LSE:0GU8": "softronic-ab-b-shs", // Softronic AB Class B
   "LSE:0GUO": "ctt-systems-ab", // CTT Systems AB
   "LSE:0GUX": "skandinaviska-enskilda-banken-ser-a", // Skandinaviska Enskilda Banken AB Class C
   "LSE:0GWI": "husqvarna-ab-ser-b", // Husqvarna AB Class A
   "LSE:0GWJ": "clinica-baviera", // Clinica Baviera SA
   "LSE:0GX2": "neurones", // Neurones SA
+  "LSE:0GX5": "sweco-ab-ser-b", // Sweco AB Class A
   "LSE:0GXK": "vbg-ab-publ-vbg-b-ord-shs", // VBG Group AB Class B
   "LSE:0GYZ": "nordic-mining-asa", // Nordic Mining ASA
-  "LSE:0H0L": "rottneros-ab", // Rottneros AB
+  "LSE:0H0L": "rottneros-ab", // Rottneros AB [no longer listed]
   "LSE:0H0U": "sensys-gatso-ab", // Sensys Gatso Group AB
   "LSE:0H14": "net-insight-ab-b", // Net Insight AB Class B
   "LSE:0H2J": "prevas-ab-b-shs", // Prevas AB Class B
@@ -1049,7 +3003,7 @@ export const TV_SLUG = {
   "LSE:0H6G": "aes", // AES Corporation [no longer listed]
   "LSE:0H7R": "abeona-therapeutics", // Abeona Therapeutics, Inc.
   "LSE:0H8I": "accuray", // Accuray Incorporated [no longer listed]
-  "LSE:0H8M": "copenhagen-capital-a-s-stam", // Copenhagen Capital A/S
+  "LSE:0H8M": "copenhagen-capital-a-s-stam", // Copenhagen Capital A/S [no longer listed]
   "LSE:0H8T": "aclaris-therapeutics", // Aclaris Therapeutics, Inc.
   "LSE:0H90": "acuity-brands", // Acuity Inc.
   "LSE:0H9G": "advance-auto-parts", // Advance Auto Parts, Inc.
@@ -1100,7 +3054,7 @@ export const TV_SLUG = {
   "LSE:0HGV": "applied-optoelectronics", // Applied Optoelectronics, Inc.
   "LSE:0HH6": "aqua-metals", // Aqua Metals, Inc.
   "LSE:0HHB": "aramark", // Aramark
-  "LSE:0HHI": "surteco-se", // SURTECO GROUP SE
+  "LSE:0HHI": "surteco-se", // SURTECO GROUP SE [no longer listed]
   "LSE:0HHO": "argan", // Argan, Inc.
   "LSE:0HHP": "ares-capital", // Ares Capital Corporation
   "LSE:0HHR": "arista-networks", // Arista Networks Inc
@@ -1124,13 +3078,14 @@ export const TV_SLUG = {
   "LSE:0HL1": "baidu", // Baidu, Inc. Sponsored ADR Class A
   "LSE:0HL5": "ball", // Ball Corporation
   "LSE:0HL8": "bradesco", // Banco Bradesco SA Sponsored ADR Pfd
-  "LSE:0HL9": "affimed", // Affimed N.V.
+  "LSE:0HL9": "affimed", // Affimed N.V. [no longer listed]
   "LSE:0HLE": "santander", // Banco Santander S.A. Sponsored ADR
   "LSE:0HLQ": "bank-of-new-york-mellon", // Bank of New York Mellon Corp
   "LSE:0HLU": "baozun", // Baozun, Inc. Sponsored ADR Class A
   "LSE:0HM0": "vgp", // VGP NV
   "LSE:0HMG": "beazer-homes-usa", // Beazer Homes USA, Inc. [no longer listed]
   "LSE:0HMZ": "berkley-w-r-corp", // W. R. Berkley Corporation
+  "LSE:0HN0": "berkshire-hathaway", // Berkshire Hathaway Inc. Class A
   "LSE:0HN3": "bhp", // BHP Group Ltd Sponsored American Depositary Re
   "LSE:0HN5": "big-lots", // Former BL Stores, Inc.
   "LSE:0HNC": "biomarin-pharmaceutical", // BioMarin Pharmaceutical Inc.
@@ -1159,6 +3114,7 @@ export const TV_SLUG = {
   "LSE:0HRJ": "csx", // CSX Corporation
   "LSE:0HRR": "cvr-energy", // CVR Energy, Inc.
   "LSE:0HRS": "cvs-health", // CVS Health Corporation
+  "LSE:0HRT": "cv-sciences-com-usd00001", // CV Sciences, Inc.
   "LSE:0HS2": "cadence-design-systems", // Cadence Design Systems, Inc.
   "LSE:0HS4": "cadiz", // Cadiz Inc.
   "LSE:0HS8": "lisata-therapeutics", // Lisata Therapeutics, Inc.
@@ -1193,6 +3149,7 @@ export const TV_SLUG = {
   "LSE:0I0B": "clearsign-technologies", // ClearSign Technologies Corporation
   "LSE:0I0H": "cleveland-cliffs", // Cleveland-Cliffs Inc
   "LSE:0I0J": "clorox", // Clorox Company
+  "LSE:0I0P": "idi", // Institut de Developpement Industriel SCA
   "LSE:0I0T": "coca-cola", // Coca-Cola Consolidated, Inc.
   "LSE:0I0X": "codexis", // Codexis, Inc.
   "LSE:0I14": "cognex", // Cognex Corporation
@@ -1217,7 +3174,7 @@ export const TV_SLUG = {
   "LSE:0I6Q": "dte-energy", // DTE Energy Company
   "LSE:0I6U": "dxc-technology-company", // DXC Technology Co.
   "LSE:0I74": "daqo-new-energy", // Daqo New Energy Corp Sponsored ADR
-  "LSE:0I76": "cambodge-nom", // Compagnie du Cambodge SA [no longer listed]
+  "LSE:0I76": "cambodge-nom", // Compagnie du Cambodge SA
   "LSE:0I77": "darden", // Darden Restaurants, Inc.
   "LSE:0I7E": "davita", // DaVita Inc.
   "LSE:0I8C": "aqua-bio-technology-asa", // Aqua Bio Technology ASA
@@ -1231,6 +3188,7 @@ export const TV_SLUG = {
   "LSE:0ICP": "dover", // Dover Corporation
   "LSE:0ICU": "drdgold", // DRDGOLD Ltd. Sponsored ADR
   "LSE:0ID1": "duke-energy", // Duke Energy Corporation
+  "LSE:0IDG": "fonciere-inea", // Fonciere INEA
   "LSE:0IDR": "eog", // EOG Resources, Inc.
   "LSE:0IDU": "eqt", // EQT Corporation
   "LSE:0IF3": "eastman", // Eastman Chemical Company
@@ -1257,7 +3215,7 @@ export const TV_SLUG = {
   "LSE:0IIW": "etsy", // Etsy, Inc.
   "LSE:0IJ2": "eversource-energy", // Eversource Energy
   "LSE:0IJ3": "everspin-technologies", // Everspin Technologies, Inc.
-  "LSE:0IJ7": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel du 
+  "LSE:0IJ7": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel du  [no longer listed]
   "LSE:0IJN": "exelon", // Exelon Corporation
   "LSE:0IJO": "exelixis", // Exelixis, Inc.
   "LSE:0IJR": "expeditors", // Expeditors International of Washington, Inc.
@@ -1275,7 +3233,7 @@ export const TV_SLUG = {
   "LSE:0ILW": "fidelity-information-services", // Fidelity National Information Services, Inc.
   "LSE:0IM1": "fifth-third-bancorp", // Fifth Third Bancorp
   "LSE:0IMT": "photocure-asa", // Photocure ASA
-  "LSE:0IN0": "ca-ille-et-vilaine-cci", // Caisse Regionale de Credit Agricole Mutuel d'I [no longer listed]
+  "LSE:0IN0": "ca-ille-et-vilaine-cci", // Caisse Regionale de Credit Agricole Mutuel d'I
   "LSE:0IP1": "bastide-le-confort-medical", // Bastide Le Confort Medical SA
   "LSE:0IP9": "fiserv", // Fiserv, Inc.
   "LSE:0IPB": "firstenergy", // FirstEnergy Corp.
@@ -1293,7 +3251,7 @@ export const TV_SLUG = {
   "LSE:0IS8": "covivio", // Covivio Hotels SCA [no longer listed]
   "LSE:0ISM": "hkscan-oyj-a", // HKFoods Oyj Class A
   "LSE:0ITL": "gallagher", // Arthur J. Gallagher & Co.
-  "LSE:0ITP": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Loi
+  "LSE:0ITP": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Loi [no longer listed]
   "LSE:0ITS": "gap", // Gap, Inc.
   "LSE:0ITV": "gartner", // Gartner, Inc.
   "LSE:0IU9": "wulff-plc", // Wulff-Yhtiot Oyj
@@ -1307,11 +3265,11 @@ export const TV_SLUG = {
   "LSE:0IVR": "gladstone-investment-business-development-company", // Gladstone Investment Corporation
   "LSE:0IVW": "glencore", // Glencore plc Unsponsored ADR
   "LSE:0IW3": "global-net-lease", // Global Net Lease Inc
-  "LSE:0IW6": "moncey-fin-nom", // Financiere Moncey [no longer listed]
+  "LSE:0IW6": "moncey-fin-nom", // Financiere Moncey
   "LSE:0IW7": "global-payments", // Global Payments Inc.
   "LSE:0IWU": "fabasoft-ag", // Fabasoft AG
   "LSE:0IWV": "van-de-velde", // Van de Velde NV
-  "LSE:0IX0": "gl-events", // GL events SA [no longer listed]
+  "LSE:0IX0": "gl-events", // GL events SA
   "LSE:0IXL": "nrj", // NRJ Group SA
   "LSE:0IY1": "atria-plc-a", // Atria Oyj Class A
   "LSE:0IYQ": "gogo", // Gogo Inc.
@@ -1321,7 +3279,7 @@ export const TV_SLUG = {
   "LSE:0IZ6": "golub-capital-bdc", // Golub Capital BDC, Inc.
   "LSE:0IZI": "grainger", // W.W. Grainger, Inc.
   "LSE:0IZM": "abg-sundal-collier-hldg-asa", // ABG Sundal Collier Holding ASA
-  "LSE:0J0E": "brioschi-sviluppo-immobiliar", // Brioschi Sviluppo Immobiliare S.p.A.
+  "LSE:0J0E": "brioschi-sviluppo-immobiliar", // Brioschi Sviluppo Immobiliare S.p.A. [no longer listed]
   "LSE:0J0N": "green-dot", // Green Dot Corporation Class A
   "LSE:0J0P": "green-plains", // Green Plains Inc.
   "LSE:0J0V": "campine", // Campine nv
@@ -1350,7 +3308,7 @@ export const TV_SLUG = {
   "LSE:0J5T": "honda", // Honda Motor Co., Ltd. Sponsored ADR
   "LSE:0J5Z": "hormel-foods", // Hormel Foods Corporation
   "LSE:0J66": "host-hotels", // Host Hotels & Resorts, Inc.
-  "LSE:0J6U": "catering-intl-services", // Catering International Services [no longer listed]
+  "LSE:0J6U": "catering-intl-services", // Catering International Services
   "LSE:0J6Z": "humana", // Humana Inc.
   "LSE:0J71": "j-b-hunt", // J.B. Hunt Transport Services, Inc.
   "LSE:0J72": "huntington-bancshares", // Huntington Bancshares Incorporated
@@ -1376,25 +3334,26 @@ export const TV_SLUG = {
   "LSE:0JBD": "innovative-industrial-properties", // Innovative Industrial Properties Inc
   "LSE:0JBJ": "srv-yhti-t-oyj-registered-shares-on", // SRV Yhtiot Oyj
   "LSE:0JBU": "intellia-therapeutics", // Intellia Therapeutics, Inc.
-  "LSE:0JBY": "elanders-ab-b-shs", // Elanders AB Class B
+  "LSE:0JBY": "elanders-ab-b-shs", // Elanders AB Class B [no longer listed]
   "LSE:0JC3": "intercontinental-exchange", // Intercontinental Exchange, Inc.
   "LSE:0JCO": "all-for-one-se", // All for One Group SE
   "LSE:0JCT": "intuit", // Intuit Inc.
   "LSE:0JD3": "invesco", // Invesco Mortgage Capital Inc.
+  "LSE:0JD8": "mt-hojgaard-a-s", // MT Hojgaard Holding A/S Class B
   "LSE:0JDI": "ionis-pharmaceuticals", // Ionis Pharmaceuticals, Inc.
   "LSE:0JDK": "iovance-biotherapeutics", // Iovance Biotherapeutics Inc
   "LSE:0JDM": "iqvia", // IQVIA Holdings Inc
-  "LSE:0JDO": "iridium-communications", // Iridium Communications Inc.
+  "LSE:0JDO": "iridium-communications", // Iridium Communications Inc. [no longer listed]
   "LSE:0JDP": "iron-mountain-incorporated-delaware", // Iron Mountain, Inc.
   "LSE:0JDU": "precise-biometrics-ab", // Precise Biometrics AB
-  "LSE:0JEV": "crescent", // OPTION
-  "LSE:0JEZ": "strongpoint-asa", // StrongPoint ASA [no longer listed]
+  "LSE:0JEV": "crescent", // OPTION [no longer listed]
+  "LSE:0JEZ": "strongpoint-asa", // StrongPoint ASA
   "LSE:0JG5": "bittium", // Bittium Corporation
   "LSE:0JGO": "endur-asa", // Endur ASA
   "LSE:0JH0": "rejlers-ab", // Rejlers AB Class B
   "LSE:0JI3": "hunter-asa-nok00382", // Hunter Group ASA
   "LSE:0JI9": "ensurge-micropower-asa", // Ensurge Micropower ASA
-  "LSE:0JJM": "bioporto-a-s", // BioPorto A/S
+  "LSE:0JJM": "bioporto-a-s", // BioPorto A/S [no longer listed]
   "LSE:0JKF": "jackson-financial", // Jackson Financial Incorporation Class A
   "LSE:0JMU": "technotrans-se", // technotrans SE
   "LSE:0JOD": "jinhui-shipping-and-transporta", // Jinhui Shipping & Transportation Ltd.
@@ -1425,7 +3384,7 @@ export const TV_SLUG = {
   "LSE:0JSU": "sipef", // SIPEF SA
   "LSE:0JSY": "laboratory-amer", // Labcorp Holdings Inc.
   "LSE:0JSZ": "ladder-capital", // Ladder Capital Corp. Class A
-  "LSE:0JT4": "gek-terna-sa", // Gek Terna S.A.
+  "LSE:0JT4": "gek-terna-sa", // Gek Terna S.A. [no longer listed]
   "LSE:0JT5": "lam-research", // Lam Research Corporation
   "LSE:0JTM": "estee-lauder", // Estee Lauder Companies Inc. Class A
   "LSE:0JTQ": "lear", // Lear Corporation
@@ -1470,6 +3429,7 @@ export const TV_SLUG = {
   "LSE:0K1R": "viridian-therapeutics", // Viridian Therapeutics, Inc.
   "LSE:0K1W": "mitek-systems", // Mitek Systems, Inc.
   "LSE:0K1Y": "mitsubishi-group", // Mitsubishi UFJ Financial Group, Inc. Sponsored
+  "LSE:0K2D": "techstep-asa", // Techstep ASA
   "LSE:0K2F": "mohawk-industries", // Mohawk Industries, Inc.
   "LSE:0K2H": "moleculin-biotech", // Moleculin Biotech, Inc. [no longer listed]
   "LSE:0K2K": "molson-coors", // Molson Coors Beverage Company Class B
@@ -1509,7 +3469,7 @@ export const TV_SLUG = {
   "LSE:0K9L": "nucor", // Nucor Corporation
   "LSE:0K9O": "nutanix", // Nutanix, Inc. Class A
   "LSE:0K9U": "hellenic-petroleum-sa", // HELLENiQ ENERGY Holdings S.A.
-  "LSE:0KA1": "intralot-sa-cr", // Ballys Intralot S.A. [no longer listed]
+  "LSE:0KA1": "intralot-sa-cr", // Ballys Intralot S.A.
   "LSE:0KAB": "o-reilly-auto", // O'Reilly Automotive, Inc.
   "LSE:0KAK": "occidental-petroleum", // Occidental Petroleum Corporation
   "LSE:0KAN": "oceaneering-international", // Oceaneering International, Inc.
@@ -1527,7 +3487,7 @@ export const TV_SLUG = {
   "LSE:0KCI": "oneok", // ONEOK, Inc. [no longer listed]
   "LSE:0KCS": "opko-health", // OPKO Health, Inc.
   "LSE:0KD1": "tubacex", // Tubacex, S.A.
-  "LSE:0KDD": "vocento", // Vocento, S.A.
+  "LSE:0KDD": "vocento", // Vocento, S.A. [no longer listed]
   "LSE:0KDH": "ormat-technologies", // Ormat Technologies, Inc.
   "LSE:0KDI": "oshkosh", // Oshkosh Corp
   "LSE:0KDU": "overstock", // Neighborhood Intelligence Inc
@@ -1558,7 +3518,7 @@ export const TV_SLUG = {
   "LSE:0KHE": "perkinelmer", // Revvity, Inc.
   "LSE:0KHP": "brasileiro-petrobras", // Petroleo Brasileiro SA Sponsored ADR
   "LSE:0KHZ": "phillips-66", // Phillips 66
-  "LSE:0KIQ": "friwo-ag", // FRIWO AG
+  "LSE:0KIQ": "friwo-ag", // FRIWO AG [no longer listed]
   "LSE:0KIT": "pinnacle-west-capital", // Pinnacle West Capital Corp
   "LSE:0KIZ": "new-wave-ab-b-shs", // New Wave Group AB Class B
   "LSE:0KJ7": "ibersol-sgps", // Ibersol, SGPS S.A.
@@ -1631,7 +3591,7 @@ export const TV_SLUG = {
   "LSE:0L8A": "southern", // Southern Company
   "LSE:0L8B": "southern-copper", // Southern Copper Corporation
   "LSE:0L8F": "southwest", // Southwest Airlines Co.
-  "LSE:0L8Z": "contextvision-ab", // ContextVision AB
+  "LSE:0L8Z": "contextvision-ab", // ContextVision AB [no longer listed]
   "LSE:0L98": "stag-industrial", // STAG Industrial, Inc.
   "LSE:0L9E": "stanley-black-and-decker", // Stanley Black & Decker, Inc.
   "LSE:0L9F": "starwood-property-trust", // Starwood Property Trust, Inc.
@@ -1644,7 +3604,7 @@ export const TV_SLUG = {
   "LSE:0LB2": "supernus-pharmaceuticals", // Supernus Pharmaceuticals, Inc. [no longer listed]
   "LSE:0LBP": "synopsys", // Synopsys, Inc.
   "LSE:0LC3": "synchrony", // Synchrony Financial
-  "LSE:0LC6": "sysco", // Sysco Corporation
+  "LSE:0LC6": "sysco", // Sysco Holdings Corporation
   "LSE:0LC7": "syros-pharmaceuticals", // Syros Pharmaceuticals, Inc.
   "LSE:0LCE": "tjx-cos", // TJX Companies Inc
   "LSE:0LCX": "take-two-interactive-software", // Take-Two Interactive Software, Inc.
@@ -1687,7 +3647,8 @@ export const TV_SLUG = {
   "LSE:0LK3": "vail-resorts", // Vail Resorts, Inc.
   "LSE:0LK6": "valero-energy", // Valero Energy Corporation
   "LSE:0LKB": "vanda-pharmaceuticals", // Vanda Pharmaceuticals Inc.
-  "LSE:0LLP": "tiscali", // Tessellis S.p.A.
+  "LSE:0LLP": "tiscali", // Tessellis S.p.A. [no longer listed]
+  "LSE:0LNT": "fugro", // Fugro NV
   "LSE:0LO3": "veeva-systems", // Veeva Systems Inc. Class A
   "LSE:0LO4": "ventas", // Ventas, Inc.
   "LSE:0LOV": "verastem", // Verastem, Inc.
@@ -1708,7 +3669,7 @@ export const TV_SLUG = {
   "LSE:0LTO": "eurotel", // Eurotel S.A. [no longer listed]
   "LSE:0LUG": "weibo", // Weibo Corp. Sponsored ADR Class A
   "LSE:0LUS": "welltower-indrn", // Welltower Inc.
-  "LSE:0LVI": "develia", // Develia S.A.
+  "LSE:0LVI": "develia", // Develia S.A. [no longer listed]
   "LSE:0LVJ": "western-union-company", // Western Union Company
   "LSE:0LVK": "westlake-chemical", // Westlake Corporation
   "LSE:0LWG": "weyerhaeuserdrn", // Weyerhaeuser Company
@@ -1723,6 +3684,7 @@ export const TV_SLUG = {
   "LSE:0M1M": "suominen-oyj", // Suominen Oyj
   "LSE:0M1O": "xpo-logistics", // XPO, Inc.
   "LSE:0M1R": "xcel-energy", // Xcel Energy Inc.
+  "LSE:0M1X": "nurminen-logistics-plc", // Nurminen Logistics Oyj Class A
   "LSE:0M29": "xylem", // Xylem Inc.
   "LSE:0M2B": "linde", // Linde plc
   "LSE:0M2N": "orion", // Orion Oyj Class A
@@ -1738,10 +3700,11 @@ export const TV_SLUG = {
   "LSE:0M6J": "h-h-international-a-s", // H+H International A/S
   "LSE:0M7V": "benfica-sad", // Sport Lisboa e Benfica-Futebol SA
   "LSE:0M8V": "philip-morris", // Philip Morris International Inc.
-  "LSE:0M8W": "thunderbird-resorts", // Agility Capital Holding Inc.
+  "LSE:0M8W": "thunderbird-resorts", // Agility Capital Holding Inc. [no longer listed]
   "LSE:0M8Z": "glintt", // GLINTT GLOBAL, S.A. [no longer listed]
   "LSE:0M9E": "sparebank-1-smn", // SpareBank 1 Ostfold Akershus
   "LSE:0MAU": "exceet-sa", // H2APEX Group SCA
+  "LSE:0MB2": "kme-spa", // KME Group S.p.A.
   "LSE:0MCB": "ework-ab", // Ework Group AB
   "LSE:0MCJ": "svenska-cellulosa-ab-sca-ser-b", // Svenska Cellulosa AB SCA Class A
   "LSE:0MD5": "exel-composites-oyj", // Exel Composites Oyj
@@ -1759,6 +3722,7 @@ export const TV_SLUG = {
   "LSE:0MKQ": "ssh-communications-security-oyj", // SSH Communications Security Oyj
   "LSE:0ML7": "mkb-nedsense-n-v", // MKB NedSense N.V.
   "LSE:0MN5": "sword", // Sword Group SE
+  "LSE:0MNY": "ing", // ING Bank Slaski S.A.
   "LSE:0MO8": "seabird-exploration-plc", // Sed Energy Holdings PLC
   "LSE:0MOE": "schweizer-electronic-ag", // Schweizer Electronic AG
   "LSE:0MOS": "itissalat-al-ma-inh-dh", // Maroc Telecom SA
@@ -1791,11 +3755,11 @@ export const TV_SLUG = {
   "LSE:0N4I": "danieli-and-c", // Danieli & C.Officine Meccaniche SPA Az. di ris
   "LSE:0N5A": "aap-implantate", // aap Implantate AG
   "LSE:0N5I": "adesso-ag", // adesso SE
-  "LSE:0N5X": "dekuple", // Dekuple
+  "LSE:0N5X": "dekuple", // Dekuple [no longer listed]
   "LSE:0N66": "atoss-software-ag", // ATOSS Software SE
   "LSE:0N6O": "basicnet-spa", // BasicNet S.p.A.
   "LSE:0N7N": "compagnie-des-alpes", // Compagnie des Alpes SA
-  "LSE:0N7Y": "centrale-del-latte-d-italia", // Centrale del Latte d'Italia S.p.A.
+  "LSE:0N7Y": "centrale-del-latte-d-italia", // Centrale del Latte d'Italia S.p.A. [no longer listed]
   "LSE:0N8R": "digital-bros-spa", // Digital Bros S.p.A.
   "LSE:0N99": "ludwig-beck-am-rathauseck", // LUDWIG BECK am Rathauseck - Textilhaus Feldmei [no longer listed]
   "LSE:0N9F": "einhell-germany-ag-vorzug", // Einhell Germany AG Pref
@@ -1805,8 +3769,10 @@ export const TV_SLUG = {
   "LSE:0N9W": "netgem-sa", // Netgem SA
   "LSE:0N9Z": "evs-broadcequipm", // EVS SA
   "LSE:0NA0": "exel-industries-sa-a-shs", // EXEL Industries SA
+  "LSE:0NAS": "signaux-girod", // Signaux Girod SA
   "LSE:0NB0": "gerard-perrier-electric", // Gerard Perrier Industrie SA [no longer listed]
   "LSE:0NB2": "guillemot", // Guillemot Corp. SA
+  "LSE:0NC0": "immobel", // Immobel SA
   "LSE:0NC5": "investor-ab", // Investor AB Class A
   "LSE:0NC8": "it-link-sa", // IT Link SA
   "LSE:0NCA": "ivu-traffic-technologies-ag", // IVU Traffic Technologies AG
@@ -1816,20 +3782,20 @@ export const TV_SLUG = {
   "LSE:0NEL": "bassac-sa", // Bassac SA
   "LSE:0NEN": "ovb-ag-npv-br", // OVB Holding AG
   "LSE:0NES": "oriola-b", // Oriola Corp Class B
-  "LSE:0NFG": "paragon-gmbh-co-kgaa", // paragon GmbH & Co. KGaA
-  "LSE:0NFS": "esprinet-spa", // Esprinet S.p.A.
+  "LSE:0NFG": "paragon-gmbh-co-kgaa", // paragon GmbH & Co. KGaA [no longer listed]
+  "LSE:0NFS": "esprinet-spa", // Esprinet S.p.A. [no longer listed]
   "LSE:0NG6": "atenor", // ATENOR S.A.
   "LSE:0NGP": "home-invest-belgium", // Home Invest Belgium SA
   "LSE:0NGR": "nebius-group-nv", // Nebius Group N.V. Class A
-  "LSE:0NHL": "progress-werk-oberkirch-ag", // PWO AG [no longer listed]
+  "LSE:0NHL": "progress-werk-oberkirch-ag", // PWO AG
   "LSE:0NHS": "nutrien", // Nutrien Ltd.
   "LSE:0NIB": "realtech-ag", // REALTECH AG
   "LSE:0NIQ": "sartorius", // Sartorius AG
-  "LSE:0NJB": "snp-schneider-neureither-and-p", // SNP Schneider-Neureither & Partner SE [no longer listed]
+  "LSE:0NJB": "snp-schneider-neureither-and-p", // SNP Schneider-Neureither & Partner SE
   "LSE:0NJP": "sol", // SOL S.p.A.
   "LSE:0NKH": "syzygy-ag", // SYZYGY AG
   "LSE:0NL1": "pva-tepla-ag", // PVA TePla AG
-  "LSE:0NL8": "innotec-tss-ag", // InnoTec TSS AG
+  "LSE:0NL8": "innotec-tss-ag", // InnoTec TSS AG [no longer listed]
   "LSE:0NLD": "txt-e-solutions-spa", // TXT e-solutions S.p.A.
   "LSE:0NLT": "uzin-utz-ag", // Uzin Utz SE
   "LSE:0NLV": "vita-34-ag", // FamiCord AG
@@ -1842,7 +3808,7 @@ export const TV_SLUG = {
   "LSE:0NOF": "procter-and-gamble", // Procter & Gamble Company
   "LSE:0NPJ": "columbus-a-s", // Columbus A/S
   "LSE:0NQ3": "mr-bricolage-sa", // Mr Bricolage SA
-  "LSE:0NQ7": "novotek-ab-b-shs", // Novotek AB Class B
+  "LSE:0NQ7": "novotek-ab-b-shs", // Novotek AB Class B [no longer listed]
   "LSE:0NQJ": "rtx-a-s", // RTX A/S
   "LSE:0NST": "payton-planar-magnetics", // Payton Planar Magnetics Ltd.
   "LSE:0NUG": "deutsche-telekom", // Magyar Telekom Telecommunications PLC
@@ -1852,7 +3818,7 @@ export const TV_SLUG = {
   "LSE:0NVU": "bands-banksysteme-ag", // B+S Banksysteme Aktiengesellschaft
   "LSE:0NWC": "secunet-security-ag-o-n", // secunet Security Networks AG
   "LSE:0NWK": "onxeo-sa", // Valerio Therapeutics
-  "LSE:0NWQ": "cpi-property-grp-eo-10", // CPI PROPERTY GROUP S.A.
+  "LSE:0NWQ": "cpi-property-grp-eo-10", // CPI PROPERTY GROUP S.A. [no longer listed]
   "LSE:0NWW": "skf-ab", // SKF AB Class A
   "LSE:0NXT": "11-88-0-solutions-ag", // 11 88 0 Solutions AG
   "LSE:0NY3": "stef", // STEF
@@ -1860,26 +3826,29 @@ export const TV_SLUG = {
   "LSE:0NZN": "robertet-ci", // Robertet SA
   "LSE:0O0E": "bigben-interactive", // Bigben Interactive SA
   "LSE:0O1O": "vetoquinol", // Vetoquinol SA
-  "LSE:0O27": "dr-hoenle-ag", // Hoenle AG
+  "LSE:0O27": "dr-hoenle-ag", // Hoenle AG [no longer listed]
   "LSE:0O2B": "mutuionline", // Moltiply Group S.p.A.
   "LSE:0O2M": "bank-of-aland-plc-b", // Alandsbanken Abp Class A
   "LSE:0O2N": "bank-of-aland-plc-b", // Alandsbanken Abp Class B
   "LSE:0O2R": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel de 
   "LSE:0O2W": "gft-technologies-se", // GFT Technologies SE
-  "LSE:0O2Z": "muehlbauer-ag", // Muhlbauer Holding AG & Co. KGaA [no longer listed]
-  "LSE:0O3Q": "credit-agricole", // CRCAM de Sud Rhone-Alpes
+  "LSE:0O2X": "immsi-spa", // IMMSI Societa per Azioni
+  "LSE:0O2Z": "muehlbauer-ag", // Muhlbauer Holding AG & Co. KGaA
+  "LSE:0O3Q": "credit-agricole", // CRCAM de Sud Rhone-Alpes [no longer listed]
   "LSE:0O3R": "credit-agricole", // Caisse Regionale De Credit Agricole Mutuel Alp
-  "LSE:0O3X": "intertainment-ag", // Intertainment AG
+  "LSE:0O3X": "intertainment-ag", // Intertainment AG [no longer listed]
+  "LSE:0O40": "ca-normandie-seine-cci", // Caisse Regionale de Credit Agricole Mutuel de 
   "LSE:0O45": "ls-telcom-ag", // LS telcom AG
   "LSE:0O5V": "banco-desio-e-della-brianza", // Banco di Desio e della Brianza S.p.A.
-  "LSE:0O66": "cibox-inter-ctive-sa", // Cibox Inter@ctive SA [no longer listed]
+  "LSE:0O66": "cibox-inter-ctive-sa", // Cibox Inter@ctive SA
   "LSE:0O6D": "miquel-costas-miquel", // Miquel y Costas & Miquel, S.A.
+  "LSE:0O6G": "peh-wertpapier", // PEH Wertpapier AG
   "LSE:0O6Z": "nelly-ab", // Nelly Group AB
   "LSE:0O79": "metsa-board-oyj-b", // Metsa Board Oyj Class A
   "LSE:0O80": "bains-mer-monaco", // Monte-Carlo Societe des Bains de Mer SA
   "LSE:0O82": "bodegas-riojanassa", // Bodegas Riojanas, S.A.
   "LSE:0O86": "ericsson", // Telefonaktiebolaget LM Ericsson Class A
-  "LSE:0O9C": "cie-bois-sauvage", // Compagnie du Bois Sauvage SA
+  "LSE:0O9C": "cie-bois-sauvage", // Compagnie du Bois Sauvage SA [no longer listed]
   "LSE:0O9Y": "high-co", // HighCo SA
   "LSE:0OA2": "qpr-software-plc", // QPR Software Oyj
   "LSE:0OA4": "ses-imagotag", // VusionGroup S.A.
@@ -1908,13 +3877,14 @@ export const TV_SLUG = {
   "LSE:0OJJ": "actia", // Actia Group
   "LSE:0OK9": "coheris-sa", // Coheris SA
   "LSE:0OKB": "alantra-partners", // Alantra Partners SA
-  "LSE:0OM7": "bandc-speakers-spa", // B&C Speakers S.p.A.
-  "LSE:0ONR": "cir", // CIR S.p.A. - Compagnie Industriali Riunite
-  "LSE:0OOS": "ad-pepper-media-intl-nv", // ad pepper media International N.V.
+  "LSE:0OM7": "bandc-speakers-spa", // B&C Speakers S.p.A. [no longer listed]
+  "LSE:0ONR": "cir", // CIR S.p.A. - Compagnie Industriali Riunite [no longer listed]
+  "LSE:0OOS": "ad-pepper-media-intl-nv", // ad pepper media International N.V. [no longer listed]
   "LSE:0OPA": "villeroy-and-boch-ag-pref", // Villeroy & Boch AG Pref
   "LSE:0OPJ": "abc-arbitrage", // ABC arbitrage SA
   "LSE:0OPN": "odet-compagnie-de-l", // Compagnie de l'Odet SE
   "LSE:0OPY": "parrot", // Parrot SA
+  "LSE:0OPZ": "passat", // Passat SA
   "LSE:0OQ0": "pierre-vacances", // Pierre et Vacances SA
   "LSE:0OQ2": "sogeclair", // SOGECLAIR SA
   "LSE:0OQK": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Atl
@@ -1925,9 +3895,10 @@ export const TV_SLUG = {
   "LSE:0P07": "first-mining-gold", // First Mining Gold Corp.
   "LSE:0P0O": "wilh-wilhelmsen-hldg-asa", // Wilh. Wilhelmsen Holding ASA Class B
   "LSE:0P0T": "wilh-wilhelmsen-hldg-asa", // Wilh. Wilhelmsen Holding ASA Class A
+  "LSE:0P2A": "gpw", // Gielda Papierow Wartosciowych w Warszawie S.A.
   "LSE:0P2J": "ascencio", // Ascencio SA
   "LSE:0P30": "patrimoine-et-commerce-regr", // Patrimoine et Commerce [no longer listed]
-  "LSE:0P3C": "karolinska-development-ab", // KDventures AB Class B
+  "LSE:0P3C": "karolinska-development-ab", // KDventures AB Class B [no longer listed]
   "LSE:0P3K": "dedicare-ab-b", // Dedicare AB
   "LSE:0P3O": "alerion", // Alerion Clean Power S.p.A.
   "LSE:0P3V": "nord-precious-metals-mining", // Nord Precious Metals Mining Inc.
@@ -1937,7 +3908,7 @@ export const TV_SLUG = {
   "LSE:0P5C": "danske-andelskassers-bank-a-s", // Danske Andelskassers Bank A/S
   "LSE:0P5I": "mauna-kea-technologies", // Mauna Kea Technologies SA Class O
   "LSE:0P5L": "axway-software-sa", // 74Software
-  "LSE:0P6E": "first-quantum-minerals", // First Quantum Minerals Ltd.
+  "LSE:0P6E": "first-quantum-minerals", // First Quantum Minerals Ltd. [no longer listed]
   "LSE:0PMJ": "siemens-health-ag-na-o-n", // Siemens Healthineers AG
   "LSE:0Q0J": "mitsubishi", // Mitsubishi Corporation
   "LSE:0Q15": "abbott", // Abbott Laboratories
@@ -1945,14 +3916,16 @@ export const TV_SLUG = {
   "LSE:0Q18": "caterpillar", // Caterpillar Inc.
   "LSE:0Q19": "ceva", // CEVA, Inc.
   "LSE:0Q1F": "jpmorgan-chase", // JPMorgan Chase & Co.
+  "LSE:0Q1G": "eli-lilly", // Eli Lilly and Company
   "LSE:0Q1N": "pfizer", // Pfizer Inc.
   "LSE:0Q1S": "verizon", // Verizon Communications Inc.
   "LSE:0Q3C": "suess-microtec-se", // SUSS MicroTec SE
+  "LSE:0Q42": "digitanet", // Digital Network S.A
   "LSE:0Q4C": "gesco-ag", // GESCO AG
   "LSE:0Q4G": "awilco-lng-as", // ALNG ASA
   "LSE:0Q51": "rovsing-a-s", // Rovsing A/S [no longer listed]
   "LSE:0Q59": "scanfil-plc", // Scanfil Oyj
-  "LSE:0Q6P": "lanson-bcc", // Lanson-BCC
+  "LSE:0Q6P": "lanson-bcc", // Lanson-BCC [no longer listed]
   "LSE:0Q76": "cbo-territoria", // CBo Territoria SA
   "LSE:0Q77": "ab-science-sa", // AB Science SA
   "LSE:0Q7L": "amag-austria-metall-ag", // AMAG Austria Metall AG
@@ -1961,7 +3934,7 @@ export const TV_SLUG = {
   "LSE:0Q92": "selvaag-bolig-as", // Selvaag Bolig ASA
   "LSE:0Q98": "kr-energy-spa", // Seri Industrial S.p.A.
   "LSE:0Q9C": "r-stahl-ag", // R. STAHL Aktiengesellschaft
-  "LSE:0QAB": "petrolia-se", // Petrolia SE
+  "LSE:0QAB": "petrolia-se", // Petrolia SE [no longer listed]
   "LSE:0QAG": "id-logistics-group", // ID Logistics Group
   "LSE:0QAH": "merck-and-co", // Merck & Co., Inc.
   "LSE:0QAI": "adocia-sas", // Adocia SA
@@ -1969,20 +3942,22 @@ export const TV_SLUG = {
   "LSE:0QAV": "nanobiotix", // Nanobiotix SA
   "LSE:0QB4": "medios-ag", // Medios AG
   "LSE:0QC9": "leg-immobilien-se-na-o-n", // LEG Immobilien SE
-  "LSE:0QCR": "tie-kinetix", // ER Capital N.V.
+  "LSE:0QCR": "tie-kinetix", // ER Capital N.V. [no longer listed]
   "LSE:0QEJ": "rcs-mediagroup-spa", // RCS MediaGroup S.p.A.
   "LSE:0QF8": "aktia-bank-plc", // Aktia Bank Plc Class A
   "LSE:0QFK": "celyad-oncology-sa", // Celyad Oncology SA
   "LSE:0QG6": "kri-kri-milk-industry-sa-cr", // Kri-Kri Milk Industry S.A.
+  "LSE:0QGS": "morefield-group-n-v", // Morefield Group N.V.
   "LSE:0QHC": "bastei-lubbe-ag", // Bastei Luebbe AG
   "LSE:0QHK": "sesa", // SeSa S.p.A.
   "LSE:0QI2": "viohalco", // Viohalco SA/NV
   "LSE:0QI6": "noho-partners-oyj", // NoHo Partners Plc
   "LSE:0QI9": "creades-ab-a-shares", // Creades AB Class A
+  "LSE:0QIE": "fynske-bank-a-s", // Fynske Bank A/S
   "LSE:0QIH": "grupo-ezentis-sa", // Grupo Ezentis SA
   "LSE:0QIP": "qrf-comm-va", // Qrf Comm. VA
-  "LSE:0QIT": "value8", // VALUE8 NV
-  "LSE:0QIV": "fast-ejendom-danmark-a-s", // Fast Ejendom Danmark A/S
+  "LSE:0QIT": "value8", // VALUE8 NV [no longer listed]
+  "LSE:0QIV": "fast-ejendom-danmark-a-s", // Fast Ejendom Danmark A/S [no longer listed]
   "LSE:0QJ4": "napatech-a-s", // Napatech A/S
   "LSE:0QJQ": "zeal-network-se", // ZEAL Network SE
   "LSE:0QJX": "efg-international-n", // EFG International AG
@@ -2021,7 +3996,7 @@ export const TV_SLUG = {
   "LSE:0QN0": "apg-sga-n", // APG SGA SA
   "LSE:0QN1": "santhera-n", // Santhera Pharmaceuticals Holding AG
   "LSE:0QN2": "interroll-n", // Interroll Holding AG
-  "LSE:0QN6": "sf-urban-properties-n", // SF Urban Properties AG [no longer listed]
+  "LSE:0QN6": "sf-urban-properties-n", // SF Urban Properties AG
   "LSE:0QN7": "vaudoise-assu-n", // Vaudoise Assurances Holding SA
   "LSE:0QNA": "basilea-n", // Basilea Pharmaceutica AG
   "LSE:0QND": "bachem-n-b", // Bachem Holding AG Class B
@@ -2034,7 +4009,7 @@ export const TV_SLUG = {
   "LSE:0QNO": "lonza-n", // Lonza Group AG
   "LSE:0QNQ": "kudelski-i", // Kudelski SA
   "LSE:0QNU": "luzerner-kb-n", // Luzerner Kantonalbank AG
-  "LSE:0QNV": "addex-n", // Addex Therapeutics Ltd
+  "LSE:0QNV": "addex-n", // Addex Therapeutics Ltd [no longer listed]
   "LSE:0QNZ": "cph-n", // CPH Group AG Class A
   "LSE:0QO2": "burkhalter-n", // Burkhalter Holding AG
   "LSE:0QO8": "psp-n", // PSP Swiss Property AG
@@ -2066,9 +4041,9 @@ export const TV_SLUG = {
   "LSE:0QQF": "mikron-n", // Mikron Holding AG
   "LSE:0QQG": "romande-energie-n", // Romande Energie Holding SA
   "LSE:0QQI": "hochdorf-n", // Centiel AG
-  "LSE:0QQJ": "evolva-n", // EvoNext Holdings SA
+  "LSE:0QQJ": "evolva-n", // Ascend Sport Technology AG
   "LSE:0QQK": "meier-tobler-n", // Meier Tobler Group AG
-  "LSE:0QQM": "ivf-hartmann-n", // IVF HARTMANN Holding AG
+  "LSE:0QQM": "ivf-hartmann-n", // IVF HARTMANN Holding AG [no longer listed]
   "LSE:0QQN": "bucher-n", // Bucher Industries AG
   "LSE:0QQO": "siegfried-n", // Siegfried Holding AG
   "LSE:0QQR": "gurit-ag-gurit-ord-shs", // Gurit Holding AG
@@ -2086,10 +4061,11 @@ export const TV_SLUG = {
   "LSE:0QT0": "lastminutecom-nv", // lastminute.com N.V.
   "LSE:0QTJ": "fermentalg", // Fermentalg SA
   "LSE:0QTY": "oem-international-ab-b-shs", // OEM International AB Class B
+  "LSE:0QU2": "lventure", // Zest S.p.A.
   "LSE:0QU6": "hiag-immobilien-n", // HIAG Immobilien Holding AG
   "LSE:0QUS": "g5-entertainment-ab", // G5 Entertainment AB
-  "LSE:0QUT": "episurf-medical-ab-ser-b-npv", // Episurf Medical AB Class B
-  "LSE:0QV2": "bactiguard-ab", // Bactiguard Holding AB
+  "LSE:0QUT": "episurf-medical-ab-ser-b-npv", // Episurf AB Class B
+  "LSE:0QV2": "bactiguard-ab", // Bactiguard Holding AB [no longer listed]
   "LSE:0QV3": "bc-geneve-n", // Glarner Kantonalbank
   "LSE:0QV6": "7c-solarparken-ag", // 7C Solarparken AG
   "LSE:0QVE": "fenix-outdoor-international", // Fenix Outdoor International AG Series B
@@ -2104,7 +4080,7 @@ export const TV_SLUG = {
   "LSE:0QWR": "eqva-asa-nok005", // Eqva ASA [no longer listed]
   "LSE:0QXA": "abo-environment", // ABO-Group Environment NV
   "LSE:0QXF": "abl-asa", // Aqualis ASA
-  "LSE:0QXW": "image-systems-ab", // Image Systems AB
+  "LSE:0QXW": "image-systems-ab", // Image Systems AB [no longer listed]
   "LSE:0QXX": "molecular-partners-n", // Molecular Partners AG
   "LSE:0QY2": "norcom-information-technolog", // NorCom Information Technology GmbH & Co. KGaA
   "LSE:0QY4": "las-vegas-sands", // Las Vegas Sands Corp.
@@ -2200,9 +4176,10 @@ export const TV_SLUG = {
   "LSE:0R3Q": "perrot-duval-i", // Infomaniak SA Class B
   "LSE:0R40": "rai-way", // Rai Way SpA
   "LSE:0R43": "np3-fastigheter-ab-npv", // NP3 Fastigheter AB
-  "LSE:0R44": "c-rad-ab-ser-b-npv", // C-Rad AB Class B
+  "LSE:0R44": "c-rad-ab-ser-b-npv", // C-Rad AB Class B [no longer listed]
   "LSE:0R4M": "lundin-gold", // Lundin Gold Inc.
   "LSE:0R4P": "lifco-ab-serb", // Lifco AB Class B
+  "LSE:0R4T": "eph-spa-npv-post-rev-splt", // EPH Invest SpA
   "LSE:0R4W": "ferratum-oyj", // Multitude AG
   "LSE:0R53": "eltel", // Eltel AB
   "LSE:0R6B": "enento-oyj", // Enento Group Oyj
@@ -2223,16 +4200,18 @@ export const TV_SLUG = {
   "LSE:0R9Q": "jacques-bogart-eur0076224519685-post-subdivision", // Jacques Bogart SA
   "LSE:0R9T": "pharmagest-inter", // Equasens SA
   "LSE:0R9U": "paypal", // PayPal Holdings, Inc.
-  "LSE:0RA7": "hipay-sa", // Hipay Group SA
+  "LSE:0RA7": "hipay-sa", // Hipay Group SA [no longer listed]
   "LSE:0RA9": "abivax-sa", // Abivax SA
   "LSE:0RAD": "ose-immunotherapeutics", // OSE Immunotherapeutics SA
   "LSE:0RAE": "amoeba", // Amoeba SA
   "LSE:0RAG": "abionyx-pharma-sa", // ABIONYX Pharma SA
-  "LSE:0RAM": "vistin-pharma-asa", // Vistin Pharma ASA
+  "LSE:0RAJ": "pioneer-property-asa", // Pioneer Property Group ASA 9.5 % Pfd Registere
+  "LSE:0RAM": "vistin-pharma-asa", // Vistin Pharma ASA [no longer listed]
   "LSE:0RAR": "stratec-biomedical-ag", // STRATEC SE
   "LSE:0RB1": "laboratorio-reig-jofre", // LABORATORIO REIG JOFRE, S.A.
   "LSE:0RBA": "archer", // Archer Limited
   "LSE:0RBL": "berentzen-gruppe-ag", // Berentzen-Gruppe AG
+  "LSE:0RCC": "showroomprive", // SRP Groupe SA
   "LSE:0RCQ": "nicox-sa", // Nicox SA
   "LSE:0RCU": "attica-bank-sa", // CrediaBank S.A. [no longer listed]
   "LSE:0RCW": "kid-asa", // Kid ASA
@@ -2260,7 +4239,7 @@ export const TV_SLUG = {
   "LSE:0RGB": "investment-ab-oresund", // Investment AB Oresund
   "LSE:0RGI": "cosmo-pharm-n", // Cosmo N.V.
   "LSE:0RGK": "be-ab", // BE Group AB
-  "LSE:0RGN": "hybrid-software-plc", // Hybrid Software Group PLC
+  "LSE:0RGN": "hybrid-software-plc", // Hybrid Software Group PLC [no longer listed]
   "LSE:0RGW": "itab-shop-concept-ab-b", // ITAB Group AB (publ)
   "LSE:0RH1": "kinnevik", // Kinnevik AB Class B
   "LSE:0RH3": "singulus-technologies-br", // SINGULUS TECHNOLOGIES AG
@@ -2276,7 +4255,7 @@ export const TV_SLUG = {
   "LSE:0RIH": "alphabet", // Alphabet Inc. Class A
   "LSE:0RIL": "francaise-energie", // La Francaise de l'Energie SA
   "LSE:0RIM": "gensight-biologics", // Gensight Biologics SA
-  "LSE:0RIR": "lhv-group", // LHV Group AS
+  "LSE:0RIR": "lhv-group", // LHV Group AS [no longer listed]
   "LSE:0RIS": "circio-asa", // Circio Holding ASA
   "LSE:0RIX": "globant", // Globant SA
   "LSE:0RJ6": "l-d-c", // LDC SA
@@ -2300,8 +4279,8 @@ export const TV_SLUG = {
   "LSE:0RNW": "berner-industrier-ab-ser-b-npv", // Berner Industrier AB Class B
   "LSE:0RNZ": "shelly-plc", // Shelly Group PLC
   "LSE:0ROG": "galenica-n", // Galenica AG
-  "LSE:0ROH": "aquafil-spa", // Aquafil SpA
-  "LSE:0ROI": "actic-ab-npv", // Actic Group AB
+  "LSE:0ROH": "aquafil-spa", // Aquafil SpA [no longer listed]
+  "LSE:0ROI": "actic-ab-npv", // Actic Group AB [no longer listed]
   "LSE:0ROQ": "comet-n", // COMET Holding AG
   "LSE:0ROS": "plastivaloire", // Plastiques du Val de Loire SA
   "LSE:0ROZ": "x-fab-silicon-foundries-se", // X-FAB Silicon Foundries SE
@@ -2310,18 +4289,20 @@ export const TV_SLUG = {
   "LSE:0RP4": "italmobiliare", // Italmobiliare S.p.A.
   "LSE:0RP8": "liecht-landbk-n", // Liechtensteinische Landesbank AG
   "LSE:0RPG": "robit-plc-robit-ord-shs", // Robit PLC
-  "LSE:0RPP": "valartis-n", // Valartis Group AG
+  "LSE:0RPP": "valartis-n", // Valartis Group AG [no longer listed]
   "LSE:0RPS": "medicover-ab-ser-b", // Medicover AB Class B
   "LSE:0RPY": "boozt-ab", // Boozt AB
   "LSE:0RPZ": "hms-networks-ab", // HMS Networks AB
+  "LSE:0RQ7": "xano-industri-ab-xano-industri-ord-shs", // XANO Industri AB Class B
   "LSE:0RQB": "prodways-sa", // Prodways Group SA
   "LSE:0RQC": "essity-ab-ser-b", // Essity AB Class A
   "LSE:0RQH": "fagerhult-ab", // Fagerhult Group AB
   "LSE:0RQI": "talenom-oyj", // Talenom Oyj
   "LSE:0RQJ": "saniona-ab-npv", // Saniona AB
-  "LSE:0RQK": "balta", // Belysse Group NV
+  "LSE:0RQK": "balta", // Belysse Group NV [no longer listed]
   "LSE:0RQO": "bonesupport-ab", // BONESUPPORT HOLDING AB
   "LSE:0RQV": "luve", // LU-VE S.p.A.
+  "LSE:0RQY": "bf", // B.F. S.p.A.
   "LSE:0RR8": "baker-hughes", // Baker Hughes Company Class A
   "LSE:0RRB": "zur-rose-n", // DocMorris Ltd
   "LSE:0RRC": "handr-gmbh-and-co-kgaa", // H&R GmbH & Co. KGaA
@@ -2339,8 +4320,8 @@ export const TV_SLUG = {
   "LSE:0RUJ": "delta-plus", // Delta Plus Group SA
   "LSE:0RUM": "allgeier-se", // Allgeier SE
   "LSE:0RUQ": "anoto-ab", // INQ Group AB (publ)
-  "LSE:0RUU": "starbreeze-ab-a-shares", // Starbreeze AB
-  "LSE:0RUW": "balco-ab-npv", // Balco Group AB
+  "LSE:0RUU": "starbreeze-ab-a-shares", // Starbreeze AB [no longer listed]
+  "LSE:0RUW": "balco-ab-npv", // Balco Group AB [no longer listed]
   "LSE:0RV4": "voltabox-ag", // Voltatron AG
   "LSE:0RWM": "bitcoin-se", // Bitcoin Group SE
   "LSE:0S23": "enterprise-prods-partners", // Enterprise Products Partners L.P.
@@ -2361,6 +4342,7 @@ export const TV_SLUG = {
   "LSE:0T9J": "orex-minerals", // Orex Minerals Inc. [no longer listed]
   "LSE:0TCU": "howmet-aerospace", // Howmet Aerospace Inc.
   "LSE:0TCZ": "webstep-asa", // Webstep AS
+  "LSE:0TD0": "sparebank-1-sr-bank", // SpareBank 1 Nordmore
   "LSE:0TD7": "femsa", // Fomento Economico Mexicano SAB de CV Sponsored
   "LSE:0TDD": "novo-nordisk", // Novo Nordisk A/S Sponsored ADR Class B
   "LSE:0TDF": "roche", // Roche Holding Ltd Sponsored ADR
@@ -2370,7 +4352,7 @@ export const TV_SLUG = {
   "LSE:0TIV": "fanuc", // Fanuc Corporation Unsponsored ADR
   "LSE:0TMV": "five9", // Five9, Inc.
   "LSE:0TVQ": "grupo-supervielle", // Grupo Supervielle SA Sponsored ADR Class B
-  "LSE:0TXW": "perseus-mining", // Perseus Mining Limited
+  "LSE:0TXW": "perseus-mining", // Perseus Mining Limited [no longer listed]
   "LSE:0TZZ": "hubspot", // HubSpot, Inc.
   "LSE:0U6C": "axalta-coating-systems", // Axalta Coating Systems Ltd.
   "LSE:0U8N": "credicorp", // Credicorp Ltd.
@@ -2406,14 +4388,14 @@ export const TV_SLUG = {
   "LSE:0UYN": "goldmining", // GoldMining Inc.
   "LSE:0V1N": "international-tower-hill-mines-ltd", // International Tower Hill Mines Ltd. [no longer listed]
   "LSE:0V3P": "laramide-resources-ltd", // Laramide Resources Ltd.
-  "LSE:0V3V": "leading-edge-materials", // Leading Edge Materials Corp.
+  "LSE:0V3V": "leading-edge-materials", // Leading Edge Materials Corp. [no longer listed]
   "LSE:0V46": "liberty-gold", // Liberty Gold Corp
   "LSE:0V50": "ringcentral", // RingCentral, Inc. Class A
   "LSE:0V5G": "maple-leaf-foods", // Maple Leaf Foods Inc.
   "LSE:0V5H": "manulife", // Manulife Financial Corporation
   "LSE:0V6R": "perpetua-resources", // Perpetua Resources Corp.
   "LSE:0V7X": "mountain-province-diamonds", // Mountain Province Diamonds Inc. [no longer listed]
-  "LSE:0V9B": "newrange-gold", // Pinnacle Silver and Gold Corp
+  "LSE:0V9B": "newrange-gold", // Pinnacle Silver and Gold Corp [no longer listed]
   "LSE:0V9D": "nexgen-energy", // NexGen Energy Ltd.
   "LSE:0V9N": "science-application-intl", // Science Applications International Corp.
   "LSE:0VA3": "northern-dynasty-minerals", // Northern Dynasty Minerals Ltd.
@@ -2424,7 +4406,7 @@ export const TV_SLUG = {
   "LSE:0VGE": "ssr-mining", // SSR Mining Inc
   "LSE:0VHA": "shopify", // Shopify, Inc. Class A
   "LSE:0VIF": "sprott", // Sprott Physical Silver Trust
-  "LSE:0VIK": "standard-lithium", // Standard Lithium Ltd.
+  "LSE:0VIK": "standard-lithium", // Standard Lithium Ltd. [no longer listed]
   "LSE:0VJA": "sun-life", // Sun Life Financial Inc.
   "LSE:0VL5": "torex-gold-resources", // Torex Resources Inc.
   "LSE:0VL8": "toronto-dominion-bank", // Toronto-Dominion Bank
@@ -2436,7 +4418,7 @@ export const TV_SLUG = {
   "LSE:0VQD": "chubb", // Chubb Limited
   "LSE:0VRQ": "crispr-therapeutics-ag", // CRISPR Therapeutics AG
   "LSE:0VVY": "yy-inc", // JOYY, Inc. Sponsored ADR Class A
-  "LSE:0W19": "datagroup-se", // DATAGROUP SE
+  "LSE:0W19": "datagroup-se", // DATAGROUP SE [no longer listed]
   "LSE:0W1Q": "mph-health-care-ag", // MPH Health Care AG
   "LSE:0W1V": "steico-se", // Steico SE
   "LSE:0W2J": "deutsche-rohstoff-ag", // Deutsche Rohstoff AG
@@ -2445,7 +4427,7 @@ export const TV_SLUG = {
   "LSE:0W3X": "naga-ag", // Naga Group AG
   "LSE:0W4N": "formycon-ag", // Formycon AG
   "LSE:0W8Y": "mint", // Mint SA
-  "LSE:0WAG": "waga-energy", // Waga Energy SA
+  "LSE:0WAG": "waga-energy", // Waga Energy SA [no longer listed]
   "LSE:0XCY": "neobo-fastigheter-ab-npv", // Neobo Fastigheter AB
   "LSE:0XGF": "avino-silver-and-gold-mines", // Avino Silver & Gold Mines Ltd.
   "LSE:0XHL": "aon", // Aon Plc Class A
@@ -2463,6 +4445,7 @@ export const TV_SLUG = {
   "LSE:0Y6X": "medtronic", // Medtronic Plc
   "LSE:0Y7S": "johnson-controls", // Johnson Controls International plc
   "LSE:0Y9S": "check-point-software-technologies", // Check Point Software Technologies Ltd.
+  "LSE:0YAA": "nova", // Nova Ltd.
   "LSE:0YB1": "huya", // HUYA, Inc. Sponsored ADR Class A
   "LSE:0YCG": "orsero-npv", // Orsero SpA
   "LSE:0YG7": "beijer-alma-ab", // Beijer Alma AB Class B
@@ -2478,7 +4461,7 @@ export const TV_SLUG = {
   "LSE:0Z0F": "ichor", // Ichor Holdings, Ltd.
   "LSE:0Z1Q": "manchester-united-plc-new", // Manchester United Plc Class A
   "LSE:0Z1W": "kkr", // KKR & Co Inc
-  "LSE:0Z4I": "sunny-optical", // Sunny Optical Technology (Group) Co., Ltd.
+  "LSE:0Z4I": "sunny-optical", // Sunny Optical Technology (Group) Co., Ltd. [no longer listed]
   "LSE:0Z62": "keurig-dr-pepper", // Keurig Dr Pepper Inc.
   "LSE:0ZC0": "tenable-holdings", // Tenable Holdings, Inc.
   "LSE:0ZFN": "sonos", // Sonos, Inc.
@@ -2491,6 +4474,7 @@ export const TV_SLUG = {
   "LSE:44GL": "brunner-investment-trust-plc", // Brunner Investment Trust PLC
   "LSE:49GP": "croda", // Croda International PLC 6.6 % Cum Pref
   "LSE:4BB": "4basebio-plc-ord-eur1", // 4basebio PLC
+  "LSE:50GP": "croda", // Croda International PLC 5.9 % Cum Pref
   "LSE:53GW": "fuller-smith-and-turner-a", // Fuller Smith & Turner PLC 4.2 % 1St.Cum.Prf.Sh
   "LSE:72HN": "merchants", // Merchants Trust PLC [no longer listed]
   "LSE:80M": "bluejay-mining", // 80 Mile PLC
@@ -2530,7 +4514,7 @@ export const TV_SLUG = {
   "LSE:AGI": "tiger-royalties-and-investments-plc-ord-gbp001", // Potentially AI Plc
   "LSE:AGT": "avi-global-trust", // AVI Global Trust PLC GBP
   "LSE:AGVI": "aberforth-geared-value-and-income-tru-ord-gbp001", // Aberforth Geared Value & Income Trust PLC
-  "LSE:AGY": "allergy-therapeutics-plc", // Allergy Therapeutics plc
+  "LSE:AGY": "allergy-therapeutics-plc", // Allergy Therapeutics plc [no longer listed]
   "LSE:AGZI": "aberforth-geared-value-and-income-tru-ord-gbp001", // Aberforth Geared Value & Income Trust PLC Accu
   "LSE:AIBG": "aib-group-plc-ord-eur0-625-cdi", // AIB Group plc
   "LSE:AIC": "achilles-investment-company-limited-ord-npv", // Achilles Investment Company Limited
@@ -2560,7 +4544,7 @@ export const TV_SLUG = {
   "LSE:AMOI": "anemoi-international-ltd-ord-usd0001-di", // Anemoi International Limited
   "LSE:AMP": "simec-atlantis-energy-ltd", // Ampeak Energy Limited
   "LSE:AMRQ": "amaroq-minerals-ltd", // Amaroq Ltd.
-  "LSE:AMS": "advanced-medical-solutions", // Advanced Medical Solutions Group plc
+  "LSE:AMS": "advanced-medical-solutions", // Advanced Medical Solutions Group plc [no longer listed]
   "LSE:ANCR": "animalcare-plc-ord-gbp020", // Animalcare Group PLC [no longer listed]
   "LSE:ANG": "angling-direct-plc-ord-gbp001", // Angling Direct Plc
   "LSE:ANGS": "angus-energy-plc-ord-gbp0002", // Angus Energy Plc
@@ -2568,7 +4552,7 @@ export const TV_SLUG = {
   "LSE:ANII": "abrdn", // Aberdeen New India Investment Trust PLC GBP
   "LSE:ANP": "anpario-ord-gbp023", // Anpario PLC
   "LSE:ANTO": "antofagasta", // Antofagasta plc
-  "LSE:AO.": "ao-world-plc", // AO World Plc
+  "LSE:AO": "ao-world-plc", // AO World Plc
   "LSE:AOF": "africa-opportunity-fund-ltd-ord-usd001", // Africa Opportunity Fund Ltd.
   "LSE:AOM": "activeops-plc-ord-gbp0001", // ActiveOps plc
   "LSE:AOTI": "aoti-com-shs-usd000001-di-regs-cat-3", // AOTI, Inc.
@@ -2594,8 +4578,8 @@ export const TV_SLUG = {
   "LSE:ASL": "abrdn", // Aberforth Smaller Companies Trust PLC
   "LSE:ASLI": "abrdn", // abrdn European Logistics Income PLC
   "LSE:ASPL": "aseana-properties-ltd-ord-usd005", // Aseana Properties Limited [no longer listed]
+  "LSE:AST": "ascent-resources-ord-gbp0005", // Ascent Resources plc
   "LSE:ASY": "andrews-sykes-ord-gbp001", // Andrews Sykes Group plc
-  "LSE:AT.": "ashtead-technology-plc-ord-gbp005", // Ashtead Technology Holdings PLC
   "LSE:ATC": "all-things-considered-plc", // ATC Music Group plc
   "LSE:ATG": "auction-technology", // Auction Technology Group PLC
   "LSE:ATM": "andrada-mining-limited", // Andrada Mining Limited
@@ -2627,7 +4611,7 @@ export const TV_SLUG = {
   "LSE:BAG": "barr-ag-ord-gbp004167", // A.G. BARR p.l.c.
   "LSE:BANK": "fiinu-plc-ord-gbp010", // Fiinu Plc
   "LSE:BARC": "barclays", // Barclays PLC
-  "LSE:BASC": "brown-advisory-us-smaller", // Brown Advisory US Smaller Companies PLC GBP
+  "LSE:BASC": "brown-advisory-us-smaller", // Brown Advisory US Smaller Companies PLC GBP [no longer listed]
   "LSE:BATS": "british-american-tobacco", // British American Tobacco p.l.c.
   "LSE:BAY": "bay-capital-plc-ord-gbp001", // Bay Capital Plc [no longer listed]
   "LSE:BBOX": "tritax-big-box-reit-plc", // Tritax Big Box REIT PLC
@@ -2656,7 +4640,7 @@ export const TV_SLUG = {
   "LSE:BILN": "billington-plc-ord-gbp010", // Billington Holdings Plc
   "LSE:BIOG": "biotech-growth-trust", // Biotech Growth Trust PLC
   "LSE:BIPS": "invesco", // Invesco Bond Income Plus Limited
-  "LSE:BIRD": "blackbird-plc", // Blackbird PLC
+  "LSE:BIRD": "blackbird-plc", // Blackbird PLC [no longer listed]
   "LSE:BKG": "berkeley-group-holdings-the-plc-ord-5-4141p", // Berkeley Group Holdings plc
   "LSE:BKS": "beeks-financial-cloud-plc-ord-gbp000125", // Beeks Financial Cloud Group Plc
   "LSE:BKY": "berkeley-energia", // Berkeley Energia Limited
@@ -2683,6 +4667,8 @@ export const TV_SLUG = {
   "LSE:BOWL": "hollywood-bowl-plc", // Hollywood Bowl Group Plc
   "LSE:BOY": "bodycote-plc", // Bodycote plc
   "LSE:BP": "bp", // BP PLC
+  "LSE:BP-A": "bp", // BP PLC 8 % Cum.1st Pref.Shs
+  "LSE:BP-B": "bp", // BP PLC 9 % Cum.2nd Pref.Shs
   "LSE:BPCP": "biopharma-credit", // BioPharma Credit PLC USD
   "LSE:BPCR": "biopharma-credit", // BioPharma Credit PLC USD
   "LSE:BPM": "bpmarsh-and-partners-ord-gbp010", // B.P. Marsh & Partners PLC
@@ -2717,6 +4703,7 @@ export const TV_SLUG = {
   "LSE:BVS": "bravura-solutions", // Bravura Solutions Limited
   "LSE:BVT": "baronsmead-second", // Baronsmead Venture Trust plc
   "LSE:BVXP": "bioventix-plc-ord-gbp005", // Bioventix Plc
+  "LSE:BWRA": "bristol-water-875-cum-irrd-prf-gbp1", // Bristol Water PLC 8 3/4 % Cum.Irred.Pref.Shs
   "LSE:BWY": "bellway", // Bellway p.l.c.
   "LSE:BXP": "beximco-pharmaceuticals-ltd", // Beximco Pharmaceuticals Plc Sponsored GDR RegS
   "LSE:BYG": "big-yellow-plc", // Big Yellow Group PLC
@@ -2742,6 +4729,7 @@ export const TV_SLUG = {
   "LSE:CCH": "coca-cola", // Coca-Cola HBC AG
   "LSE:CCJI": "cc-japan-income-and-growth", // CC Japan Income & Growth Trust PLC GBP
   "LSE:CCP": "celtic-plc", // Celtic Plc
+  "LSE:CCPA": "celtic-plc", // Celtic plc 6 % Conv Pref Registered Shs Conver
   "LSE:CCPC": "celtic-plc", // Celtic Plc Conv Pref Registered Shs
   "LSE:CCR": "candc-plc-cdi", // C&C Group Plc
   "LSE:CCT": "the-character-plc-ord-gbp005", // Character Group plc
@@ -2797,7 +4785,7 @@ export const TV_SLUG = {
   "LSE:CMX": "catalyst-media-plc-ord-gbp010", // Catalyst Media Group Plc
   "LSE:CNA": "centrica", // Centrica plc
   "LSE:CNC": "concurrent-technologies-ord-gbp001", // Concurrent Technologies Plc
-  "LSE:CNE": "capricorn-energy-plc", // Capricorn Energy PLC
+  "LSE:CNE": "capricorn-energy-plc", // Capricorn Energy PLC [no longer listed]
   "LSE:CNS": "corero-network-security-plc", // Corero Network Security plc
   "LSE:CNSL": "omega-diagnostics", // Cambridge Nutritional Sciences PLC
   "LSE:COA": "coats-plc", // Coats Group plc
@@ -2866,6 +4854,7 @@ export const TV_SLUG = {
   "LSE:DELT": "deltic-energy-plc-ord-gbp01", // Deltic Energy Plc [no longer listed]
   "LSE:DEVO": "devolver-digital-com-shs-usd00001-di-reg-s-cat-3-144a", // Devolver Digital, Inc. [no longer listed]
   "LSE:DFCH": "distribution-finance-capital-hldgs-ord-gbp001", // Distribution Finance Capital Holdings Plc
+  "LSE:DFI": "dfi-retail-group", // DFI Retail Group Holdings Limited
   "LSE:DFS": "dfs-furniture-plc", // DFS Furniture PLC
   "LSE:DGE": "diageo", // Diageo plc
   "LSE:DGED": "diageo", // Diageo plc Sponsored ADR
@@ -2915,6 +4904,7 @@ export const TV_SLUG = {
   "LSE:EKF": "ekf-diagnostics-plc", // EKF Diagnostics Holdings plc
   "LSE:ELCO": "eleco-public-limited-company-ord-gbp001", // Eleco Plc [no longer listed]
   "LSE:ELIX": "elixirr-international-plc", // Elixirr International Plc
+  "LSE:ELLA": "ecclesiastical-insurance-office-8625-non-cum-irrd-prf-gbp1", // Ecclesiastical Insurance Office PLC 8.625 % No
   "LSE:ELM": "elementis-plc", // Elementis plc
   "LSE:EMAN": "everyman-media-plc-ord-gbp010", // Everyman Media Group PLC [no longer listed]
   "LSE:EME": "empyrean-energy-plc", // Empyrean Energy PLC
@@ -3178,9 +5168,10 @@ export const TV_SLUG = {
   "LSE:INT": "intelliam-ai-plc", // IntelliAM AI Plc
   "LSE:INV": "investment-co-ord-gbp010", // Investment Co. Plc
   "LSE:INVP": "investec-plc-ord-gbp0-0002", // Investec plc
+  "LSE:INVR": "investec-plc-ord-gbp0-0002", // Investec PLC Non-Red Non-Cum Non-Part Pref. Sh
   "LSE:IOF": "iofina-plc", // Iofina plc
   "LSE:IOM": "iomart-plc", // Iomart Group PLC
-  "LSE:IPC": "international-paper", // International Paper Company
+  "LSE:IPC": "international-paper", // International Paper Company [no longer listed]
   "LSE:IPF": "international-personal-finan", // International Personal Finance plc [no longer listed]
   "LSE:IPO": "ip-plc", // IP Group plc
   "LSE:IPX": "impax-asset-management", // Impax Asset Management Group plc
@@ -3255,7 +5246,7 @@ export const TV_SLUG = {
   "LSE:KP2": "kore-potash", // Kore Potash PLC
   "LSE:KR1": "kr1-plc", // KR1 Plc
   "LSE:KRM": "krm22-plc-ord", // KRM22 Plc
-  "LSE:KRPZ": "kropz-plc-ord-gbp0001", // Kropz Plc [no longer listed]
+  "LSE:KRPZ": "kropz-plc-ord-gbp0001", // Kropz Plc
   "LSE:KYGA": "kerry-group", // Kerry Group Plc Class A
   "LSE:KZG": "kazera-global-plc-ord-gbp0001", // Kazera Global plc
   "LSE:LAND": "land-securities", // Land Securities Group PLC
@@ -3272,6 +5263,8 @@ export const TV_SLUG = {
   "LSE:LIV": "livermore-investments-ltd-ord-npv", // Livermore Investments Group Limited
   "LSE:LIVE": "triple-point-social-housing", // Living REIT plc
   "LSE:LLOY": "lloyds", // Lloyds Banking Group plc
+  "LSE:LLPC": "lloyds", // Lloyds Banking Group PLC 9 1/4 % Non.Cum.Irrd.
+  "LSE:LLPD": "lloyds", // Lloyds Banking Group PLC 9 3/4 % Non.Cum.Irrd.
   "LSE:LMP": "londonmetric-property-plc", // LondonMetric Property Plc
   "LSE:LMS": "lms-capital-plc", // LMS Capital PLC GBP
   "LSE:LND": "landore-resources-ltd-ord-npv", // Landore Resources Limited
@@ -3282,8 +5275,9 @@ export const TV_SLUG = {
   "LSE:LSC": "london-security-plc-ord-gbp001", // London Security plc
   "LSE:LSEG": "london-stock-exchange", // London Stock Exchange Group plc
   "LSE:LSL": "lsl-property-services-plc", // LSL Property Services plc
-  "LSE:LST": "light-science-technologies-ord-gbp001", // Light Science Technologies Holdings plc
+  "LSE:LST": "light-science-technologies-ord-gbp001", // LSTH plc
   "LSE:LTHM": "latham-james-8-cum-prf-gbp1", // James Latham Plc
+  "LSE:LTHP": "latham-james-8-cum-prf-gbp1", // James Latham PLC 8 % Cum.Pref.Shs
   "LSE:LTI": "lindsell-train-investment-trust-plc", // Lindsell Train Investment Trust PLC
   "LSE:LUCE": "luceco-plc", // Luceco PLC
   "LSE:LWDB": "law-debenture", // Law Debenture Corp PLC
@@ -3412,6 +5406,7 @@ export const TV_SLUG = {
   "LSE:NTV": "northern-2-vct", // Northern 2 VCT PLC
   "LSE:NTVO": "nativo-resources-plc-ord-gbp00015", // Nativo Resources PLC
   "LSE:NVT": "northern-2-vct", // Northern Venture Trust PLC
+  "LSE:NWBD": "national-westminster-bank-plc-9-non-cumprefshs-a", // National Westminster Bank PLC 9 % Non-Cum.Pref
   "LSE:NWF": "perimeter-medical-imaging-ai", // NWF Group plc
   "LSE:NWG": "natwest-group", // NatWest Group Plc
   "LSE:NWT": "newmark-security-ord-gbp005", // Newmark Security PLC
@@ -3488,7 +5483,7 @@ export const TV_SLUG = {
   "LSE:PEYS": "partners-n", // Partners Group Private Equity Limited [no longer listed]
   "LSE:PFD": "premier-foods-plc", // Premier Foods plc
   "LSE:PGH": "personal-hldgs-ord-gbp005", // Personal Group Holdings Plc
-  "LSE:PGOO": "proven-growth-and-income-vct", // ProVen Growth & Income VCT Plc
+  "LSE:PGOO": "proven-growth-and-income-vct", // ProVen Growth & Income VCT Plc [no longer listed]
   "LSE:PHAR": "pharos-energy-plc", // Pharos Energy PLC
   "LSE:PHE": "powerhouse-energy-plc", // Powerhouse Energy Group PLC
   "LSE:PHI": "pacific-assets-trust", // Pacific Horizon Investment Trust PLC
@@ -3565,7 +5560,8 @@ export const TV_SLUG = {
   "LSE:RCOI": "riverstone-credit-opportunities", // Riverstone Credit Opportunities Income PLC
   "LSE:RCP": "rit-capital-partners-plc-ord-de", // Rit Capital Partners PLC
   "LSE:RDT": "rosslyn-data-technologies-plc-0rd-gbp0001", // Rosslyn Data Technologies PLC
-  "LSE:RE.": "rea-plc", // R.E.A. Holdings plc
+  "LSE:RE": "rea-plc", // R.E.A. Holdings plc
+  "LSE:RE-B": "rea-plc", // R.E.A. Holdings plc 9 % Cum Pref Registered Sh
   "LSE:REAT": "react-plc-ord-gbp0125", // REACT Group Plc
   "LSE:REC": "record-plc", // Record plc
   "LSE:RECI": "real-estate-credit", // Real Estate Credit Investments Limited
@@ -3589,7 +5585,7 @@ export const TV_SLUG = {
   "LSE:RKT": "reckitt", // Reckitt Benckiser Group plc
   "LSE:RKW": "rockwood-strategic-plc-ord-gbp005", // Rockwood Strategic Plc Registered
   "LSE:RLE": "real-estate-investors-ord-gbp010", // Real Estate Investors plc
-  "LSE:RM.": "rm-plc", // RM plc
+  "LSE:RM": "rm-plc", // RM plc
   "LSE:RMII": "rm-infrastructure-income", // RM Infrastructure Income PLC GBP
   "LSE:RMMC": "river-and-mercantile-uk-micro", // River UK Micro Cap Limited
   "LSE:RMR": "rome-resources-plc-ord-gbp0001", // Rome Resources PLC
@@ -3627,6 +5623,8 @@ export const TV_SLUG = {
   "LSE:SAIN": "scottish-american-investment-co", // Scottish American Investment Company P.L.C.
   "LSE:SAL": "spaceandpeople-ord-gbp01", // SpaceandPeople plc
   "LSE:SALT": "microsalt-plc-ord-gbp0001625", // MicroSalt plc
+  "LSE:SAN": "santander", // Santander UK PLC 10 3/8 % Non-Cum Sterling Pre
+  "LSE:SANB": "santander", // Santander UK PLC 8 5/8 % Non-Cum. Sterling Pre
   "LSE:SAR": "sareum-plc-ord-gbp00125", // Sareum Holdings plc
   "LSE:SAV": "savannah-resources-plc", // Savannah Resources Plc
   "LSE:SBAR": "kondor-ai-plc", // Sundae Bar AI PLC
@@ -3720,6 +5718,8 @@ export const TV_SLUG = {
   "LSE:SSPG": "ssp-group-plc-ord-1-17-200p", // SSP Group Plc
   "LSE:SST": "scottish-oriental-sm", // Scottish Oriental Smaller Companies Trust PLC
   "LSE:SSTY": "safestay-plc-gbp001", // Safestay Plc
+  "LSE:STAB": "standard-chartered", // Standard Chartered PLC 7.375 % Con-Cum Irred P
+  "LSE:STAC": "standard-chartered", // Standard Chartered PLC 8.25 % Con-Cum Irred Pr
   "LSE:STAF": "staffline-plc", // Staffline Group plc
   "LSE:STAN": "standard-chartered", // Standard Chartered PLC
   "LSE:STAR": "igas-energy-plc", // Star Energy Group PLC
@@ -3757,7 +5757,7 @@ export const TV_SLUG = {
   "LSE:TAND": "tan-delta-systems-plc-ord-gbp0001", // Tan Delta Systems PLC
   "LSE:TAP": "tap-global-plc", // TAP Global PLC
   "LSE:TAPH": "tapir-limited", // Tapir Holdings Limited
-  "LSE:TAR": "medcaw-investments-plc-ord-gbp001", // Talon Resources plc [no longer listed]
+  "LSE:TAR": "medcaw-investments-plc-ord-gbp001", // Talon Resources plc
   "LSE:TATE": "tate-and-lyle-plc-ord-25p", // Tate & Lyle PLC
   "LSE:TAVI": "tavistock-investments-plc-ord-gbp001", // Tavistock Investments PLC
   "LSE:TBCG": "tbc-bank-plc", // TBC Bank Group Plc
@@ -3791,14 +5791,14 @@ export const TV_SLUG = {
   "LSE:TIA": "tialis-essential-it-plc-ord-gbp001", // Tialis Essential IT PLC
   "LSE:TIDE": "crimson-tide-plc-ord-gbp01", // Crimson Tide Plc
   "LSE:TIG": "centralnic-plc", // Team Internet Group plc
-  "LSE:TIME": "time-finance-plc-ord-gbp01", // Time Finance plc
+  "LSE:TIME": "time-finance-plc-ord-gbp01", // Time Finance plc [no longer listed]
   "LSE:TIN": "cornish-metals-plc", // Cornish Metals PLC
   "LSE:TKO": "taseko-mines", // Trekor Metals Limited
   "LSE:TLM": "ovoca-bio-plc-eur0125-cdi", // Talisman Metals plc
   "LSE:TLW": "tullow-oil-plc", // Tullow Oil plc
   "LSE:TMG": "the-mission-plc-ord-gbp010", // Mission Group Public Limited Company
-  "LSE:TMI": "taylor-maritime-limited", // Taylor Maritime Limited
-  "LSE:TMIP": "taylor-maritime-limited", // Taylor Maritime Limited
+  "LSE:TMI": "taylor-maritime-limited", // Taylor Maritime Limited [no longer listed]
+  "LSE:TMIP": "taylor-maritime-limited", // Taylor Maritime Limited [no longer listed]
   "LSE:TMO": "time-out-plc-ord-gbp0001", // Time Out Group PLC
   "LSE:TMPL": "temple-bar", // Temple Bar Investment Trust PLC GBP
   "LSE:TMT": "tmt-investments-plc-ord-npv", // TMT Investments PLC
@@ -3816,7 +5816,7 @@ export const TV_SLUG = {
   "LSE:TPV": "triple-point-venture-vct-plc-ord-gbp001-venture", // Triple Point Venture VCT Plc
   "LSE:TPX": "tpximpact-plc-ord-gbp001", // TPXimpact Holdings PLC
   "LSE:TRAC": "t42-iot-tracking-solutions-plc-ord-npv", // t42 IoT Tracking Solutions PLC
-  "LSE:TRB": "tribal-plc", // Tribal Group plc
+  "LSE:TRB": "tribal-plc", // Tribal Group plc [no longer listed]
   "LSE:TRCS": "tracsis-plc", // Tracsis plc
   "LSE:TRD": "triad-plc-ord-gbp001", // Triad Group Plc
   "LSE:TRI": "trifast-plc", // Trifast plc
@@ -3860,6 +5860,7 @@ export const TV_SLUG = {
   "LSE:UTG": "unite", // UNITE Group plc
   "LSE:UTL": "uil-limited-ord", // UIL Limited
   "LSE:UTLH": "uil-limited-ord", // UIL Finance Ltd Zero Div Pfd Registered Shs 20 [no longer listed]
+  "LSE:UTLI": "uil-limited-ord", // UIL Finance Ltd Zero Div Pfd Registered Shs 20
   "LSE:UU": "united-utilities-group-plc-ord-5p", // United Utilities Group PLC
   "LSE:VAL": "valirx-ord-gbp0001", // ValiRx PLC
   "LSE:VALT": "anglo-american", // Valterra Platinum Limited
@@ -3882,7 +5883,7 @@ export const TV_SLUG = {
   "LSE:VOD": "vodafone", // Vodafone Group Public Limited Company
   "LSE:VOF": "vinacapital-vietnam", // VinaCapital Vietnam Opportunity Fund Limited A
   "LSE:VOX": "vox-valor-capital-limited-ord-gbp001-di", // Vox Valor Capital Limited
-  "LSE:VP.": "vp-plc", // Vp plc
+  "LSE:VP": "vp-plc", // Vp plc
   "LSE:VRCI": "verici-dx-plc", // Verici Dx Plc
   "LSE:VSL": "vpc-specialty-lending", // VPC Specialty Lending Investments Plc
   "LSE:VSVS": "vesuvius-plc", // Vesuvius Plc
@@ -3931,7 +5932,7 @@ export const TV_SLUG = {
   "LSE:YNGA": "young-and-co-s-brewery-plc-aim-non-vtg-ord-125p", // Young & Co.'s Brewery, P.L.C. Class A
   "LSE:YNGN": "young-and-co-s-brewery-plc-aim-non-vtg-ord-125p", // Young & Co.'s Brewery, P.L.C.
   "LSE:YOU": "yougov-plc-ord-02p", // YouGov plc
-  "LSE:YU.": "yu-plc-ord-gbp0005", // Yu Group PLC
+  "LSE:YU": "yu-plc-ord-gbp0005", // Yu Group PLC
   "LSE:ZAM": "zambeef-products-plc-ord-zmw001", // Zambeef Products PLC
   "LSE:ZEG": "zegona-communications-plc-ord-1", // Zegona Communications Plc
   "LSE:ZEN": "zenith-energy-ltd", // Zenith Energy Ltd.
@@ -3942,50 +5943,303 @@ export const TV_SLUG = {
   "LSE:ZOYO": "zoyo-limited-ord-gbp001-di", // Zoyo Limited
   "LSE:ZPHR": "zephyr-energy-plc", // Zephyr Energy PLC
   "LSE:ZTF": "zotefoams-plc-ord-5p", // Zotefoams plc
+  "PAR:74SW": "axway-software-sa", // 74Software
+  "PAR:AB": "ab-science-sa", // AB Science SA
+  "PAR:ABCA": "abc-arbitrage", // ABC arbitrage SA
+  "PAR:ABEO": "abeo-sa-eur075", // Abeo SA
+  "PAR:ABNX": "abionyx-pharma-sa", // ABIONYX Pharma SA
+  "PAR:ABVX": "abivax-sa", // Abivax SA
+  "PAR:AC": "accor", // Accor SA
   "PAR:ACA": "credit-agricole", // Credit Agricole SA
+  "PAR:ACAN": "acanthe-developpement-sa", // Acanthe Developpement SA
+  "PAR:ACMC": "accor", // Accor SA
+  "PAR:ADOC": "adocia-sas", // Adocia SA
+  "PAR:ADP": "aeroports-de-paris", // Aeroports de Paris
+  "PAR:AF": "air-france-klm", // Air France-KLM SA
   "PAR:AI": "liquide", // Air Liquide SA
   "PAR:AIR": "airbus", // Airbus SE
+  "PAR:AKE": "arkema", // Arkema SA
+  "PAR:AKW": "akwel", // AKWEL SA
+  "PAR:AL2SI": "2crsi", // 2CRSI SA
+  "PAR:ALATI": "actia", // Actia Group
+  "PAR:ALBPS": "biophytis", // Biophytis SA
+  "PAR:ALCAF": "cafom-sa", // CAFOM SA
+  "PAR:ALCAT": "catana", // Catana Group SA
+  "PAR:ALCBX": "cibox-inter-ctive-sa", // Cibox Inter@ctive SA
+  "PAR:ALCGM": "cegedim-sa", // Cegedim SA
+  "PAR:ALCIS": "catering-intl-services", // Catering International Services
+  "PAR:ALCOX": "nicox-sa", // Nicox SA
+  "PAR:ALDLT": "delta-plus", // Delta Plus Group SA
+  "PAR:ALDRV": "drone-volt", // Drone Volt SA
+  "PAR:ALECP": "europacorp", // EuropaCorp SA
+  "PAR:ALFLE": "fleury-michon-sa", // Fleury Michon SA
+  "PAR:ALGAE": "fermentalg", // Fermentalg SA
+  "PAR:ALGID": "egide", // Egide SA
+  "PAR:ALGIL": "groupe-guillin", // Groupe Guillin SA
+  "PAR:ALGIR": "signaux-girod", // Signaux Girod SA
+  "PAR:ALHEX": "hexaom", // HEXAOM SA
+  "PAR:ALHF": "hf-company", // HF Company
+  "PAR:ALHG": "louis-hachette", // Louis Hachette Group SA
+  "PAR:ALIMR": "immersion", // Immersion SA
+  "PAR:ALINN": "innelec-multimedia", // Innelec Multimedia SA
+  "PAR:ALITL": "it-link-sa", // IT Link SA
+  "PAR:ALJXR": "archos-eur0009", // Archos SA
+  "PAR:ALKAL": "kalray-sadir", // Kalray SA
+  "PAR:ALLDL": "groupe-ldlc", // Groupe LDLC SA
+  "PAR:ALMDG": "mgi-digital-graphic-technolo", // MGI Digital Graphic Technology
+  "PAR:ALMIB": "amoeba", // Amoeba SA
+  "PAR:ALMIN": "mint", // Mint SA
+  "PAR:ALMKT": "mauna-kea-technologies", // Mauna Kea Technologies SA Class O
+  "PAR:ALMRB": "mr-bricolage-sa", // Mr Bricolage SA
+  "PAR:ALNOV": "novacyt-s-a", // Novacyt S.A.
+  "PAR:ALNTG": "netgem-sa", // Netgem SA
   "PAR:ALO": "alstom", // Alstom SA
+  "PAR:ALPAS": "passat", // Passat SA
+  "PAR:ALPG": "preatoni", // PREATONI Group
+  "PAR:ALPJT": "poujoulat-eur6125", // Poujoulat SA
+  "PAR:ALPM": "precia", // Precia SA
+  "PAR:ALPRG": "prologue-reg", // Prologue SA
+  "PAR:ALPVL": "plastivaloire", // Plastiques du Val de Loire SA
+  "PAR:ALPWG": "prodways-sa", // Prodways Group SA
+  "PAR:ALRIB": "riber-sa", // Riber SA
+  "PAR:ALRPD": "rapid-nutrition-plc", // Rapid Nutrition PLC
+  "PAR:ALSEM": "semco-technologies", // SEMCO Technologies
+  "PAR:ALSOG": "sogeclair", // SOGECLAIR SA
+  "PAR:ALTA": "altarea", // Altarea SCA
+  "PAR:ALTPC": "smtpc", // Societe Marseillaise du Tunnel Prado Carenage 
+  "PAR:ALUNT": "uniti", // Uniti SA
+  "PAR:ALVAN": "technicolor-bsa-2024", // Vantiva SA
+  "PAR:ALVIO": "onxeo-sa", // Valerio Therapeutics
+  "PAR:ALXIL": "xilam-animation", // Xilam Animation SA
+  "PAR:AM": "dassault-aviation", // Dassault Aviation SA
   "PAR:AMUN": "amundi", // Amundi SA
-  "PAR:ATO": "atos", // Atos Group
+  "PAR:ANTIN": "antin-infrastructure-partners", // Antin Infrastructure Partners
+  "PAR:ARAMI": "aramis-sa", // Aramis Group SA
+  "PAR:AREIT": "altareit", // Altareit
+  "PAR:ARG": "argan", // Argan
+  "PAR:ARTO": "artois-nom", // Societe Industrielle & Financiere de l'Artois 
+  "PAR:ASY": "assystem", // Assystem SA
+  "PAR:ATE": "alten", // Alten SA
+  "PAR:ATEME": "ateme-sa", // Ateme SA
+  "PAR:ATO": "atos", // Atos Group [no longer listed]
+  "PAR:AUB": "aubay", // Aubay SA
+  "PAR:AVT": "avenir-telecom", // Avenir Telecom SA
+  "PAR:AYV": "ald", // Ayvens
+  "PAR:BAIN": "bains-mer-monaco", // Monte-Carlo Societe des Bains de Mer SA
+  "PAR:BASS": "bassac-sa", // Bassac SA
+  "PAR:BB": "bic", // Societe BIC SA
+  "PAR:BEN": "beneteau", // Beneteau SA
+  "PAR:BIG": "bigben-interactive", // Bigben Interactive SA
+  "PAR:BIM": "biomerieux", // bioMerieux SA
+  "PAR:BLC": "bastide-le-confort-medical", // Bastide Le Confort Medical SA
   "PAR:BN": "danone", // Danone SA
   "PAR:BNP": "paribas", // BNP Paribas S.A. Class A
+  "PAR:BOI": "boiron-sa", // Boiron SA
+  "PAR:BOL": "bollore", // Bollore SE
+  "PAR:BUR": "burelle", // Burelle S.A.
   "PAR:BVI": "bureau-veritas", // Bureau Veritas SA
   "PAR:CA": "carrefour", // Carrefour SA
+  "PAR:CAF": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel de 
   "PAR:CAP": "capgemini", // Capgemini SE
+  "PAR:CARM": "carmila", // Carmila SA
+  "PAR:CAT31": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Tou
+  "PAR:CBDG": "cambodge-nom", // Compagnie du Cambodge SA
+  "PAR:CBE": "robertet-ci", // Robertet SA Cert.d'Invest. Em.87
+  "PAR:CBOT": "cbo-territoria", // CBo Territoria SA
+  "PAR:CCN": "ca-normandie-seine-cci", // Caisse Regionale de Credit Agricole Mutuel de 
+  "PAR:CDA": "compagnie-des-alpes", // Compagnie des Alpes SA
+  "PAR:CDI": "dior", // Christian Dior SE
+  "PAR:CEN": "groupe-crit", // Groupe Crit SA
+  "PAR:CIV": "ca-ille-et-vilaine-cci", // Caisse Regionale de Credit Agricole Mutuel d'I
+  "PAR:CLARI": "korian", // Clariane SE
+  "PAR:CMO": "credit-agricole", // CRCAM du Morbihan
+  "PAR:CNDF": "ca-nord-de-france-cci", // Caisse Regionale de Credit Agricole Mutuel Nor
+  "PAR:COFA": "coface", // Coface SA
+  "PAR:COH": "coheris-sa", // Coheris SA
+  "PAR:COTY": "coty", // Coty Inc. Class A
+  "PAR:COV": "covivio", // Covivio SA
+  "PAR:COVH": "covivio", // Covivio Hotels SCA
+  "PAR:CRAP": "credit-agricole", // Caisse Regionale De Credit Agricole Mutuel Alp
+  "PAR:CRAV": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Atl
+  "PAR:CRBP2": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Bri
+  "PAR:CRLA": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel du 
+  "PAR:CRLO": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel Loi
+  "PAR:CRSU": "credit-agricole", // CRCAM de Sud Rhone-Alpes
+  "PAR:CRTO": "credit-agricole", // Caisse Regionale de Credit Agricole Mutuel de 
   "PAR:CS": "axa", // AXA SA
+  "PAR:DBG": "derichebourg", // Derichebourg SA
+  "PAR:DBV": "dbv-technologies", // DBV Technologies SA
+  "PAR:DEC": "jc-decaux-sa", // JCDecaux SE
   "PAR:DG": "vinci", // VINCI SA
+  "PAR:DIM": "sartorius", // Sartorius Stedim Biotech SA
   "PAR:DSY": "dassault-systemes", // Dassault Systemes SE
+  "PAR:EC": "total", // Totalenergies EP Gabon
   "PAR:EDEN": "edenred", // Edenred SA
+  "PAR:EKI": "ekinops", // Ekinops SA
   "PAR:EL": "essilorluxottica", // EssilorLuxottica SA
+  "PAR:ELEC": "electricite-de-strasbourg-rg", // Electricite de Strasbourg SA
+  "PAR:ELIOR": "elior", // Elior Group SA
+  "PAR:ELIS": "elis", // Elis SA
+  "PAR:EMEIS": "orpea", // Emeis
   "PAR:EN": "bouygues", // Bouygues SA
   "PAR:ENGI": "engie", // ENGIE S.A.
+  "PAR:ENX": "euronext", // Euronext NV
+  "PAR:EQS": "pharmagest-inter", // Equasens SA
   "PAR:ERA": "eramet", // Eramet SA
   "PAR:ERF": "eurofins-scientific", // Eurofins Scientific SE
+  "PAR:ETL": "eutelsat-communic", // Eutelsat Communications SA
+  "PAR:EXA": "groupe-gorge", // Exail Technologies SA
+  "PAR:EXE": "exel-industries-sa-a-shs", // EXEL Industries SA
+  "PAR:EXENS": "exosens-sa-eur0425", // Exosens SA
+  "PAR:EXPL": "explosifs-prod-chi", // Societe Explosifs et Produits Chimiques SA
+  "PAR:FDE": "francaise-energie", // La Francaise de l'Energie SA
+  "PAR:FDJU": "la-francaise-des", // FDJ United
+  "PAR:FGA": "figeac-aero", // Figeac Aero SA
+  "PAR:FGR": "eiffage", // Eiffage SA
+  "PAR:FGRMC": "eiffage", // Eiffage SA
+  "PAR:FII": "lisi", // LISI SA
+  "PAR:FMONC": "moncey-fin-nom", // Financiere Moncey
+  "PAR:FNAC": "fnac-darty", // Fnac Darty SA
+  "PAR:FR": "valeo", // Valeo SE
+  "PAR:FREY": "frey", // Frey SA
+  "PAR:FRVIA": "faurecia", // Forvia SE
+  "PAR:GBT": "guerbet", // Guerbet SA
+  "PAR:GDS": "ramsay-generale-de-sante", // Ramsay Generale de Sante SA
+  "PAR:GET": "getlink-se", // Getlink SE
   "PAR:GFC": "gecina-sa", // Gecina SA
   "PAR:GLE": "societe-generale", // Societe Generale SA Class A
+  "PAR:GLO": "gl-events", // GL events SA
+  "PAR:GNFT": "genfit", // Genfit SA
+  "PAR:GTT": "gtt-gaztransport", // Gaztransport & Technigaz SA
+  "PAR:GUI": "guillemot", // Guillemot Corp. SA
+  "PAR:HCO": "high-co", // HighCo SA
   "PAR:HO": "thales", // Thales SA
+  "PAR:IAM": "itissalat-al-ma-inh-dh", // Maroc Telecom SA
+  "PAR:ICAD": "icade", // Icade SA
+  "PAR:IDIP": "idi", // Institut de Developpement Industriel SCA
+  "PAR:IDL": "id-logistics-group", // ID Logistics Group
+  "PAR:INEA": "fonciere-inea", // Fonciere INEA
+  "PAR:INF": "infotel", // Infotel SA
+  "PAR:IPN": "ipsen", // Ipsen SA
+  "PAR:IPS": "ipsos", // Ipsos SA
+  "PAR:ITP": "interparfums", // Interparfums
+  "PAR:IVA": "inventiva", // Inventiva SA
+  "PAR:JBOG": "jacques-bogart-eur0076224519685-post-subdivision", // Jacques Bogart SA
+  "PAR:JCQ": "jacquet-metal-sa", // Jacquet Metals SA
   "PAR:KER": "kering", // Kering SA
+  "PAR:KOF": "kaufman-and-broad-sa", // Kaufman & Broad SA
+  "PAR:LACR": "lacroix", // Lacroix Group SA
+  "PAR:LAES": "sealsq", // SEALSQ Corp.
+  "PAR:LBIRD": "lumibird", // Lumibird SA
+  "PAR:LI": "klepierre", // Klepierre SA
+  "PAR:LNA": "lna-sante", // LNA Sante SA
+  "PAR:LOUP": "l-d-c", // LDC SA
+  "PAR:LPE": "laurent-perrier", // Laurent-Perrier SA
   "PAR:LR": "legrand", // Legrand SA
+  "PAR:LSS": "lectra", // Lectra SA
+  "PAR:MALT": "malteries-franco-belges", // Malteries Franco-Belges
+  "PAR:MAU": "maurel-et-prom", // Etablissements Maurel & Prom SA
+  "PAR:MBWS": "mbws", // Marie Brizard Wine & Spirits SA
   "PAR:MC": "lvmh", // LVMH Moet Hennessy Louis Vuitton SE
+  "PAR:MEDCL": "medincell-sa-eur001", // MedinCell SA
+  "PAR:MEMS": "memscap-sa-regpt", // MEMSCAP SA
+  "PAR:MERY": "mercialys", // Mercialys SA
+  "PAR:MF": "wendel", // Wendel SE
   "PAR:ML": "michelin", // Cie Generale des Etablissements Michelin SA
+  "PAR:MLHK": "hk", // H&K AG
+  "PAR:MLMTP": "montepino-logistica-socimi-sa", // Montepino Logistica SOCIMI SA
+  "PAR:MMB": "lagardere-sa", // Lagardere SA
+  "PAR:MMT": "metropole-tv", // Metropole Television SA
+  "PAR:MRN": "mersen-ex-carbon-lorraine", // Mersen SA
+  "PAR:MTU": "manitou-bf", // Manitou BF SA
+  "PAR:NACON": "nacon-sa", // Nacon SAS
+  "PAR:NAE": "esso-thailand-public-company-limited", // North Atlantic Energies
+  "PAR:NANO": "nanobiotix", // Nanobiotix SA
+  "PAR:NEX": "nexans", // Nexans SA
+  "PAR:NK": "imerys", // Imerys SA
+  "PAR:NRG": "nrj", // NRJ Group SA
+  "PAR:NRO": "neurones", // Neurones SA
+  "PAR:ODET": "odet-compagnie-de-l", // Compagnie de l'Odet SE
+  "PAR:OLG": "ol-groupe", // Olympique Lyonnais Groupe
+  "PAR:OPM": "plastic-omnium", // OPmobility
   "PAR:OR": "l-oreal", // L'Oreal S.A.
   "PAR:ORA": "orange", // Orange SA
+  "PAR:OREGE": "orege-eur025", // Orege SA
+  "PAR:ORIA": "fidreale", // Fiducial Real Estate SA
+  "PAR:OSE": "ose-immunotherapeutics", // OSE Immunotherapeutics SA
+  "PAR:OVH": "ovh-groupe", // OVH Groupe S.A.
+  "PAR:PARRO": "parrot", // Parrot SA
+  "PAR:PAT": "patrimoine-et-commerce-regr", // Patrimoine et Commerce
+  "PAR:PEUG": "peugeot-invest", // Peugeot Invest SA
+  "PAR:PLNW": "planisware", // Planisware Societe anonyme
+  "PAR:PLX": "pluxee-n-v", // PLUXEE N.V.
+  "PAR:POMRY": "vranken-pommery", // Maison Pommery & Associes
+  "PAR:PRC": "artmarket-com", // Artmarket.com SA
   "PAR:PUB": "publicis-groupe-sa", // Publicis Groupe SA
+  "PAR:QDT": "quadient-sa", // Quadient SA
+  "PAR:RBT": "robertet-ci", // Robertet SA
+  "PAR:RCO": "remy-cointreau", // Remy Cointreau SA
+  "PAR:RF": "eurazeo-se", // Eurazeo SE
   "PAR:RI": "pernod", // Pernod Ricard SA
   "PAR:RMS": "hermes", // Hermes International SCA
+  "PAR:RNO": "renault", // Renault SA
+  "PAR:RUI": "rubis", // Rubis SCA
+  "PAR:RXL": "rexel", // Rexel SA
   "PAR:SAF": "safran", // Safran SA
+  "PAR:SAMS": "samse-sa", // Groupe Samse
   "PAR:SAN": "sanofi", // Sanofi SA
+  "PAR:SAVE": "savencia-sa", // Savencia SA
+  "PAR:SBT": "oeneo", // Oeneo SA
+  "PAR:SCHP": "seche-environnement", // Seche Environnement SA
+  "PAR:SCR": "scor-se", // SCOR SE
+  "PAR:SDG": "synergie-sa", // Synergie SA
+  "PAR:SELER": "selectirente", // Selectirente SA
+  "PAR:SESG": "ses", // SES SA FDR (Class A)
+  "PAR:SFPI": "groupe-sfpi", // Groupe SFPI SA
   "PAR:SGO": "saint-gobain", // Compagnie de Saint-Gobain SA
+  "PAR:SIGHT": "gensight-biologics", // Gensight Biologics SA
+  "PAR:SK": "s-e-b", // SEB SA
+  "PAR:SMCP": "smcp", // SMCP SA
+  "PAR:SOI": "soitec", // Soitec SA
+  "PAR:SOP": "sopra-steria-group", // Sopra Steria Group SA
+  "PAR:SPEL": "fonciere-volta", // Fonciere Volta SA
+  "PAR:SPIE": "spie", // SPIE SA
+  "PAR:SRP": "showroomprive", // SRP Groupe SA
+  "PAR:STF": "stef", // STEF
   "PAR:STLAP": "stellantis", // Stellantis N.V.
   "PAR:STMPA": "stmicroelectronics", // STMicroelectronics NV
   "PAR:SU": "schneider", // Schneider Electric SE
+  "PAR:SW": "sodexo", // Sodexo SA
+  "PAR:SWP": "sword", // Sword Group SE
+  "PAR:TE": "technip-energies-n-v", // Technip Energies NV
   "PAR:TEP": "teleperformance", // Teleperformance SE
+  "PAR:TFF": "tff", // TFF Group
   "PAR:TFI": "tf1", // Television Francaise 1 SA
+  "PAR:THEP": "thermador-groupe", // Thermador Groupe
+  "PAR:TKO": "tikehau-capital", // Tikehau Capital SCA
+  "PAR:TNG": "transgene", // Transgene SA
+  "PAR:TRI": "trigano", // Trigano SA
   "PAR:TTE": "total", // TotalEnergies SE
+  "PAR:UBI": "ubisoft", // UBISOFT Entertainment
   "PAR:URW": "unibail-rodamco-westfield", // Unibail-Rodamco-Westfield SE
+  "PAR:VAC": "pierre-vacances", // Pierre et Vacances SA
+  "PAR:VCT": "vicat", // Vicat SA
+  "PAR:VETO": "vetoquinol", // Vetoquinol SA
   "PAR:VIE": "veolia-environnement", // Veolia Environnement SA
+  "PAR:VIL": "viel-et-compagnie", // Viel & Cie SA
+  "PAR:VIRI": "cgg", // Viridien
+  "PAR:VIRP": "virbac", // Virbac SA
   "PAR:VIV": "vivendi", // Vivendi SE
+  "PAR:VK": "vallourec", // Vallourec SA
+  "PAR:VLA": "valneva-se", // Valneva SE
+  "PAR:VLTSA": "voltalia", // Voltalia SA
+  "PAR:VMX": "verimatrix", // Verimatrix SA
+  "PAR:VRLA": "verallia", // Verallia SAS
+  "PAR:VU": "ses-imagotag", // VusionGroup S.A.
+  "PAR:WAGA": "waga-energy", // Waga Energy SA
+  "PAR:WAVE": "wavestone", // Wavestone SA
+  "PAR:WLN": "worldline", // Worldline SA
+  "PAR:XFAB": "x-fab-silicon-foundries-se", // X-FAB Silicon Foundries SE
   "TFSA:27FGMF": "smf-actively-managed-etf", // 27Four Global Multi-Factor Equity Ametf
   "TFSA:27FGSE": "gse-actively-managed-etf", // GSE Actively Managed ETF
   "TFSA:27FLCE": "lce-actively-managed-etf", // 27four Large Cap Equity AMETF ZAR
@@ -4095,7 +6349,7 @@ export const TV_SLUG = {
   "TFSA:LVETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 LVETNQ on LVM
   "TFSA:MCETNC": "firstrand-ltd", // FNB ETN on MACDOC SEP25
   "TFSA:MCETNQ": "firstrand-ltd", // FNB ETN on MACDOQ SEP25
-  "TFSA:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20
+  "TFSA:MMETNC": "firstrand-ltd", // FNB ETN on MSCIEMGC Exchange Traded Product 20 [no longer listed]
   "TFSA:MSETNC": "firstrand-ltd", // FNB ETN on MICROC SEP25
   "TFSA:MSETNQ": "firstrand-ltd", // FNB ETN on MICROQ SEP25
   "TFSA:MWETNC": "firstrand-ltd", // FirstRand Bank Limited Exchange Traded Product
@@ -4132,7 +6386,7 @@ export const TV_SLUG = {
   "TFSA:RWDVF": "vge-actively-managed-etf", // Reitway Global Property Diversified Prescient  [no longer listed]
   "TFSA:RWESG": "vge-actively-managed-etf", // Reitway Global Property ESG Prescient ETF ZAR [no longer listed]
   "TFSA:RWGPR": "rw-global-income-etf", // Reitway Global Property Prescient ETF
-  "TFSA:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient ETF Z
+  "TFSA:RWINC": "rw-global-income-etf", // Reitway Global Property Income Prescient Activ
   "TFSA:SBCOP": "standard-bank-ltd", // Standard Bank Copper ETN
   "TFSA:SBOIL": "standard-bank-ltd", // Standard Bank Oil ETN
   "TFSA:SRETNC": "firstrand-ltd", // FNB ETN on SRIWLDC AUG26
@@ -4197,1185 +6451,3683 @@ export const TV_SLUG = {
   "TFSA:VSETNC": "firstrand-ltd", // FNB ETN on
   "TFSA:VSETNQ": "firstrand-ltd", // FNB ETN on VISAQ NOV25
   "TFSA:VUNGLE": "vge-actively-managed-etf", // Vunani Global Equity Prescient Feeder Actively
-  "TFSA:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal
-  "TFSA:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal
+  "TFSA:WDETNC": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNC on Wal [no longer listed]
+  "TFSA:WDETNQ": "firstrand-ltd", // FirstRand Bank Ltd 2025-25.03.30 WDETNQ on Wal [no longer listed]
   "TFSA:WNXT40": "10x-genomics", // CoreShares Wealth Next 40 Equal Weighted ETF
   "TFSA:WTOP20": "10x-wealth-top-20", // CoreShares Wealth Top 20 Capped ETF Units ZAR
   "TFSA:WWETNC": "firstrand-ltd", // FNB ETN on WATERWC AUG26
   "TFSA:WWETNQ": "firstrand-ltd", // FNB ETN on WATERWQ AUG26
   "US:A": "agilent-technologies", // Agilent Technologies, Inc.
+  "US:AA": "alcoa", // Alcoa Corporation
+  "US:AACI": "armada-acquisition-ii", // Armada Acquisition Corp. III Class A
+  "US:AACO": "abony-acquisition-i-units-cons-of-1-shs-a-1-3-red-wt", // Abony Acquisition Corp. I Class A
+  "US:AADX": "applied-aerospace-and-defense", // Applied Aerospace & Defense, Inc.
+  "US:AAGIY": "aia", // AIA Group Limited Sponsored ADR
+  "US:AAIGF": "aia", // AIA Group Limited
   "US:AAL": "american-airlines-group", // American Airlines Group Inc.
+  "US:AAMI": "brightsphere-investment", // Acadian Asset Management Inc.
+  "US:AAOI": "applied-optoelectronics", // Applied Optoelectronics, Inc.
+  "US:AAON": "aaon-inc", // AAON, Inc.
+  "US:AAP": "advance-auto-parts", // Advance Auto Parts, Inc.
+  "US:AAPG": "ascentage-pharma-intl", // Ascentage Pharma Group International Unsponsor
   "US:AAPL": "apple", // Apple Inc.
+  "US:AAT": "american-assets-trust", // American Assets Trust, Inc.
+  "US:AAUC": "allied-gold", // Allied Gold Corporation
+  "US:AAUKF": "anglo-american", // Anglo American plc
+  "US:AAVMY": "abn-amro", // ABN AMRO Bank N.V. Unsponsored ADR
+  "US:AB": "alliancebernstein-holding", // AllianceBernstein Holding L.P.
+  "US:ABBNY": "abb", // ABB Ltd. Sponsored ADR
+  "US:ABBRF": "abrasilver-resource", // AbraSilver Resource Corp.
   "US:ABBV": "abbvie", // AbbVie, Inc.
+  "US:ABCB": "ameris-bancorp", // Ameris Bancorp
+  "US:ABCCF": "abc-arbitrage", // ABC arbitrage SA
+  "US:ABCL": "abcellera-biologics", // AbCellera Biologics, Inc.
+  "US:ABEO": "abeona-therapeutics", // Abeona Therapeutics, Inc.
   "US:ABEV": "ambev", // Ambev SA Sponsored ADR
+  "US:ABG": "asbury-automotive", // Asbury Automotive Group, Inc.
+  "US:ABLZF": "abb", // ABB Ltd.
+  "US:ABM": "abm-industries", // ABM Industries Incorporated
   "US:ABNB": "airbnb", // Airbnb, Inc. Class A
+  "US:ABR": "arbor-realty-trust", // Arbor Realty Trust Inc
+  "US:ABR-PD": "arbor-realty-trust", // Arbor Realty Trust Inc % Cum Red Pfd Registere
+  "US:ABR-PE": "arbor-realty-trust", // Arbor Realty Trust Inc Cum Conv Red Pfd Regist
+  "US:ABR-PF": "arbor-realty-trust", // Arbor Realty Trust Inc Fixed-to-Fltg Cum Conv 
+  "US:ABSI": "absci", // Absci Corporation
   "US:ABT": "abbott", // Abbott Laboratories
+  "US:ABTC": "american-bitcoin", // American Bitcoin Corp. Class A
+  "US:ABUS": "arbutus-biopharma", // Arbutus Biopharma Corporation
+  "US:ABVX": "abivax-sa", // Abivax SA Sponsored ADR
+  "US:ABX": "abacus-life", // Abacus Global Management, Inc. Class A
+  "US:ACAA": "averin-capital-acquisition-units-cons-of-1-shs-a-1-6-red-wt", // Averin Capital Acquisition Corp. Class A
+  "US:ACAD": "acadia-pharmaceuticals", // ACADIA Pharmaceuticals Inc.
+  "US:ACCO": "acco-brands", // ACCO Brands Corporation
+  "US:ACCV": "accelevation", // Accelevation Holdings Corp. Class A
+  "US:ACCYY": "accor", // Accor SA Sponsored ADR
+  "US:ACDC": "profrac", // ProFrac Holding Corp. Class A
+  "US:ACDVF": "air-canada", // Air Canada
+  "US:ACEL": "accel-entertainment", // Accel Entertainment, Inc. Class A
+  "US:ACET": "adicet-bio", // Adicet Bio Inc
   "US:ACGL": "arch-capital", // Arch Capital Group Ltd.
+  "US:ACGLN": "arch-capital", // Arch Capital Group Ltd. Depositary Shs Repr 1/
+  "US:ACGLO": "arch-capital", // Arch Capital Group Ltd. Deposit Shs Repr 1/100
+  "US:ACHC": "acadia-healthcare", // Acadia Healthcare Company, Inc.
   "US:ACHR": "archer-aviation", // Archer Aviation Inc Class A
   "US:ACI": "albertsons", // Albertsons Companies, Inc. Class A
+  "US:ACIC": "united-insurance-holdings-corp", // American Coastal Insurance Corporation
+  "US:ACIW": "aci-worldwide", // ACI Worldwide, Inc.
+  "US:ACLLF": "atco", // ATCO Ltd. Class I
+  "US:ACLLY": "accelleron-industries-ltd", // Accelleron Industries AG Unsponsored ADR
+  "US:ACLS": "axcelis-technologies", // Axcelis Technologies, Inc.
   "US:ACM": "aecom", // AECOM
+  "US:ACMR": "acm-research", // ACM Research, Inc. Class A
   "US:ACN": "accenture", // Accenture Plc Class A
-  "US:ACWI": "ishares", // iShares MSCI ACWI ETF
-  "US:ACWX": "ishares", // iShares MSCI ACWI ex U.S. ETF
+  "US:ACNB": "acnb", // ACNB Corporation
+  "US:ACP-PA": "abrdn", // abrdn Income Credit Strategies Fund 5.250 % Cu
+  "US:ACRE": "ares-commercial-real-estate", // Ares Commercial Real Estate Corporation
+  "US:ACRS": "aclaris-therapeutics", // Aclaris Therapeutics, Inc.
+  "US:ACSAY": "acs-actividades-de-construccion-y-servicios", // ACS, Actividades de Construccion y Servicios S
+  "US:ACT": "enact", // Enact Holdings Inc
+  "US:ACTG": "acacia-research", // Acacia Research Corporation
+  "US:AD": "us-cellular", // Array Digital Infrastructure, Inc.
+  "US:ADAM": "new-york-mortgage-trust", // Adamas Trust, Inc.
+  "US:ADAMH": "new-york-mortgage-trust", // Adamas Trust, Inc. 9.875 % Bonds 2025-01.10.30
+  "US:ADAML": "new-york-mortgage-trust", // Adamas Trust, Inc. Cum Conv Red Pfd Registered
+  "US:ADAMM": "new-york-mortgage-trust", // Adamas Trust, Inc. Cum Conv Red Pfd Registered
+  "US:ADAMN": "new-york-mortgage-trust", // Adamas Trust, Inc. Cum Conv Perp Red Pfd Regis
+  "US:ADAMZ": "new-york-mortgage-trust", // Adamas Trust, Inc. 7 % Cum Conv Perp Red Pfd R
   "US:ADBE": "adobe", // Adobe Inc.
   "US:ADC": "agree-realty-depositary-shares-each-representing-1-1000th-of-a-4250-series-a-cumulative-redeemable-preferred-stock", // Agree Realty Corporation
+  "US:ADC-PA": "agree-realty-depositary-shares-each-representing-1-1000th-of-a-4250-series-a-cumulative-redeemable-preferred-stock", // Agree Realty Corporation Depositary Shs Repr 1
+  "US:ADDYY": "adidas", // adidas AG Shs Sponsored American Deposit Recei
+  "US:ADEA": "adeia", // Adeia Inc.
   "US:ADI": "analog-devices", // Analog Devices, Inc.
   "US:ADM": "archer-daniels-midland", // Archer-Daniels-Midland Company
+  "US:ADMA": "adma-biologics", // ADMA Biologics, Inc.
+  "US:ADNT": "adient", // Adient plc
   "US:ADP": "automatic-data-processing", // Automatic Data Processing, Inc.
+  "US:ADPT": "adaptive-biotechnologies", // Adaptive Biotechnologies Corp.
+  "US:ADRNY": "ahold-delhaize", // Koninklijke Ahold Delhaize N.V. Sponsored ADR
+  "US:ADRX": "adarx-pharmaceuticals", // ADARx Pharmaceuticals, Inc.
+  "US:ADSE": "ads-tec-energy-plc", // ADS-TEC Energy Public Limited Company
   "US:ADSK": "autodesk", // Autodesk, Inc.
+  "US:ADT": "adt", // ADT, Inc.
+  "US:ADTN": "adtran", // ADTRAN Holdings, Inc.
+  "US:ADTTF": "advantest", // Advantest Corp.
   "US:ADUS": "addus-homecare", // Addus HomeCare Corporation
+  "US:ADYEY": "adyen", // Adyen N.V. Unsponsored ADR
+  "US:ADYYF": "adyen", // Adyen NV
+  "US:AEAQ": "activate-energy-acquisition", // Activate Energy Acquisition Corp. Class A
+  "US:AEBI": "aebi-schmidt-ag", // Aebi Schmidt Holding AG
   "US:AEE": "ameren", // Ameren Corporation
   "US:AEG": "aegon", // Aegon Ltd. Sponsored ADR
+  "US:AEHL": "antelope-enterprise-limited-class-a", // Antelope Enterprise Holdings Limited Class A
+  "US:AEHR": "aehr-test-systems", // Aehr Test Systems
+  "US:AEIS": "advanced-energy-industries", // Advanced Energy Industries, Inc.
   "US:AEM": "agnico-eagle-mines", // Agnico Eagle Mines Limited
   "US:AEO": "american-eagle-outfitters", // American Eagle Outfitters, Inc.
   "US:AEP": "american-electric-power", // American Electric Power Company, Inc.
   "US:AER": "aercap", // AerCap Holdings NV
+  "US:AERO": "grupo-aeromexico-sab-de-cv-unsponsored-adr", // Grupo Aeromexico, S.A.B. de C.V. Unsponsored A
   "US:AES": "aes", // AES Corporation [no longer listed]
+  "US:AESI": "atlas-energy-solutions", // Atlas Energy Solutions Inc.
+  "US:AEVA": "aeva", // Aeva Technologies, Inc.
+  "US:AEXA": "american-exceptionalism-acquisition-a", // American Exceptionalism Acquisition Corp. Clas
   "US:AFG": "american-financial-group-ohio", // American Financial Group, Inc.
   "US:AFL": "aflac", // Aflac Incorporated
+  "US:AFLYY": "air-france-klm", // Air France-KLM SA Sponsored ADR
+  "US:AFMJF": "alphamin-resources", // Alphamin Resources Corp.
   "US:AFRM": "affirm", // Affirm Holdings, Inc. Class A
+  "US:AFYA": "afya-limited", // Afya Limited Class A
   "US:AG": "first-majestic-silver", // First Majestic Silver Corp.
+  "US:AGBK": "agi", // AGI Inc Class A
+  "US:AGCC": "agencia-comercial-spirits-ltd", // Agencia Comercial Spirits Ltd. Class A
   "US:AGCO": "agco", // AGCO Corporation
-  "US:AGG": "ishares", // iShares Core U.S. Aggregate Bond ETF
+  "US:AGESY": "ageas", // ageas SA/NV Sponsored ADR
   "US:AGI": "alamos-gold", // Alamos Gold Inc.
+  "US:AGIG": "houston-american-energy", // Abundia Global Impact Group Inc.
+  "US:AGIO": "agios-pharmaceuticals", // Agios Pharmaceuticals, Inc.
+  "US:AGL": "agilon-health", // agilon health inc
+  "US:AGLT": "churchill-capital-xi", // Agility Robotics, Inc.
+  "US:AGM": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Clas
+  "US:AGM-A": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Clas
+  "US:AGM-PD": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Pfd 
+  "US:AGM-PE": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation 5.75
+  "US:AGM-PF": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Non-
+  "US:AGM-PG": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation 4.87
+  "US:AGM-PH": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Non-
+  "US:AGM-PI": "federal-agricultural-mortgage", // Federal Agricultural Mortgage Corporation Non-
   "US:AGNC": "agnc-investment", // AGNC Investment Corp.
+  "US:AGNCL": "agnc-investment", // AGNC Investment Corp. Depositary Shs Repr 1/10
+  "US:AGNCM": "agnc-investment", // AGNC Investment Corp. Cum Conv Red Pfd Registe
+  "US:AGNCN": "agnc-investment", // AGNC Investment Corp. Deposit Shs Repr 1/1000t
+  "US:AGNCO": "agnc-investment", // AGNC Investment Corp. Depositary Shs Repr 1/10
+  "US:AGNCP": "agnc-investment", // AGNC Investment Corp Depositary Shs Repr 1/100
+  "US:AGNCZ": "agnc-investment", // AGNC Investment Corp. Depositary Shs Repr 1/10
+  "US:AGNT": "exp-world", // AGNT, Inc.
+  "US:AGO": "assured-guaranty", // Assured Guaranty Ltd.
+  "US:AGRO": "adecoagro", // Adecoagro S.A.
+  "US:AGRPY": "absa-bank-ltd-pref", // Absa Group Limited Sponsored ADR
+  "US:AGX": "argan", // Argan, Inc.
+  "US:AGYS": "agilysys", // Agilysys, Inc.
+  "US:AHCO": "adapthealth", // AdaptHealth Corp.
+  "US:AHG": "akso-health", // Akso Health Group Sponsored ADR
+  "US:AHKSY": "asahi-kasei", // Asahi Kasei Corporation Unsponsored ADR
   "US:AHR": "american-healthcare-reit", // American Healthcare REIT, Inc.
+  "US:AHRT": "armada-hoffler-properties-675-series-a-cumulative-redeemable-perpetual-preferred-stock", // AH Realty Trust, Inc.
+  "US:AHRT-PA": "armada-hoffler-properties-675-series-a-cumulative-redeemable-perpetual-preferred-stock", // AH Realty Trust, Inc. 6.75 % Cum Red Perp Pfd 
   "US:AI": "c3-ai", // C3.ai, Inc. Class A
+  "US:AIAGY": "aurubis-ag", // Aurubis AG Unsponsored ADR
+  "US:AIBGY": "aib-group-plc-ord-eur0-625-cdi", // AIB Group plc Unsponsored ADR
+  "US:AIFU": "fanhua", // AIFU Inc. Class A
   "US:AIG": "american-international", // American International Group, Inc.
+  "US:AII": "american-integrity-insurance", // American Integrity Insurance Group, Inc.
+  "US:AIIR": "air-global-plc-class-a", // AIR Global PLC Class A
+  "US:AIM": "aim-immunotech", // AIM ImmunoTech Inc.
+  "US:AIN": "albany-international", // Albany International Corp. Class A
+  "US:AIOT": "powerfleet", // PowerFleet, Inc.
+  "US:AIP": "arteris", // Arteris, Inc.
+  "US:AIQUF": "liquide", // Air Liquide SA
+  "US:AIQUY": "liquide", // Air Liquide SA Unsponsored ADR
+  "US:AIR": "aar", // AAR CORP.
   "US:AIT": "applied-industrial-technologies", // Applied Industrial Technologies, Inc.
+  "US:AIXI": "xiaomi", // Xiao-I Corp. ADR
   "US:AIZ": "assurant", // Assurant, Inc.
   "US:AJG": "gallagher", // Arthur J. Gallagher & Co.
+  "US:AJNMY": "ajinomoto", // Ajinomoto Co., Inc. Sponsored ADR
   "US:AKAM": "akamai", // Akamai Technologies, Inc.
+  "US:AKAN": "akanda", // Akanda Corp
+  "US:AKO-A": "embotelladora-andina", // Embotelladora Andina S.A. Sponsored ADR Pfd Cl
+  "US:AKO-B": "embotelladora-andina", // Embotelladora Andina S.A. Sponsored ADR Pfd Cl
+  "US:AKR": "acadia-realty-trust", // Acadia Realty Trust
+  "US:AKTS": "aktis-oncology", // Aktis Oncology, Inc.
+  "US:AKZOF": "akzo-nobel", // Akzo Nobel N.V.
+  "US:AKZOY": "akzo-nobel", // Akzo Nobel N.V. Sponsored ADR
   "US:ALAB": "astera-labs", // Astera Labs, Inc.
   "US:ALB": "albemarle", // Albemarle Corporation
+  "US:ALB-PA": "albemarle", // Albemarle Corporation Depository Shs Repr 1/20
   "US:ALC": "alcon", // Alcon AG
+  "US:ALEC": "alector", // Alector, Inc.
+  "US:ALFVY": "alfa-laval-ab", // Alfa Laval AB Unsponsored ADR
+  "US:ALG": "alamo", // Alamo Group Inc.
+  "US:ALGM": "allegro-microsystems", // Allegro MicroSystems, Inc.
   "US:ALGN": "align-technology", // Align Technology, Inc.
+  "US:ALGT": "allegiant-travel-company", // Allegiant Travel Company
+  "US:ALH": "alliance-laundry", // Alliance Laundry Holdings, Inc.
   "US:ALHC": "alignment-healthcare", // Alignment Healthcare, Inc.
+  "US:ALIT": "alight", // Alight, Inc. Class A
+  "US:ALIZF": "allianz", // Allianz SE
+  "US:ALIZY": "allianz", // Allianz SE Unsponsored ADR
+  "US:ALK": "alaska-air", // Alaska Air Group, Inc.
+  "US:ALKEF": "alkane-resources", // Alkane Resources Ltd
+  "US:ALKS": "alkermes", // Alkermes Public Limited Company
+  "US:ALKT": "alkami-technology", // Alkami Technology Inc
   "US:ALL": "allstate", // Allstate Corporation
+  "US:ALL-PB": "allstate", // Allstate Corporation Debentures 2013-15.1.53 S
+  "US:ALL-PH": "allstate", // Allstate Corporation Depositary Shs Repr 1/100
+  "US:ALL-PI": "allstate", // Allstate Corporation Depositary Shs Repr 1/100
+  "US:ALL-PJ": "allstate", // Allstate Corporation Non-Cum Perp Pfd Deposito
   "US:ALLE": "allegion-plc", // Allegion Public Limited Company
+  "US:ALLO": "allogene-therapeutics", // Allogene Therapeutics, Inc.
+  "US:ALLT": "allot-ltd", // Allot Ltd.
   "US:ALLY": "ally", // Ally Financial Inc
+  "US:ALM": "almonty-industries", // Almonty Industries Inc.
+  "US:ALMR": "alamar-biosciences", // Alamar Biosciences, Inc.
+  "US:ALMS": "alumis", // Alumis Inc.
+  "US:ALNT": "allied-motion", // Allient Inc.
   "US:ALNY": "alnylam-pharmaceuticals", // Alnylam Pharmaceuticals, Inc
+  "US:ALOV": "aldabra-4-liquidity-opportunity-vehicle-units-cons-of-1-shs-a-1-3-red-wt", // Aldabra 4 Liquidity Opportunity Vehicle, Inc. 
+  "US:ALOY": "realloys", // REalloys Inc.
+  "US:ALPMY": "astellas-pharma", // Astellas Pharma Inc. Unsponsored ADR
+  "US:ALRM": "alarm-com-holdings", // Alarm.com Holdings, Inc.
+  "US:ALRS": "alerus", // Alerus Financial Corporation
+  "US:ALSMY": "alstom", // Alstom SA Unsponsored ADR
   "US:ALSN": "allison-transmission", // Allison Transmission Holdings, Inc.
+  "US:ALT": "altimmune", // Altimmune, Inc.
+  "US:ALUB": "alussa-energy-acquisition-ii-units-cons-of-1-shs-a-1-3-red-wt", // Alussa Energy Acquisition Corp. II Class A
+  "US:ALV": "autoliv", // Autoliv Inc.
+  "US:ALVO": "alvotech", // Alvotech
+  "US:ALX": "alexander-s", // Alexander's, Inc.
   "US:AM": "antero-midstream", // Antero Midstream Corp.
+  "US:AMADF": "amadeus", // Amadeus IT Group SA Class A
+  "US:AMADY": "amadeus", // Amadeus IT Group SA Unsponsored ADR
+  "US:AMAL": "amalgamated-financial", // Amalgamated Financial Corp
   "US:AMAT": "applied-materials", // Applied Materials, Inc.
   "US:AMBA": "ambarella", // Ambarella, Inc.
+  "US:AMBP": "ardagh-metal-packaging-sa", // Ardagh Metal Packaging S.A
+  "US:AMBQ": "ambiq-micro", // Ambiq Micro, Inc.
+  "US:AMC": "amc-entertainment-holdings", // AMC Entertainment Holdings, Inc. Class A
+  "US:AMCCF": "amcor", // Amcor PLC Shs Chess Depository Interests
   "US:AMCR": "amcor", // Amcor PLC
+  "US:AMCX": "amc-networks", // AMC Global Media Inc. Class A
   "US:AMD": "advanced-micro-devices", // Advanced Micro Devices, Inc.
   "US:AME": "ametek", // AMETEK, Inc.
+  "US:AMG": "affiliated-managers", // Affiliated Managers Group, Inc.
   "US:AMGN": "amgen", // Amgen Inc.
   "US:AMH": "american-homes-4-rent", // American Homes 4 Rent Class A
-  "US:AMLP": "ss-and-c", // Alerian MLP ETF
+  "US:AMH-PG": "american-homes-4-rent", // American Homes 4 Rent 5.875% Cum Conv Red Pfd 
+  "US:AMH-PH": "american-homes-4-rent", // American Homes 4 Rent 6.25 % Cum Conv Red Perp
+  "US:AMIGY": "admiral-group", // Admiral Group plc Unsponsored ADR
+  "US:AMKBY": "a-p-moller-maersk", // A.P. Moller - Maersk A/S Unsponsored ADR
+  "US:AMKR": "amkor-technology", // Amkor Technology, Inc.
+  "US:AMLX": "amylyx-pharmaceuticals", // Amylyx Pharmaceuticals, Inc.
+  "US:AMN": "amn-healthcare-services", // AMN Healthcare Services, Inc.
+  "US:AMOD": "alpha-modus", // Alpha Modus Holdings, Inc. Class A
   "US:AMP": "ameriprise-financial", // Ameriprise Financial, Inc.
+  "US:AMPH": "amphastar-pharmaceuticals", // Amphastar Pharmaceuticals, Inc.
+  "US:AMPL": "amplitude", // Amplitude Inc Class A
+  "US:AMPX": "amprius-technologies", // Amprius Technologies Inc
   "US:AMR": "alpha-metallurgical-resources", // Alpha Metallurgical Resources, Inc.
+  "US:AMRC": "ameresco", // Ameresco, Inc. Class A
+  "US:AMRX": "amneal-pharmaceuticals", // Amneal Pharmaceuticals, Inc. Class A
   "US:AMRZ": "amrize-ltd", // Amrize Ltd
+  "US:AMSC": "american-superconductor-corporation", // American Superconductor Corporation
+  "US:AMSF": "amerisafe", // AMERISAFE, Inc.
+  "US:AMSYF": "arcelormittal", // ArcelorMittal SA
   "US:AMT": "american-tower", // American Tower Corporation
+  "US:AMTB": "amerant-bancorp", // Amerant Bancorp Inc. Class A
+  "US:AMTD": "amtd-ib-ov", // AMTD IDEA Group Sponsored ADR Class A
+  "US:AMTM": "amentum", // Amentum Holdings, Inc.
+  "US:AMVIF": "aumovio-se-sponsored-adr", // Aumovio SE
+  "US:AMVOY": "aumovio-se-sponsored-adr", // Aumovio SE Sponsored ADR
   "US:AMWL": "american-well", // American Well Corporation Class A
   "US:AMX": "america-movil", // America Movil SAB de CV Sponsored ADR Class B
+  "US:AMXEF": "amex-exploration", // Amex Gold Mining Inc.
+  "US:AMXOF": "america-movil", // America Movil SAB de CV Class B
   "US:AMZN": "amazon", // Amazon.com, Inc.
+  "US:AN": "autonation", // AutoNation, Inc.
+  "US:ANAB": "anaptysbio", // AnaptysBio, Inc.
+  "US:ANCTF": "alimentation-couche-tard", // Alimentation Couche-Tard Inc.
+  "US:ANDE": "the-andersons", // Andersons, Inc.
+  "US:ANDG": "andersen", // Andersen Group, Inc. Class A
   "US:ANET": "arista-networks", // Arista Networks Inc
   "US:ANF": "abercrombie-and-fitch", // Abercrombie & Fitch Co. Class A
-  "US:ANGL": "vaneck", // VanEck Fallen Angel High Yield Bond ETF
+  "US:ANFGF": "antofagasta", // Antofagasta plc
+  "US:ANGO": "angiodynamics", // AngioDynamics, Inc.
+  "US:ANGPY": "anglo-american", // Valterra Platinum Limited Sponsored ADR
+  "US:ANGX": "angel-studios", // Angel Studios, Inc. Class A
+  "US:ANIP": "ani-pharmaceuticals", // ANI Pharmaceuticals, Inc.
+  "US:ANL": "adlai-nortye-ltd", // Adlai Nortye Group Ltd. Sponsored ADR Class A
+  "US:ANNX": "annexon", // Annexon, Inc.
+  "US:ANRO": "alto-neuroscience-inc", // Alto Neuroscience, Inc.
   "US:ANT": "anthropic", // Anthropic, PBC Class A
+  "US:ANVS": "annovis-bio", // Annovis Bio Inc
+  "US:ANYYY": "aena", // Aena SME SA Unsponsored ADR
+  "US:ANZGY": "australia-and-new-zealand-banking", // ANZ Group Holdings Limited Sponsored ADR
   "US:AON": "aon", // Aon Plc Class A
+  "US:AONNY": "aeon", // AEON Co., Ltd. Unsponsored ADR
+  "US:AORT": "artivion", // Artivion, Inc.
   "US:AOS": "smith-a-o", // A. O. Smith Corporation
   "US:AOSL": "alpha-and-omega-semiconductor", // Alpha and Omega Semiconductor Limited
   "US:APA": "apa-corporation", // APA Corporation
+  "US:APAM": "artisan-partners-asset-mgmt", // Artisan Partners Asset Management, Inc. Class 
+  "US:APC": "arko-petroleum", // ARKO Petroleum Corp. Class A
   "US:APD": "air-products-and-chemicals", // Air Products and Chemicals, Inc.
+  "US:APEI": "american-public-education", // American Public Education, Inc.
   "US:APG": "api-group", // APi Group Corporation
   "US:APH": "amphenol", // Amphenol Corporation Class A
+  "US:API": "agora", // Agora, Inc. Sponsored ADR Class A
   "US:APLD": "applied-digital", // Applied Digital Corporation
+  "US:APLE": "apple-hospitality-reit", // Apple Hospitality REIT Inc
   "US:APO": "apollo", // Apollo Global Management Inc
+  "US:APOG": "apogee-enterprises", // Apogee Enterprises, Inc.
   "US:APP": "applovin-cdr-cad-hedged", // AppLovin Corp. Class A
   "US:APPF": "appfolio", // AppFolio Inc Class A
   "US:APPN": "appian-corporation", // Appian Corporation Class A
+  "US:APPS": "digital-turbine", // Digital Turbine, Inc.
   "US:APTV": "aptiv", // Aptiv PLC
+  "US:APUS": "apimeds-pharmaceuticals-us", // Apimeds Pharmaceuticals US, Inc.
+  "US:APXT": "apex-treasury-corporation", // Apex Treasury Corporation Class A
+  "US:AQMS": "aqua-metals", // Aqua Metals, Inc.
+  "US:AQN": "algonquin-power", // Algonquin Power & Utilities Corp.
+  "US:AQST": "aquestive-therapeutics", // Aquestive Therapeutics, Inc.
   "US:AR": "antero-resources", // Antero Resources Corporation
   "US:ARCB": "arcbest-corporation", // ArcBest Corporation
   "US:ARCC": "ares-capital", // Ares Capital Corporation
+  "US:ARCI": "archimedes-tech-spac-partners-ii-co", // Archimedes Tech SPAC Partners III Co.
+  "US:ARCO": "arcos-dorados", // Arcos Dorados Holdings, Inc. Class A
+  "US:ARDT": "ardent-health-partners", // Ardent Health, Inc.
+  "US:ARDX": "ardelyx", // Ardelyx, Inc.
   "US:ARE": "alexandria-real-estate-equities", // Alexandria Real Estate Equities, Inc.
   "US:ARES": "ares-management", // Ares Management Corporation Class A
+  "US:ARES-PB": "ares-management", // Ares Management Corporation Pfd Registered shs
+  "US:ARGNF": "argenx", // argenx SE
   "US:ARGX": "argenx", // argenx SE Sponsored ADR
+  "US:ARHS": "arhaus", // Arhaus, Inc. Class A
+  "US:ARIS": "aris-mng", // Aris Mining Corp
+  "US:ARKAY": "arkema", // Arkema SA Sponsored ADR
+  "US:ARKO": "arkorp", // ARKO Corp
+  "US:ARL": "american-realty-investors", // American Realty Investors, Inc.
+  "US:ARLO": "arlo", // Arlo Technologies, Inc.
   "US:ARLP": "alliance-resource-partners-lp", // Alliance Resource Partners, L.P.
+  "US:ARLUF": "aristocrat-leisure", // Aristocrat Leisure Limited
   "US:ARM": "arm", // ARM Holdings PLC Sponsored ADR
   "US:ARMK": "aramark", // Aramark
+  "US:ARNNY": "asr-nederland", // ASR Nederland N.V. Unsponsored ADR
   "US:AROC": "archrock", // Archrock Inc.
+  "US:AROW": "arrow", // Arrow Financial Corporation
+  "US:ARQQ": "arqit-quantum", // Arqit Quantum Inc.
+  "US:ARQT": "arcutis-biotherapeutics", // Arcutis Biotherapeutics Inc
+  "US:ARR": "armour-residential", // ARMOUR Residential REIT, Inc.
+  "US:ARR-PC": "armour-residential", // ARMOUR Residential REIT Inc 7.00 % Cum Conv Re
+  "US:ARRY": "array-technologies", // Array Technologies Inc
+  "US:ARTC": "art-technology-acquisition-units-cons-of-1-shs-a-1-4-red-wt", // Art Technology Acquisition Corp. Class A
   "US:ARTNA": "artesian-resources", // Artesian Resources Corporation Class A
+  "US:ARTV": "artiva-biotherapeutics", // Artiva Biotherapeutics, Inc.
+  "US:ARVN": "arvinas", // Arvinas, Inc.
+  "US:ARW": "arrow-electronics", // Arrow Electronics, Inc.
   "US:ARWR": "arrowhead-pharmaceuticals", // Arrowhead Pharmaceuticals, Inc.
+  "US:ARX": "accelerant", // Accelerant Holdings Class A
   "US:ARXS": "arxis-class-a", // Arxis, Inc. Class A
+  "US:ARZGF": "generali-assicurazioni", // Assicurazioni Generali S.p.A.
+  "US:ARZGY": "generali-assicurazioni", // Assicurazioni Generali S.p.A. Unsponsored ADR
   "US:AS": "amer-sports-inc", // Amer Sports, Inc.
   "US:ASAN": "asana", // Asana, Inc. Class A
-  "US:ASHR": "dws", // Xtrackers Harvest CSI 300 China A-Shares ETF
+  "US:ASAZF": "assa-abloy-ab-ser-b", // ASSA ABLOY AB Class B
+  "US:ASAZY": "assa-abloy-ab-ser-b", // ASSA ABLOY AB Unsponsored ADR Class B
+  "US:ASB": "associated-banc-corp", // Associated Banc-Corp
+  "US:ASB-PE": "associated-banc-corp", // Associated Banc-Corp Depositary Shs Repr 1/40t
+  "US:ASB-PF": "associated-banc-corp", // Associated Banc-Corp Depositary Shs Repr 1/40t
+  "US:ASBFY": "associated-british-foods", // Associated British Foods plc Unsponsored ADR
+  "US:ASC": "ardmore-shipping", // Ardmore Shipping Corp.
+  "US:ASCCF": "asics", // Asics Corporation
+  "US:ASCCY": "asics", // Asics Corporation Unsponsored ADR Repr 1 Sh
+  "US:ASH": "ashland-global-holdings", // Ashland Inc.
+  "US:ASIC": "ategrity-specialty-insurance-company", // Ategrity Specialty Insurance Company Holdings
   "US:ASIX": "advansix", // Advansix, Inc.
+  "US:ASM": "avino-silver-and-gold-mines", // Avino Silver & Gold Mines Ltd.
+  "US:ASMB": "assembly-bio", // Assembly Biosciences, Inc.
+  "US:ASMIY": "asm-international", // ASM International N.V. Sponsored ADR
   "US:ASML": "asml", // ASML Holding NV Sponsored ADR
+  "US:ASMLF": "asml", // ASML Holding NV
+  "US:ASMXF": "asm-international", // ASM International N.V.
   "US:ASND": "ascendis-pharma", // Ascendis Pharma A/S
+  "US:ASO": "academy-sports-and-outdoors", // Academy Sports and Outdoors, Inc.
   "US:ASPI": "asp-isotopes", // ASP Isotopes, Inc.
+  "US:ASPN": "aspen-aerogels", // Aspen Aerogels Inc
+  "US:ASR": "gpo-aeroportuario-del-sureste", // Grupo Aeroportuario del Sureste SAB de CV Spon
+  "US:ASST": "strive", // Strive, Inc. Class A
+  "US:ASTE": "astec-industries", // Astec Industries, Inc.
   "US:ASTH": "apollo-medical", // Astrana Health Inc.
+  "US:ASTL": "algoma-steel", // Algoma Steel Group Inc.
   "US:ASTS": "ast-spacemobile", // AST SpaceMobile, Inc. Class A
+  "US:ASUR": "asure-software", // Asure Software, Inc.
   "US:ASX": "ase-technology-holding", // ASE Technology Holding Co., Ltd. Sponsored ADR
+  "US:ASXFY": "asx", // ASX Limited Unsponsored ADR
+  "US:ATAT": "atour-lifestyle-limited", // Atour Lifestyle Holdings Ltd. Sponsored ADR
+  "US:ATDRY": "auto-trader-group-plc-ord-1p", // Autotrader Group PLC Unsponsored ADR
+  "US:ATEC": "alphatec", // Alphatec Holdings, Inc.
+  "US:ATEN": "a10-networks", // A10 Networks, Inc.
+  "US:ATER": "aterian", // Aterian Inc
+  "US:ATEX": "anterix", // Anterix Inc.
+  "US:ATEYY": "advantest", // Advantest Corp. Sponsored ADR
+  "US:ATGFF": "altagas", // AltaGas Ltd.
+  "US:ATHM": "autohome", // Autohome Inc. Sponsored ADR Class A
   "US:ATI": "allegheny-technologies", // ATI Inc
+  "US:ATLC": "atlanticus", // Atlanticus Holdings Corp.
+  "US:ATLCP": "atlanticus", // Atlanticus Holdings Corp. 7.625 % Cum Conv Red
+  "US:ATLCY": "atlas-copco-ab", // Atlas Copco AB Sponsored ADR Class B
+  "US:ATLCZ": "atlanticus", // Atlanticus Holdings Corp. 9.25 % Notes 2024-31
+  "US:ATLKY": "atlas-copco-ab", // Atlas Copco AB Sponsored ADR Class A
+  "US:ATLPF": "atlas-copco-ab", // Atlas Copco AB Class A
+  "US:ATMU": "atmus-filtration-technologies", // Atmus Filtration Technologies, Inc.
+  "US:ATNI": "atn-international", // ATN International, Inc.
   "US:ATO": "atmos-energy", // Atmos Energy Corporation
+  "US:ATR": "aptargroup", // AptarGroup, Inc.
+  "US:ATRA": "atara-biotherapeutics", // Atara Biotherapeutics Inc
+  "US:ATRC": "atricure", // AtriCure, Inc.
+  "US:ATRO": "astronics", // Astronics Corporation
+  "US:ATROB": "astronics", // Astronics Corporation Class B
+  "US:ATS": "ats-automation-tooling-system", // ATS Corporation
+  "US:ATUSF": "altius-minerals", // Altius Minerals Corporation
+  "US:ATZAF": "aritzia", // Aritzia, Inc.
   "US:AU": "anglogold-ashanti", // Anglogold Ashanti PLC
+  "US:AUB": "union-bankshares", // Atlantic Union Bankshares Corporation
+  "US:AUB-PA": "union-bankshares", // Atlantic Union Bankshares Corporation Deposita
+  "US:AUGO": "aura-360-dr3", // Aura Minerals Inc
+  "US:AUID": "ipsidy", // authID Inc.
+  "US:AUPH": "aurinia", // Aurinia Pharmaceuticals Inc.
   "US:AUR": "aurora-innovation", // Aurora Innovation, Inc. Class A
+  "US:AURA": "aura-biosciences", // Aura Biosciences Inc
+  "US:AUXX": "goldshore-resources", // Gold X2 Mining Inc.
   "US:AVA": "avista", // Avista Corporation
+  "US:AVAH": "aveanna-healthcare", // Aveanna Healthcare Holdings Inc
+  "US:AVAL": "grupo-aval-acciones-y-valores", // Grupo Aval Acciones y Valores SA Sponsored ADR
+  "US:AVAT": "mountain-lake-acquisition", // Avalanche Treasury Corporation Class A
   "US:AVAV": "aerovironment", // AeroVironment, Inc.
   "US:AVB": "avalonbay-communities", // AvalonBay Communities, Inc. [no longer listed]
-  "US:AVDE": "avantis-core-fixed-income", // Avantis International Equity ETF
-  "US:AVDV": "avantis-core-fixed-income", // Avantis International Small Cap Value ETF
-  "US:AVEM": "avantis-core-fixed-income", // Avantis Emerging Markets Equity ETF
+  "US:AVBC": "avidia-bancorp", // Avidia Bancorp, Inc.
+  "US:AVBH": "avidbank", // Avidbank Holdings, Inc.
+  "US:AVBP": "arrivent-biopharma-inc", // ArriVent BioPharma, Inc.
+  "US:AVEX": "aevex-class-a", // AEVEX Corp. Class A
   "US:AVGO": "broadcom", // Broadcom Inc.
+  "US:AVIR": "atea-pharmaceuticals", // Atea Pharmaceuticals, Inc.
+  "US:AVLN": "avalyn-pharma", // Avalyn Pharma Inc
+  "US:AVNT": "avient", // Avient Corporation
+  "US:AVO": "mission-produce", // Mission Produce, Inc.
+  "US:AVPT": "avepoint", // AvePoint, Inc. Class A
+  "US:AVR": "anteris-technologies-ltd", // Anteris Technologies Global Corp.
+  "US:AVRX": "nextcure", // Avere Therapeutics, Inc.
+  "US:AVT": "avnet", // Avnet, Inc.
   "US:AVTR": "avantor", // Avantor, Inc.
-  "US:AVUS": "avantis-core-fixed-income", // Avantis U.S. Equity ETF
-  "US:AVUV": "avantis-core-fixed-income", // Avantis U.S. Small Cap Value ETF
+  "US:AVTX": "avalo-therapeutics", // Avalo Therapeutics Inc
+  "US:AVVIY": "aviva", // Aviva plc Sponsored ADR
+  "US:AVXL": "anavex-life-sciences", // Anavex Life Sciences Corp.
   "US:AVY": "avery-dennison", // Avery Dennison Corporation
+  "US:AVZO": "rallybio", // Avenzo Therapeutics, Inc.
+  "US:AWI": "armstrong-world-industries", // Armstrong World Industries, Inc.
   "US:AWK": "american-water-works", // American Water Works Company, Inc.
   "US:AWR": "american-states-water", // American States Water Company
+  "US:AX": "axos-financial", // Axos Financial, Inc.
+  "US:AXAHF": "axa", // AXA SA
+  "US:AXAHY": "axa", // AXA SA Sponsored ADR
+  "US:AXGN": "axogen", // Axogen, Inc.
+  "US:AXIAY": "axia-energiapnc-n1", // AXIA Energia SA Sponsored ADR
+  "US:AXICY": "axia-energiapnc-n1", // AXIA Energia SA Unsponsored ADR Pfd Class C
   "US:AXON": "axon-enterprise", // Axon Enterprise Inc
   "US:AXP": "american-express", // American Express Company
+  "US:AXS": "axis-capital", // Axis Capital Holdings Limited
+  "US:AXS-PE": "axis-capital", // Axis Capital Holdings Ltd Deposit Shs Repr 1/1
+  "US:AXSM": "axsome-therapeutics", // Axsome Therapeutics, Inc.
+  "US:AXTA": "axalta-coating-systems", // Axalta Coating Systems Ltd.
+  "US:AXTI": "axt", // AXT, Inc.
+  "US:AYA": "aya-gold-and-silver", // Aya Gold & Silver Inc.
+  "US:AYI": "acuity-brands", // Acuity Inc.
   "US:AZN": "astrazeneca", // AstraZeneca PLC
   "US:AZO": "autozone", // AutoZone, Inc.
+  "US:AZR": "blackberry", // Azora Therapeutics, Inc.
+  "US:AZTA": "brooks-automation", // Azenta, Inc.
+  "US:AZUL": "azul-azul-sa", // Azul S.A. Sponsored ADR
+  "US:AZZ": "azz", // AZZ Inc.
   "US:B": "barrick-gold", // Barrick Mining Corporation
   "US:BA": "boeing", // Boeing Company
+  "US:BA-PA": "boeing", // Boeing Company 6% Pfd Registered shs Series A
   "US:BABA": "alibaba", // Alibaba Group Holding Limited Sponsored ADR
+  "US:BABAF": "alibaba", // Alibaba Group Holding Limited
   "US:BAC": "bank-of-america", // Bank of America Corp
+  "US:BAC-PB": "bank-of-america", // Bank of America Corp Deposit Shs Repr 1/1000th
+  "US:BAC-PE": "bank-of-america", // Bank of America Corp Deposit Shs Repr 1/1000th
+  "US:BAC-PK": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PL": "bank-of-america", // Bank of America Corp 7.25 % Non Cum Perp Conv 
+  "US:BAC-PM": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PN": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PO": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PP": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PQ": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BAC-PS": "bank-of-america", // Bank of America Corp Depositary Shs Repr 1/100
+  "US:BACC": "blue-water-acquisition-iii", // Blue Acquisition Corp. Class A
+  "US:BACHY": "bank-of-china", // Bank of China Limited Unsponsored ADR Class H
+  "US:BAESF": "bae-systems", // BAE Systems plc
+  "US:BAESY": "bae-systems", // BAE Systems plc Sponsored ADR
   "US:BAH": "booz-allen", // Booz Allen Hamilton Holding Corporation Class 
+  "US:BAK": "braskem", // Braskem S.A. Sponsored ADR Pfd Class A
   "US:BALL": "ball", // Ball Corporation
+  "US:BALY": "bally-s-corporation", // Bally's Corporation
   "US:BAM": "brookfield-asset-management", // Brookfield Asset Management Ltd. Class A
+  "US:BAMXF": "bmw", // Bayerische Motoren Werke AG
+  "US:BANC": "banc-of-california", // Banc of California, Inc.
+  "US:BANC-PF": "banc-of-california", // Banc of California, Inc. 7.75 % Non Cum Perp P
   "US:BAND": "bandwidth", // Bandwidth Inc. Class A
+  "US:BANF": "bancfirst", // BancFirst Corporation
+  "US:BANFP": "bancfirst", // BFC Capital Trust II Trust Pfd Secs
+  "US:BANR": "banner", // Banner Corporation
   "US:BAP": "credicorp", // Credicorp Ltd.
-  "US:BAR": "graniteshares", // GraniteShares Gold Shares
+  "US:BASFY": "basf", // BASF SE Sponsored ADR
+  "US:BATRA": "liberty-media", // Atlanta Braves Holdings Inc Class A
   "US:BATRK": "liberty-media", // Atlanta Braves Holdings Inc Class C
+  "US:BAWAY": "bawag-group-ag", // BAWAG Group AG Unsponsored ADR
   "US:BAX": "baxter", // Baxter International Inc.
+  "US:BAYRY": "bayer", // Bayer AG Sponsored ADR
+  "US:BAYZF": "bayer", // Bayer AG
+  "US:BB": "blackberry", // BlackBerry Limited
   "US:BBAI": "bigbear-ai", // BigBear.ai Holdings, Inc.
+  "US:BBAR": "banco-bilbao-vizcaya-argentaria", // Banco BBVA Argentina SA Sponsored ADR
+  "US:BBCP": "concrete-pumping-holdings-inc", // Concrete Pumping Holdings, Inc. Class A
   "US:BBD": "bradesco", // Banco Bradesco SA Sponsored ADR Pfd
+  "US:BBDC": "barings-bdc", // Barings BDC, Inc.
   "US:BBDO": "bradesco", // Banco Bradesco SA Sponsored ADR
   "US:BBIO": "bridgebio-pharma", // BridgeBio Pharma, Inc.
+  "US:BBNX": "beta-bionics", // Beta Bionics, Inc.
+  "US:BBSEY": "banco-do-brasil", // BB Seguridade Participacoes SA Sponsored ADR
+  "US:BBSI": "barrett-business-services", // Barrett Business Services, Inc.
+  "US:BBT": "berkshire-hills-bancorp", // Beacon Financial Corporation
+  "US:BBUC": "brookfield-business", // Brookfield Business Corporation Class A
   "US:BBVA": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A. Sponsore
+  "US:BBVXF": "banco-bilbao-vizcaya-argentaria", // Banco Bilbao Vizcaya Argentaria, S.A.
+  "US:BBW": "build-a-bear-workshop", // Build-A-Bear Workshop, Inc.
   "US:BBWI": "bath-and-body-works", // Bath & Body Works, Inc.
   "US:BBY": "best-buy", // Best Buy Co., Inc.
+  "US:BC": "brunswick", // Brunswick Corporation
+  "US:BCAL": "southern-calif-bancorp", // California BanCorp
+  "US:BCAX": "bicara-therapeutics", // Bicara Therapeutics Inc.
+  "US:BCC": "boise-cascade", // Boise Cascade Co.
+  "US:BCDRF": "santander", // Banco Santander, S.A.
   "US:BCE": "bce", // BCE Inc.
   "US:BCH": "banco-de-chile", // Banco de Chile Sponsored ADR
-  "US:BCI": "abrdn", // abrdn Bloomberg All Commodity Strategy K-1 Fre
+  "US:BCKIY": "babcock-international", // Babcock International Group PLC Unsponsored AD
+  "US:BCLYF": "barclays", // Barclays PLC
+  "US:BCO": "brink-s", // Brink's Company
+  "US:BCPC": "balchem", // Balchem Corp
+  "US:BCRX": "biocryst", // BioCryst Pharmaceuticals, Inc.
   "US:BCS": "barclays", // Barclays PLC Sponsored ADR
+  "US:BCSF": "bain-capital-specialty-finance", // Bain Capital Specialty Finance, Inc.
+  "US:BCSS": "bain-capital-asia-fund-ii-lp", // Bain Capital GSS Investment Corp. Class A
+  "US:BDC": "belden", // Belden Inc.
+  "US:BDCI": "btc-development-units-cons-of-1-shs-a-1-4-red-wt", // BTC Development Corp. Class A
   "US:BDN": "brandywine-realty-trust", // Brandywine Realty Trust
+  "US:BDNNY": "boliden-ab", // Boliden AB Unsponsored ADR
+  "US:BDORY": "banco-do-brasil", // Banco do Brasil S.A. Sponsored ADR
+  "US:BDOUY": "bdo-unibank", // BDO Unibank, Inc. Sponsored ADR
+  "US:BDRAF": "bombardier", // Bombardier Inc. Class A
+  "US:BDRBF": "bombardier", // Bombardier Inc. Class B
+  "US:BDRFY": "beiersdorf", // Beiersdorf AG Unsponsored ADR
+  "US:BDRX": "biodexa-pharmaceuticals-plc-sponsored-adr", // Biodexa Pharmaceuticals plc Sponsored ADR
+  "US:BDVSY": "bidvest-ltd", // Bidvest Group Limited Sponsored ADR
   "US:BDX": "becton-dickinson", // Becton, Dickinson and Company
   "US:BE": "bloom-energy", // Bloom Energy Corporation Class A
   "US:BEAM": "beam-therapeutics", // Beam Therapeutics, Inc.
   "US:BEKE": "ke-holdings", // KE Holdings, Inc. Sponsored ADR Class A
+  "US:BELFA": "bel-fuse", // Bel Fuse Inc. Class A
+  "US:BELFB": "bel-fuse", // Bel Fuse Inc. Class B
   "US:BEN": "franklin-resources", // Franklin Templeton, Inc.
+  "US:BENF": "beneficient", // Beneficient Class A
   "US:BEP": "brookfield", // Brookfield Renewable Partners LP
+  "US:BEP-PA": "brookfield", // Brookfield Renewable Partners LP 5.25 % Cum Co
+  "US:BEPC": "brookfield", // Brookfield Renewable Holdings Corporation Clas
+  "US:BEPH": "brookfield", // Brookfield BRP Holdings (Canada) Inc 4.625 % N
+  "US:BEPI": "brookfield", // Brookfield BRP Holdings (Canada) Inc 4.875 % N
+  "US:BESIY": "be-semiconductor-industries", // BE Semiconductor Industries N.V. Sponsored ADR
+  "US:BETA": "beta-technologies", // BETA Technologies, Inc. Class A
+  "US:BETR": "better-home-and-finance-company", // Better Home & Finance Holding Company Class A
   "US:BF-A": "brown-forman", // Brown-Forman Corporation Class A
   "US:BF-B": "brown-forman", // Brown-Forman Corporation Class B
+  "US:BFAM": "bright-horizons", // Bright Horizons Family Solutions, Inc.
+  "US:BFC": "bank-first", // Bank First Corp
+  "US:BFH": "alliance-data-system", // Bread Financial Holdings, Inc.
+  "US:BFH-PA": "alliance-data-system", // Bread Financial Holdings, Inc. Depositary Shs 
+  "US:BFH-PB": "alliance-data-system", // Bread Financial Holdings, Inc. Depositary Shs 
+  "US:BFLY": "butterfly-network", // Butterfly Network, Inc. Class A
+  "US:BFRI": "biofrontera", // Biofrontera, Inc.
+  "US:BFS": "saul-centers", // Saul Centers, Inc.
+  "US:BFS-PD": "saul-centers", // Saul Centers Inc Deposit Shs Repr 1/100th 6.12
+  "US:BFS-PE": "saul-centers", // Saul Centers Inc Depositary Shs Repr 1/100th C
+  "US:BFST": "business-first-bancshares", // Business First Bancshares, Inc.
   "US:BG": "bunge", // Bunge Global SA
+  "US:BGC": "bgc-partners", // BGC Group, Inc. Class A
+  "US:BGIN": "bgin-blockchain-limited", // Bgin Blockchain Ltd. Class A
+  "US:BGLC": "bionexus-gene-lab", // BioNexus Gene Lab Corp
+  "US:BGS": "b-and-g-foods", // B&G Foods, Inc.
+  "US:BGSI": "boyd-group-services", // Boyd Group Services Inc
+  "US:BH": "biglari-holdings", // Biglari Holdings, Inc. Class B
+  "US:BH-A": "biglari-holdings", // Biglari Holdings, Inc. Class A
+  "US:BHB": "bar-harbor-bankshares", // Bar Harbor Bankshares, Inc.
+  "US:BHC": "bausch-health-companies", // Bausch Health Companies Inc.
+  "US:BHE": "benchmark-electronics", // Benchmark Electronics, Inc.
+  "US:BHF": "brighthouse-finl", // Brighthouse Financial, Inc.
+  "US:BHFAM": "brighthouse-finl", // Brighthouse Financial, Inc. Depositary Shs Rep
+  "US:BHFAN": "brighthouse-finl", // Brighthouse Financial, Inc. Depositary Shs Rep
+  "US:BHFAO": "brighthouse-finl", // Brighthouse Financial, Inc. Depositary Shs Rep
+  "US:BHFAP": "brighthouse-finl", // Brighthouse Financial, Inc. Depositary Shs Rep
   "US:BHP": "bhp", // BHP Group Ltd Sponsored American Depositary Re
+  "US:BHPLF": "bhp", // BHP Group Ltd
+  "US:BHRB": "burke-herbert-financial-services", // Burke Herbert Financial Services Corp
+  "US:BHVN": "biohaven-pharmaceutical", // Biohaven Ltd.
   "US:BIDU": "baidu", // Baidu, Inc. Sponsored ADR Class A
   "US:BIIB": "biogen", // Biogen Inc.
-  "US:BIL": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg 1-3 Month T-Bill E
+  "US:BILI": "bilibili", // Bilibili Inc. Sponsored ADR Class Z
   "US:BILL": "bill-com", // BILL Holdings, Inc.
+  "US:BIO": "bio-rad-laboratories", // Bio-Rad Laboratories, Inc. Class A
+  "US:BIO-B": "bio-rad-laboratories", // Bio-Rad Laboratories, Inc. Class B
+  "US:BIOA": "bioage-labs", // BioAge Labs, Inc.
   "US:BIP": "brookfield", // Brookfield Infrastructure Partners Inc. Class 
+  "US:BIPF-PA": "brookfield", // Brookfield Infrastructure Partners L.P. 5.125 
+  "US:BIPF-PB": "brookfield", // Brookfield Infrastructure Partners L.P. 5 % Cu
+  "US:BIRDF": "bird-construction", // Bird Construction Inc.
   "US:BIRK": "birkenstock", // Birkenstock Holding plc
-  "US:BITB": "bitwise-crypto-industry", // Bitwise Bitcoin ETF Trust
-  "US:BITI": "proshares", // ProShares Short Bitcoin ETF
-  "US:BITO": "proshares", // ProShares Bitcoin ETF
-  "US:BITQ": "bitwise-crypto-industry", // Bitwise Crypto Industry Innovators ETF
-  "US:BITS": "global-x", // Global X Blockchain & Bitcoin Strategy ETF
-  "US:BIV": "vanguard", // Vanguard Intermediate-Term Bond ETF
+  "US:BIXI": "bitcoin-infrastructure-acquisition-ltd", // Bitcoin Infrastructure Acquisition Corp Ltd. C
   "US:BJ": "bjs-whsl-club-hldgs", // BJ's Wholesale Club Holdings, Inc.
-  "US:BKCH": "global-x", // Global X Blockchain ETF
+  "US:BJRI": "bj-s-restaurants", // BJ's Restaurants, Inc.
+  "US:BKD": "brookdale-senior-living", // Brookdale Senior Living Inc.
+  "US:BKE": "buckle", // Buckle, Inc.
+  "US:BKGFY": "berkeley-group-holdings-the-plc-ord-5-4141p", // Berkeley Group Holdings PLC Unsponsored ADR
   "US:BKH": "black-hills", // Black Hills Corporation [no longer listed]
-  "US:BKLN": "invesco", // Invesco Senior Loan ETF
+  "US:BKHYY": "bank-hapoalim", // Bank Hapoalim BM Sponsored ADR
   "US:BKNG": "booking", // Booking Holdings Inc.
+  "US:BKNIY": "bankinter", // Bankinter SA Sponsored ADR
   "US:BKR": "baker-hughes", // Baker Hughes Company Class A
+  "US:BKRIY": "bank-of-ireland-group-plc-ord-eur1-00-cdi", // Bank of Ireland Group Plc Unsponsored ADR
+  "US:BKRKY": "bank-rakyat-indonesia", // PT Bank Rakyat Indonesia (Persero) Tbk Unspons
+  "US:BKSY": "blacksky", // BlackSky Technology Inc Class A
+  "US:BKU": "bankunited", // BankUnited, Inc.
+  "US:BKV": "bkv", // BKV Corporation
+  "US:BL": "blackline", // BlackLine, Inc.
+  "US:BLBD": "blue-bird", // Blue Bird Corporation
+  "US:BLCO": "bausch-and-lomb-corp", // Bausch + Lomb Corporation
+  "US:BLDP": "ballard-power-systems", // Ballard Power Systems Inc.
   "US:BLDR": "builders-firstsource", // Builders FirstSource, Inc.
+  "US:BLFBY": "balfour-beatty", // Balfour Beatty PLC Unsponsored ADR
   "US:BLK": "blackrock", // BlackRock, Inc.
+  "US:BLKB": "blackbaud", // Blackbaud, Inc.
+  "US:BLLN": "billionyoone", // BillionToOne, Inc. Class A
   "US:BLMN": "bloomin-brands", // Bloomin' Brands, Inc.
-  "US:BLOK": "amplify", // Amplify Blockchain Technology ETF
-  "US:BLV": "vanguard", // Vanguard Long-Term Bond ETF
+  "US:BLSH": "bullish", // Bullish
+  "US:BLTE": "belite-bio", // Belite Bio, Inc. ADR
+  "US:BLUW": "blue-water-acquisition-iii", // Blue Water Acquisition Corporation III Class A
+  "US:BLX": "banco-latinoamericano-de-comercio-exterior-sa", // Bladex, Inc. Class E
+  "US:BLZE": "backblaze", // Backblaze, Inc. Class A
+  "US:BLZR": "trailblazer-merger-i", // Trailblazer Acquisition Corp. Class A
+  "US:BMA": "banco-macro", // Banco Macro SA Sponsored ADR Class B
   "US:BMBL": "bumble", // Bumble, Inc. Class A
+  "US:BMI": "badger-meter", // Badger Meter, Inc.
+  "US:BML-PG": "bank-of-america", // Bank of America Corp Deposit shs Repr 1/1200th
+  "US:BML-PH": "bank-of-america", // Bank of America Corp Deposit Shs Repr 1/1200th
+  "US:BML-PJ": "bank-of-america", // Bank of America Corp Deposit Shs Repr 1/1200th
+  "US:BML-PL": "bank-of-america", // Bank of America Corp Deposit Shs Repr 1/1200th
   "US:BMNR": "bitmine-immersion-technologies", // BitMine Immersion Technologies Inc
   "US:BMO": "bank-of-montreal", // Bank of Montreal
+  "US:BMPSY": "bca-mps", // Banca Monte dei Paschi di Siena S.p.A. Unspons
+  "US:BMRC": "bank-of-marin-bancorp", // Bank of Marin Bancorp
   "US:BMRN": "biomarin-pharmaceutical", // BioMarin Pharmaceutical Inc.
+  "US:BMRRY": "b-and-m-european-value-retail-s-a-ord-10p-di", // B&M European Value Retail PLC Unsponsored ADR
+  "US:BMWKY": "bmw", // Bayerische Motoren Werke AG Unsponsored ADR
   "US:BMY": "bristol-myers-squibb", // Bristol-Myers Squibb Company
   "US:BN": "brookfield", // Brookfield Corporation Limited Class A
-  "US:BND": "vanguard", // Vanguard Total Bond Market ETF
-  "US:BNDX": "vanguard", // Vanguard Total International Bond ETF
-  "US:BNO": "uscf-fund", // United States Brent Oil Fund LP
+  "US:BNAI": "brand-engagement-network", // Brand Engagement Network Inc.
+  "US:BNDSY": "banco-de-sabadell", // Banco de Sabadell SA Unsponsored ADR
+  "US:BNED": "barnes-and-noble-education", // Barnes & Noble Education, Inc.
+  "US:BNL": "broadstone-net-lease", // Broadstone Net Lease, Inc.
+  "US:BNPQF": "paribas", // BNP Paribas S.A. Class A
+  "US:BNPQY": "paribas", // BNP Paribas S.A. Sponsored ADR
   "US:BNS": "bank-of-nova-scotia", // Bank of Nova Scotia
+  "US:BNTGY": "brenntag-se-na-o-n", // Brenntag SE Unsponsored ADR
   "US:BNTX": "biontech", // BioNTech SE Sponsored ADR
   "US:BNY": "bank-of-new-york-mellon", // Bank of New York Mellon Corp
-  "US:BOIL": "proshares", // ProShares Ultra Bloomberg Natural Gas
+  "US:BNY-PK": "bank-of-new-york-mellon", // Bank of New York Mellon Corp Preferred Shs Dep
+  "US:BOBS": "bob-s-discount-furniture", // Bob's Discount Furniture, Inc.
+  "US:BOC": "boston-omaha", // Boston Omaha Corp. Class A
+  "US:BOH": "bank-of-hawaii", // Bank of Hawaii Corp
+  "US:BOH-PA": "bank-of-hawaii", // Bank of Hawaii Corp Depositary Shs Repr 1/40th
+  "US:BOH-PB": "bank-of-hawaii", // Bank of Hawaii Corp Int Non Cum Perp Pfd Shs D
+  "US:BOIVF": "bollore", // Bollore SE
+  "US:BOKF": "bok-financial", // BOK Financial Corporation
+  "US:BOLSY": "b3-on-nm", // B3 SA - Brasil, Bolsa, Balcao Unsponsored ADR
+  "US:BOOT": "boot-barn", // Boot Barn Holdings, Inc.
+  "US:BORR": "borr-drilling", // Borr Drilling Limited
+  "US:BOUYY": "bouygues", // Bouygues SA Unsponsored ADR
   "US:BOX": "box", // Box, Inc. Class A
   "US:BP": "bp", // BP PLC Sponsored ADR
+  "US:BPAQF": "bp", // BP PLC
+  "US:BPOP": "popular", // Popular, Inc.
+  "US:BPOPM": "popular", // Popular Capital Trust II 6 1/8 % Cumulative Mo
+  "US:BPYPM": "brookfield", // Brookfield Property Preferred LP 6.25 % Cum Re
+  "US:BPYPN": "brookfield", // Brookfield Property Partners LP 5.75 % Cum Red
+  "US:BPYPO": "brookfield", // Brookfield Property Partners LP 6.375 % Cum Re
+  "US:BPYPP": "brookfield", // Brookfield Property Partners LP 6.5% Cum Red P
   "US:BR": "broadridge", // Broadridge Financial Solutions, Inc.
+  "US:BRBI": "br-partners-unt-n2", // BRBI BR Partners S.A. Sponsored ADR
+  "US:BRBR": "bellring-brands", // BellRing Brands, Inc.
+  "US:BRBS": "blue-ridge-bankshares", // Blue Ridge Bankshares, Inc.
+  "US:BRC": "brady", // Brady Corporation Class A
+  "US:BRCB": "black-rock-coffee-bar", // Black Rock Coffee Bar, Inc. Class A
+  "US:BRDCY": "bridgestone", // Bridgestone Corporation Unsponsored ADR
   "US:BRK-A": "berkshire-hathaway", // Berkshire Hathaway Inc. Class A
   "US:BRK-B": "berkshire-hathaway", // Berkshire Hathaway Inc. Class B
+  "US:BRKR": "bruker", // Bruker Corporation
+  "US:BRKRP": "bruker", // Bruker Corporation Cum Pfd Registered Shs Seri
   "US:BRO": "brown-and-brown", // Brown & Brown, Inc.
-  "US:BRRR": "coinshares", // Coinshares Bitcoin ETF
+  "US:BROS": "dutch-bros", // Dutch Bros, Inc. Class A
+  "US:BRRLY": "barry-callebaut-n", // Barry Callebaut Ltd Unsponsored ADR
+  "US:BRSL": "international-game-technology", // Brightstar Lottery PLC
+  "US:BRSP": "brightspire-capital", // BrightSpire Capital Inc
+  "US:BRUN": "boost-run-class-a", // Boost Run Inc. Class A
+  "US:BRX": "brixmor-property", // Brixmor Property Group, Inc.
   "US:BRZE": "braze", // Braze, Inc. Class A
   "US:BSAC": "santander", // Banco Santander-Chile Sponsored ADR
   "US:BSBR": "santander", // Banco Santander (Brasil) S.A. Sponsored ADR
-  "US:BSCQ": "invesco", // Invesco BulletShares 2026 Corporate Bond ETF
+  "US:BSCQ": "invesco", // Invesco BulletShares 2026 Corporate Bond ETF [no longer listed]
+  "US:BSM": "black-stone-minerals", // Black Stone Minerals LP
   "US:BSP": "bending-spoons-spa", // Bending Spoons S.p.A.
-  "US:BSV": "vanguard", // Vanguard Short-Term Bond ETF
+  "US:BSRR": "sierra-bancorp", // Sierra Bancorp
+  "US:BSRT": "bsr-real-estate-invt-tr", // BSR Real Estate Investment Trust
+  "US:BSVN": "bank7", // Bank7 Corp.
   "US:BSX": "boston-scientific", // Boston Scientific Corporation
   "US:BSY": "bentley-systems", // Bentley Systems, Incorporated Class B
-  "US:BTC": "grayscale", // Grayscale Bitcoin Mini Trust ETF
+  "US:BTAFF": "british-american-tobacco", // British American Tobacco p.l.c.
+  "US:BTBT": "bit-digital", // Bit Digital, Inc.
+  "US:BTDR": "bitdeer", // Bitdeer Technologies Group Class A
+  "US:BTE": "baytex-energy", // Baytex Energy Corp.
   "US:BTF": "coinshares", // CoinShares Bitcoin and Ether ETF [no longer listed]
   "US:BTG": "b2gold", // B2Gold Corp.
+  "US:BTGO": "bitgo", // BitGo Holdings, Inc. Class A
   "US:BTI": "british-american-tobacco", // British American Tobacco PLC Sponsored ADR
+  "US:BTQ": "btq-technologies", // BTQ Technologies Corp.
   "US:BTSG": "brightspring-health-services-inc", // BrightSpring Health Services, Inc.
   "US:BTU": "peabody-energy", // Peabody Energy Corporation
   "US:BUD": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV Sponsored ADR
-  "US:BUG": "global-x", // Global X Cybersecurity ETF
+  "US:BUDFF": "anheuser-busch-inbev", // Anheuser-Busch InBev SA/NV
   "US:BULL": "webull", // Webull Corporation
+  "US:BUR": "burford-capital-limited", // Burford Capital Limited
+  "US:BURBY": "burberry", // Burberry Group plc Sponsored ADR
   "US:BURL": "burlington", // Burlington Stores, Inc.
-  "US:BWX": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg International Trea
+  "US:BUSE": "first-busey", // First Busey Corporation
+  "US:BUSEP": "first-busey", // First Busey Corporation Depositary Shares Repr
+  "US:BUUU": "buuu-limited", // BUUU Group Limited Class A
+  "US:BV": "brightview", // BrightView Holdings, Inc.
+  "US:BVN": "compania-de-minas-buenaventura-saa", // Compania de Minas Buenaventura SAA Sponsored A
+  "US:BVS": "bioventus", // Bioventus, Inc. Class A
+  "US:BVVBY": "bureau-veritas", // Bureau Veritas SA Unsponsored ADR
+  "US:BW": "babcock-and-wilcox", // Babcock & Wilcox Enterprises Inc
+  "US:BW-PA": "babcock-and-wilcox", // Babcock & Wilcox Enterprises Inc 7.75 % Cum Co
+  "US:BWA": "borg-warner", // BorgWarner Inc.
+  "US:BWAY": "brainsway-ltd", // Brainsway Ltd Sponsored ADR
+  "US:BWB": "bridgewater-bancshares", // Bridgewater Bancshares, Inc.
+  "US:BWBBP": "bridgewater-bancshares", // Bridgewater Bancshares, Inc. Depositary Shs Re
+  "US:BWFG": "bankwell-financial", // Bankwell Financial Group, Inc.
+  "US:BWIN": "brp-group", // Baldwin Insurance Group, Inc. Class A
+  "US:BWIV": "blue-water-acquisition-iii", // Blue Water Acquisition Corp. IV Class A
+  "US:BWLP": "bw-lpg-ltd", // BW LPG Limited
+  "US:BWMX": "betterware-de-mexico", // Betterware de Mexico, S.A.P.I. de C.V.
   "US:BWXT": "bwx-technologies", // BWX Technologies, Inc.
   "US:BX": "blackstone", // Blackstone Inc.
+  "US:BXBLY": "brambles-limited", // Brambles Limited Sponsored ADR
+  "US:BXC": "bluelinx", // BlueLinx Holdings Inc.
+  "US:BXDC": "blackstone", // Blackstone Digital Infrastructure Trust, Inc.
+  "US:BXMT": "blackstone", // Blackstone Mortgage Trust, Inc. Class A
   "US:BXP": "boston-prop-drn", // BXP Inc
+  "US:BXSL": "blackstone", // Blackstone Secured Lending Fund
+  "US:BY": "byline-bancorp", // Byline Bancorp, Inc.
+  "US:BYD": "boyd-gaming", // Boyd Gaming Corporation
+  "US:BYDDF": "byd-electronic", // BYD Company Limited Class H
+  "US:BYDDY": "byd-electronic", // BYD Company Ltd Unsponsored ADR Class H
   "US:BYND": "beyond-meat", // Beyond Meat, Inc.
+  "US:BZ": "kanzhun-limited-american-depository-shares", // Kanzhun Ltd. Sponsored ADR
+  "US:BZAI": "blaize", // Blaize Holdings, Inc.
+  "US:BZLFY": "bunzl", // Bunzl Plc Sponsored ADR
+  "US:BZUN": "baozun", // Baozun, Inc. Sponsored ADR Class A
+  "US:BZZUF": "buzzi-unicem", // Buzzi Spa
   "US:C": "citigroup", // Citigroup Inc.
+  "US:C-PN": "citigroup", // Citigroup Capital XIII Tr Pfd Secs 2010-30.10.
+  "US:C-PR": "citigroup", // Citigroup Inc. Depositary Shs Series -II-
+  "US:CAAP": "corporacion-america", // Corporacion America Airports S.A.
+  "US:CABGY": "carlsberg-b-a-s", // Carlsberg AS Sponsored ADR Class B
+  "US:CABO": "cable-one", // Cable One, Inc.
+  "US:CAC": "camden-national", // Camden National Corporation
+  "US:CACC": "credit-acceptance", // Credit Acceptance Corporation
   "US:CACI": "caci-international", // CACI International Inc Class A
+  "US:CADL": "candel-therapeutics", // Candel Therapeutics, Inc.
   "US:CAE": "cae", // CAE Inc.
   "US:CAG": "conagra-brands", // Conagra Brands, Inc.
   "US:CAH": "cardinal-health", // Cardinal Health, Inc.
+  "US:CAI": "caris-life-sciences", // Caris Life Sciences, Inc.
+  "US:CAIXY": "caixabank", // CaixaBank SA Unsponsored ADR
+  "US:CAJPY": "canon", // Canon Inc. Sponsored ADR
   "US:CAKE": "cheesecake-factory", // Cheesecake Factory Incorporated
-  "US:CANE": "teucrium-agricultural", // Teucrium Sugar Fund
+  "US:CAL": "caleres", // Caleres, Inc.
+  "US:CALM": "cal-maine-foods", // Cal-Maine Foods, Inc.
+  "US:CALX": "calix", // Calix, Inc.
+  "US:CALY": "callaway-golf-company", // Callaway Golf Company
+  "US:CAMT": "camtek", // Camtek Ltd
+  "US:CAPL": "crossamerica-partners-lp", // CrossAmerica Partners LP
+  "US:CAPMF": "capgemini", // Capgemini SE
+  "US:CAPR": "capricor-therapeutics", // Capricor Therapeutics, Inc.
+  "US:CAQ": "cambridge-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Cambridge Acquisition Corp. Class A
+  "US:CAR": "avis-budget-group", // Avis Budget Group, Inc.
+  "US:CARE": "carter-bankshares", // Carter Bankshares, Inc.
   "US:CARG": "cargurus", // CarGurus, Inc. Class A
+  "US:CARL": "carlsmed", // Carlsmed, Inc.
   "US:CARR": "carrier-global-corporation", // Carrier Global Corp.
+  "US:CARS": "cars-com", // Cars.com Inc.
   "US:CART": "maplebear", // Maplebear Inc.
+  "US:CASH": "meta-financial-group", // Pathward Financial, Inc.
+  "US:CASK": "mgp-ingredients-new", // Sempreon, Inc.
+  "US:CASS": "cass-information-systems", // Cass Information Systems, Inc.
   "US:CASY": "casey-s-general-stores", // Casey's General Stores, Inc.
   "US:CAT": "caterpillar", // Caterpillar Inc.
+  "US:CATY": "cathay-general-bancorp", // Cathay General Bancorp
+  "US:CAVA": "cava", // CAVA Group, Inc.
   "US:CB": "chubb", // Chubb Limited
+  "US:CBAN": "colony-bankcorp", // Colony Bankcorp, Inc.
+  "US:CBC": "central-bancompany", // Central Bancompany, Inc.
+  "US:CBIO": "glycomimetics", // Crescent Biopharma, Inc.
+  "US:CBK": "commercial-bancgroup", // Commercial Bancgroup, Inc.
+  "US:CBL": "cbl-and-associates-properties", // CBL & Associates Properties, Inc.
+  "US:CBLL": "ceribell", // Ceribell, Inc.
+  "US:CBNA": "chain-bridge-bancorp", // Chain Bridge Bancorp, Inc. Class A
+  "US:CBNK": "capital-bancorp", // Capital Bancorp, Inc.
+  "US:CBOE": "cboe-global-markets", // Cboe Global Markets Inc
   "US:CBRE": "cbre-group", // CBRE Group, Inc. Class A
+  "US:CBRL": "cracker-barrel-old-country-store", // Cracker Barrel Old Country Store, Inc.
   "US:CBRS": "cerebras-systems", // Cerebras Systems, Inc. Class A
+  "US:CBSH": "commerce-bancshares", // Commerce Bancshares, Inc.
+  "US:CBT": "cabot", // Cabot Corporation
+  "US:CBU": "community-bank-systems", // Community Financial System, Inc.
   "US:CC": "the-chemours", // Chemours Co.
+  "US:CCAP": "crescent-capital-bdc-500-notes-due-2026", // Crescent Capital BDC, Inc.
+  "US:CCB": "coastal-financial", // Coastal Financial Corporation
+  "US:CCBG": "capital-city-bank", // Capital City Bank Group, Inc.
+  "US:CCC": "ccc-intelligent-solutions", // CCC Intelligent Solutions Holdings Inc
+  "US:CCCC": "c4-therapeutics", // C4 Therapeutics, Inc.
+  "US:CCDBF": "ccl-industries", // CCL Industries Inc. Class B
+  "US:CCEC": "capital-product", // Capital Clean Energy Carriers Corp.
   "US:CCEP": "coca-cola", // Coca-Cola Europacific Partners plc
+  "US:CCHGY": "coca-cola", // Coca-Cola HBC AG Unsponsored ADR
   "US:CCI": "crown-castle-international", // Crown Castle Inc.
+  "US:CCII": "cohen-circle-acquisition-ii-units-cons-of-1-shs-a-1-4-red-wt", // Cohen Circle Acquisition Corp. II Class A
   "US:CCJ": "cameco", // Cameco Corporation
   "US:CCK": "crown-holdings", // Crown Holdings, Inc.
   "US:CCL": "carnival", // Carnival Corporation Ltd.
+  "US:CCNE": "cnb-financial", // CNB Financial Corporation
+  "US:CCNEP": "cnb-financial", // CNB Financial Corporation Depositary Shs Repr 
+  "US:CCOI": "cogent-communications-holdings", // Cogent Communications Holdings Inc
+  "US:CCS": "century-communities", // Century Communities, Inc.
+  "US:CCSI": "consensus-cloud-solutions-inc", // Consensus Cloud Solutions, Inc.
+  "US:CCTG": "ccsc-technology-international-limited", // CCSC Technology International Holdings Limited
+  "US:CCU": "compania-cervecerias-unidas", // Compania Cervecerias Unidas S.A. Sponsored ADR
+  "US:CD": "mercurity-fintech-american", // Chaince Digital Holdings Inc.
   "US:CDE": "coeur-mining", // Coeur Mining, Inc.
+  "US:CDLX": "cardlytics", // Cardlytics, Inc.
   "US:CDNA": "caredx", // CareDx, Inc.
+  "US:CDNAF": "canadian-tire", // Canadian Tire Corporation, Limited Class A
+  "US:CDNL": "cardinal-infrastructure", // Cardinal Infrastructure Group, Inc.
   "US:CDNS": "cadence-design-systems", // Cadence Design Systems, Inc.
+  "US:CDP": "corporate-office-properties-trust", // COPT Defense Properties
+  "US:CDPYF": "canadian-apartment-properties-real-estate-investment-trust", // Canadian Apartment Properties Real Estate Inve
+  "US:CDRE": "cadre-holdings", // Cadre Holdings, Inc.
+  "US:CDRO": "codere-online-luxembourg-sa", // Codere Online Luxembourg, S.A.
+  "US:CDUAF": "canadian-utilities", // Canadian Utilities Limited Class A
   "US:CDW": "cdw", // CDW Corporation
+  "US:CDXS": "codexis", // Codexis, Inc.
+  "US:CDZI": "cadiz", // Cadiz Inc.
+  "US:CDZIP": "cadiz", // Cadiz Inc. Depositary Shs Repr 1/1000th 8.875 
   "US:CE": "celanese", // Celanese Corporation
+  "US:CECO": "ceco-environmental", // CECO Environmental Corp.
   "US:CEG": "constellation-energy-cad-hedged-cibc-cdr", // Constellation Energy Corporation
+  "US:CELC": "celcuity", // Celcuity Inc.
   "US:CELH": "celsius-holdings", // Celsius Holdings, Inc.
   "US:CENT": "central-garden-and-pet", // Central Garden & Pet Company
+  "US:CENTA": "central-garden-and-pet", // Central Garden & Pet Company Class A
+  "US:CENX": "century-aluminum", // Century Aluminum Company
+  "US:CEPF": "cantor-equity-partners", // Cantor Equity Partners IV, Inc. Class A
+  "US:CEPO": "cantor-equity-partners", // Cantor Equity Partners I, Inc. Class A
+  "US:CEPS": "cantor-equity-partners", // Cantor Equity Partners VI, Inc. Class A
+  "US:CEPU": "central-puerto", // Central Puerto SA Sponsored ADR
+  "US:CEPV": "cantor-equity-partners", // Cantor Equity Partners V, Inc. Class A
+  "US:CERS": "cerus-corporation", // Cerus Corporation
   "US:CERT": "certara", // Certara, Inc.
   "US:CEVA": "ceva", // CEVA, Inc.
+  "US:CEVMF": "cts-eventim-kgaa", // CTS Eventim AG & Co. KGaA
   "US:CF": "cf-industries", // CF Industries Holdings, Inc.
+  "US:CFFI": "candf-financial", // C&F Financial Corporation
+  "US:CFFN": "capitol-federal-financial-new", // Capitol Federal Financial, Inc.
   "US:CFG": "citizens-financial-group", // Citizens Financial Group, Inc.
+  "US:CFG-PE": "citizens-financial-group", // Citizens Financial Group, Inc. Depositary Shs 
+  "US:CFG-PH": "citizens-financial-group", // Citizens Financial Group, Inc. Perp Pfd Shs De
+  "US:CFG-PI": "citizens-financial-group", // Citizens Financial Group, Inc. Depositary Shs 
+  "US:CFR": "cullen-frost-bankers", // Cullen/Frost Bankers, Inc.
+  "US:CFR-PB": "cullen-frost-bankers", // Cullen/Frost Bankers, Inc. Depositary Shs Repr
+  "US:CFRHF": "richemont-n", // Compagnie Financiere Richemont SA
+  "US:CFRUY": "richemont-n", // Compagnie Financiere Richemont SA Unsponsored 
+  "US:CFTR-PA": "cantor-equity-partners", // Cantor Fitzgerald Income Trust Inc Cum Red Pfd
   "US:CG": "the-carlyle-group", // Carlyle Group Inc
+  "US:CGAU": "centerra-gold", // Centerra Gold Inc.
+  "US:CGBD": "carlyle-secured-lending", // Carlyle Secured Lending, Inc
+  "US:CGEM": "cullinan-oncology", // Cullinan Therapeutics, Inc.
+  "US:CGEMY": "capgemini", // Capgemini SE Unsponsored ADR
+  "US:CGJTF": "cargojet", // Cargojet Inc.
+  "US:CGNT": "cognyte-software", // Cognyte Software Ltd.
+  "US:CGNX": "cognex", // Cognex Corporation
+  "US:CGON": "cg-oncology-inc", // CG Oncology, Inc.
+  "US:CHA": "chagee-limited", // Chagee Holdings Limited Unsponsored ADR
+  "US:CHCO": "city-company", // City Holding Company
+  "US:CHCT": "community-healthcare-trust-incorporated", // Community Healthcare Trust Incorporated
   "US:CHD": "church-and-dwight", // Church & Dwight Co., Inc.
+  "US:CHDN": "churchill-downs", // Churchill Downs Incorporated
   "US:CHE": "chemed", // Chemed Corporation
   "US:CHEF": "chefs-warehouse", // Chefs' Warehouse, Inc.
+  "US:CHEOY": "cochlear", // Cochlear Limited Unsponsored ADR
+  "US:CHGCF": "chugai-pharmaceutical", // Chugai Pharmaceutical Co., Ltd.
+  "US:CHGCY": "chugai-pharmaceutical", // Chugai Pharmaceutical Co., Ltd. Unsponsored AD
+  "US:CHGG": "chegg", // Chegg, Inc.
+  "US:CHH": "choice-hotels-international", // Choice Hotels International, Inc.
   "US:CHKP": "check-point-software-technologies", // Check Point Software Technologies Ltd.
+  "US:CHLSY": "lindt-n", // Chocoladefabriken Lindt & Spruengli AG Unspons
+  "US:CHMG": "chemung-financial", // Chemung Financial Corporation
+  "US:CHPT": "chargepoint", // ChargePoint Holdings, Inc.
+  "US:CHRD": "oasis-petroleum", // Chord Energy Corporation
+  "US:CHRN": "chronoscale", // ChronoScale Holdings Corporation
   "US:CHRW": "ch-robinson", // C.H. Robinson Worldwide, Inc.
   "US:CHT": "chunghwa-telecom", // Chunghwa Telecom Co., Ltd Sponsored ADR
   "US:CHTR": "charter", // Charter Communications, Inc. Class A
   "US:CHWY": "chewy", // Chewy, Inc. Class A
   "US:CHYM": "chime-financial-inc", // Chime Financial, Inc. Class A
   "US:CI": "cigna", // Cigna Group
+  "US:CIAFF": "champion-iron", // Champion Iron Ltd.
   "US:CIB": "grupo-cibest-sa", // Grupo Cibest S.A. Unsponsored ADR Pfd
-  "US:CIBR": "first-trust", // First Trust NASDAQ Cybersecurity ETF
+  "US:CICHF": "china-construction-bank", // China Construction Bank Corporation Class H
+  "US:CICHY": "china-construction-bank", // China Construction Bank Corporation Unsponsore
   "US:CIEN": "ciena", // Ciena Corporation
   "US:CIFR": "cipher-mining", // Cipher Digital Inc.
+  "US:CIG": "cemig", // Companhia Energetica de Minas Gerais SA Sponso
+  "US:CIG-C": "cemig", // Companhia Energetica de Minas Gerais SA Sponso
+  "US:CIGI": "colliers-intl-group", // Colliers International Group Inc.
+  "US:CIHKY": "china-merchants-bank", // China Merchants Bank Co., Ltd. Unsponsored ADR
+  "US:CIM": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corporation
+  "US:CIM-PA": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corp 8 % Cum Red Pfd Regist
+  "US:CIM-PB": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corp Cum Red Pfd Registered
+  "US:CIM-PC": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corporation Cum Conv Red Pf
+  "US:CIM-PD": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corporation 8 % Cum Conv Re
+  "US:CIMN": "chimera-investment-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Chimera Investment Corporation 9 % Notes 2024-
   "US:CINF": "cincinnati-financial", // Cincinnati Financial Corporation
+  "US:CINT": "ciandt", // CI&T, Inc. Class A
+  "US:CIRC": "atlantic-international", // Circle8 Group, Inc.
+  "US:CIVB": "civista-bancshares", // Civista Bancshares, Inc.
+  "US:CIX": "compx-international", // CompX International Inc. Class A
+  "US:CKHGY": "capitec-bank-hldgs-ltd", // Capitec Limited Unsponsored ADR
+  "US:CKHUF": "ck-hutchison-holding", // CK Hutchison Holdings Ltd
+  "US:CKHUY": "ck-hutchison-holding", // CK Hutchison Holdings Ltd Unsponsored ADR
   "US:CL": "colgate-palmolive", // Colgate-Palmolive Company
+  "US:CLB": "core-laboratories", // Core Laboratories Inc.
+  "US:CLBK": "columbia-financial", // Columbia Financial Inc
+  "US:CLBR": "colombier-acquisition-iii-units-cons-of-1-shs-a-1-8-red-wt", // Colombier Acquisition Corp. III Class A
+  "US:CLBT": "cellebrite-di-ltd", // Cellebrite DI Ltd.
+  "US:CLCGY": "clicks-ltd", // Clicks Group Limited Sponsored ADR
+  "US:CLDT": "chatham-lodging-trust-reit-6625-series-a-cumulative-redeemable-preferred-shares-of-beneficial-interest", // Chatham Lodging Trust
+  "US:CLDT-PA": "chatham-lodging-trust-reit-6625-series-a-cumulative-redeemable-preferred-shares-of-beneficial-interest", // Chatham Lodging Trust 6.625 % Cum Conv Red Pfd
+  "US:CLDX": "celldex-therapeutics", // Celldex Therapeutics, Inc.
   "US:CLF": "cleveland-cliffs", // Cleveland-Cliffs Inc
+  "US:CLFD": "clearfield", // Clearfield, Inc.
   "US:CLH": "clean-harbors", // Clean Harbors, Inc.
+  "US:CLIR": "clearsign-technologies", // ClearSign Technologies Corporation
+  "US:CLLNY": "cellnex-telecom", // Cellnex Telecom S.A. Unsponsored ADR
+  "US:CLMB": "climb-global-solutions", // Climb Global Solutions, Inc.
+  "US:CLMT": "calumet", // Calumet, Inc.
+  "US:CLNE": "clean-energy-fuels", // Clean Energy Fuels Corp.
+  "US:CLOV": "clover-health", // Clover Health Investments Corp. Class A
+  "US:CLPBF": "coloplast-b-a-s", // Coloplast A/S Class B
+  "US:CLPBY": "coloplast-b-a-s", // Coloplast A/S Sponsored ADR
+  "US:CLPHY": "clp-holdings-ltd", // CLP Holdings Limited Sponsored ADR
+  "US:CLRO": "clearone", // ClearOne, Inc.
   "US:CLS": "celestica", // Celestica Inc.
   "US:CLSK": "cleanspark", // Cleanspark, Inc.
+  "US:CLVT": "clarivate-plc", // Clarivate PLC
   "US:CLX": "clorox", // Clorox Company
+  "US:CLYM": "eliem-therapeutics", // Climb Bio, Inc.
   "US:CM": "canadian-imperial-bank-of-commerce", // Canadian Imperial Bank of Commerce
+  "US:CMBT": "euronav", // CMB.TECH NV
   "US:CMC": "commercial-metals", // Commercial Metals Company
+  "US:CMCL": "caledonia-mining-plc", // Caledonia Mining Corporation PLC
+  "US:CMCO": "columbus-mckinnon", // Columbus McKinnon Corporation
   "US:CMCSA": "comcast", // Comcast Corporation Class A
+  "US:CMDB": "costamare-bulkers-limited", // Costamare Bulkers Holdings Limited
   "US:CME": "cme", // CME Group Inc. Class A
   "US:CMG": "chipotle-mexican-grill", // Chipotle Mexican Grill, Inc.
   "US:CMI": "cummins", // Cummins Inc.
+  "US:CMP": "compass-minerals", // Compass Minerals International, Inc.
+  "US:CMPGF": "compass", // Compass Group PLC
+  "US:CMPGY": "compass", // Compass Group Plc Sponsored ADR
+  "US:CMPR": "cimpress-n-v", // Cimpress Plc
+  "US:CMPS": "compass-pathways-plc", // COMPASS Pathways Plc Sponsored ADR
+  "US:CMRE": "costamare", // Costamare Inc.
+  "US:CMRE-PB": "costamare", // Costamare Inc Cum Red Perp Pfd Shs Series B
+  "US:CMRE-PC": "costamare", // Costamare Inc 8 1/2 % Cum Red Perp Pfd Shs Ser
+  "US:CMRE-PD": "costamare", // Costamare Inc 8 3/4 % Cum Red Perp Pfd Shs Ser
   "US:CMS": "cms-energy", // CMS Energy Corporation
+  "US:CMS-PC": "cms-energy", // CMS Energy Corporation Depositary Shs Repr 1/1
+  "US:CMSA": "cms-energy", // CMS Energy Corp 5.625 % Notes 2018-15.03.78 Gl
+  "US:CMSD": "cms-energy", // CMS Energy Corporation 5.875 % Notes 2019-01.0
+  "US:CMSQY": "computershare-limited", // Computershare Limited Sponsored ADR
+  "US:CMTDF": "sumitomo-mitsui-trust-holdings", // Sumitomo Mitsui Trust Group, Inc.
+  "US:CMTV": "new-york-community", // Community Bancorp.
+  "US:CMWAY": "commonwealth-bank", // Commonwealth Bank of Australia Sponsored ADR
   "US:CNA": "cna", // CNA Financial Corporation
   "US:CNC": "centene", // Centene Corporation
+  "US:CNET": "zw-data-action-technologies", // ZW Data Action Technologies Inc
+  "US:CNEY": "cn-energy", // CN Energy Group, Inc. Class A
   "US:CNH": "cnh", // CNH Industrial NV
   "US:CNI": "canadian-national-railways", // Canadian National Railway Company
+  "US:CNK": "cinemark", // Cinemark Holdings, Inc.
+  "US:CNL": "collective-mining-ltd", // Collective Mining Ltd
+  "US:CNM": "core-and-main", // Core & Main, Inc. Class A
+  "US:CNMD": "conmed-corp", // CONMED Corporation
+  "US:CNNE": "cannae", // Cannae Holdings, Inc.
+  "US:CNO": "cno-financial-group", // CNO Financial Group, Inc.
+  "US:CNOB": "connectone-bancorp", // ConnectOne Bancorp, Inc.
+  "US:CNOBP": "connectone-bancorp", // ConnectOne Bancorp, Inc. Depositary Shs Repr 1
   "US:CNP": "centerpoint-energy", // CenterPoint Energy, Inc.
   "US:CNQ": "canadian-natural-resources", // Canadian Natural Resources Limited
+  "US:CNR": "consol-energy", // Core Natural Resources, Inc.
+  "US:CNS": "cohen-and-steers", // Cohen & Steers, Inc.
+  "US:CNSWF": "constellation-software", // Constellation Software Inc.
+  "US:CNSWY": "constellation-software", // Constellation Software Inc. Unsponsored ADR
+  "US:CNVVY": "convatec-group-plc-ord-10p", // ConvaTec Group Plc Unsponsored ADR
+  "US:CNX": "cnx-resources-corporation", // CNX Resources Corporation
+  "US:CNXC": "concentrix", // Concentrix Corporation
+  "US:CNXN": "pc-connection", // PC Connection, Inc.
+  "US:COAG": "hemab-therapeutics", // Hemab Therapeutics Holdings, Inc.
+  "US:COCO": "the-vita-coco-company", // Vita Coco Company, Inc.
+  "US:CODGF": "saint-gobain", // Compagnie de Saint-Gobain SA
+  "US:CODI": "compass-diversified-holdings", // Compass Diversified Holdings
+  "US:CODI-PA": "compass-diversified-holdings", // Compass Diversified Holdings 7.25% Non-Cum Red
+  "US:CODI-PB": "compass-diversified-holdings", // Compass Diversified Holdings Cum Red Perp Pfd 
+  "US:CODI-PC": "compass-diversified-holdings", // Compass Diversified Holdings 7.875% Cum Red Pe
+  "US:CODX": "co-diagnostics", // Co-Diagnostics, Inc.
+  "US:CODYY": "saint-gobain", // Compagnie de Saint-Gobain SA Unsponsored ADR
   "US:COF": "capital-one", // Capital One Financial Corp
+  "US:COF-PI": "capital-one", // Capital One Financial Corp Depositary Shs Repr
+  "US:COF-PJ": "capital-one", // Capital One Financial Corp Depositary Shs Repr
+  "US:COF-PK": "capital-one", // Capital One Financial Corp Depositary Shs Repr
+  "US:COF-PL": "capital-one", // Capital One Financial Corp Depositary Shs Repr
+  "US:COF-PN": "capital-one", // Capital One Financial Corp Depositary Shs Repr
+  "US:COFS": "choiceone-financial-services", // ChoiceOne Financial Services, Inc.
+  "US:COGT": "cogent-biosciences", // Cogent Biosciences, Inc.
   "US:COHR": "coherent", // Coherent Corp.
+  "US:COHU": "cohu", // Cohu, Inc.
+  "US:COIHY": "croda", // Croda International Plc Unsponsored ADR
   "US:COIN": "coinbase", // Coinbase Global, Inc. Class A
   "US:COKE": "coca-cola", // Coca-Cola Consolidated, Inc.
-  "US:COMT": "ishares", // iShares U.S. ETF Trust iShares GSCI Commodity 
+  "US:COLB": "columbia-banking-systems", // Columbia Banking System, Inc.
+  "US:COLD": "americold-realty-trust", // Americold Realty Trust, Inc.
+  "US:COLL": "collegium-pharmaceutical", // Collegium Pharmaceutical, Inc.
+  "US:COLM": "columbia-sportswear", // Columbia Sportswear Company
+  "US:COMP": "compass", // Compass Inc Class A
+  "US:CON": "concentra-parent", // Concentra Group Holdings Parent, Inc.
   "US:COO": "cooper-cos", // Cooper Companies, Inc.
   "US:COP": "conocophillips", // ConocoPhillips
-  "US:COPX": "global-x", // Global X Copper Miners ETF
   "US:COR": "amerisourcebergen", // Cencora, Inc.
-  "US:CORN": "teucrium-agricultural", // Teucrium Corn Fund
+  "US:CORT": "corcept-therapeutics", // Corcept Therapeutics Incorporated.
   "US:CORZ": "core-scientific", // Core Scientific Inc
   "US:COST": "costco-wholesale", // Costco Wholesale Corporation
   "US:COTY": "coty", // Coty Inc. Class A
+  "US:COUR": "coursera", // Coursera Inc
   "US:CP": "canadian-pacific-railway", // Canadian Pacific Kansas City Limited
+  "US:CPA": "copa-airlines", // Copa Holdings, S.A. Class A
+  "US:CPAC": "cementos-pacasmayo-saa", // Cementos Pacasmayo SAA Sponsored ADR
   "US:CPAY": "fleetcor-technologies", // Corpay, Inc.
   "US:CPB": "campbell-soup", // Campbell's Company
-  "US:CPER": "uscf-fund", // United States Copper Index Fund
+  "US:CPF": "central-pacific-financial-new", // Central Pacific Financial Corp.
   "US:CPK": "chesapeake-utilities", // Chesapeake Utilities Corporation
   "US:CPNG": "coupang", // Coupang, Inc. Class A
   "US:CPRI": "capri-holdings", // Capri Holdings Limited
   "US:CPRT": "copart", // Copart, Inc.
+  "US:CPS": "cooper-standard-holdings-inc", // Cooper-Standard Holdings Inc.
   "US:CPT": "camden-property-trust", // Camden Property Trust
+  "US:CPXWF": "capital-power", // Capital Power Corporation
+  "US:CPYYY": "centrica", // Centrica plc Sponsored ADR
   "US:CQP": "cheniere-energy-partners", // Cheniere Energy Partners, L.P.
-  "US:CQQQ": "invesco", // Invesco China Technology ETF
   "US:CR": "crane", // Crane Company
+  "US:CRAI": "cra-international", // CRA International, Inc.
+  "US:CRAN": "crane-harbor-acquisition", // Crane Harbor Acquisition Corp. II Class A
+  "US:CRAQ": "cal-redwood-acquisition", // Cal Redwood Acquisition Corp. Class A
+  "US:CRARY": "credit-agricole", // Credit Agricole SA Unsponsored ADR
   "US:CRBG": "corebridge-financial-inc", // Corebridge Financial, Inc.
+  "US:CRBP": "corbus-pharmaceuticals", // Corbus Pharmaceuticals Holdings Inc
+  "US:CRC": "california-resources-corporation", // California Resources Corp
   "US:CRCL": "circle-internet-group-inc", // Circle Internet Group, Inc. Class A
+  "US:CRCT": "cricut", // Cricut, Inc. Class A
+  "US:CRD-A": "crawford-and-company", // Crawford & Company Class A
+  "US:CRD-B": "crawford-and-company", // Crawford & Company Class B
   "US:CRDO": "credo-technology-ltd", // Credo Technology Group Holding Ltd.
+  "US:CRERF": "carrefour", // Carrefour SA
+  "US:CRESY": "cresud-sacifya", // Cresud SA Sponsored ADR
   "US:CRGY": "crescent-energy-company", // Crescent Energy Company Class A
   "US:CRH": "crh", // CRH public limited company
+  "US:CRI": "carters", // Carter's Incorporated
   "US:CRK": "comstock-resources", // Comstock Resources, Inc.
   "US:CRL": "charles-river-laboratories", // Charles River Laboratories International, Inc.
+  "US:CRLFF": "cardinal-energy-ltd", // Cardinal Energy Ltd.
   "US:CRM": "salesforce", // Salesforce, Inc.
+  "US:CRMD": "cormedix", // CorMedix Inc.
+  "US:CRML": "critical-metals", // Critical Metals Corp.
+  "US:CRNC": "cerence", // Cerence Inc.
+  "US:CRON": "cronos-group", // Cronos Group Inc
   "US:CROX": "crocs", // Crocs, Inc.
+  "US:CRRFY": "carrefour", // Carrefour SA Sponsored ADR
   "US:CRS": "carpenter-technology", // Carpenter Technology Corporation
   "US:CRSP": "crispr-therapeutics-ag", // CRISPR Therapeutics AG
+  "US:CRSR": "corsair", // Corsair Gaming, Inc.
+  "US:CRTO": "criteo", // Criteo SA
   "US:CRUS": "cirrus-logic", // Cirrus Logic, Inc.
+  "US:CRVL": "corvel", // CorVel Corporation
+  "US:CRVS": "corvus-pharmaceuticals", // Corvus Pharmaceuticals, Inc.
   "US:CRWD": "crowdstrike", // CrowdStrike Holdings, Inc. Class A
   "US:CRWV": "coreweave", // CoreWeave, Inc. Class A
+  "US:CRZBY": "commerzbank", // Commerzbank AG Sponsored ADR
+  "US:CSAI": "cloudastructure", // Cloudastructure, Inc. Class A
+  "US:CSBR": "champions-oncology", // Champions Oncology, Inc.
+  "US:CSCCF": "capstone-mining", // Capstone Copper Corp.
   "US:CSCO": "cisco", // Cisco Systems, Inc.
   "US:CSGP": "costar-group", // CoStar Group, Inc.
+  "US:CSHR": "coinshares", // CoinShares PLC
+  "US:CSIQ": "canadian-solar", // Canadian Solar Inc.
   "US:CSL": "carlisle-cos", // Carlisle Companies Incorporated
+  "US:CSLLY": "csl", // CSL Limited Sponsored ADR
+  "US:CSQR": "csquare", // Csquare, Inc.
+  "US:CSR": "d-b-a-centerspace-6625-series-c", // Centerspace
+  "US:CSTL": "castle-biosciences", // Castle Biosciences, Inc.
+  "US:CSTM": "constellium-nv", // Constellium SE Class A
+  "US:CSV": "carriage-services", // Carriage Services Inc.
+  "US:CSW": "csw-industrials", // CSW Industrials, Inc.
+  "US:CSWC": "capital-southwest-corporation", // Capital Southwest Corporation
   "US:CSX": "csx", // CSX Corporation
+  "US:CTA-PA": "corteva", // EIDP, Inc. USD 3.50 Cum Pref Registered Shs
+  "US:CTA-PB": "corteva", // EIDP, Inc. USD 4.50 Cum Pfd Registered Shs
   "US:CTAS": "cintas", // Cintas Corporation
+  "US:CTATF": "contemporary-amper", // Contemporary Amperex Technology Co., Limited C
+  "US:CTBI": "community-trust-bancorp", // Community Trust Bancorp, Inc.
+  "US:CTEV": "claritev", // Claritev Corporation Class A
+  "US:CTGO": "contango-ore", // Contango Silver & Gold Inc.
+  "US:CTKB": "cytek-biosciences", // Cytek Biosciences, Inc.
+  "US:CTMX": "cytomx-therapeutics", // CytomX Therapeutics, Inc.
+  "US:CTNM": "contineum-therapeutics", // Contineum Therapeutics, Inc. Class A
+  "US:CTO": "cto-realty-growth", // CTO Realty Growth Inc
+  "US:CTO-PA": "cto-realty-growth", // CTO Realty Growth Inc 6.375 % Cum Conv Red Per
+  "US:CTOS": "custom-truck-one-source", // Custom Truck One Source Inc
   "US:CTRE": "caretrust-reit", // CareTrust REIT, Inc.
+  "US:CTRI": "centuri", // Centuri Holdings, Inc.
+  "US:CTRN": "citi-trends", // Citi Trends, Inc.
+  "US:CTS": "cts", // CTS Corporation
   "US:CTSH": "cognizant", // Cognizant Technology Solutions Corporation Cla
+  "US:CTTAF": "continental-ag", // Continental AG
+  "US:CTTAY": "continental-ag", // Continental AG Sponsored ADR
   "US:CTVA": "corteva", // Corteva Inc
+  "US:CTXAY": "ampol-limited", // Ampol Limited Unsponsored ADR
   "US:CUBE": "cubesmart", // CubeSmart
+  "US:CUBI": "customers-bank", // Customers Bancorp, Inc.
+  "US:CUE": "cue-biopharma", // Cue Biopharma, Inc.
+  "US:CURB": "curbline-properties", // Curbline Properties Corp.
   "US:CURI": "curiositystream", // CuriosityStream Inc Class A
+  "US:CURLF": "curaleaf", // Curaleaf Holdings, Inc.
   "US:CUZ": "cousins-properties-incorporated", // Cousins Properties Incorporated
+  "US:CV": "capsovision", // CapsoVision, Inc.
+  "US:CVBF": "cvb-financial", // CVB Financial Corp.
+  "US:CVCO": "cavco-industries", // Cavco Industries, Inc.
   "US:CVE": "cenovus", // Cenovus Energy Inc.
+  "US:CVEO": "civeo-canada", // Civeo Corp
+  "US:CVI": "cvr-energy", // CVR Energy, Inc.
+  "US:CVLG": "covenant-logistics", // Covenant Logistics Group, Inc. Class A
+  "US:CVLT": "commvault-systems", // Commvault Systems, Inc.
   "US:CVNA": "carvana", // Carvana Co. Class A
   "US:CVS": "cvs-health", // CVS Health Corporation
+  "US:CVSA": "adtalem-global-education", // Covista Inc.
   "US:CVX": "chevron", // Chevron Corporation
   "US:CW": "curtiss-wright", // Curtiss-Wright Corporation
+  "US:CWBC": "community-west-bancshares", // Community West Bancshares
+  "US:CWCO": "consolidated-water-co-ltd", // Consolidated Water Co. Ltd.
+  "US:CWEN": "clearway-energy", // Clearway Energy, Inc. Class C
+  "US:CWH": "camping-world", // Camping World Holdings, Inc. Class A
+  "US:CWK": "cushman-and-wakefield", // Cushman & Wakefield Ltd.
+  "US:CWSRF": "chartwell-retirement-residences", // Chartwell Retirement Residences
+  "US:CWST": "casella-waste-systems", // Casella Waste Systems, Inc. Class A
   "US:CWT": "california-water-service-group", // Watermark Utilities
+  "US:CWYUF": "smartcentres-real-estate-investment-trust", // SmartCentres Real Estate Investment Trust
   "US:CX": "cemex", // Cemex SAB de CV Sponsored ADR
+  "US:CXM": "sprinklr", // Sprinklr, Inc. Class A
+  "US:CXMSF": "cemex", // Cemex SAB de CV Cert Part Ord Repr 2 ShsA & 1 
+  "US:CXT": "crane", // Crane NXT, Co.
+  "US:CXW": "corecivic-inc", // CoreCivic, Inc.
+  "US:CYATY": "contemporary-amper", // Contemporary Amperex Technology Co., Limited U
+  "US:CYD": "china-yuchai-international-limited", // China Yuchai International Limited
+  "US:CYPH": "leap-therapeutics", // Cypherpunk Technologies Inc.
+  "US:CYRX": "cryoport", // CryoPort, Inc.
   "US:CYTK": "cytokinetics", // Cytokinetics, Incorporated
+  "US:CZFS": "citizens-financial-services", // Citizens Financial Services, Inc.
+  "US:CZNC": "citizens-and-northern", // Citizens & Northern Corporation
+  "US:CZR": "caesars", // Caesars Entertainment, Inc.
   "US:D": "dominion-energy", // Dominion Energy Inc
+  "US:DAC": "danaos", // Danaos Corporation
+  "US:DAIUF": "daifuku", // Daifuku Co., Ltd.
+  "US:DAKT": "daktronics", // Daktronics, Inc.
   "US:DAL": "delta-air-lines", // Delta Air Lines, Inc.
-  "US:DAPP": "vaneck", // VanEck Digital Transformation ETF
+  "US:DAN": "dana-incorporated", // Dana Incorporated
+  "US:DANOY": "danone", // Danone SA Sponsored ADR
+  "US:DAO": "youdao-adr", // Youdao, Inc. Sponsored ADR Class A
+  "US:DAR": "darling-ingredients", // Darling Ingredients Inc
   "US:DASH": "doordash", // DoorDash, Inc. Class A
+  "US:DASTF": "dassault-systemes", // Dassault Systemes SE
+  "US:DASTY": "dassault-systemes", // Dassault Systemes SE Sponsored ADR
+  "US:DAVE": "dave", // Dave, Inc. Class A
   "US:DB": "deutsche-bank-ag", // Deutsche Bank Aktiengesellschaft
-  "US:DBA": "invesco", // Invesco DB Agriculture Fund
-  "US:DBB": "invesco", // Invesco DB Base Metals Fund
-  "US:DBC": "invesco", // Invesco DB Commodity Index Tracking Fund
-  "US:DBE": "invesco", // Invesco DB Energy Fund
-  "US:DBO": "invesco", // Invesco DB Oil Fund
+  "US:DBCA": "d-boral-arc-acquisition-i", // D. Boral Acquisition I Corp. Class A
+  "US:DBD": "diebold-nixdorf-incorporated", // Diebold Nixdorf Inc
+  "US:DBOEF": "deutsche-boerse-na-o-n", // Deutsche Boerse AG
+  "US:DBOEY": "deutsche-boerse-na-o-n", // Deutsche Boerse AG Unsponsored ADR
+  "US:DBSDF": "dbs", // DBS Group Holdings Ltd
+  "US:DBSDY": "dbs", // DBS Group Holdings Ltd Sponsored ADR
+  "US:DBVT": "dbv-technologies", // DBV Technologies SA Sponsored ADR
   "US:DBX": "dropbox", // Dropbox, Inc. Class A
+  "US:DC": "dakota-gold", // Dakota Gold Corp
+  "US:DCBO": "docebo", // Docebo, Inc.
+  "US:DCH": "american-axle-manufacturing", // Dauch Corporation
   "US:DCI": "donaldson", // Donaldson Company, Inc.
+  "US:DCO": "ducommun-incorporated", // Ducommun Incorporated
+  "US:DCOM": "dime-community-bancshares", // Dime Commercial Bancshares, Inc.
+  "US:DCOM-P": "dime-community-bancshares", // Dime Commercial Bancshares, Inc. 5.50 % Non-Cu
+  "US:DCTH": "delcath-systems", // Delcath Systems, Inc.
   "US:DD": "dupont-de-nemours", // DuPont de Nemours, Inc.
+  "US:DDD": "3-d-systems", // 3D Systems Corporation
+  "US:DDI": "doubledown-interactive-co-ltd-american-depository-shares", // DoubleDown Interactive Co., Ltd. Sponsored ADR
+  "US:DDL": "dingdong-cayman-limited", // Dingdong (Cayman) Ltd. Sponsored ADR Class A
   "US:DDOG": "datadog", // Datadog, Inc. Class A
   "US:DDS": "dillards", // Dillard's, Inc. Class A
+  "US:DDT": "dillards", // Dillards Capital Trust I 7 1/2 % Cap Secs 1998
   "US:DE": "deere", // Deere & Company
+  "US:DEA": "easterly-government-properties", // Easterly Government Properties Inc
+  "US:DEC": "diversified-energy-co-plc", // Diversified Energy Company
   "US:DECK": "deckers-outdoor", // Deckers Outdoor Corporation
   "US:DEFI": "hashdex", // Hashdex Commodities Trust [no longer listed]
   "US:DEI": "douglas-emmett", // Douglas Emmett, Inc
+  "US:DELHY": "delivery-hero", // Delivery Hero SE Unsponsored ADR
   "US:DELL": "dell", // Dell Technologies, Inc. Class C
-  "US:DEM": "wisdomtree", // WisdomTree Emerging Markets High Dividend Fund
   "US:DEO": "diageo", // Diageo plc Sponsored ADR
-  "US:DES": "wisdomtree", // WisdomTree U.S. SmallCap Dividend Fund
-  "US:DFAC": "dimensional-emerging-core", // Dimensional U.S. Core Equity 2 ETF [no longer listed]
-  "US:DFAE": "dimensional-emerging-core", // Dimensional Emerging Core Equity Market ETF
-  "US:DFAI": "dimensional-emerging-core", // Dimensional International Core Equity Market E
-  "US:DFAS": "dimensional-emerging-core", // Dimensional U.S. Small Cap ETF [no longer listed]
-  "US:DFAU": "dimensional-emerging-core", // Dimensional US Core Equity Market ETF
-  "US:DFAX": "dimensional-emerging-core", // Dimensional World ex U.S. Core Equity 2 ETF
-  "US:DFIV": "dimensional-emerging-core", // Dimensional International Value ETF
-  "US:DFUS": "dimensional-emerging-core", // Dimensional U.S. Equity Market ETF
+  "US:DFDV": "defidevcorp", // DeFi Development Corporation
+  "US:DFH": "dream-finders-homes", // Dream Finders Homes, Inc. Class A
+  "US:DFIN": "donnelley-financial-solutions", // Donnelley Financial Solutions, Inc.
+  "US:DFKUY": "daifuku", // Daifuku Co., Ltd. Sponsored ADR
+  "US:DFTX": "mindmed", // Definium Therapeutics, Inc.
+  "US:DFYFF": "definity-financial", // Definity Financial Corp.
   "US:DG": "dollar-general", // Dollar General Corporation
-  "US:DGRO": "ishares", // iShares Core Dividend Growth ETF
-  "US:DGRW": "wisdomtree", // WisdomTree US Quality Dividend Growth Fund
-  "US:DGS": "wisdomtree", // WisdomTree Emerging Markets SmallCap Dividend 
+  "US:DGICA": "donegal", // Donegal Group Inc. Class A
+  "US:DGICB": "donegal", // Donegal Group Inc. Class B
+  "US:DGII": "digi-international", // Digi International Inc.
   "US:DGX": "quest-diagnostics", // Quest Diagnostics Incorporated
+  "US:DGXX": "digihost-technology", // Digi Power X Inc.
   "US:DH": "definitive-healthcare", // Definitive Healthcare Corp. Class A
+  "US:DHC": "diversified-healthcare-trust", // Diversified Healthcare Trust
   "US:DHI": "dr-horton", // D.R. Horton, Inc.
+  "US:DHLGY": "deutsche-post-ag", // DHL AG Sponsored ADR
   "US:DHR": "danaher", // Danaher Corporation
-  "US:DIA": "spdr-sandp500-etf-tr", // State Street SPDR Dow Jones Industrial Average
+  "US:DHT": "dht", // DHT Holdings, Inc.
+  "US:DIDIY": "didi", // DiDi Global Inc. Sponsored ADR Class A
+  "US:DIN": "dineequity", // Dine Brands Global, Inc.
   "US:DINO": "hf-sinclair", // HF Sinclair Corporation
   "US:DIOD": "diodes-inc", // Diodes Incorporated
   "US:DIS": "walt-disney", // Walt Disney Company
-  "US:DJP": "barclays", // iPath Bloomberg Commodity Index Total Return E
+  "US:DISPF": "disco-corporation", // Disco Corporation
+  "US:DJCO": "daily-journal-corporation", // Daily Journal Corporation
+  "US:DJT": "digital-world-acquisition-corp", // Trump Media & Technology Group Corp.
+  "US:DK": "delek-us-holdings", // Delek US Holdings Inc
+  "US:DKILF": "daikin-industries", // DAIKIN INDUSTRIES, LTD.
+  "US:DKILY": "daikin-industries", // DAIKIN INDUSTRIES, LTD. Unsponsored ADR
   "US:DKL": "delek-us-holdings", // Delek Logistics Partners LP
   "US:DKNG": "draftkings", // DraftKings, Inc. Class A
   "US:DKS": "dicks-sporting-goods", // Dick's Sporting Goods, Inc.
+  "US:DLAKY": "lufthansa", // Deutsche Lufthansa AG Sponsored ADR
+  "US:DLB": "dolby-laboratories", // Dolby Laboratories, Inc. Class A
+  "US:DLICY": "dai-ichi-life-holdings", // Daiichi Life Group. Inc. Unsponsored ADR
+  "US:DLMAF": "dollarama", // Dollarama Inc.
+  "US:DLMAY": "dollarama", // Dollarama Inc. Unsponsored ADR
+  "US:DLO": "dlocal", // DLocal Limited Class A
   "US:DLR": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust, Inc.
-  "US:DLS": "wisdomtree", // WisdomTree International SmallCap Dividend Fun
+  "US:DLR-PJ": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust Inc 5.25 % Cum Conv Red P
+  "US:DLR-PK": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust Inc 5.85 % Cum Conv Red P
+  "US:DLR-PL": "digital-realty-trust-5850-series-k-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Digital Realty Trust, Inc. Cum Conv Red Pfd Re
   "US:DLTR": "dollar-tree", // Dollar Tree, Inc.
+  "US:DLVHF": "delivery-hero", // Delivery Hero SE
+  "US:DLX": "deluxe-corp", // Deluxe Corporation
+  "US:DMAA": "drugs-made-in-america-acquisition", // Drugs Made In America Acquisition Corp.
+  "US:DMAC": "diamedica-therapeutics", // DiaMedica Therapeutics Inc.
+  "US:DMC": "fresh-del-monte-produce", // Del Monte Corporation
+  "US:DMII": "drugs-made-in-america-acquisition", // Drugs Made In America Acquisition II Corp.
+  "US:DMLP": "dorchester-minerals-lp", // Dorchester Minerals, L.P.
+  "US:DMRA": "galecto", // Damora Therapeutics, Inc.
+  "US:DNA": "ginkgo-bioworks", // Ginkgo Bioworks Holdings, Inc. Class A
+  "US:DNBBF": "dnb-bank-asa", // DNB Bank ASA
+  "US:DNBBY": "dnb-bank-asa", // DNB Bank ASA Sponsored ADR
+  "US:DNKEY": "danske-bank-a-s", // Danske Bank A/S Sponsored ADR
+  "US:DNLI": "denali-therapeutics-inc", // Denali Therapeutics Inc.
   "US:DNN": "denison-mines", // Denison Mines Corp.
+  "US:DNNGY": "orsted", // Orsted Unsponsored ADR
+  "US:DNOW": "now", // DNOW Inc.
+  "US:DNTH": "magenta-therapeutics", // Dianthus Therapeutics, Inc.
   "US:DNUT": "krispy-kreme", // Krispy Kreme, Inc.
+  "US:DNZOY": "denso", // DENSO CORPORATION Unsponsored ADR
   "US:DOC": "healthpeak-properties", // Healthpeak Properties, Inc.
   "US:DOCN": "digitalocean", // DigitalOcean Holdings, Inc.
   "US:DOCS": "doximity", // Doximity, Inc. Class A
   "US:DOCU": "docusign", // DocuSign, Inc.
-  "US:DON": "wisdomtree", // WisdomTree U.S. MidCap Dividend Fund
+  "US:DOGZ": "dogness-international", // Dogness (International) Corp. Class A
+  "US:DOLE": "dole", // Dole Plc
+  "US:DOO": "brp", // BRP, Inc.
+  "US:DORM": "dorman-products", // Dorman Products, Inc.
   "US:DOV": "dover", // Dover Corporation
   "US:DOW": "dow", // Dow, Inc.
+  "US:DOX": "amdocs", // Amdocs Limited
+  "US:DPMAY": "diploma-plc-ord-5p", // Diploma PLC Unsponsored ADR
+  "US:DPMLF": "dundee-precious-metals", // DPM Metals Inc.
+  "US:DPSTF": "deutsche-post-ag", // DHL AG
   "US:DPZ": "dominos-pizza", // Domino's Pizza, Inc.
+  "US:DQ": "daqo-new-energy", // Daqo New Energy Corp Sponsored ADR
+  "US:DQJCY": "pan-pacific", // Pan Pacific International Holdings Corporation
   "US:DRD": "drdgold", // DRDGOLD Ltd. Sponsored ADR
+  "US:DRDB": "roman-dbdr-acquisition-ii", // Roman DBDR Acquisition Corp. II
+  "US:DREUF": "dream-industrial-real-estate-investment-trust", // Dream Industrial Real Estate Investment Trust
+  "US:DRH": "diamondrock-hospitality-company", // DiamondRock Hospitality Company
   "US:DRI": "darden", // Darden Restaurants, Inc.
+  "US:DRPRY": "porsche-automobil-holding", // Porsche AG Unsponsored ADR
+  "US:DRRKF": "dormakaba-n", // dormakaba Holding AG
   "US:DRS": "leonardo", // Leonardo DRS, Inc.
+  "US:DRTS": "alpha-tau-medical-ltd", // Alpha Tau Medical Ltd
+  "US:DRUG": "bright-minds-biosciences", // Bright Minds Biosciences Inc.
+  "US:DRVN": "driven-brands", // Driven Brands Holdings, Inc.
+  "US:DRXGY": "drax-group-plc-ord-11-16-29p", // Drax Group plc Unsponsored ADR
+  "US:DSAC": "daedalus-special-acquisition-units-cons-of-1-shs-a-1-4-red-wt", // Daedalus Special Acquisition Corp. Class A
+  "US:DSCSY": "disco-corporation", // Disco Corporation Unsponsored ADR
+  "US:DSDVF": "dsv-a-s", // DSV A/S
+  "US:DSDVY": "dsv-a-s", // DSV A/S Unsponsored ADR
+  "US:DSFIY": "dsm-kon", // DSM-Firmenich AG Sponsored ADR
+  "US:DSGN": "design-therapeutics", // Design Therapeutics, Inc.
+  "US:DSGX": "descartes-systems-group", // Descartes Systems Group Inc.
+  "US:DSMFF": "dsm-kon", // DSM-Firmenich AG
+  "US:DSNKY": "daiichi-sankyo", // Daiichi Sankyo Company, Limited Sponsored ADR
+  "US:DSP": "viant-technology", // Viant Technology, Inc. Class A
+  "US:DSVSF": "discovery-metals", // Discovery Mining Ltd.
+  "US:DSX": "diana-shipping", // Diana Shipping Inc.
+  "US:DSX-PB": "diana-shipping", // Diana Shipping Inc 8 7/8 % Cum Red Perp Pfd Se
   "US:DT": "dynatrace", // Dynatrace, Inc.
   "US:DTE": "dte-energy", // DTE Energy Company
+  "US:DTEGF": "deutsche-telekom", // Deutsche Telekom AG
+  "US:DTEGY": "deutsche-telekom", // Deutsche Telekom AG Sponsored ADR
+  "US:DTIL": "precision-biosciences", // Precision BioSciences, Inc.
+  "US:DTK": "dte-energy", // DTE Energy Company 6.25 % Notes 2025-01.10.85
   "US:DTM": "dt-midstream", // DT Midstream, Inc.
+  "US:DTREF": "dateline-resources-limited", // Dateline Resources Limited
+  "US:DTRUY": "daimler-truck-hldg-jge-na", // Daimler Truck Holding AG Sponsored ADR
   "US:DUK": "duke-energy", // Duke Energy Corporation
+  "US:DUK-PA": "duke-energy", // Duke Energy Corp Depositary Shs Repr 1/1000th 
   "US:DUOL": "duolingo", // Duolingo, Inc. Class A
   "US:DVA": "davita", // DaVita Inc.
+  "US:DVCMY": "campari", // Davide Campari-Milano N.V. Unsponsored ADR
   "US:DVN": "devon-energy", // Devon Energy Corporation
-  "US:DVY": "ishares", // iShares Select Dividend ETF
+  "US:DWAHY": "daiwa-house", // Daiwa House Industry Co., Ltd. Unsponsored ADR
+  "US:DX": "dynex-capital", // Dynex Capital, Inc.
+  "US:DX-PC": "dynex-capital", // Dynex Capital, Inc. 6.9% Cum Red Pfd Registere
   "US:DXC": "dxc-technology-company", // DXC Technology Co.
   "US:DXCM": "dexcom", // DexCom, Inc.
-  "US:DXJ": "wisdomtree", // WisdomTree Japan Hedged Equity Fund
+  "US:DXPE": "dxp-enterprises", // DXP Enterprises, Inc.
   "US:DY": "dycom-industries", // Dycom Industries, Inc.
+  "US:DYN": "dyne-therapeutics", // Dyne Therapeutics Inc
   "US:E": "eni", // Eni S.p.A. Sponsored ADR
   "US:EA": "electronic-arts", // Electronic Arts Inc. [no longer listed]
+  "US:EADSF": "airbus", // Airbus SE
+  "US:EADSY": "airbus", // Airbus SE Unsponsored ADR
   "US:EAT": "brinker-international", // Brinker International, Inc.
   "US:EBAY": "ebay", // eBay Inc.
-  "US:EBND": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Emerging Markets L
+  "US:EBC": "eastern-bankshares", // Eastern Bankshares, Inc.
+  "US:EBCOY": "ebara", // Ebara Corp Unsponsored ADR
+  "US:EBF": "ennis", // Ennis, Inc.
+  "US:EBKDY": "erste-group-bnk-inh-o-n", // Erste Group Bank AG Sponsored ADR
+  "US:EBKOF": "erste-group-bnk-inh-o-n", // Erste Group Bank AG
+  "US:EBS": "emergent-biosolutions", // Emergent BioSolutions Inc.
   "US:EC": "ecopetrol", // Ecopetrol SA Sponsored ADR
+  "US:ECF-PA": "gabelli-etfs-trust", // Ellsworth Growth & Income Fund Ltd. 5.25 % Cum
+  "US:ECG": "everus-construction", // Everus Construction Group, Inc.
   "US:ECHO": "echostar", // EchoStar Corporation Class A
   "US:ECL": "ecolab", // Ecolab Inc.
+  "US:ECO": "sector/energy", // Okeanis Eco Tankers Corp.
+  "US:ECPG": "encore-capital-group", // Encore Capital Group, Inc.
+  "US:ECVT": "ecovyst", // Ecovyst Inc
   "US:ED": "consolidated-edison", // Consolidated Edison, Inc.
-  "US:EEM": "ishares", // iShares MSCI Emerging Markets ETF
-  "US:EFA": "ishares", // iShares MSCI EAFE ETF
+  "US:EDHL": "everbright-digital-ltd", // Everbright Digital Holding Ltd.
+  "US:EDIT": "editas-medicine", // Editas Medicine, Inc.
+  "US:EDN": "emp-dis-nor-edenor", // Empresa Distribuidora Y Comercializadora Norte
+  "US:EDNMY": "edenred", // Edenred SA Unsponsored ADR
+  "US:EDPFY": "energias-br-on-nm", // EDP S.A. Sponsored ADR
+  "US:EDU": "new-oriental", // New Oriental Education & Technology Group, Inc
+  "US:EDVMF": "endeavour-mining", // Endeavour Mining PLC
+  "US:EE": "excelerate-energy", // Excelerate Energy, Inc. Class A
+  "US:EEFT": "euronet-worldwide", // Euronet Worldwide, Inc.
+  "US:EFC": "ellington-financial-6750-series-a-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Ellington Financial Inc.
+  "US:EFC-PB": "ellington-financial-6750-series-a-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Ellington Financial Inc. Fixed-to-Fltg Cum Con
+  "US:EFC-PC": "ellington-financial-6750-series-a-fixed-to-floating-rate-cumulative-redeemable-preferred-stock", // Ellington Financial Inc. Cum Red Fixed Rate Pf
+  "US:EFGSY": "eiffage", // Eiffage SA Unsponsored ADR
+  "US:EFOR": "asgn-incorporated", // Everforth, Inc.
+  "US:EFSC": "enterprise-financial-services-depositary-shares-each-representing-a-1-40th-interest-in-a-share-of-5-fixed-rate-non-cumulative-perpetual-preferred", // Enterprise Financial Services Corp
+  "US:EFSCP": "enterprise-financial-services-depositary-shares-each-representing-a-1-40th-interest-in-a-share-of-5-fixed-rate-non-cumulative-perpetual-preferred", // Enterprise Financial Services Corp Depositary 
   "US:EFX": "equifax", // Equifax Inc.
+  "US:EFXT": "enerflex-ltd", // Enerflex Ltd.
   "US:EG": "everest-re", // Everest Group, Ltd.
+  "US:EGAN": "egain", // eGain Corporation
+  "US:EGBN": "eagle-bancorp", // Eagle Bancorp, Inc.
+  "US:EGG": "enigmatig-limited", // Enigmatig Limited Class A
+  "US:EGHT": "8x8-new", // 8x8, Inc.
+  "US:EGO": "eldorado-gold", // Eldorado Gold Corporation
   "US:EGP": "eastgroup-properties", // EastGroup Properties, Inc.
+  "US:EGY": "vaalco-energy", // VAALCO Energy, Inc.
   "US:EHC": "encompass-health", // Encompass Health Corporation
+  "US:EIG": "employers", // Employers Holdings, Inc.
+  "US:EIPAF": "eni", // Eni S.p.A.
   "US:EIX": "edison-international", // Edison International
+  "US:EJPRY": "east-japan-railway", // East Japan Railway Company Unsponsored ADR
   "US:EL": "estee-lauder", // Estee Lauder Companies Inc. Class A
   "US:ELAN": "elanco-animal-health", // Elanco Animal Health, Inc.
+  "US:ELE": "elemental-altus-royalties", // Elemental Royalty Corporation
+  "US:ELEEF": "element-fleet-management", // Element Fleet Management Corporation
+  "US:ELEZY": "endesa", // Endesa S.A. Unsponsored ADR
   "US:ELF": "e-l-f-beauty", // e.l.f. Beauty, Inc.
+  "US:ELMT": "the-elmet-co", // Elmet Group Co.
+  "US:ELOG": "eastern-international-ltd", // Eastern International Ltd.
+  "US:ELPC": "cia-paranaense", // Companhia Paranaense de Energia Sponsored ADR
   "US:ELS": "equity-lifestyle-properties", // Equity LifeStyle Properties, Inc.
   "US:ELV": "anthem", // Elevance Health, Inc.
+  "US:ELVN": "enliven-therapeutics", // Enliven Therapeutics, Inc.
+  "US:ELVR": "sayona-mining-limited", // Elevra Lithium Limited Unsponsored ADR
   "US:EMA": "emera", // Emera Incorporated
-  "US:EMB": "ishares", // iShares JP Morgan USD Emerging Markets Bond ET
+  "US:EMAT": "evolution-metals-and-technologies", // Evolution Metals & Technologies Corp.
+  "US:EMBC": "embecta", // Embecta Corporation
   "US:EMBJ": "embraer", // Embraer S.A. Sponsored ADR
   "US:EME": "emcor", // EMCOR Group, Inc.
-  "US:EMLC": "vaneck", // VanEck J. P. Morgan EM Local Currency Bond ETF
+  "US:EMLAF": "empire-company", // Empire Co Ltd Class A
   "US:EMN": "eastman", // Eastman Chemical Company
   "US:EMR": "emerson", // Emerson Electric Co.
   "US:ENB": "enbridge", // Enbridge Inc.
+  "US:ENGIY": "engie", // ENGIE S.A. Sponsored American Depositary Recei
+  "US:ENGQF": "engie", // ENGIE S.A.
+  "US:ENIC": "enel", // Enel Chile SA Sponsored ADR
+  "US:ENLAY": "enel", // Enel SpA Unsponsored ADR
   "US:ENLT": "enlight-energy", // Enlight Renewable Energy Ltd
+  "US:ENOV": "enovis", // Enovis Corporation
   "US:ENPH": "enphase-energy", // Enphase Energy, Inc.
   "US:ENR": "energizer-holdings", // Energizer Holdings, Inc.
+  "US:ENS": "enersys", // EnerSys
   "US:ENSG": "ensign-group", // Ensign Group, Inc.
+  "US:ENSIF": "ensilica-plc-ord-gbp0001", // Ensilica PLC
   "US:ENTG": "entegris", // Entegris, Inc.
+  "US:ENTX": "entera-bio", // Entera Bio Ltd.
   "US:ENVA": "enova-international", // Enova International Inc
+  "US:ENVX": "enovix", // Enovix Corporation
   "US:EOG": "eog", // EOG Resources, Inc.
+  "US:EOLS": "evolus", // Evolus, Inc.
+  "US:EONGY": "e-on", // E.ON SE Sponsored ADR
+  "US:EOSE": "eos-energy-enterprises", // Eos Energy Enterprises, Inc. Class A
+  "US:EPAC": "enerpac-tool", // Enerpac Tool Group Corp Class A
   "US:EPAM": "epam-sys", // EPAM Systems, Inc.
   "US:EPC": "edgewell-personal-care", // Edgewell Personal Care Co.
   "US:EPD": "enterprise-prods-partners", // Enterprise Products Partners L.P.
+  "US:EPIAF": "epiroc-ab-ser-b", // Epiroc AB Class A
+  "US:EPOAY": "epiroc-ab-ser-b", // Epiroc AB Sponsored ADR Class A
+  "US:EPR": "epr-properties-series-e-cumulative-conv-pfd-shs-ser-e", // EPR Properties
+  "US:EPR-PC": "epr-properties-series-e-cumulative-conv-pfd-shs-ser-e", // EPR Properties 5 3/4 % Cum Conv Pfd Shs Series
+  "US:EPR-PE": "epr-properties-series-e-cumulative-conv-pfd-shs-ser-e", // EPR Properties 9 % Cum Conv Pfd Shs Series E
+  "US:EPR-PG": "epr-properties-series-e-cumulative-conv-pfd-shs-ser-e", // EPR Properties 5.75 % Cum Conv Perp Red Pfd Re
   "US:EPRT": "essential-properties-realty-trust", // Essential Properties Realty Trust, Inc.
+  "US:EPRX": "eupraxia-pharmaceuticals", // Eupraxia Pharmaceuticals, Inc.
+  "US:EQ": "equillium", // Equillium, Inc.
+  "US:EQBBF": "eqt-ab", // EQT AB
+  "US:EQBK": "equity-bancshares", // Equity Bancshares, Inc. Class A
+  "US:EQGPF": "equitable-group", // EQB Inc
   "US:EQH": "axa-equitable-hldgs", // Equitable Holdings, Inc.
+  "US:EQH-PA": "axa-equitable-hldgs", // Equitable Holdings, Inc. Depositary Shs Repr 1
+  "US:EQH-PC": "axa-equitable-hldgs", // Equitable Holdings, Inc. Depositary Shs Repr 1
   "US:EQIX": "equinix", // Equinix, Inc.
   "US:EQNR": "equinor", // Equinor ASA Sponsored ADR
+  "US:EQPT": "equipmentsharecom", // EquipmentShare.com, Inc. Class A
   "US:EQR": "equity-residential", // Equity Residential [no longer listed]
   "US:EQT": "eqt", // EQT Corporation
   "US:EQX": "equinox-gold", // Equinox Gold Corp.
+  "US:ERAS": "erasca", // Erasca, Inc.
+  "US:ERFSF": "eurofins-scientific", // Eurofins Scientific SE
   "US:ERIC": "ericsson", // Telefonaktiebolaget LM Ericsson Sponsored ADR 
   "US:ERIE": "erie-indemnity", // Erie Indemnity Company Class A
+  "US:ERII": "energy-recovery", // Energy Recovery, Inc.
+  "US:ERIXF": "ericsson", // Telefonaktiebolaget LM Ericsson Class B
+  "US:ERO": "ero-copper", // Ero Copper Corp.
+  "US:EROK": "eaglerock-land-llc-class-a", // Eaglerock Land LLC Class A
   "US:ES": "eversource-energy", // Eversource Energy
+  "US:ESAB": "esab", // ESAB Corporation
+  "US:ESBA": "empire-state-realty-op-lp-series-250-operating-partnership", // Empire State Realty OP LP Series ES
+  "US:ESE": "esco-technologies", // ESCO Technologies Inc.
+  "US:ESEA": "euroseas", // Euroseas Ltd.
+  "US:ESI": "element-solutions", // Element Solutions Inc
+  "US:ESLOF": "essilorluxottica", // EssilorLuxottica SA
+  "US:ESLOY": "essilorluxottica", // EssilorLuxottica SA Unsponsored ADR
   "US:ESLT": "elbit-systems", // Elbit Systems Ltd
+  "US:ESNT": "essent", // Essent Group Ltd.
+  "US:ESQ": "esquire-financial-holdings", // Esquire Financial Holdings, Inc.
   "US:ESRT": "empire-state-realty-trust", // Empire State Realty Trust, Inc. Class A
   "US:ESS": "essex-property-trust", // Essex Property Trust, Inc.
+  "US:ESTA": "establishment-labs", // Establishment Labs Holdings, Inc.
   "US:ESTC": "elastic-n-v", // Elastic NV
   "US:ET": "energy-transfer", // Energy Transfer LP
-  "US:ETHA": "ishares", // iShares Ethereum Trust ETF
-  "US:ETHE": "grayscale", // Grayscale Ethereum Staking ETF
-  "US:ETHW": "bitwise-crypto-industry", // Bitwise Ethereum ETF
+  "US:ET-PI": "energy-transfer", // Energy Transfer LP Fixed Rate Perp Pfd Units S
+  "US:ETD": "ethan-allen", // Ethan Allen Interiors Inc.
   "US:ETN": "eaton", // Eaton Corp. Plc
+  "US:ETON": "eton-pharmaceuticals", // Eton Pharmaceuticals, Inc.
+  "US:ETOR": "etoro-limited", // eToro Group Ltd. Class A
   "US:ETR": "entergy", // Entergy Corporation
   "US:ETSY": "etsy", // Etsy, Inc.
+  "US:ETTYF": "essity-ab-ser-b", // Essity AB Class B
+  "US:EVAC": "eqv-ventures-acquisition", // EQV Ventures Acquisition Corp. II Class A
+  "US:EVC": "entravision", // Entravision Communications Corporation Class A
+  "US:EVCM": "evercommerce", // EverCommerce, Inc.
+  "US:EVER": "everquote", // EverQuote, Inc. Class A
+  "US:EVEX": "eve", // Eve Holding, Inc.
+  "US:EVGO": "evgo", // EVgo, Inc. Class A
   "US:EVH": "evolent-health", // Evolent Health Inc Class A
+  "US:EVKIY": "evonik-industries-na-o-n", // Evonik Industries AG Unsponsored ADR
+  "US:EVLV": "evolv-technologies", // Evolv Technologies Holdings, Inc.
+  "US:EVMN": "evommune", // Evommune, Inc.
+  "US:EVMNY": "evolution-mining", // Evolution Mining Limited Unsponsored ADR
+  "US:EVO": "evotec", // Evotec SE Sponsored ADR
+  "US:EVOX": "evolution-global-acquisition", // Evolution Global Acquisition Corp Class A
   "US:EVR": "evercore-inc", // Evercore Inc. Class A
   "US:EVRG": "evergy", // Evergy, Inc.
+  "US:EVTC": "evertec-inc", // EVERTEC, Inc.
+  "US:EVVTY": "evolution", // Evolution AB Unsponsored ADR
   "US:EW": "edwards", // Edwards Lifesciences Corporation
-  "US:EWA": "ishares", // iShares MSCI Australia ETF
   "US:EWBC": "east-west-bancorp", // East West Bancorp, Inc.
-  "US:EWC": "ishares", // iShares MSCI Canada ETF
-  "US:EWD": "ishares", // iShares MSCI Sweden ETF
-  "US:EWG": "ishares", // iShares MSCI Germany ETF
-  "US:EWH": "ishares", // iShares MSCI Hong Kong ETF
-  "US:EWI": "ishares", // iShares MSCI Italy ETF
-  "US:EWJ": "ishares", // iShares MSCI Japan ETF
-  "US:EWL": "ishares", // iShares MSCI Switzerland ETF
-  "US:EWN": "ishares", // iShares MSCI Netherlands ETF
-  "US:EWP": "ishares", // iShares MSCI Spain ETF
-  "US:EWQ": "ishares", // iShares MSCI France ETF
-  "US:EWS": "ishares", // iShares MSCI Singapore ETF
-  "US:EWT": "ishares", // iShares MSCI Taiwan ETF
-  "US:EWU": "ishares", // iShares MSCI United Kingdom ETF
-  "US:EWW": "ishares", // iShares MSCI Mexico ETF
-  "US:EWY": "ishares", // iShares MSCI South Korea ETF
-  "US:EWZ": "ishares", // iShares MSCI Brazil ETF
+  "US:EWTX": "edgewise-therapeutics", // Edgewise Therapeutics, Inc.
   "US:EXC": "exelon", // Exelon Corporation
   "US:EXE": "chesapeake-energy", // Expand Energy Corporation
   "US:EXEL": "exelixis", // Exelixis, Inc.
+  "US:EXETF": "extendicare", // Extendicare Inc.
   "US:EXK": "endeavour-silver", // Endeavour Silver Corp.
+  "US:EXLS": "exlservice", // ExlService Holdings, Inc.
   "US:EXP": "eagle-materials", // Eagle Materials Inc.
   "US:EXPD": "expeditors", // Expeditors International of Washington, Inc.
   "US:EXPE": "expedia", // Expedia Group, Inc.
+  "US:EXPGY": "experian", // Experian PLC Sponsored ADR
+  "US:EXPO": "exponent", // Exponent, Inc.
   "US:EXR": "extra-space-storage", // Extra Space Storage Inc.
+  "US:EXTR": "extreme-networks", // Extreme Networks, Inc.
+  "US:EXXRF": "exor", // EXOR N.V.
+  "US:EYE": "national-vision-holdings", // National Vision Holdings, Inc.
+  "US:EZGO": "ezgo-technologies-ltd", // EZGO Technologies Ltd.
+  "US:EZPW": "ezcorp", // EZCORP, Inc. Class A
   "US:F": "ford", // Ford Motor Company
-  "US:FALN": "ishares", // iShares Fallen Angels USD Bond ETF
+  "US:FA": "first-advantage", // First Advantage Corp.
+  "US:FAC": "cartesian-growth-ii", // Factorial Energy Inc. Class A
+  "US:FAF": "first-american", // First American Financial Corporation
+  "US:FAMI": "farmmi-ordinary-shares", // Farmmi, Inc. Class A
   "US:FANG": "diamondback", // Diamondback Energy, Inc.
+  "US:FANUF": "fanuc", // Fanuc Corporation
+  "US:FANUY": "fanuc", // Fanuc Corporation Unsponsored ADR
   "US:FAST": "fastenal", // Fastenal Company
   "US:FBIN": "fortune-brands-home-and-security", // Fortune Brands Innovations, Inc.
-  "US:FBND": "fidelity-advantage", // Fidelity Total Bond ETF
+  "US:FBIZ": "first-business-financial-services", // First Business Financial Services, Inc.
+  "US:FBK": "fb-financial", // FB Financial Corporation
+  "US:FBNC": "first-bancorp", // First Bancorp
+  "US:FBP": "first-bancorp-puerto-rico", // First Bancorp
+  "US:FBRT": "franklin-bsp-realty-trust-750-series-e-cumulative-redeemable-preferred-stock", // Franklin BSP Realty Trust, Inc.
+  "US:FBRT-PE": "franklin-bsp-realty-trust-750-series-e-cumulative-redeemable-preferred-stock", // Franklin BSP Realty Trust, Inc. 7.5 % Cum Red 
+  "US:FBYD": "falcon-s-beyond-global-8-series-a-preferred-stock", // Falcon's Beyond Global, Inc. Class A
+  "US:FCBBF": "finecobank", // FinecoBank SpA
+  "US:FCBC": "first-community-bankshares", // First Community Bankshares Inc
+  "US:FCEL": "fuelcell-energy", // FuelCell Energy, Inc.
+  "US:FCF": "first-comm-wth-finl-pa", // First Commonwealth Financial Corporation
+  "US:FCFS": "firstcash", // FirstCash Holdings, Inc.
+  "US:FCN": "fti-consulting", // FTI Consulting, Inc.
   "US:FCNCA": "first-citizens-bancshares", // First Citizens BancShares, Inc. Class A
+  "US:FCNCB": "first-citizens-bancshares", // First Citizens BancShares, Inc. Class B
+  "US:FCNCN": "first-citizens-bancshares", // First Citizens BancShares, Inc. Depositary Shs
+  "US:FCNCO": "first-citizens-bancshares", // First Citizens BancShares, Inc. 5.625 % Non-Cu
+  "US:FCNCP": "first-citizens-bancshares", // First Citizens BancShares, Inc. Non-Cum Red Pe
   "US:FCPT": "four-corners-property-trust", // Four Corners Property Trust, Inc.
+  "US:FCRS": "futurecrest-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // FutureCrest Acquisition Corp Class A
+  "US:FCUV": "focus-universal", // Focus Universal, Inc.
   "US:FCX": "freeport-mcmoran", // Freeport-McMoRan, Inc.
-  "US:FDN": "first-trust", // First Trust Dow Jones Internet Index Fund
+  "US:FDBC": "fidelity-d-and-d-bancorp", // Fidelity D & D Bancorp, Inc.
+  "US:FDGX": "cslm-digital-asset-acquisition-iii", // First Digital Acquisition Corp Ltd. Class A
+  "US:FDMT": "4d-molecular-therapeutics", // 4D Molecular Therapeutics, Inc.
   "US:FDS": "factset-research-systems", // FactSet Research Systems Inc.
+  "US:FDUS": "fidus-investment", // Fidus Investment Corporation
   "US:FDX": "fedex", // FedEx Corporation
   "US:FDXF": "fedex", // FedEx Freight Holding Company, Inc.
   "US:FE": "firstenergy", // FirstEnergy Corp.
+  "US:FEIM": "frequency-electronics", // Frequency Electronics, Inc.
   "US:FELE": "franklin-electric", // Franklin Electric Co., Inc.
+  "US:FELTY": "fuji-electric", // Fuji Electric Co., Ltd. Unsponsored ADR
+  "US:FENC": "fennec-pharmaceuticals", // Fennec Pharmaceuticals Inc.
   "US:FER": "ferrovial", // Ferrovial N.V.
+  "US:FERA": "fifth-era-acquisition-i", // Fifth Era Acquisition Corporation I Class A
   "US:FERG": "ferguson", // Ferguson Enterprises Inc.
+  "US:FET": "forum-energy-technologies", // Forum Energy Technologies, Inc.
+  "US:FFBC": "first-financial-bancorp", // First Financial Bancorp.
+  "US:FFIN": "first-financial-bankshares", // First Financial Bankshares Inc
   "US:FFIV": "f5-network", // F5, Inc.
+  "US:FFMGF": "first-mining-gold", // First Mining Gold Corp.
+  "US:FG": "f-and-g-annuities-and-life", // F&G Annuities & Life Inc
+  "US:FGII": "fg-imperii-acquisition-units-cons-of-1-shs-a-1-2-red-wt", // FG Imperii Acquisition Corp. Class A
+  "US:FGL": "founder-ltd-class-a", // Founder Group Ltd. Class A
+  "US:FHB": "first-hawaiian", // First Hawaiian, Inc.
+  "US:FHI": "federated-hermes", // Federated Hermes, Inc. Class B
+  "US:FHN": "first-horizon", // First Horizon Corporation
+  "US:FHN-PE": "first-horizon", // First Horizon Corporation Depositary Shs Repr 
+  "US:FHN-PF": "first-horizon", // First Horizon Corporation Depositary Shs Repr 
+  "US:FHN-PH": "first-horizon", // First Horizon Corporation Depositary Shs Repr 
+  "US:FIBK": "first-interstate-bancsystem", // First Interstate BancSystem, Inc.
   "US:FICO": "fair-isaac", // Fair Isaac Corporation
+  "US:FIG": "figma", // Figma, Inc. Class A
+  "US:FIGR": "figure-technologies", // Figure Technology Solutions, Inc. Class A
   "US:FIGS": "figs", // FIGS, Inc. Class A
-  "US:FINX": "global-x", // Global X FinTech ETF
+  "US:FINGF": "finning", // Finning International Inc.
+  "US:FINMF": "leonardo", // Leonardo SpA
+  "US:FINMY": "leonardo", // Leonardo SpA Unsponsored ADR
+  "US:FINV": "finvolution", // FinVolution Group Sponsored ADR Class A
+  "US:FIP": "fortress-transn-and-infras-invs-llc", // FTAI Infrastructure Incorporation
   "US:FIS": "fidelity-information-services", // Fidelity National Information Services, Inc.
+  "US:FISI": "financial-institutions", // Financial Institutions, Inc.
+  "US:FISK": "empire-state-realty-op-lp-series-250-operating-partnership", // Empire State Realty OP LP Series 250
   "US:FISV": "fiserv", // Fiserv, Inc.
   "US:FITB": "fifth-third-bancorp", // Fifth Third Bancorp
+  "US:FITB-PA": "fifth-third-bancorp", // Fifth Third Bancorp Depositary Shs B Ser A Rep
+  "US:FITB-PI": "fifth-third-bancorp", // Fifth Third Bancorp Deposit Shs Repr 1/1000th 
+  "US:FITB-PK": "fifth-third-bancorp", // Fifth Third Bancorp Depositary Shs Repr 1/1000
+  "US:FITB-PM": "fifth-third-bancorp", // Fifth Third Bancorp 6.875% Ffth NCP - M Non-Cu
   "US:FIVE": "five-below", // Five Below, Inc.
+  "US:FIVN": "five9", // Five9, Inc.
   "US:FIX": "comfort-systems-usa", // Comfort Systems USA, Inc.
+  "US:FIZZ": "national-beverage", // National Beverage Corp.
+  "US:FJIKY": "fujikura", // Fujikura Ltd Unsponsored ADR
+  "US:FJTSY": "fujitsu", // Fujitsu Limited Unsponsored ADR
+  "US:FKURF": "fujikura", // Fujikura Ltd
   "US:FLEX": "flex", // Flex Ltd
+  "US:FLG": "new-york-community", // Flagstar Bank, National Association
+  "US:FLG-PA": "new-york-community", // Flagstar Bank, National Association Depositary
   "US:FLGT": "fulgent-genetics", // Fulgent Genetics, Inc.
-  "US:FLIN": "franklin-templeton", // Franklin FTSE India ETF
+  "US:FLNC": "fluence-energy", // Fluence Energy, Inc. Class A
+  "US:FLNG": "flex-lng", // FLEX LNG Ltd
   "US:FLO": "flowers-foods", // Flowers Foods, Inc.
-  "US:FLRN": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Investment Grade F
+  "US:FLOC": "flowco", // Flowco Holdings Inc Class A
+  "US:FLR": "fluor", // Fluor Corporation
   "US:FLS": "flowserve", // Flowserve Corporation
+  "US:FLTCF": "filtronic-plc-ord-gbp0001", // Filtronic plc
   "US:FLUT": "flutter-entertainment", // Flutter Entertainment Plc
+  "US:FLY": "firefly-aerospace", // Firefly Aerospace, Inc.
+  "US:FLYW": "flywire", // Flywire Corp.
+  "US:FMAO": "farmers-and-merchants-bancorp", // Farmers & Merchants Bancorp, Inc.
+  "US:FMBH": "first-mid-bancshares", // First Mid Bancshares, Inc.
   "US:FMC": "fmc", // FMC Corporation
+  "US:FMCB": "farmers-and-merchants-bancorp", // Farmers & Merchants Bancorp
+  "US:FMCC": "freddie-mac", // Freddie Mac
+  "US:FMCKJ": "freddie-mac", // Freddie Mac 8.375 % Non-Cum Perp Fixed Floatin
+  "US:FMCKL": "freddie-mac", // Freddie Mac 6.02 % Non-Cum Perp Pfd
+  "US:FMCKM": "freddie-mac", // Freddie Mac 5.57 % Non-Cum Perp Pfd
+  "US:FMNB": "farmers-national-banc", // Farmers National Banc Corp.
   "US:FMS": "fresenius-medical-care", // Fresenius Medical Care AG Sponsored ADR
   "US:FMX": "femsa", // Fomento Economico Mexicano SAB de CV Sponsored
   "US:FN": "fabrinet", // Fabrinet
-  "US:FNDA": "schwab", // Schwab Fundamental U.S. Small Company ETF
-  "US:FNDB": "schwab", // Schwab Fundamental U.S. Broad Market ETF
-  "US:FNDC": "schwab", // Schwab Fundamental International Small Equity 
-  "US:FNDE": "schwab", // Schwab Fundamental Emerging Markets Equity ETF
-  "US:FNDF": "schwab", // Schwab Fundamental International Equity ETF
-  "US:FNDX": "schwab", // Schwab Fundamental U.S. Large Company ETF
+  "US:FNB": "fnb-pa", // F.N.B. Corporation
+  "US:FNBKY": "finecobank", // FinecoBank SpA Unsponsored ADR
+  "US:FNCTF": "orange", // Orange SA
+  "US:FND": "floor-and-decor", // Floor & Decor Holdings, Inc. Class A
   "US:FNF": "fidelity", // Fidelity National Financial, Inc. - FNF Group
+  "US:FNKO": "funko", // Funko, Inc. Class A
+  "US:FNLC": "first-bancorp-me", // First Bancorp, Inc.
+  "US:FNLPF": "fresnillo", // Fresnillo PLC
+  "US:FNMA": "fannie-mae", // Federal National Mortgage Association
+  "US:FNMAJ": "fannie-mae", // Federal National Mortgage Association 7.625 % 
+  "US:FNMAO": "fannie-mae", // Federal National Mortgage Association Var.Rate
+  "US:FNMAP": "fannie-mae", // Federal National Mortgage Association Var.Rate
+  "US:FNMAS": "fannie-mae", // Federal National Mortgage Association Fixed/Fl
+  "US:FNMAT": "fannie-mae", // Federal National Mortgage Association 8.25 % N
+  "US:FNMFN": "fannie-mae", // Federal National Mortgage Association Var Rate
+  "US:FNMFO": "fannie-mae", // Federal National Mortgage Association 5.375 % 
   "US:FNV": "franco-nevada", // Franco-Nevada Corporation
+  "US:FOJCY": "fortum", // Fortum Oyj Unsponsored ADR
+  "US:FOR": "forestar", // Forestar Group Inc.
   "US:FORM": "formfactor", // FormFactor, Inc.
+  "US:FORTY": "formula", // Formula Systems (1985) Ltd. Sponsored ADR
+  "US:FOSL": "fossil-group", // Fossil Group, Inc.
+  "US:FOUR": "shift4-payments", // Shift4 Payments, Inc. Class A
+  "US:FOUR-PA": "shift4-payments", // Shift4 Payments, Inc. % Conv Cum Pfd Registere
   "US:FOX": "fox-corporation", // Fox Corporation Class B
   "US:FOXA": "fox-corporation", // Fox Corporation Class A
+  "US:FOXF": "fox-factory-holding", // Fox Factory Holding Corp.
+  "US:FPH": "five-point-llc", // Five Point Holdings LLC Class A
+  "US:FPI": "farmland-partners", // Farmland Partners Inc
+  "US:FPLSF": "5n-plus", // 5N Plus Inc.
+  "US:FPS": "forgent-power-solutions", // Forgent Power Solutions, Inc. Class A
+  "US:FQVLF": "first-quantum-minerals", // First Quantum Minerals Ltd.
   "US:FR": "first-industrial-realty-trust", // First Industrial Realty Trust, Inc.
+  "US:FRBA": "first-bank", // First Bank
+  "US:FRCOY": "retailing", // FAST RETAILING CO., LTD. Unsponsored ADR
+  "US:FRD": "friedman-industries", // Friedman Industries, Incorporated
+  "US:FRFHF": "fairfax-financial", // Fairfax Financial Holdings Limited
   "US:FRHC": "freedom-holding", // Freedom Holding Corp.
+  "US:FRHLF": "freehold-royalties", // Freehold Royalties Ltd.
+  "US:FRME": "first-merchants", // First Merchants Corporation
+  "US:FRMEP": "first-merchants", // First Merchants Corp Depositary Shs Repr 1/100
+  "US:FRMI": "fermi", // Fermi Inc.
+  "US:FRNM": "perceptive-capital-solutions", // Freenome, Inc.
+  "US:FRO": "frontline", // Frontline Plc
   "US:FROG": "jfrog", // JFrog Ltd.
+  "US:FRPH": "frp", // FRP Holdings Inc
   "US:FRPT": "freshpet", // Freshpet Inc
   "US:FRSH": "freshworks", // Freshworks, Inc. Class A
+  "US:FRST": "primis-financial", // Primis Financial Corp.
   "US:FRT": "federal-realty-investment-trust", // Federal Realty Investment Trust
+  "US:FRT-PC": "federal-realty-investment-trust", // Federal Realty Investment Trust Depositary Shs
+  "US:FRVO": "fervo-energy", // Fervo Energy Company Class A
+  "US:FSBC": "five-star", // Five Star Bancorp
+  "US:FSK": "fs-kkr-capital", // FS KKR Capital Corp.
   "US:FSLR": "first-solar", // First Solar, Inc.
+  "US:FSLY": "fastly-inc", // Fastly, Inc. Class A
+  "US:FSM": "fortuna-silver-mines", // Fortuna Mining Corp.
+  "US:FSNUF": "fresenius-medical-care", // Fresenius SE & Co. KGaA
+  "US:FSNUY": "fresenius-medical-care", // Fresenius SE & Co. KGaA Sponsored ADR
+  "US:FSS": "federal-signal", // Federal Signal Corporation
+  "US:FSTR": "lb-foster", // L. B. Foster Company
+  "US:FSUGY": "fortescue-metals-group", // Fortescue Metals Group Ltd Sponsored ADR
+  "US:FSUMF": "fortescue-metals-group", // Fortescue Ltd
+  "US:FSUN": "firstsun-capital-bancorp", // FirstSun Capital Bancorp
+  "US:FSV": "firstservice", // FirstService Corp
   "US:FTAI": "fortress-transn-and-infras-invs-llc", // FTAI Aviation Ltd.
-  "US:FTGC": "first-trust", // First Trust Global Tactical Commodity Strategy
+  "US:FTAIM": "fortress-transn-and-infras-invs-llc", // FTAI Aviation Ltd. Cum Pfd Registered Shs Seri
+  "US:FTDR": "frontdoor", // Frontdoor, Inc.
+  "US:FTFT": "future-fintech", // Future FinTech Group Inc.
+  "US:FTH": "sensei-biotherapeutics", // Faeth Therapeutics, Inc.
   "US:FTI": "technipfmc", // TechnipFMC plc
+  "US:FTK": "flotek", // Flotek Industries, Inc.
   "US:FTNT": "fortinet", // Fortinet, Inc.
+  "US:FTRE": "fortrea", // Fortrea Holdings Inc.
   "US:FTS": "fortis", // Fortis Inc.
   "US:FTV": "fortive", // Fortive Corp.
+  "US:FTW": "presidio-production-company-class-a", // Presidio Production Company Class A
   "US:FUBO": "fubotv-class-a", // FuboTV Inc. Class A
+  "US:FUJHY": "subaru", // Subaru Corporation Unsponsored ADR
+  "US:FUJIY": "fujifilm", // FUJIFILM Holdings Corp Unsponsored ADR
   "US:FUL": "fuller-h-b", // H.B. Fuller Company
+  "US:FULT": "fulton-financial-corp", // Fulton Financial Corporation
+  "US:FULTP": "fulton-financial-corp", // Fulton Financial Corporation Depositary Shs Re
   "US:FUN": "six-flags-entertainment", // Six Flags Entertainment Corporation
+  "US:FUPBY": "fuchs-petrolub-na-st-o-n", // FUCHS SE Unsponsored American Deposit Receipt 
+  "US:FURY": "fury-gold-mines-limited", // Fury Gold Mines Limited
   "US:FUTU": "futu-holdings", // Futu Holdings Ltd. Sponsored ADR Class A
+  "US:FUWAF": "furukawa-electric-co-ltd", // Furukawa Electric Co., Ltd.
+  "US:FUWAY": "furukawa-electric-co-ltd", // Furukawa Electric Co., Ltd. Unsponsored ADR
+  "US:FVAV": "fortress-value-acquisition-v", // Fortress Value Acquisition Corp. V Class A
+  "US:FVR": "frontview-reit", // FrontView REIT, Inc.
+  "US:FVRR": "fiverr", // Fiverr International Ltd.
+  "US:FWDI": "forward-industries", // Forward Industries Inc.
   "US:FWONA": "liberty-media", // Liberty Media Corporation Series A
   "US:FWONK": "liberty-media", // Liberty Media Corporation Series C
-  "US:FXI": "ishares", // iShares China Large-Cap ETF
-  "US:GBTC": "grayscale", // Grayscale Bitcoin Trust ETF
+  "US:FWRD": "forward-air", // Forward Air Corporation
+  "US:FWRG": "first-watch-restaurant", // First Watch Restaurant Group, Inc.
+  "US:G": "genpact", // Genpact Limited
+  "US:GAB-PG": "gabelli-etfs-trust", // Gabelli Equity Trust Inc Cum Pfd Shs Series G
+  "US:GAB-PH": "gabelli-etfs-trust", // Gabelli Equity Trust Inc Cum Pfd Shs Series H
+  "US:GAB-PK": "gabelli-etfs-trust", // Gabelli Equity Trust Inc 5 % Cum Red Perp Pfd 
+  "US:GABC": "german-american-bancorp", // German American Bancorp, Inc.
+  "US:GAIN": "gladstone-investment-business-development-company", // Gladstone Investment Corporation
+  "US:GAINI": "gladstone-investment-business-development-company", // Gladstone Investment Corporation 7.875 % Notes
+  "US:GALDY": "galderma-ag", // Galderma Group AG Unsponsored ADR
+  "US:GAP": "gap", // Gap, Inc.
+  "US:GASNY": "naturgy", // Naturgy Energy Group, S.A. Unsponsored ADR
+  "US:GATX": "gatx", // GATX Corporation
+  "US:GAU": "galiano-gold", // Galiano Gold, Inc.
+  "US:GBCI": "glacier-bancorp", // Glacier Bancorp, Inc.
+  "US:GBDC": "golub-capital-bdc", // Golub Capital BDC, Inc.
+  "US:GBERY": "geberit-n", // Geberit AG Unsponsored ADR
+  "US:GBNXF": "gibson-energy", // Gibson Energy Inc.
+  "US:GBOOF": "banorte", // Grupo Financiero Banorte SAB de CV Class O
+  "US:GBOOY": "banorte", // Grupo Financiero Banorte SAB de CV Sponsored A
   "US:GBX": "greenbrier-companies", // Greenbrier Companies, Inc.
-  "US:GCC": "wisdomtree", // WisdomTree Enhanced Commodity Strategy Fund
+  "US:GCBC": "greene-county-bancorp", // Greene Bancorp, Inc.
+  "US:GCMG": "gcm-grosvenor", // GCM Grosvenor, Inc. Class A
+  "US:GCO": "genesco", // Genesco Inc.
+  "US:GCT": "gigacloud-technology", // GigaCloud Technology, Inc. Class A
   "US:GD": "general-dynamics", // General Dynamics Corporation
   "US:GDDY": "godaddy", // GoDaddy, Inc. Class A
-  "US:GDX": "vaneck", // VanEck Gold Miners ETF
-  "US:GDXJ": "vaneck", // VanEck Junior Gold Miners ETF
+  "US:GDOT": "green-dot", // Green Dot Corporation Class A
+  "US:GDRX": "goodrx", // GoodRx Holdings, Inc. Class A
+  "US:GDS": "gds-holdings", // GDS Holdings Ltd. Sponsored ADR Class A
+  "US:GDV-PH": "gabelli-etfs-trust", // Gabelli Dividend & Income Trust 5.375 % Cum Re
+  "US:GDV-PK": "gabelli-etfs-trust", // Gabelli Dividend & Income Trust 4.25 % Cum Red
+  "US:GDYN": "grid-dynamics", // Grid Dynamics Holdings, Inc. Class A
   "US:GE": "ge-aerospace", // GE Aerospace
+  "US:GEF": "greif", // Greif Inc Class A
+  "US:GEF-B": "greif", // Greif Inc Class B
   "US:GEHC": "ge-healthcare-technologies", // GE Healthcare Technologies Inc.
+  "US:GEL": "genesis-energy-lp", // Genesis Energy, L.P.
+  "US:GELHY": "geely-auto", // Geely Automobile Holdings Limited Sponsored AD
   "US:GEN": "nortonlifelock", // Gen Digital Inc.
+  "US:GENB": "generate-biomedicines", // Generate Biomedicines, Inc.
+  "US:GENC": "gencor-industries", // Gencor Industries, Inc.
   "US:GENI": "genius-sports", // Genius Sports Limited
+  "US:GEO": "geo-the", // GEO Group Inc
+  "US:GERN": "geron", // Geron Corporation
   "US:GEV": "ge-verona", // GE Vernova Inc.
+  "US:GEVO": "gevo", // Gevo, Inc.
+  "US:GFF": "griffon-corporation", // Griffon Corporation
   "US:GFI": "gold-fields", // Gold Fields Limited Sponsored ADR
   "US:GFL": "gfl-environmental", // GFL Environmental Inc
+  "US:GFR": "greenfire-resources-ltd", // Greenfire Resources Ltd.
   "US:GFS": "globalfoundries", // GlobalFoundries Inc.
+  "US:GFUZ": "spring-valley-acquisition-ii", // General Fusion Group Ltd.
+  "US:GGAL": "gpo-fin-galicia", // Grupo Financiero Galicia SA Sponsored ADR Clas
   "US:GGB": "gerdau", // Gerdau S.A. Pfd Sponsored ADR Repr 1 Pfd Sh
   "US:GGG": "graco", // Graco Inc.
+  "US:GGGSF": "greggs-plc-ord-2p", // Greggs plc
+  "US:GGN-PB": "gabelli-etfs-trust", // GAMCO Global Gold, Natural Resources & Income 
+  "US:GGPSF": "greatland-resources-limited", // Greatland Resources Limited
+  "US:GGT-PE": "gabelli-etfs-trust", // Gabelli Multimedia Trust Inc Cum Perp Red Pfd 
+  "US:GGT-PG": "gabelli-etfs-trust", // Gabelli Multimedia Trust Inc Cum Pfd Registere
   "US:GH": "guardant-health", // Guardant Health, Inc.
+  "US:GHC": "graham-holdings", // Graham Holdings Co. Class B
+  "US:GHM": "graham", // Graham Corporation
+  "US:GHRS": "gh-research-plc", // GH Research Plc
   "US:GIB": "cgi", // CGI Inc. Class A
+  "US:GIBO": "gibo-limited", // GIBO Holdings Limited Class A
+  "US:GIC": "global-industrial-company", // Global Industrial Company
+  "US:GIII": "g-iii-apparel", // G-III Apparel Group, Ltd.
+  "US:GIL": "gildan-activewear", // Gildan Activewear Inc.
   "US:GILD": "gilead", // Gilead Sciences, Inc.
+  "US:GILT": "gilat-satellite-networks", // Gilat Satellite Networks Ltd.
   "US:GIS": "general-mills", // General Mills, Inc.
+  "US:GIW": "gigcapital8-units-cons-of-1-shs-a-1-rt", // GigCapital8 Corp. Class A
+  "US:GIX": "gigcapital9", // GigCapital9 Corp. Class A
+  "US:GJR": "procter-and-gamble", // STRATS Trust for Allstate Corp For Proctr&Gamb
+  "US:GJS": "golden-sachs-etf-trust-goldman", // STRATS(SM) Trust For Goldman Sachs Group Secur
   "US:GKOS": "glaukos-corporation", // Glaukos Corp
   "US:GL": "globe-life", // Globe Life Inc.
+  "US:GLAD": "gladstone-capital-oration", // Gladstone Capital Corporation
+  "US:GLAXF": "glaxosmithkline", // GSK plc
   "US:GLBE": "global-e-online", // Global-e Online Ltd.
-  "US:GLD": "spdr-sandp500-etf-tr", // SPDR Gold Shares
-  "US:GLDM": "spdr-sandp500-etf-tr", // SPDR Gold Minishares Trust of beneficial inter
+  "US:GLCNF": "glencore", // Glencore plc
+  "US:GLDG": "goldmining", // GoldMining Inc.
+  "US:GLIBA": "gci-liberty-series-c-gci", // Liberty Capital Corporation Class A
+  "US:GLIBK": "gci-liberty-series-c-gci", // Liberty Capital Corporation Class C
+  "US:GLNCY": "glencore", // Glencore plc Unsponsored ADR
+  "US:GLNG": "golar-lng-limited", // Golar LNG Limited
   "US:GLOB": "globant", // Globant SA
   "US:GLP": "global-partners-lp-global-partners-lp", // Global Partners LP
+  "US:GLPEY": "galp-energia-nom", // Galp Energia, SGPS S.A. Unsponsored ADR
   "US:GLPI": "gaming-and-leisure-properties", // Gaming and Leisure Properties, Inc.
-  "US:GLTR": "abrdn", // abrdn Physical Precious Metals Basket Shares E
+  "US:GLRE": "greenlight-reinsurance-ltd", // Greenlight Capital Re, Ltd. Class A
+  "US:GLU-PA": "gabelli-etfs-trust", // Gabelli Global Utility & Income Trust Pfd Shs 
+  "US:GLU-PB": "gabelli-etfs-trust", // Gabelli Global Utility & Income Trust 7 % Cum 
+  "US:GLUE": "monte-rosa-therapeutics", // Monte Rosa Therapeutics, Inc.
   "US:GLW": "corning", // Corning Inc
   "US:GLXY": "galaxy-digital", // Galaxy Digital Inc. Class A
   "US:GM": "general-motors", // General Motors Company
   "US:GMAB": "genmab-a-s", // Genmab A/S Sponsored ADR
   "US:GME": "gamestop", // GameStop Corp. Class A
   "US:GMED": "globus-med", // Globus Medical Inc Class A
+  "US:GMGSF": "goodman", // Goodman Group
+  "US:GMINF": "g-mining-ventures", // G Mining Ventures Corp
+  "US:GMM": "global-mofy-ai-limited", // Global Mofy AI Limited Class A
+  "US:GMRS": "gmr-solutions-class-a", // GMR Solutions, Inc. Class A
+  "US:GMTL": "golden-metal-resources-plc", // Guardian Metal Resources PLC Sponsored ADR
+  "US:GMVHF": "entain", // Entain PLC
+  "US:GMVHY": "entain", // Entain PLC Unponsored ADR
+  "US:GNE": "genie-energy-ltd", // Genie Energy Ltd. Class B
+  "US:GNK": "genco-shipping-and-trading", // Genco Shipping & Trading Ltd
+  "US:GNL": "global-net-lease", // Global Net Lease Inc
+  "US:GNL-PA": "global-net-lease", // Global Net Lease Inc Cum Red Preferred Registe
+  "US:GNL-PB": "global-net-lease", // Global Net Lease Inc 6.875 % Cum Conv Red Perp
+  "US:GNL-PD": "global-net-lease", // Global Net Lease Inc 7.50 % Cum Conv Red Perp 
+  "US:GNL-PE": "global-net-lease", // Global Net Lease Inc 7.375 % Cum Conv Perp Red
+  "US:GNLN": "greenlane-class-a", // Greenlane Holdings, Inc. Class A
+  "US:GNMSF": "genmab-a-s", // Genmab A/S
+  "US:GNPX": "genprex", // Genprex Inc
   "US:GNRC": "generac", // Generac Holdings Inc.
+  "US:GNT-PA": "gabelli-etfs-trust", // GAMCO Natural Resources, Gold & Income Trust 5
+  "US:GNTX": "gentex", // Gentex Corporation
+  "US:GNW": "genworth-financial", // Genworth Financial, Inc.
+  "US:GO": "grocery-outlet", // Grocery Outlet Holding Corp.
+  "US:GOFPY": "opap-sa-cr", // Allwyn AG Unsponsored ADR
+  "US:GOGO": "gogo", // Gogo Inc.
   "US:GOLD": "a-mark-precious-metals", // Gold.com, Inc.
   "US:GOLF": "acushnet", // Acushnet Holdings Corp.
+  "US:GOOD": "gladstone-investment-business-development-company", // Gladstone Commercial Corporation
+  "US:GOODN": "gladstone-investment-business-development-company", // Gladstone Commercial Corp 6.625 % Cum Red Pfd 
+  "US:GOODO": "gladstone-investment-business-development-company", // Gladstone Commercial Corporation 6 % Cum Red P
   "US:GOOG": "alphabet", // Alphabet Inc. Class C
   "US:GOOGL": "alphabet", // Alphabet Inc. Class A
+  "US:GOOGM": "alphabet", // Alphabet Inc. Depository Shs Repr 1/20th Conv 
+  "US:GOOGN": "alphabet", // Alphabet Inc. Depository Shs Repr 1/20th Conv 
   "US:GOOS": "canada-goose", // Canada Goose Holdings, Inc.
+  "US:GORO": "goldgroup-mining", // Goldgroup Mining Inc.
+  "US:GOTU": "gsx-techedu", // Gaotu Techedu, Inc. Sponsored ADR Class A
+  "US:GP": "greenpower-motor-company", // GreenPower Motor Company Inc.
   "US:GPC": "gpc", // Genuine Parts Company
+  "US:GPCR": "structure_therapeutics", // Structure Therapeutics, Inc. Sponsored ADR
+  "US:GPDNF": "danone", // Danone SA
+  "US:GPGI": "composecure", // GPGI, Inc. Class A
+  "US:GPI": "group-1-automotive", // Group 1 Automotive, Inc.
+  "US:GPK": "graphic-packaging", // Graphic Packaging Holding Company
   "US:GPN": "global-payments", // Global Payments Inc.
   "US:GPOR": "gulfport-energy", // Gulfport Energy Corp
+  "US:GPRE": "green-plains", // Green Plains Inc.
+  "US:GPRK": "geopark-ltd", // GeoPark Ltd
+  "US:GPRO": "gopro", // GoPro, Inc. Class A
   "US:GRAB": "grab", // Grab Holdings Limited Class A
+  "US:GRAL": "grail", // GRAIL Inc
+  "US:GRBK": "green-brick-partners", // Green Brick Partners, Inc.
+  "US:GRBK-PA": "green-brick-partners", // Green Brick Partners, Inc. 5.75 % Cum Conv Red
+  "US:GRC": "gorman-rupp-company-the", // Gorman-Rupp Company
+  "US:GRDN": "guardian-pharmacy-services", // Guardian Pharmacy Services, Inc. Class A
+  "US:GRFS": "grifols", // Grifols, S.A. Sponsored ADR Class B
+  "US:GRGCF": "georgia-capital-plc", // Georgia Capital Plc
   "US:GRMN": "garmin-ltd", // Garmin Ltd.
+  "US:GRND": "grindr", // Grindr Inc.
+  "US:GRNT": "granite-ridge-resources", // Granite Ridge Resources, Inc.
+  "US:GROW": "u-s-global-investors", // U.S. Global Investors, Inc. Class A
+  "US:GROY": "gold-royalty", // Gold Royalty Corp.
+  "US:GRPN": "groupon", // Groupon, Inc.
+  "US:GRRR": "gorilla-technology-group-inc", // Gorilla Technology Group, Inc.
+  "US:GRVY": "gravity", // Gravity Co., Ltd. Sponsored ADR
   "US:GS": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc.
+  "US:GS-PA": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc. Deposit Repr 1/1000t
+  "US:GS-PC": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc. Depositary Repr 1/10
+  "US:GS-PD": "golden-sachs-etf-trust-goldman", // Goldman Sachs Group, Inc. Depositary Repr 1/10
   "US:GSAT": "globalstar", // Globalstar, Inc.
-  "US:GSG": "ishares", // iShares S&P GSCI Commodity Indexed Trust
+  "US:GSBC": "great-southern-bancorp", // Great Southern Bancorp, Inc.
+  "US:GSBD": "golden-sachs-etf-trust-goldman", // Goldman Sachs BDC, Inc
   "US:GSHD": "goosehead-insurance", // Goosehead Insurance, Inc. Class A
   "US:GSK": "glaxosmithkline", // GSK plc Sponsored ADR
-  "US:GSY": "invesco", // Invesco Ultra Short Duration ETF
+  "US:GSL": "global-ship-lease", // Global Ship Lease, Inc. Class A
+  "US:GSL-PB": "global-ship-lease", // Global Ship Lease, Inc. Deposit Shs Repr 1/100
+  "US:GSM": "ferroglobe", // Ferroglobe PLC
+  "US:GSRF": "gsr-iv-acquisition-units-cons-of-1-sh-a-1-14-rt", // GSR IV Acquisition Corp. Class A
+  "US:GT": "goodyear-tire-and-rubber", // Goodyear Tire & Rubber Company
+  "US:GTBIF": "green-thumb-indust", // Green Thumb Industries Inc.
+  "US:GTE": "gran-tierra-energy", // Gran Tierra Energy Inc.
+  "US:GTEN": "gores-x", // Gores Holdings X, Inc. Class A
+  "US:GTES": "gates-industrial", // Gates Industrial Corporation Ltd.
   "US:GTLB": "gitlab", // Gitlab, Inc. Class A
+  "US:GTM": "zoominfo", // ZoomInfo Technologies Inc
+  "US:GTN": "gray-television", // Gray Media, Inc.
+  "US:GTN-A": "gray-television", // Gray Media, Inc. Class A
+  "US:GTX": "garrett-motion", // Garrett Motion Inc
   "US:GTY": "getty-realty", // Getty Realty Corp.
+  "US:GUT-PC": "gabelli-etfs-trust", // Gabelli Utility Trust Cum Pfd Shs Series C
   "US:GVA": "granite-construction", // Granite Construction Incorporated
+  "US:GVDBF": "givaudan-n", // Givaudan SA
+  "US:GVDNY": "givaudan-n", // Givaudan SA Unsponsored ADR
+  "US:GWLIF": "great-west-lifeco", // Great-West Lifeco Inc.
   "US:GWRE": "guidewire-software", // Guidewire Software, Inc.
   "US:GWW": "grainger", // W.W. Grainger, Inc.
-  "US:GWX": "spdr-sandp500-etf-tr", // State Street SPDR S&P International Small Cap 
+  "US:GXO": "gxo", // GXO Logistics Inc
+  "US:GXYYY": "galaxy-ent", // Galaxy Entertainment Group Limited Unsponsored
+  "US:GYRE": "gyre-therapeutics", // Gyre Therapeutics Inc
+  "US:GZPZY": "gtt-gaztransport", // Gaztransport & Technigaz SA Unsponsored ADR
   "US:H": "hyatt-hotels", // Hyatt Hotels Corporation Class A
-  "US:HACK": "amplify", // Amplify Cybersecurity ETF
+  "US:HACQ": "hcm-iii-acquisition", // HCM IV Acquisition Corp. Class A
+  "US:HAE": "haemonetics", // Haemonetics Corporation
+  "US:HAFC": "hanmi-financial", // Hanmi Financial Corporation
+  "US:HAFN": "hafnia-limited", // Hafnia Limited
+  "US:HAGHY": "hensoldt-ag", // HENSOLDT AG Unsponsored ADR
   "US:HAIN": "hain-celestial", // Hain Celestial Group, Inc.
   "US:HAL": "halliburton", // Halliburton Company
+  "US:HALMY": "halma", // Halma plc Unsponsored ADR
   "US:HALO": "halozyme-therapeutics", // Halozyme Therapeutics, Inc.
+  "US:HAPN": "lending-club", // Happen, Inc.
   "US:HAS": "hasbro", // Hasbro, Inc.
   "US:HASI": "hannon-armstrong-sustainable-infl", // HA Sustainable Infrastructure Capital, Inc.
+  "US:HAWK": "hawkeye-360", // HawkEye 360, Inc.
+  "US:HAYW": "hayward-holdings", // Hayward Holdings, Inc.
   "US:HBAN": "huntington-bancshares", // Huntington Bancshares Incorporated
+  "US:HBANL": "huntington-bancshares", // Huntington Bancshares Incorporated Depository 
+  "US:HBANM": "huntington-bancshares", // Huntington Bancshares Incorporated Depositary 
+  "US:HBANP": "huntington-bancshares", // Huntington Bancshares Incorporated Depositary 
+  "US:HBANZ": "huntington-bancshares", // Huntington Bancshares Incorporated Depositary 
+  "US:HBB": "hamilton-beach-brands-company", // Hamilton Beach Brands Holding Co. Class A
+  "US:HBCP": "home-bancorp", // Home Bancorp, Inc.
+  "US:HBCYF": "hsbc", // HSBC Holdings Plc
+  "US:HBM": "hudbay-minerals", // Hudbay Minerals Inc
+  "US:HBNB": "hotel101-global", // Hotel101 Global Holdings Corp. Class A
+  "US:HBNC": "horizon-bancorp", // Horizon Bancorp, Inc.
+  "US:HBRIY": "harbour-energy", // Harbour Energy Plc Sponsored ADR
+  "US:HBT": "hbt-financial", // HBT Financial, Inc.
   "US:HCA": "hca-healthcare", // HCA Healthcare Inc
   "US:HCC": "warrior-met-coal", // Warrior Met Coal, Inc.
+  "US:HCHDF": "hochschild-mining-plc", // Hochschild Mining plc
+  "US:HCI": "hci-group", // HCI Group, Inc.
+  "US:HCIC": "hennessy-capital", // Hennessy Capital Investment Corp. VIII Class A
+  "US:HCKT": "the-hackett", // Hackett Group, Inc.
+  "US:HCM": "hutchison-china-meditech", // HUTCHMED (China) Limited Sponsored ADR
+  "US:HCMA": "hcm-iii-acquisition", // HCM III Acquisition Corp. Class A
+  "US:HCMLF": "holcim-n", // Holcim Ltd
+  "US:HCMLY": "holcim-n", // Holcim Ltd Unsponsored ADR
+  "US:HCSG": "healthcare-services-group", // Healthcare Services Group, Inc.
   "US:HD": "home-depot", // Home Depot, Inc.
   "US:HDB": "hdfc-bank", // HDFC Bank Limited Sponsored ADR
-  "US:HEDJ": "wisdomtree", // WisdomTree Europe Hedged Equity Fund
+  "US:HDL": "haidilao", // SUPER HI INTERNATIONAL HOLDING LTD. Sponsored 
+  "US:HDLMY": "heidelbergcement-i", // Heidelberg Materials AG Sponsored ADR
+  "US:HE": "hawaiian-electric-industries", // Hawaiian Electric Industries, Inc.
   "US:HEI": "heico", // HEICO Corporation
   "US:HEI-A": "heico", // HEICO Corporation Class A
+  "US:HEINY": "heineken", // Heineken NV Sponsored ADR
+  "US:HELE": "helen-of-troy", // Helen of Troy Limited
+  "US:HELP": "cybin", // Helus Pharma Inc.
+  "US:HENKY": "henkel", // Henkel AG & Co. KGaA Sponsored ADR
+  "US:HENOY": "henkel", // Henkel AG & Co. KGaA Sponsored ADR Pfd
+  "US:HEPS": "d-market-electronic", // D-MARKET Elektronik Hizmetler ve Ticaret AS Sp
+  "US:HESAF": "hermes", // Hermes International SCA
+  "US:HESAY": "hermes", // Hermes International Societe en commandite par
   "US:HESM": "hess-midstream", // Hess Midstream LP Class A
+  "US:HFWA": "heritage-financial", // Heritage Financial Corporation
+  "US:HG": "hamilton-insurance-ltd", // Hamilton Insurance Group, Ltd. Class B
+  "US:HGRAF": "hydrograph-clean-pwr", // Hydrograph Clean Power Inc
+  "US:HGTY": "hagerty", // Hagerty Inc Class A
+  "US:HGV": "hilton-grand-vacations", // Hilton Grand Vacations, Inc.
+  "US:HHH": "howard-hughes", // Howard Hughes Holdings Inc.
+  "US:HIFS": "hingham-institution", // Hingham Institution for Savings
   "US:HIG": "hartford-financial-services-grp", // Hartford Insurance Group, Inc.
+  "US:HIG-PG": "hartford-financial-services-grp", // Hartford Insurance Group, Inc. Depositary Shs 
   "US:HII": "huntington-ingalls-industries", // Huntington Ingalls Industries, Inc.
   "US:HIMS": "hims-and-hers-health", // Hims & Hers Health, Inc. Class A
+  "US:HIMX": "himax-technologies", // Himax Technologies, Inc. Sponsored ADR
+  "US:HINKF": "heineken", // Heineken NV
+  "US:HIPO": "hippo", // Hippo Holdings Inc
+  "US:HIVE": "hive-blockchain-technologies", // HIVE Digital Technologies Ltd
   "US:HIW": "highwoods-properties", // Highwoods Properties, Inc.
+  "US:HKHHF": "heineken", // Heineken Holding N.V.
+  "US:HKHHY": "heineken", // Heineken Holding N.V. Sponsored ADR
+  "US:HKXCF": "hkex", // Hong Kong Exchanges & Clearing Ltd.
+  "US:HKXCY": "hkex", // Hong Kong Exchanges & Clearing Ltd. Unsponsore
   "US:HL": "hecla-mining", // Hecla Mining Company
+  "US:HLBZF": "heidelbergcement-i", // Heidelberg Materials AG
+  "US:HLF": "herbalife-nutrition", // Herbalife Ltd.
   "US:HLI": "houlihan-lokey", // Houlihan Lokey, Inc. Class A
+  "US:HLIO": "helios-technologies", // Helios Technologies, Inc.
+  "US:HLIT": "harmonic", // Harmonic Inc.
+  "US:HLMAF": "halma", // Halma plc
+  "US:HLMN": "hillman-solutions", // Hillman Solutions Corp.
   "US:HLN": "haleon-plc", // Haleon PLC Sponsored ADR
+  "US:HLNCF": "haleon-plc", // Haleon PLC
+  "US:HLNE": "hamilton-lane", // Hamilton Lane Incorporated Class A
   "US:HLT": "hilton-worldwide", // Hilton Worldwide Holdings Inc.
+  "US:HLTOY": "hellenic-telecom-org-cr", // Hellenic Telecommunications Organization SA Sp
   "US:HMC": "honda", // Honda Motor Co., Ltd. Sponsored ADR
+  "US:HMH": "hmh-class-a", // HMH Holding, Inc. Class A
+  "US:HMMCF": "cub-energy", // Hemlo Mining Corp
+  "US:HMN": "horace-mann-educators", // Horace Mann Educators Corporation
   "US:HMY": "harmony-gold", // Harmony Gold Mining Co. Ltd. Sponsored ADR
+  "US:HNDAF": "honda", // Honda Motor Co., Ltd.
+  "US:HNGE": "hinge-health", // Hinge Health, Inc. Class A
+  "US:HNGKY": "hongkongland", // Hongkong Land Holdings Limited Unsponsored ADR
+  "US:HNI": "hni", // HNI Corporation
+  "US:HNNMY": "h-and-m", // H&M Hennes & Mauritz AB Unsponsored ADR
+  "US:HNRG": "hallador-energy", // Hallador Energy Co
+  "US:HNST": "the-honest-company", // Honest Company, Inc.
+  "US:HOCFF": "hochtief", // HOCHTIEF Aktiengesellschaft
+  "US:HOCPF": "hoya", // HOYA CORPORATION
+  "US:HOCPY": "hoya", // HOYA CORPORATION Sponsored ADR
+  "US:HOG": "harley-davidson", // Harley-Davidson, Inc.
+  "US:HOMB": "home-bancshares", // Home BancShares, Inc.
   "US:HON": "honeywell", // Honeywell International Inc.
   "US:HOOD": "robinhood", // Robinhood Markets, Inc. Class A
+  "US:HOPE": "hope-bancorp", // Hope Bancorp, Inc.
+  "US:HOS": "hornbeck-offshore-services", // Hornbeck Offshore Services, Inc.
+  "US:HOV": "hovnanian-enterprises", // Hovnanian Enterprises, Inc. Class A
+  "US:HOVNP": "hovnanian-enterprises", // Hovnanian Enterprises, Inc. Pfd Shs Series A
   "US:HP": "helmerich-payne", // Helmerich & Payne, Inc.
   "US:HPE": "hewlett-packard-enterprise", // Hewlett Packard Enterprise Co.
+  "US:HPE-PC": "hewlett-packard-enterprise", // Hewlett Packard Enterprise Co. 7.625 % Conv Pf
+  "US:HPK": "highpeak-energy", // HighPeak Energy Inc
   "US:HPP": "hudson-pacific-properties", // Hudson Pacific Properties, Inc.
+  "US:HPP-PC": "hudson-pacific-properties", // Hudson Pacific Properties, Inc. Cum Conv Red P
   "US:HPQ": "hp", // HP Inc.
+  "US:HQ": "horizon-quantum-ltd-class-a", // Horizon Quantum Holdings Ltd. Class A
+  "US:HQY": "healthequity", // HealthEquity Inc
+  "US:HR": "healthcare-realty-trust-incorporated", // Healthcare Realty Trust Incorporated Class A
+  "US:HRB": "block-h-and-r", // H&R Block, Inc.
+  "US:HRI": "herc-rentals", // Herc Holdings, Inc.
   "US:HRL": "hormel-foods", // Hormel Foods Corporation
+  "US:HRMY": "harmony-biosciences", // Harmony Biosciences Holdings, Inc.
+  "US:HRNNF": "hydro-one", // Hydro One Limited
+  "US:HROW": "harrow-health-11875-senior-notes-due-2027", // Harrow, Inc.
+  "US:HRTG": "heritage-insurance", // Heritage Insurance Holdings, Inc.
+  "US:HRTX": "heron-therapeutics", // Heron Therapeutics Inc
+  "US:HSAI": "hesai_group", // Hesai Group Sponsored ADR
   "US:HSBC": "hsbc", // HSBC Holdings PLC Sponsored ADR
+  "US:HSHCY": "haier-smart-home", // Haier Smart Home Co., Ltd. Unsponsored ADR
+  "US:HSHP": "himalaya-shipping-ltd", // Himalaya Shipping Ltd.
+  "US:HSIC": "henry-schein", // Henry Schein, Inc.
+  "US:HSLV": "highlander-silver", // Highlander Silver Corp
+  "US:HSQVY": "husqvarna-ab-ser-b", // Husqvarna AB Sponsored ADR Class B
   "US:HST": "host-hotels", // Host Hotels & Resorts, Inc.
+  "US:HSTM": "healthstream", // HealthStream, Inc.
   "US:HSY": "hershey", // Hershey Company
+  "US:HTB": "hometrust-bancshares", // HomeTrust Bancshares, Inc.
+  "US:HTFL": "heartflow", // HeartFlow, Inc.
+  "US:HTGC": "hercules-capital", // Hercules Capital, Inc.
+  "US:HTH": "hilltop", // Hilltop Holdings Inc.
+  "US:HTHIF": "hitachi", // Hitachi, Ltd.
+  "US:HTHIY": "hitachi", // Hitachi, Ltd. Sponsored ADR
   "US:HTHT": "huazhu", // H World Group Limited Sponsored ADR
+  "US:HTLD": "heartland-express", // Heartland Express, Inc.
+  "US:HTO": "sjw", // H2O America
+  "US:HTT": "qudian", // High Templar Tech Limited Sponsored ADR Class 
+  "US:HTZ": "hertz", // Hertz Global Holdings Inc
   "US:HUBB": "hubbell", // Hubbell Incorporated
+  "US:HUBG": "hub-group", // Hub Group, Inc. Class A
   "US:HUBS": "hubspot", // HubSpot, Inc.
   "US:HUM": "humana", // Humana Inc.
   "US:HUN": "huntsman", // Huntsman Corporation
+  "US:HURN": "huron-consulting", // Huron Consulting Group Inc.
   "US:HUT": "hut-8-mining", // Hut 8 Corp.
+  "US:HUYA": "huya", // HUYA, Inc. Sponsored ADR Class A
+  "US:HVMC": "highview-merger-units-cons-of-1-sh-a-1-2-red-wt", // Highview Merger Corp. Class A
+  "US:HVRRY": "hannover-rueck", // Hannover Rueck SE Sponsored ADR
+  "US:HVT": "haverty-furniture-companies", // Haverty Furniture Companies, Inc.
+  "US:HVT-A": "haverty-furniture-companies", // Haverty Furniture Companies, Inc. Class A
+  "US:HWC": "hancock-whitney", // Hancock Whitney Corporation
+  "US:HWKN": "hawkins", // Hawkins, Inc.
   "US:HWM": "howmet-aerospace", // Howmet Aerospace Inc.
+  "US:HXGBY": "hexagon-ab", // Hexagon AB Unsponsored ADR Class B
   "US:HXL": "hexcel", // Hexcel Corporation
-  "US:HYG": "ishares", // iShares iBoxx $ High Yield Corporate Bond ETF
-  "US:HYLB": "dws", // Xtrackers USD High Yield Corporate Bond ETF
+  "US:HY": "hyster-yale-materials-handling", // Hyster-Yale, Inc. Class A
+  "US:HYLN": "hyliion", // Hyliion Holdings Corp. Class A
+  "US:HYMC": "hycroft-mining", // Hycroft Mining Holding Corporation Class A
   "US:HZN": "black-hills", // Bright Horizon Energy Corporation
+  "US:IA": "innovative-solutions-and-support", // Innovative Solutions and Support, Inc.
+  "US:IACO": "idea-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Idea Acquisition Corp. Class A
+  "US:IAFNF": "ia-financial", // iA Financial Corporation Inc.
   "US:IAG": "iamgold", // IAMGOLD Corporation
-  "US:IAI": "ishares", // iShares U.S. Broker-Dealers & Securities Excha
-  "US:IAU": "ishares", // iShares Gold Trust
-  "US:IAUM": "ishares", // iShares Gold Trust Micro ETF of Benef Interest
-  "US:IBB": "ishares", // iShares Biotechnology ETF
-  "US:IBDR": "ishares", // iShares iBonds Dec 2026 Term Corporate ETF
-  "US:IBDS": "ishares", // iShares iBonds Dec 2027 Term Corporate ETF
-  "US:IBDT": "ishares", // iShares iBonds Dec 2028 Term Corporate ETF
-  "US:IBIT": "ishares", // iShares Bitcoin Trust ETF
+  "US:IAM": "iambic-therapeutics", // Iambic Therapeutics, Inc.
+  "US:IART": "integra-lifesciences", // Integra LifeSciences Holdings Corporation
+  "US:IAUX": "ishares", // i-80 Gold Corp
+  "US:IBCP": "independent-bank-mass", // Independent Bank Corporation
+  "US:IBDR": "ishares", // iShares iBonds Dec 2026 Term Corporate ETF [no longer listed]
+  "US:IBDRY": "iberdrola", // Iberdrola SA Sponsored ADR
+  "US:IBDSF": "iberdrola", // Iberdrola SA
+  "US:IBEX": "ibex", // IBEX Ltd
+  "US:IBIDY": "ibiden", // Ibiden Co., Ltd. Unsponsored ADR
   "US:IBKR": "interactive-brokers-group", // Interactive Brokers Group, Inc. Class A
-  "US:IBLC": "ishares", // iShares Blockchain and Tech ETF
   "US:IBM": "international-bus-mach", // International Business Machines Corporation
   "US:IBN": "icici-bank", // ICICI Bank Limited Sponsored ADR
+  "US:IBOC": "international-bancshares-corp", // International Bancshares Corporation
   "US:IBP": "installed-building-products", // Installed Building Products, Inc.
+  "US:IBRX": "immunitybio", // ImmunityBio Inc
+  "US:IBTA": "ibotta", // Ibotta, Inc. Class A
+  "US:ICAGY": "international-consolidated-airlines-group", // International Consolidated Airlines Group SA S
   "US:ICE": "intercontinental-exchange", // Intercontinental Exchange, Inc.
+  "US:ICFI": "icf-international", // ICF International, Inc.
+  "US:ICHGF": "intercontinental-hotels", // InterContinental Hotels Group PLC
+  "US:ICHR": "ichor", // Ichor Holdings, Ltd.
   "US:ICL": "icl", // ICL Group Ltd.
   "US:ICLR": "icon", // ICON Plc
+  "US:ICUI": "icu-medical", // ICU Medical, Inc.
   "US:IDA": "idacorp", // IDACORP, Inc.
+  "US:IDCBY": "industrial-and-commercial-bank-of-china", // Industrial and Commercial Bank of China Limite
+  "US:IDCC": "interdigital", // InterDigital, Inc.
+  "US:IDEXF": "inditex", // Industria de Diseno Textil, S.A.
+  "US:IDEXY": "inditex", // Industria de Diseno Textil, S.A. Unsponsored A
+  "US:IDT": "idt-corporation", // IDT Corporation Class B
   "US:IDXX": "idexx-laboratories", // IDEXX Laboratories, Inc.
-  "US:IEF": "ishares", // iShares 7-10 Year Treasury Bond ETF
-  "US:IEI": "ishares", // iShares 3-7 Year Treasury Bond ETF
-  "US:IEMG": "ishares", // iShares Core MSCI Emerging Markets ETF
-  "US:IEUR": "ishares", // iShares Core MSCI Europe ETF
+  "US:IDYA": "ideaya-biosciences", // IDEAYA Biosciences, Inc.
+  "US:IE": "ivanhoe-electric", // Ivanhoe Electric Inc.
+  "US:IEAG": "infinite-eagle-acquisition-units-cons-of-1-sh-a-1-rt", // Infinite Eagle Acquisition Corp. Class A
+  "US:IEP": "icahn-enterprises", // Icahn Enterprises L.P.
+  "US:IESC": "ies", // IES Holdings, Inc.
   "US:IEX": "idex", // IDEX Corporation
+  "US:IFCZF": "intact-financial-corporation", // Intact Financial Corporation
   "US:IFF": "international-flavors-and-fragrances", // International Flavors & Fragrances Inc.
-  "US:IGIB": "ishares", // iShares 5-10 Year Investment Grade Corporate B
-  "US:IGLB": "ishares", // iShares 10+ Year Investment Grade Corporate Bo
-  "US:IGOV": "ishares", // iShares International Treasury Bond ETF
-  "US:IGSB": "ishares", // iShares 1-5 Year Investment Grade Corporate Bo
+  "US:IFJPY": "informa", // Informa Plc Sponsored ADR
+  "US:IFNNF": "infineon-technologies", // Infineon Technologies AG
+  "US:IFNNY": "infineon-technologies", // Infineon Technologies AG Sponsored ADR
+  "US:IFS": "intercorp-financial-services", // Intercorp Financial Services Inc.
+  "US:IGIC": "international-general-insurance", // International General Insurance Holdings Ltd.
+  "US:IGIFF": "igm-financial", // IGM Financial Inc.
   "US:IHG": "intercontinental-hotels", // InterContinental Hotels Group PLC Sponsored AD
-  "US:IHI": "ishares", // iShares U.S. Medical Devices ETF
-  "US:IJH": "ishares", // iShares Core S&P Mid-Cap ETF
-  "US:IJJ": "ishares", // iShares S&P Mid-Cap 400 Value ETF
-  "US:IJK": "ishares", // iShares S&P Mid-Cap 400 Growth ETF
-  "US:IJR": "ishares", // iShares Core S&P Small Cap ETF
-  "US:IJS": "ishares", // iShares S&P Small-Cap 600 Value ETF
-  "US:IJT": "ishares", // iShares S&P Small-Cap 600 Growth ETF
+  "US:IHICY": "ihi-oration", // IHI Corporation Unsponsored ADR
+  "US:IHS": "ihs-holding", // IHS Holding Ltd.
+  "US:III": "isg", // Information Services Group, Inc.
+  "US:IIIN": "insteel-industries-inc", // Insteel Industries, Inc.
+  "US:IIIV": "i3-verticals", // i3 Verticals, Inc. Class A
+  "US:IIPR": "innovative-industrial-properties", // Innovative Industrial Properties Inc
+  "US:IIPR-PA": "innovative-industrial-properties", // Innovative Industrial Properties Inc 9 % Cum C
+  "US:IITSF": "intesa", // Intesa Sanpaolo S.p.A.
+  "US:IKTSF": "intertek", // Intertek Group plc
+  "US:IKTSY": "intertek", // Intertek Group plc Unsponsored ADR
+  "US:ILLU": "illumination-acquisition-i-units-cons-of-1-shs-a-1-3-red-wt", // Illumination Acquisition Corp. I Class A
   "US:ILMN": "illumina", // Illumina, Inc.
-  "US:ILTB": "ishares", // iShares Core 10+ Year USD Bond ETF
+  "US:ILPT": "industrial-logistics-properties-trust", // Industrial Logistics Properties Trust
+  "US:IMAX": "imax", // IMAX Corporation
+  "US:IMBBF": "imperial-brands", // Imperial Brands PLC
+  "US:IMBBY": "imperial-brands", // Imperial Brands PLC Sponsored ADR
+  "US:IMCDY": "imcd", // IMCD N.V. Unsponsored ADR
+  "US:IMCR": "immunocore-plc", // Immunocore Holdings Plc Shs Sponsored American
+  "US:IMDX": "oncocyte-oration", // Insight Molecular Diagnostics Inc.
+  "US:IMIUY": "imi-plc", // IMI PLC Unsponsored ADR
+  "US:IMKTA": "ingles", // Ingles Markets, Incorporated Class A
+  "US:IMMR": "immersion", // Immersion Corporation
+  "US:IMMX": "immix-biopharma", // Immix Biopharma, Inc.
+  "US:IMNM": "immunome", // Immunome, Inc.
   "US:IMO": "imperial-oil", // Imperial Oil Limited
-  "US:IMTB": "ishares", // ishares Core 5-10 Year USD Bond ETF
+  "US:IMOS": "chipmos-technologies", // ChipMOS Technologies, Inc. Sponsored ADR
+  "US:IMPUY": "impala-platinum-hlgs-ltd", // Impala Platinum Holdings Limited Sponsored ADR
+  "US:IMSR": "terrestrial-energy", // Terrestrial Energy Inc.
+  "US:IMTX": "immatics", // Immatics N.V.
+  "US:IMVT": "immunovant", // Immunovant Inc
+  "US:IMXI": "international-money-express", // International Money Express, Inc.
+  "US:INBX": "inhibrx-biosciences", // Inhibrx Biosciences, Inc.
   "US:INCY": "incyte", // Incyte Corporation
+  "US:INDB": "independent-bank-mass", // Independent Bank Corp.
   "US:INDI": "indie-semiconductor", // indie Semiconductor, Inc. Class A
+  "US:INDP": "indaptus-therapeutics", // Indaptus Therapeutics, Inc.
+  "US:INFQ": "infleqtion", // Infleqtion, Inc.
+  "US:INFU": "infusystems", // InfuSystem Holdings, Inc.
   "US:INFY": "infosys", // Infosys Limited Sponsored ADR
   "US:ING": "ing", // ING Groep N.V. Sponsored ADR
+  "US:INGM": "ingram-micro", // Ingram Micro Holding Corporation
+  "US:INGR": "ingredion", // Ingredion Incorporated
+  "US:INGVF": "ing", // ING Groep N.V.
+  "US:INIO": "innio-gmbh", // INNIO N.V.
+  "US:INMD": "inmode", // InMode Ltd.
+  "US:INN": "summit-hotel-properties-6250-series-e-cumulative-redeemable-preferred-stock", // Summit Hotel Properties, Inc.
+  "US:INN-PE": "summit-hotel-properties-6250-series-e-cumulative-redeemable-preferred-stock", // Summit Hotel Properties, Inc. 6.25 % Cum Conv 
+  "US:INN-PF": "summit-hotel-properties-6250-series-e-cumulative-redeemable-preferred-stock", // Summit Hotel Properties, Inc. Cum Conv Red Per
+  "US:INNV": "innovage", // InnovAge Holding Corp.
+  "US:INO": "inovio", // Inovio Pharmaceuticals, Inc.
   "US:INOD": "innodata", // Innodata Inc.
+  "US:INR": "infinity-natural-resources", // Infinity Natural Resources, Inc. Class A
+  "US:INSG": "inseego", // Inseego Corp.
   "US:INSM": "insmed", // Insmed Incorporated
   "US:INSP": "inspire-medical-systems", // Inspire Medical Systems, Inc.
+  "US:INSW": "international-seaways", // International Seaways, Inc.
   "US:INTA": "intapp", // Intapp, Inc.
   "US:INTC": "intel", // Intel Corporation
+  "US:INTR": "inter-and-co", // Inter & Co., Inc. Class A
   "US:INTU": "intuit", // Intuit Inc.
+  "US:INVA": "innoviva", // Innoviva, Inc.
   "US:INVH": "invitation-homes", // Invitation Homes, Inc.
+  "US:INVVQ": "innventure", // Innventure, Inc.
+  "US:INVX": "dril-quip", // Innovex International, Inc.
   "US:IONQ": "ionq", // IonQ, Inc.
+  "US:IONS": "ionis-pharmaceuticals", // Ionis Pharmaceuticals, Inc.
+  "US:IOSP": "innospec", // Innospec Inc.
   "US:IOT": "samsara", // Samsara, Inc. Class A
+  "US:IOVA": "iovance-biotherapeutics", // Iovance Biotherapeutics Inc
   "US:IP": "international-paper", // International Paper Company
-  "US:IPAC": "ishares", // iShares Core MSCI Pacific ETF
-  "US:IPAY": "amplify", // Amplify Digital Payments ETF
+  "US:IPAR": "inter-parfums", // Interparfums, Inc.
+  "US:IPGP": "ipg-photonics", // IPG Photonics Corporation
+  "US:IPI": "intrepid-potash", // Intrepid Potash, Inc.
+  "US:IPSC": "century-therapeutics", // Century Therapeutics, Inc.
+  "US:IPX": "iperionx-limited", // Iperionx Ltd. Sponsored ADR
+  "US:IPXHY": "inpex", // INPEX CORPORATION Unsponsored ADR
   "US:IQ": "iqiyi", // iQIYI, Inc. Sponsored ADR Class A
+  "US:IQMX": "real-asset-acquisition", // IQM Quantum Computers Oyj Sponsored ADR
   "US:IQV": "iqvia", // IQVIA Holdings Inc
   "US:IR": "ingersoll-rand", // Ingersoll Rand Inc.
+  "US:IRD": "ocuphire-pharma", // Opus Genetics, Inc.
   "US:IREN": "iris-energy", // IREN Limited
+  "US:IRLA": "quince-therapeutics", // IRulya Therapeutics Inc.
   "US:IRM": "iron-mountain-incorporated-delaware", // Iron Mountain, Inc.
+  "US:IRMD": "iradimed", // IRadimed Corp.
+  "US:IRON": "disc-medicine", // Disc Medicine, Inc.
+  "US:IRS": "irsa", // IRSA Inversiones y Representaciones SA Sponsor
+  "US:IRT": "independence-realty-trust", // Independence Realty Trust, Inc.
+  "US:IRTC": "irhythm-technologies", // iRhythm Holdings, Inc.
+  "US:IRWD": "ironwood-pharmaceuticals", // Ironwood Pharmaceuticals, Inc. Class A
+  "US:ISLMF": "insilico-medicine-cayman-topco", // InSilico Medicine Cayman TopCo
+  "US:ISMAY": "indra-sistemas", // Indra Sistemas, S.A. Unsponsored ADR
+  "US:ISNPY": "intesa", // Intesa Sanpaolo S.p.A. Sponsored ADR
+  "US:ISOU": "isoenergy", // IsoEnergy Ltd.
   "US:ISRG": "intuitive-surgical", // Intuitive Surgical, Inc.
-  "US:ISTB": "ishares", // iShares Core 1-5 Year USD Bond ETF
+  "US:ISTR": "investar", // Investar Holding Corp
+  "US:ISUZY": "isuzu-motors", // Isuzu Motors Limited Unsponsored ADR
   "US:IT": "gartner", // Gartner, Inc.
-  "US:ITOT": "ishares", // iShares Core S&P Total U.S. Stock Market ETF
+  "US:ITG": "itg-class-a", // ITG Inc. Class A
+  "US:ITHA": "ithax-acquisition-iii", // ITHAX Acquisition Corp. III Class A
+  "US:ITIC": "investors-title-company", // Investors Title Company
+  "US:ITOCF": "itochu", // Itochu Corporation
+  "US:ITOCY": "itochu", // Itochu Corporation Unsponsored ADR
+  "US:ITRG": "integra-resources", // Integra Resources Corp
+  "US:ITRI": "itron", // Itron, Inc.
+  "US:ITRN": "ituran-location-and-control-ltd", // Ituran Location and Control Ltd.
   "US:ITT": "itt", // ITT, Inc.
   "US:ITUB": "itau-unibanco", // Itau Unibanco Holding S.A. Sponsored ADR Pfd
+  "US:ITVPY": "itv", // ITV PLC Unsponsored ADR
   "US:ITW": "illinois-tool-works", // Illinois Tool Works Inc.
-  "US:IVV": "ishares", // iShares Core S&P 500 ETF
+  "US:IVA": "inventiva", // Inventiva SA ADR
+  "US:IVPAF": "ivanhoe-mines", // Ivanhoe Mines Ltd. Class A
+  "US:IVR": "invesco", // Invesco Mortgage Capital Inc.
+  "US:IVR-PC": "invesco", // Invesco Mortgage Capital Inc. Cum Red Pfd Regi
+  "US:IVSBF": "investor-ab", // Investor AB Class B
+  "US:IVT": "inventrust-properties", // InvenTrust Properties Corp
   "US:IVZ": "invesco", // Invesco Ltd.
-  "US:IWB": "ishares", // iShares Russell 1000 ETF
-  "US:IWD": "ishares", // iShares Russell 1000 Value ETF
-  "US:IWF": "ishares", // iShares Russell 1000 Growth ETF
-  "US:IWM": "ishares", // iShares Russell 2000 ETF
-  "US:IWN": "ishares", // iShares Russell 2000 Value ETF
-  "US:IWO": "ishares", // iShares Russell 2000 Growth ETF
-  "US:IWP": "ishares", // iShares Russell Mid-Cap Growth ETF
-  "US:IWS": "ishares", // iShares Russell Mid-Cap Value ETF
-  "US:IWV": "ishares", // iShares Russell 3000 ETF
   "US:IX": "orix", // ORIX Corporation Sponsored ADR
-  "US:IXUS": "ishares", // iShares Core MSCI Total International Stock ET
-  "US:IYR": "ishares", // iShares U.S. Real Estate ETF
   "US:J": "jacobs-engineering", // Jacobs Solutions Inc.
   "US:JACK": "jack-in-the-box", // Jack in the Box Inc.
+  "US:JAGX": "jaguar-health", // Jaguar Health, Inc.
+  "US:JAKK": "jakks-pacific", // JAKKS Pacific, Inc.
   "US:JAN": "janus-living-class-a", // Janus Living, Inc. Class A
+  "US:JANX": "janux-therapeutics", // Janux Therapeutics, Inc.
+  "US:JAPAY": "japan-tobacco", // Japan Tobacco Inc Unsponsored ADR
+  "US:JARLF": "jardine", // Jardine Matheson Holdings Limited
   "US:JAZZ": "jazz-pharmaceuticals", // Jazz Pharmaceuticals Public Limited Company
+  "US:JBARF": "julius-baer-n", // Julius Baer Gruppe AG
+  "US:JBAXY": "julius-baer-n", // Julius Baer Gruppe AG Unsponsored ADR
   "US:JBGS": "jbg-smith-properties", // JBG SMITH Properties
   "US:JBHT": "j-b-hunt", // J.B. Hunt Transport Services, Inc.
+  "US:JBI": "janus-international", // Janus International Group, Inc.
+  "US:JBIO": "jade-biosciences", // Jade Biosciences, Inc.
   "US:JBL": "jabil", // Jabil Inc.
+  "US:JBLU": "jetblue", // JetBlue Airways Corporation
   "US:JBS": "jbs-nv-dr2", // JBS N.V. Class A
+  "US:JBSS": "john-b-sanfilippo-and-son", // John B. Sanfilippo & Son, Inc.
+  "US:JBTM": "john-bean-technologies-corporation", // JBT Marel Corporation
+  "US:JCAP": "jefferson-capital", // Jefferson Capital, Inc.
+  "US:JCDXY": "jc-decaux-sa", // JCDecaux SE Unsponsored ADR
   "US:JCI": "johnson-controls", // Johnson Controls International plc
   "US:JD": "jd-com", // JD.com, Inc. Sponsored ADR Class A
   "US:JEF": "jefferies-financial", // Jefferies Financial Group Inc.
-  "US:JEPI": "jpmorgan", // JPMorgan Equity Premium Income ETF
-  "US:JEPQ": "jpmorgan", // JPMorgan NASDAQ Equity Premium Income ETF
-  "US:JETS": "u-s-global-investors", // U.S. Global Jets ETF
+  "US:JENA": "jena-acquisition-ii", // Jena Acquisition Corporation II Class A
+  "US:JHIUF": "james-hardie", // James Hardie Industries PLC Chess Units of For
   "US:JHX": "james-hardie", // James Hardie Industries PLC
+  "US:JJSF": "j-and-j-snack-foods", // J & J Snack Foods Corp.
   "US:JKHY": "henry-jack-and-associates", // Jack Henry & Associates, Inc.
+  "US:JKS": "jinkosolar", // Jinko Holdings Limited Sponsored ADR
+  "US:JLHL": "julong-limited", // Julong Holding Limited Class A
   "US:JLL": "jones-lang-lasalle", // Jones Lang LaSalle Incorporated
+  "US:JMHLY": "jardine", // Jardine Matheson Holdings Limited Unsponsored 
+  "US:JMIA": "jumia", // Jumia Technologies AG Sponsored ADR
+  "US:JMPLY": "johnson-matthey", // Johnson Matthey Plc Shs Sponsored American Dep
   "US:JNJ": "johnson-and-johnson", // Johnson & Johnson
-  "US:JNK": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg High Yield Bond ET
+  "US:JNPKF": "jenoptik-ag", // Jenoptik AG
   "US:JOBY": "joby-aviation", // Joby Aviation, Inc.
+  "US:JOE": "the-st-joe-company", // St. Joe Company
+  "US:JOYY": "yy-inc", // JOYY, Inc. Sponsored ADR Class A
   "US:JPM": "jpmorgan-chase", // JPMorgan Chase & Co.
-  "US:JPST": "jpmorgan", // JPMorgan Ultra-Short Income ETF
+  "US:JPM-PC": "jpmorgan-chase", // JPMorgan Chase & Co Depositary Shs Repr 1/400t
+  "US:JPM-PD": "jpmorgan-chase", // JPMorgan Chase & Co Depositary Shs Repr 1/400t
+  "US:JPM-PJ": "jpmorgan-chase", // JPMorgan Chase & Co. Depositary Shs Repr 1/400
+  "US:JPM-PK": "jpmorgan-chase", // JPMorgan Chase & Co. Depositary Shs Repr 1/400
+  "US:JPM-PL": "jpmorgan-chase", // JPMorgan Chase & Co. Depositary Shs Repr 1/400
+  "US:JPM-PM": "jpmorgan-chase", // JPMorgan Chase & Co Depositary Shs Repr 1/400t
+  "US:JPPTY": "japan-post-bank", // Japan Post Bank Co., Ltd. Unsponsored ADR
+  "US:JPSTF": "japan-post-bank", // Japan Post Bank Co., Ltd.
+  "US:JPXGY": "japan-exchange-group", // Japan Exchange Group, Inc. Unsponsored ADR
+  "US:JSAIY": "sainsbury-s", // J Sainsbury Plc Sponsored ADR
+  "US:JSCIF": "judges-scientific-ord-gbp005", // Judges Scientific plc
+  "US:JTTT": "jatt-ii-acquisition", // JATT III Acquisition Corp
+  "US:JUNS": "jupiter-neurosciences", // Jupiter Neurosciences, Inc.
+  "US:JXG": "jx-luxventure-limited", // JX Luxventure Group Inc.
+  "US:JXN": "jackson-financial", // Jackson Financial Incorporation Class A
+  "US:JXN-PA": "jackson-financial", // Jackson Financial Incorporation Non Cum Pfd Sh
+  "US:KAI": "kadant", // Kadant Inc.
+  "US:KALA": "kala-bio", // KALA BIO, Inc.
+  "US:KALU": "kaiser-aluminum", // Kaiser Aluminum Corporation
+  "US:KARO": "karooooo-ltd", // Karooooo Ltd.
   "US:KB": "kb-financial", // KB Financial Group Inc. Sponsored ADR
-  "US:KBE": "spdr-sandp500-etf-tr", // State Street SPDR S&P Bank ETF
+  "US:KBCSY": "kbc-groep-nv", // KBC Group N.V. Unsponsored ADR
+  "US:KBDC": "kayne-anderson-bdc", // Kayne Anderson BDC, Inc.
+  "US:KBGGY": "kongsberg-gruppen-asa", // Kongsberg Gruppen ASA Unsponsored ADR
+  "US:KBH": "kb-home", // KB Home
+  "US:KBON": "karbon-capital-partners-units", // Karbon Capital Partners Corp. Class A
+  "US:KBR": "kbr", // KBR, Inc.
+  "US:KC": "kingsoft-cloud", // Kingsoft Cloud Holdings Ltd. Sponsored ADR
+  "US:KCDMY": "kimberly-clark", // Kimberly-Clark de Mexico SAB de CV Sponsored A
+  "US:KD": "kyndryl", // Kyndryl Holdings Incorporation
+  "US:KDDIY": "kddi", // KDDI Corporation Unsponsored ADR
+  "US:KDK": "ares-commercial-real-estate", // Kodiak AI, Inc.
   "US:KDP": "keurig-dr-pepper", // Keurig Dr Pepper Inc.
+  "US:KE": "kimball-electronics", // Kimball Electronics, Inc.
+  "US:KEEL": "keel-infrastructure", // Keel Infrastructure Corp.
+  "US:KELTF": "kelt-exploration-ltd", // Kelt Exploration Ltd.
+  "US:KELYA": "kelly-services", // Kelly Services, Inc. Class A
+  "US:KELYB": "kelly-services", // Kelly Services, Inc. Class B
+  "US:KEN": "kenon-ltd", // Kenon Holdings Ltd.
   "US:KEP": "korea-electric-power", // Korea Electric Power Corporation Sponsored ADR
+  "US:KEX": "kirby", // Kirby Corporation
   "US:KEY": "keycorp", // KeyCorp
+  "US:KEY-PJ": "keycorp", // KeyCorp Depositary Shares Repr 1/40th Non-Cum 
+  "US:KEY-PK": "keycorp", // KeyCorp Depositary Shs Repr 1/40th Non-Cum Per
+  "US:KEY-PL": "keycorp", // KeyCorp Depositary Shs Repr 1/40th Non-Cum Red
   "US:KEYS": "keysight-technologies", // Keysight Technologies Inc
+  "US:KEYUF": "keyera", // Keyera Corp.
+  "US:KFRC": "kforce", // Kforce Inc.
+  "US:KFY": "korn-ferry", // Korn Ferry
   "US:KGC": "kinross-gold", // Kinross Gold Corporation
+  "US:KGFHY": "kingfisher-plc-ord-15-5-7p", // Kingfisher Plc Sponsored ADR
   "US:KGS": "kodiak-gas-services", // Kodiak Gas Services, Inc.
+  "US:KGSPY": "kingspan", // Kingspan Group Plc Unsponsored ADR
   "US:KHC": "kraft-heinz", // Kraft Heinz Company
-  "US:KIE": "spdr-sandp500-etf-tr", // State Street SPDR S&P Insurance ETF
+  "US:KHNGY": "kuehne-nagel", // Kuehne & Nagel International AG Unsponsored AD
+  "US:KIDS": "orthopediatrics", // OrthoPediatrics Corp.
+  "US:KIGRY": "kion-group-ag", // KION GROUP AG Unsponsored ADR
   "US:KIM": "kimco-realty-hc", // Kimco Realty Corporation
+  "US:KIM-PL": "kimco-realty-hc", // Kimco Realty Corporation Depositary Shs Repr 1
+  "US:KIM-PM": "kimco-realty-hc", // Kimco Realty Corporation Depositary Shs Repr 1
+  "US:KIM-PN": "kimco-realty-hc", // Kimco Realty Corporation Depositary Shs Repr 1
+  "US:KIROY": "kumba-iron-ore-ltd", // Kumba Iron Ore Limited Sponsored ADR
+  "US:KKOYY": "kesko-b", // Kesko Oyj Unsponsored ADR Class B
+  "US:KKPNF": "kpn-kon", // Royal KPN NV
+  "US:KKPNY": "kpn-kon", // Royal KPN NV Sponsored ADR
   "US:KKR": "kkr", // KKR & Co Inc
+  "US:KKR-PD": "kkr", // KKR & Co Inc 6.25% Mandatory Conv Pfd Register
   "US:KLAC": "kla-tencor", // KLA Corporation
+  "US:KLAR": "klarna", // Klarna Group Plc
+  "US:KLIC": "kulicke-and-soffa-industries", // Kulicke & Soffa Industries, Inc.
+  "US:KLPPY": "klepierre", // Klepierre SA Unsponsored ADR
+  "US:KLRA": "kailera-therapeutics", // Kailera Therapeutics, Inc.
   "US:KMB": "kimberly-clark", // Kimberly-Clark Corporation
+  "US:KMDA": "kamada", // Kamada Ltd
   "US:KMI": "kinder-morgan", // Kinder Morgan Inc Class P
+  "US:KMPB": "kemper", // Kemper Corp 5.875 % Bonds 2022-15.03.62 Global
   "US:KMPR": "kemper", // Kemper Corp
+  "US:KMT": "kennametal", // Kennametal Inc.
+  "US:KMTS": "kestra-medical-technologies-ltd", // Kestra Medical Technologies Ltd.
+  "US:KMTUF": "komatsu", // Komatsu Ltd.
+  "US:KMTUY": "komatsu", // Komatsu Ltd. Sponsored ADR
+  "US:KMX": "carmax", // CarMax, Inc.
+  "US:KN": "knowles", // Knowles Corp.
+  "US:KNF": "knife-riv-co", // Knife River Corporation
+  "US:KNOP": "knot-offshore-partners", // KNOT Offshore Partners LP
+  "US:KNRRY": "knorr-bremse-ag-inh-o-n", // Knorr-Bremse AG Unsponsored ADR
+  "US:KNSA": "kiniksa-pharmaceuticals-ltd", // Kiniksa Pharmaceuticals International, plc Cla
+  "US:KNSL": "kinsale-capital", // Kinsale Capital Group, Inc.
+  "US:KNTK": "altus-midstream", // Kinetik Holdings Inc. Class A
+  "US:KNTNF": "k92-mining", // K92 Mining, Inc.
   "US:KNX": "knight-swift", // Knight-Swift Transportation Holdings Inc. Clas
+  "US:KNYJF": "kone", // KONE Oyj Class B
+  "US:KNYJY": "kone", // Kone Oyj Unsponsored ADR Class B
   "US:KO": "coca-cola", // Coca-Cola Company
-  "US:KOLD": "proshares", // ProShares UltraShort Bloomberg Natural Gas
+  "US:KOD": "kodiak-sciences", // Kodiak Sciences, Inc.
+  "US:KODK": "eastman-kodak", // Eastman Kodak Company
+  "US:KOF": "coca-cola", // Coca-Cola FEMSA SAB de CV Sponsored ADR Class 
+  "US:KOP": "koppers-koppers", // Koppers Holdings Inc.
   "US:KOPN": "kopin", // Kopin Corporation
+  "US:KOS": "kosmos-energy", // Kosmos Energy Ltd.
+  "US:KPLT": "katapult", // Katapult Holdings, Inc.
   "US:KR": "kroger", // Kroger Co.
   "US:KRC": "kilroy-realty", // Kilroy Realty Corporation
-  "US:KRE": "spdr-sandp500-etf-tr", // State Street SPDR S&P Regional Banking ETF
+  "US:KRG": "kite-realty-trust", // Kite Realty Group Trust
+  "US:KRKNF": "kraken-robotics", // Kraken Robotics Inc
+  "US:KRMN": "karman", // Karman Holdings Inc.
+  "US:KRNT": "kornit-digital", // Kornit Digital Ltd.
+  "US:KRNY": "kearny-financial-md", // Kearny Financial Corp.
   "US:KRO": "kronos-worldwide", // Kronos Worldwide, Inc.
+  "US:KRP": "kimbell-royalty-partners", // Kimbell Royalty Partners LP
+  "US:KRSA": "cyclerion-therapeutics", // Korsana Biosciences, Inc.
+  "US:KRSP": "rice-acquisition-3-units-cons-of-1-shs-a-1-6-red-wt", // Rice Acquisition Corporation 3 Class A
+  "US:KRT": "karat-packaging", // Karat Packaging, Inc.
+  "US:KRUS": "kura-sushi-usa", // Kura Sushi USA, Inc. Class A
+  "US:KRYAY": "kerry-group", // Kerry Group Plc Sponsored ADR
   "US:KRYS": "krystal-biotech", // Krystal Biotech, Inc.
   "US:KSPI": "jsc-kaspikz-gdr-reg-s", // Kaspi.kz Joint Stock Company Sponsored ADR Reg
   "US:KSS": "kohls", // Kohl's Corporation
+  "US:KT": "kt", // KT Corporation Sponsored ADR
+  "US:KTB": "kontoor-brands", // Kontoor Brands, Inc.
   "US:KTOS": "kratos-defense-and-security-solutions", // Kratos Defense & Security Solutions, Inc.
+  "US:KUBTF": "kubota", // Kubota Corporation
+  "US:KUBTY": "kubota", // Kubota Corporation Sponsored ADR
+  "US:KURA": "kura-oncology", // Kura Oncology, Inc.
   "US:KVUE": "kenvue", // Kenvue, Inc. [no longer listed]
   "US:KVYO": "klaviyo", // Klaviyo, Inc. Class A
-  "US:KWEB": "kraneshares", // KraneShares CSI China Internet ETF
+  "US:KWHIY": "kawasaki-heavy-industries", // Kawasaki Heavy Industries Ltd Sponsored ADR
+  "US:KWR": "quaker-chemical-corp", // Quaker Houghton
+  "US:KXHCF": "kioxia", // Kioxia Holdings Corporation
+  "US:KXIAY": "kioxia", // Kioxia Holdings Corporation Unsponsored ADR
+  "US:KXSCF": "kinaxis", // Kinaxis, Inc.
+  "US:KYCCF": "keyence", // Keyence Corporation
+  "US:KYIV": "kyivstar-ltd", // Kyivstar Group Ltd.
   "US:KYMR": "kymera-therapeutics", // Kymera Therapeutics, Inc.
+  "US:KYNB": "fibrogen", // Kyntra Bio, Inc.
+  "US:KYOAY": "kyocera", // Kyocera Corporation Unsponsored ADR
+  "US:KYOCF": "kyocera", // Kyocera Corporation
+  "US:KYTX": "kyverna-therapeutics-inc", // Kyverna Therapeutics, Inc.
   "US:L": "loews", // Loews Corporation
   "US:LAC": "lithium-americas", // Lithium Americas Corp
+  "US:LAD": "lithia-motors-inc", // Lithia Motors, Inc.
+  "US:LADR": "ladder-capital", // Ladder Capital Corp. Class A
+  "US:LAES": "sealsq", // SEALSQ Corp.
   "US:LAMR": "lamar-advertising-company", // Lamar Advertising Company Class A
+  "US:LAND": "gladstone-land", // Gladstone Land Corp.
+  "US:LANDO": "gladstone-land", // Gladstone Land Corp 6 % Cum Red Pfd Registered
+  "US:LANDP": "gladstone-land", // Gladstone Land Corp 6 % Cum Red Pfd Registered
+  "US:LAR": "lithium-americas", // Lithium Argentina AG
   "US:LASR": "nlight", // nLIGHT, Inc.
+  "US:LAUR": "laureate-education", // Laureate Education, Inc.
+  "US:LAW": "cs-disco", // CS Disco, Inc.
   "US:LAZ": "lazard", // Lazard Inc
+  "US:LB": "landbridge-company-llc", // LandBridge Corporation Class A
+  "US:LBLCF": "loblaw-companies", // Loblaw Companies Limited
   "US:LBRT": "liberty-oilfield-services", // Liberty Energy, Inc. Class A
+  "US:LBRX": "lb-pharmaceuticals", // LB Pharmaceuticals, Inc.
+  "US:LBTYA": "liberty-global", // Liberty Global Ltd. Class A
+  "US:LBTYB": "liberty-global", // Liberty Global Ltd. Class B
+  "US:LBTYK": "liberty-global", // Liberty Global Ltd. Class C
   "US:LCID": "lucid-group", // Lucid Group, Inc.
+  "US:LCII": "lci-industries", // LCI Industries
+  "US:LCLN": "lincoln-international", // Lincoln International, Inc. Class A
+  "US:LDNXF": "london-stock-exchange", // London Stock Exchange Group plc
   "US:LDOS": "leidos-holdings", // Leidos Holdings, Inc.
+  "US:LDSCY": "land-securities", // Land Securities Group PLC Unsponsored ADR
+  "US:LEA": "lear", // Lear Corporation
   "US:LECO": "lincoln-electric", // Lincoln Electric Holdings, Inc.
-  "US:LEMB": "ishares", // iShares J.P. Morgan EM Local Currency Bond ETF
+  "US:LEGH": "legacy-housing", // Legacy Housing Corporation
+  "US:LEGN": "legend-biotech", // Legend Biotech Corp. Sponsored ADR
+  "US:LEGO": "legato-merger-iii", // Legato Merger Corp. IV
   "US:LEN": "lennar", // Lennar Corporation Class A
   "US:LEN-B": "lennar", // Lennar Corporation Class B
   "US:LEU": "centrus", // Centrus Energy Corp. Class A
   "US:LEVI": "levi-strauss-and-co", // Levi Strauss & Co. Class A
+  "US:LFST": "lifestance-health-group", // Lifestance Health Group, Inc.
+  "US:LFTO": "liftoff-mobile", // Liftoff Mobile, Inc.
+  "US:LFUS": "littelfuse", // Littelfuse, Inc.
+  "US:LGDTF": "liberty-gold", // Liberty Gold Corp
+  "US:LGGNY": "legal-and-general", // Legal & General Group Plc Sponsored ADR
+  "US:LGIH": "lgi-homes", // LGI Homes, Inc.
+  "US:LGN": "legence", // Legence Corp. Class A
+  "US:LGND": "ligand-pharmaceutical", // Ligand Pharmaceuticals Incorporated
+  "US:LGRDY": "legrand", // Legrand SA Unsponsored ADR
+  "US:LGRVF": "legrand", // Legrand SA
   "US:LH": "laboratory-amer", // Labcorp Holdings Inc.
   "US:LHX": "l3-harris", // L3Harris Technologies Inc
   "US:LI": "li", // Li Auto, Inc. Sponsored ADR Class A
+  "US:LICN": "lichen-international-limited", // Lichen International Limited Class A
+  "US:LIDR": "aeye", // AEye, Inc. Class A
+  "US:LIF": "life360", // Life360, Inc.
+  "US:LIFE": "ethos-technologies", // Ethos Technologies Inc. Class A
   "US:LII": "lennox-international", // Lennox International Inc.
+  "US:LILA": "liberty-latin-america", // Liberty Latin America Ltd. Class A
+  "US:LILAK": "liberty-latin-america", // Liberty Latin America Ltd. Class C
+  "US:LILAP": "liberty-latin-america", // Liberty Latin America Ltd. 9% Cum Perp Red Pfd
+  "US:LIMAF": "linamar", // Linamar Corporation
+  "US:LIME": "neutron", // Neutron Holdings, Inc.
   "US:LIN": "linde", // Linde plc
-  "US:LIT": "global-x", // Global X Lithium & Battery Tech ETF
+  "US:LINC": "lincoln-tech", // Lincoln Educational Services Corporation
+  "US:LIND": "lindblad-expeditions", // Lindblad Expeditions Holdings, Inc.
+  "US:LINE": "lineage", // Lineage, Inc.
+  "US:LION": "lionsgate-studios", // Lionsgate Studios Corp.
   "US:LITE": "lumentum-hldgs", // Lumentum Holdings, Inc.
+  "US:LITS": "mei-pharma", // Lite Strategy Inc
+  "US:LIVN": "livanova", // LivaNova Plc
+  "US:LKFN": "lakeland-financial", // Lakeland Financial Corporation
+  "US:LKFT": "galapagos", // Lakefront Biotherapeutics Sponsored ADR
+  "US:LKNCY": "luckin-coffee-spon-ads-each-rep-8-ord-shs-cl-a", // Luckin Coffee, Inc. Sponsored ADR Class A
   "US:LKQ": "lkq", // LKQ Corporation
   "US:LLY": "eli-lilly", // Eli Lilly and Company
   "US:LLYVA": "liberty-media", // Liberty Live Holdings, Inc. Registered Series 
   "US:LLYVK": "liberty-media", // Liberty Live Holdings, Inc. Series -C-
+  "US:LMAT": "lemaitre-vascular", // LeMaitre Vascular, Inc.
+  "US:LMB": "limbach", // Limbach Holdings, Inc.
   "US:LMND": "lemonade", // Lemonade Inc
+  "US:LMRI": "lumexa-imaging", // Lumexa Imaging Holdings, Inc.
   "US:LMT": "lockheed-martin", // Lockheed Martin Corporation
+  "US:LNC": "lincoln-national", // Lincoln National Corp
+  "US:LNC-PD": "lincoln-national", // Lincoln National Corp Non cum Pfd Shs Deposito
   "US:LNG": "cheniere-energy-partners", // Cheniere Energy, Inc.
+  "US:LNN": "lindsay", // Lindsay Corporation
   "US:LNT": "alliant-energy", // Alliant Energy Corporation
   "US:LNTH": "lantheus", // Lantheus Holdings Inc
+  "US:LNVGF": "lenovo", // Lenovo Group Limited
+  "US:LNVGY": "lenovo", // Lenovo Group Limited Sponsored ADR
+  "US:LNWO": "scientific-games", // Light & Wonder, Inc.
+  "US:LOAR": "loar", // Loar Holdings Inc.
+  "US:LOB": "live-oak-bancshares", // Live Oak Bancshares, Inc.
+  "US:LOB-PA": "live-oak-bancshares", // Live Oak Bancshares, Inc. Depositary Shs Repr 
+  "US:LOCO": "el-pollo-loco", // El Pollo Loco Holdings, Inc.
+  "US:LOGC": "contextlogic", // ContextLogic Holdings Inc.
   "US:LOGI": "logitech-international", // Logitech International S.A.
+  "US:LOMA": "loma-negra-cia-ind-argentina", // Loma Negra Compania Industrial Argentina SA Sp
+  "US:LOPE": "grand-canyon-education", // Grand Canyon Education, Inc.
+  "US:LOTMY": "lottomatica", // Lottomatica Group S.P.A. Unsponsored ADR
   "US:LOW": "lowe-s", // Lowe's Companies, Inc.
+  "US:LPG": "dorian-lpg", // Dorian LPG Ltd.
+  "US:LPL": "lg-display", // LG Display Co., Ltd Sponsored ADR
   "US:LPLA": "lpl-finl", // LPL Financial Holdings Inc.
-  "US:LQD": "ishares", // iShares iBoxx $ Investment Grade Corporate Bon
+  "US:LPTH": "lightpath-technologies", // LightPath Technologies, Inc. Class A
+  "US:LPX": "louisiana-pacific", // Louisiana-Pacific Corporation
+  "US:LQDA": "liquidia", // Liquidia Corporation
+  "US:LQDT": "liquidity-services", // Liquidity Services, Inc.
   "US:LRCX": "lam-research", // Lam Research Corporation
+  "US:LRLCF": "l-oreal", // L'Oreal S.A.
+  "US:LRLCY": "l-oreal", // L'Oreal S.A.Unsponsored ADR
+  "US:LRN": "k12", // Stride, Inc.
+  "US:LSAK": "lesakatech", // Lesaka Technologies, Inc.
   "US:LSCC": "lattice-semiconductor", // Lattice Semiconductor Corporation
+  "US:LSEGY": "london-stock-exchange", // London Stock Exchange Group plc Sponsored ADR
+  "US:LSPD": "lightspeed", // Lightspeed Commerce Inc
+  "US:LSRCF": "lasertec", // Lasertec Corp.
+  "US:LSRCY": "lasertec", // Lasertec Corp. Unsponsored ADR
+  "US:LSTA": "lisata-therapeutics", // Lisata Therapeutics, Inc.
   "US:LSTR": "landstar-systems", // Landstar System, Inc.
   "US:LTC": "ltc-properties", // LTC Properties, Inc.
+  "US:LTGHY": "life-healthc-grp-hldgs-ltd", // Life Healthcare Group Holdings Limited Unspons
   "US:LTH": "life-time-group", // Life Time Group Holdings, Inc.
   "US:LTM": "latam-airlines", // LATAM Airlines Group SA Sponsored ADR
+  "US:LU": "lufax-holding", // Lufax Holding Ltd Sponsored ADR
+  "US:LUCK": "bowlero", // Lucky Strike Entertainment Corporation Class A
+  "US:LUGDF": "lundin-gold", // Lundin Gold Inc.
   "US:LULU": "lululemon-athletica", // lululemon athletica inc.
+  "US:LUMN": "lumen", // Lumen Technologies, Inc.
+  "US:LUNMF": "lundin-mining", // Lundin Mining Corporation
   "US:LUNR": "intuitive-machines", // Intuitive Machines, Inc. Class A
   "US:LUV": "southwest", // Southwest Airlines Co.
+  "US:LUXE": "myt-netherlands-parent-bv", // LuxExperience B.V. Sponsored ADR
+  "US:LVMHF": "lvmh", // LVMH Moet Hennessy Louis Vuitton SE
+  "US:LVMUY": "lvmh", // LVMH Moet Hennessy Louis Vuitton SE Unsponsore
   "US:LVS": "las-vegas-sands", // Las Vegas Sands Corp.
+  "US:LW": "lamb-weston-hldgs", // Lamb Weston Holdings, Inc.
+  "US:LWAC": "lightwave-acquisition", // LightWave Acquisition Corp. Class A
+  "US:LWLG": "lightwave-logic", // Lightwave Logic, Inc.
+  "US:LWSCF": "sienna-sr-living", // Sienna Senior Living Inc.
+  "US:LXEO": "lexeo-therapeutics", // Lexeo Therapeutics, Inc.
+  "US:LXRX": "lexicon-pharmaceuticals", // Lexicon Pharmaceuticals, Inc.
+  "US:LXU": "lsb-industries", // LSB Industries, Inc.
   "US:LYB": "lyondellbasell", // LyondellBasell Industries NV
+  "US:LYEL": "lyell-immunopharma", // Lyell Immunopharma, Inc.
+  "US:LYFT": "lyft", // Lyft, Inc. Class A
   "US:LYG": "lloyds", // Lloyds Banking Group plc Sponsored ADR
+  "US:LYSCF": "lynas", // Lynas Rare Earths Limited
+  "US:LYSDY": "lynas", // Lynas Rare Earths Limited Sponsored ADR
+  "US:LYTS": "lsi-industries", // LSI Industries Inc.
   "US:LYV": "live-nation", // Live Nation Entertainment, Inc.
+  "US:LZ": "legalzoom", // LegalZoom.com, Inc.
+  "US:LZAGF": "lonza-n", // Lonza Group AG
+  "US:LZAGY": "lonza-n", // Lonza Group AG Unsponsored ADR
+  "US:LZB": "la-z-boy", // La-Z-Boy Incorporated
+  "US:LZM": "lifezone-metals-limited", // Lifezone Metals Limited
   "US:M": "macy-s", // Macy's, Inc.
   "US:MA": "mastercard", // Mastercard Incorporated Class A
   "US:MAA": "mid-america-apartment-communities", // Mid-America Apartment Communities, Inc.
+  "US:MAAS": "maase", // Maase Inc. Class A
+  "US:MAC": "macerich-company-the", // Macerich Company
+  "US:MAGN": "glatfelter", // Magnera Corporation
+  "US:MAIN": "main-street-capital-corporation", // Main Street Capital Corporation
   "US:MAIR": "madison-air-solutions", // Madison Air Solutions Corp. Class A
+  "US:MAKO": "mako-mining", // Mako Mining Corp.
+  "US:MAKSY": "marks-and-spencer", // Marks and Spencer Group plc Sponsored ADR
+  "US:MALRY": "mineral-resources", // Mineral Resources Limited Unsponsored ADR
+  "US:MAMA": "mamamancini-s", // Mama's Creations, Inc.
+  "US:MAN": "manpowergroup", // ManpowerGroup Inc.
+  "US:MANE": "veradermics", // Veradermics, Incorporated
   "US:MANH": "manhattan-associates", // Manhattan Associates, Inc.
+  "US:MANU": "manchester-united-plc-new", // Manchester United Plc Class A
   "US:MAR": "marriott", // Marriott International, Inc. Class A
   "US:MARA": "marathon-digital-holdings", // MARA Holdings, Inc.
+  "US:MARUF": "marubeni", // Marubeni Corporation
+  "US:MARUY": "marubeni", // Marubeni Corp Unsponsored ADR
   "US:MAS": "masco", // Masco Corporation
+  "US:MASS": "908-devices", // 908 Devices Inc.
   "US:MAT": "mattel", // Mattel, Inc.
+  "US:MATV": "mativ", // Mativ Holdings, Inc.
+  "US:MATW": "matthews", // Matthews International Corporation Class A
   "US:MATX": "matson", // Matson, Inc.
-  "US:MBB": "ishares", // iShares MBS ETF
+  "US:MAX": "mediaalpha", // MediaAlpha, Inc. Class A
+  "US:MAZE": "maze-therapeutics", // Maze Therapeutics, Inc.
+  "US:MBC": "masterbrand", // MasterBrand Inc
+  "US:MBFJF": "mitsubishi-group", // Mitsubishi UFJ Financial Group, Inc.
+  "US:MBGAF": "daimler", // Mercedes-Benz Group AG
+  "US:MBGYY": "daimler", // Mercedes-Benz Group AG Unsponsored ADR
+  "US:MBIN": "merchants-bancorp", // Merchants Bancorp
+  "US:MBINL": "merchants-bancorp", // Merchants Bancorp Depositary Shs Repr 1/40th 7
+  "US:MBINM": "merchants-bancorp", // Merchants Bancorp Depository Shs Repr 1/40th 8
+  "US:MBINN": "merchants-bancorp", // Merchants Bancorp Depositary Shs Repr 1/40th 6
   "US:MBLY": "mobileye-global", // Mobileye Global, Inc. Class A
+  "US:MBUU": "malibu-boats", // Malibu Boats, Inc. Class A
+  "US:MBVI": "m3-brigade-acquisition-vi-units-cons-of-1-shs-a-1-3-red-wt", // M3-Brigade Acquisition VI Corp. Class A
+  "US:MBWM": "mercantile-bank", // Mercantile Bank Corporation
+  "US:MBX": "mbx-biosciences", // MBX Biosciences, Inc.
   "US:MC": "moelis-and-company", // Moelis & Co. Class A
+  "US:MCB": "metropolitan-bank", // Metropolitan Bank Holding Corp.
+  "US:MCBS": "metrocity-bankshares", // MetroCity Bankshares, Inc.
   "US:MCD": "mcdonalds", // McDonald's Corporation
-  "US:MCHI": "ishares", // iShares MSCI China ETF
+  "US:MCFT": "mastercraft-boat", // Mastercraft Boat Holdings, Inc.
+  "US:MCHB": "homestreet", // Mechanics Bancorp. Class A
   "US:MCHP": "microchip-technology", // Microchip Technology Incorporated
+  "US:MCHPP": "microchip-technology", // Microchip Technology Incorporated Pfd Shs Depo
   "US:MCK": "mckesson", // McKesson Corporation
   "US:MCO": "moodys", // Moody's Corporation
+  "US:MCRI": "monarch-casino-and-resort", // Monarch Casino & Resort, Inc.
+  "US:MCS": "marcus-the", // Marcus Corporation
+  "US:MCY": "mercury-general-corp", // Mercury General Corporation
+  "US:MD": "mednax", // Pediatrix Medical Group, Inc.
+  "US:MDA": "mda-space-ltd", // MDA Space Ltd
   "US:MDB": "mongodb", // MongoDB, Inc. Class A
+  "US:MDBKY": "medibank-private-limited", // Medibank Private Ltd. Unsponsored ADR
+  "US:MDCKF": "mediqon-ag", // CHAPTERS Group AG
   "US:MDGL": "madrigal-pharmaceuticals-inc", // Madrigal Pharmaceuticals, Inc.
   "US:MDLN": "medline", // Medline, Inc. Class A
   "US:MDLZ": "mondelez", // Mondelez International, Inc. Class A
   "US:MDT": "medtronic", // Medtronic Plc
+  "US:MDU": "mdu-resources", // MDU Resources Group, Inc.
+  "US:MDXG": "mimedx", // MiMedx Group, Inc.
+  "US:MEC": "mayville-engineering-company", // Mayville Engineering Company, Inc.
+  "US:MED": "medifast", // Medifast, Inc.
   "US:MEDP": "medpace-holdings", // Medpace Holdings, Inc.
+  "US:MEDS": "wellgistics-health", // DataMeds AI, Inc.
+  "US:MEI": "methode-electronics", // Methode Electronics, Inc.
   "US:MELI": "mercadolibre", // MercadoLibre, Inc.
+  "US:MEOBF": "mesoblast", // Mesoblast Limited
+  "US:MEOH": "methanex", // Methanex Corporation
+  "US:MESH": "meshflow-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Meshflow Acquisition Corp. Class A
+  "US:MESO": "mesoblast", // Mesoblast Limited Sponsored ADR
   "US:MET": "metlife", // MetLife, Inc.
+  "US:MET-PA": "metlife", // MetLife, Inc. Floating Rate Non Cum Pfd Regist
+  "US:MET-PE": "metlife", // MetLife, Inc. Depositary Shs Repr 1/1000th 5.6
+  "US:MET-PF": "metlife", // MetLife, Inc. Depositary Shs Repr 1/1000th 4.7
   "US:META": "meta-platforms", // Meta Platforms Inc Class A
   "US:METC": "ramaco-resources", // Ramaco Resources, Inc. Class A
+  "US:METCB": "ramaco-resources", // Ramaco Resources, Inc. Class B
+  "US:MEVO": "m-evo-global-acquisition-ii", // M Evo Global Acquisition Corp II Class A
+  "US:MFA": "mfa-financial", // MFA Financial, Inc.
+  "US:MFA-PB": "mfa-financial", // MFA Financial, Inc. 7.5 % Cum Red Pfd Register
+  "US:MFA-PC": "mfa-financial", // MFA Financial, Inc. Cum Conv Red Perp Pfd Regi
+  "US:MFAO": "mfa-financial", // MFA Financial, Inc. 9 % Bonds 2024-15.08.29
   "US:MFC": "manulife", // Manulife Financial Corporation
   "US:MFG": "mizuho", // Mizuho Financial Group Inc Sponsored ADR
+  "US:MFI": "mf-international-limited", // mF International Limited Class A
+  "US:MFIC": "midcap-financial-investment", // MidCap Financial Investment Corporation
+  "US:MG": "mistras", // Mistras Group, Inc.
   "US:MGA": "magna-international", // Magna International Inc.
+  "US:MGDDY": "michelin", // Cie Generale des Etablissements Michelin SA Un
   "US:MGEE": "mge-energy", // MGE Energy, Inc.
-  "US:MGK": "vanguard", // Vanguard Morningstar Mega Cap Growth ETF
   "US:MGM": "mgm-resorts", // MGM Resorts International
-  "US:MGV": "vanguard", // Vanguard Morningstar Mega Cap Value ETF
+  "US:MGNI": "magnite", // Magnite, Inc.
+  "US:MGRC": "mcgrath-rentcorp", // McGrath RentCorp
+  "US:MGRT": "mega-fortune-company-limited", // Mega Fortune Company Limited
+  "US:MGTX": "meiragtx", // MeiraGTx Holdings Plc
   "US:MGY": "magnolia-oil-and-gas-corporation", // Magnolia Oil & Gas Corp. Class A
+  "US:MH": "mcgraw-hill", // McGraw Hill, Inc.
+  "US:MHK": "mohawk-industries", // Mohawk Industries, Inc.
+  "US:MHO": "m-i-homes", // M/I Homes, Inc.
+  "US:MHVIY": "mitsubishi", // Mitsubishi Heavy Industries Ltd Unsponsored AD
+  "US:MHVYF": "mitsubishi", // Mitsubishi Heavy Industries, Ltd.
+  "US:MIAX": "miami-international", // Miami International Holdings, Inc.
   "US:MICC": "the-magnum-ice-cream-company-nv", // Magnum Ice Cream Co. N.V.
-  "US:MINT": "pimco", // PIMCO Enhanced Short Maturity Active Exchange-
+  "US:MIDD": "middleby", // Middleby Corporation
+  "US:MIELF": "mitsubishi", // Mitsubishi Electric Corp.
+  "US:MIELY": "mitsubishi", // Mitsubishi Electric Corp. Unsponsored ADR
+  "US:MIR": "mirion-technologies", // Mirion Technologies, Inc. Class A
+  "US:MIRM": "mirum-pharmaceuticals", // Mirum Pharmaceuticals, Inc.
+  "US:MITEY": "mitsubishi", // Mitsubishi Estate Company, Limited Unsponsored
+  "US:MITK": "mitek-systems", // Mitek Systems, Inc.
+  "US:MITSF": "mitsui-and-co", // Mitsui & Co.,Ltd
+  "US:MITSY": "mitsui-and-co", // Mitsui & Co.,Ltd Sponsored ADR
   "US:MKC": "mccormick", // McCormick & Company, Incorporated
   "US:MKC-V": "mccormick", // McCormick & Company, Incorporated
+  "US:MKKGY": "merck-kgaa", // Merck KGaA Sponsored ADR
   "US:MKL": "markel", // Markel Group Inc.
   "US:MKSI": "mks-instruments", // MKS Inc.
-  "US:MKTX": "marketaxess", // MarketAxess Holdings Inc.
+  "US:MKTW": "marketwise", // MarketWise, Inc. Class A
+  "US:MKTX": "marketaxess", // MarketAxess Holdings Inc. [no longer listed]
+  "US:MLAA": "mountain-lake-acquisition", // Mountain Lake Acquisition Corp. II Class A
+  "US:MLAB": "mesa-laboratories", // Mesa Laboratories, Inc.
+  "US:MLCO": "melco", // Melco Resorts & Entertainment Ltd. Sponsored A
+  "US:MLFNF": "maple-leaf-foods", // Maple Leaf Foods Inc.
   "US:MLI": "mueller-industries", // Mueller Industries, Inc.
+  "US:MLKN": "herman-miller", // MillerKnoll, Inc.
   "US:MLM": "martin-marietta", // Martin Marietta Materials, Inc.
+  "US:MLR": "miller-industries", // Miller Industries, Inc.
+  "US:MLSPF": "melrose-industries-plc-ords-160-21p", // Melrose Industries PLC
+  "US:MLTX": "moonlake-immunotherapeutics", // MoonLake Immunotherapeutics Class A
+  "US:MLYS": "mineralys_therapeutics", // Mineralys Therapeutics, Inc.
+  "US:MMED": "minimed", // MiniMed Group, Inc.
+  "US:MMI": "marcus-and-millichap", // Marcus & Millichap, Inc.
   "US:MMM": "3m", // 3M Company
+  "US:MMS": "maximus", // MAXIMUS, Inc.
+  "US:MMSI": "merit-medical-systems", // Merit Medical Systems, Inc.
+  "US:MMYT": "makemytrip", // MakeMyTrip Ltd.
   "US:MNDY": "monday-com", // monday.com Ltd.
+  "US:MNKD": "mannkind", // MannKind Corporation
+  "US:MNPR": "monopar-therapeutics", // Monopar Therapeutics Inc
+  "US:MNR": "mach-natural-resources-lp", // Mach Natural Resources LP
+  "US:MNRO": "monro", // Monro, Inc.
+  "US:MNSO": "miniso-hldg-ltd", // MINISO Group Holding Ltd. Sponsored ADR
   "US:MNST": "monster-beverage", // Monster Beverage Corporation
+  "US:MNTK": "montauk-renewables", // Montauk Renewables, Inc.
+  "US:MNTN": "mntn", // MNTN, Inc Class A
   "US:MO": "altria", // Altria Group, Inc.
+  "US:MOBI": "mobia-medical", // Mobia Medical, Inc.
+  "US:MOBX": "mobix-labs", // Mobix Labs, Inc.
   "US:MOD": "modine-manufacturing", // Modexus Solutions, Inc.
   "US:MOG-A": "moog", // Moog Inc. Class A
   "US:MOG-B": "moog", // Moog Inc. Class B
   "US:MOH": "molina-healthcare", // Molina Healthcare, Inc.
+  "US:MOLN": "molecular-partners-n", // Molecular Partners AG Sponsored ADR
+  "US:MOMO": "momo", // Hello Group Inc. Sponsored ADR
+  "US:MONDY": "mondi", // Mondi PLC Unsponsored ADR
+  "US:MONRY": "moncler", // Moncler SpA Unsponsored ADR
   "US:MORN": "morningstar", // Morningstar, Inc.
   "US:MOS": "mosaic", // Mosaic Company
+  "US:MOV": "movado", // Movado Group, Inc.
   "US:MP": "mp-materials", // MP Materials Corp Class A
+  "US:MPB": "mid-penn-bancorp", // Mid Penn Bancorp, Inc.
   "US:MPC": "marathon-petroleum", // Marathon Petroleum Corporation
+  "US:MPFRY": "mapfre", // Mapfre SA Unsponsored ADR
+  "US:MPLT": "maplight-therapeutics", // MapLight Therapeutics, Inc.
   "US:MPLX": "mplx-lp", // MPLX LP
+  "US:MPNGY": "meituan", // Meituan Unsponsored ADR Class B RegS
+  "US:MPT": "medical-properties-trust", // Medical Properties Trust, Inc.
   "US:MPWR": "monolithic-power-system", // Monolithic Power Systems, Inc.
+  "US:MQ": "marqeta", // Marqeta, Inc. Class A
+  "US:MQBKY": "macquarie", // Macquarie Group, Ltd. Sponsored ADR
+  "US:MRAAF": "murata-manufacturing", // Murata Manufacturing Co., Ltd.
+  "US:MRAAY": "murata-manufacturing", // Murata Manufacturing Co Ltd Unsponsored ADR
+  "US:MRAM": "everspin-technologies", // Everspin Technologies, Inc.
+  "US:MRCY": "mercury-systems", // Mercury Systems, Inc.
+  "US:MREO": "mereo-biopharma-plc", // Mereo BioPharma Group plc Sponsored ADR
   "US:MRK": "merck-and-co", // Merck & Co., Inc.
   "US:MRNA": "moderna", // Moderna, Inc.
+  "US:MROSY": "melrose-industries-plc-ords-160-21p", // Melrose Industries PLC Unsponsored ADR
+  "US:MRP": "millrose-properties", // Millrose Properties Inc Class A
   "US:MRSH": "marsh-and-mclennan", // Marsh & McLennan Companies, Inc.
+  "US:MRTN": "marten-transport", // Marten Transport, Ltd.
+  "US:MRUWY": "maruwa-co-ltd-npv", // MARUWA CO., LTD. Unsponsored ADR
+  "US:MRVI": "maravai-lifesciences", // Maravai Lifesciences Holdings, Inc. Class A
   "US:MRVL": "marvell-tech", // Marvell Technology, Inc.
+  "US:MRX": "marex-group", // Marex Group Limited
   "US:MS": "morgan-stanley", // Morgan Stanley
+  "US:MS-PA": "morgan-stanley", // Morgan Stanley Deposit Shs Repr 1/1000th Flt R
+  "US:MS-PE": "morgan-stanley", // Morgan Stanley Deposit Shs Repr 1/1000th Non-C
+  "US:MS-PF": "morgan-stanley", // Morgan Stanley Deposit Shs Repr 1/1000th Non-C
+  "US:MS-PI": "morgan-stanley", // Morgan Stanley Deposit Shs Repr 1/1000th Non-C
+  "US:MS-PK": "morgan-stanley", // Morgan Stanley Deposit Shs Repr 1/1000th Non-C
+  "US:MS-PL": "morgan-stanley", // Morgan Stanley Depositary Shs Repr 1/1000th No
+  "US:MS-PO": "morgan-stanley", // Morgan Stanley Depositary Shs Repr 1/1000th 4.
+  "US:MS-PP": "morgan-stanley", // Morgan Stanley Depositary Shs Repr 1/1000th No
+  "US:MS-PQ": "morgan-stanley", // Morgan Stanley Pfd Registered shs Series -Q-
+  "US:MSA": "msa-safety", // MSA Safety, Inc.
+  "US:MSADF": "ms-and-ad-insurance-group-holdings", // MS&AD Insurance Group Holdings, Inc.
+  "US:MSADY": "ms-and-ad-insurance-group-holdings", // MS&AD Insurance Group Holdings Inc Unsponsored
+  "US:MSAI": "multisensor-ai", // MultiSensor AI Holdings, Inc.
+  "US:MSBHF": "mitsubishi", // Mitsubishi Corporation
+  "US:MSBI": "midland-states-bancorp-depositary-shares-each-representing-a-1-40th-interest-in-a-share-of-7750-fixed-rate-reset-non-cumulative-perpetual-preferred-st", // Midland States Bancorp, Inc.
+  "US:MSBIP": "midland-states-bancorp-depositary-shares-each-representing-a-1-40th-interest-in-a-share-of-7750-fixed-rate-reset-non-cumulative-perpetual-preferred-st", // Midland States Bancorp, Inc. Depositary Shs Re
   "US:MSCI": "msci", // MSCI Inc. Class A
+  "US:MSDL": "morgan-stanley-direct-lending-fund", // Morgan Stanley Direct Lending Fund
   "US:MSEX": "middlesex-water-company", // Middlesex Water Company
   "US:MSFT": "microsoft", // Microsoft Corporation
   "US:MSGE": "madison-square-garden", // Madison Square Garden Entertainment Corp.
+  "US:MSGK": "madison-square-garden", // MSG Knickerbockers Corp. Class A
   "US:MSGS": "madison-square-garden", // Madison Square Garden Sports Corp. Class A [no longer listed]
   "US:MSI": "motorola-solutions", // Motorola Solutions, Inc.
+  "US:MSIF": "msc-income-fund", // MSC Income Fund, Inc.
+  "US:MSM": "msc-industrial", // MSC Industrial Direct Co., Inc. Class A
   "US:MSTR": "strategy-cad-hedged-cibc-cdr", // Strategy Inc Class A
   "US:MT": "arcelormittal", // ArcelorMittal SA ADR
+  "US:MTA": "metalla-royalty-and-streaming", // Metalla Royalty & Streaming Ltd.
+  "US:MTAL": "metals-acquisition-ii-units-cons-of-1-shs-a-1-3-red-wt", // Metals Acquisition Corp. II Class A
   "US:MTB": "m-and-t-bank", // M&T Bank Corporation
+  "US:MTB-PH": "m-and-t-bank", // M&T Bank Corporation Non-Cum Perp Pfd Register
+  "US:MTB-PJ": "m-and-t-bank", // M&T Bank Corporation Int Perp Pfd Shs Deposito
+  "US:MTB-PK": "m-and-t-bank", // M&T Bank Corporation Int Perp Pfd Shs Deposito
   "US:MTCH": "match-group-inc", // Match Group, Inc.
   "US:MTD": "mettler-toledo-international", // Mettler-Toledo International Inc.
+  "US:MTDR": "matador-resources-company", // Matador Resources Company
+  "US:MTG": "mgic-investment", // MGIC Investment Corporation
+  "US:MTH": "meritage-homes", // Meritage Homes Corporation
+  "US:MTHRY": "m3", // M3, Inc. Unsponsored ADR
+  "US:MTLS": "materialise", // Materialise NV Sponsored ADR
+  "US:MTN": "vail-resorts", // Vail Resorts, Inc.
+  "US:MTNOY": "mtn-ltd", // MTN Group Limited Sponsored ADR
+  "US:MTRAF": "metro", // Metro Inc.
+  "US:MTRI": "inmed-pharmaceuticals", // Mentari Therapeutics, Inc.
+  "US:MTRN": "materion", // Materion Corporation
+  "US:MTSFY": "mitsui-fudosan", // Mitsui Fudosan Co Ltd Unsponsored ADR
   "US:MTSI": "macom-technology-solutions", // MACOM Technology Solutions Holdings, Inc.
+  "US:MTSUY": "mitsubishi", // Mitsubishi Corporation Unsponsored ADR
+  "US:MTUAF": "mtu-aero-engines", // MTU Aero Engines AG
+  "US:MTUAY": "mtu-aero-engines", // MTU Aero Engines AG Unsponsored ADR
+  "US:MTUS": "timkensteel", // Metallus Inc.
+  "US:MTW": "manitowoc-company-the", // Manitowoc Company, Inc.
+  "US:MTX": "minerals-technologies-inc", // Minerals Technologies Inc.
   "US:MTZ": "mastec", // MasTec, Inc.
   "US:MU": "micron-technology", // Micron Technology, Inc.
-  "US:MUB": "ishares", // iShares National Muni Bond ETF
   "US:MUFG": "mitsubishi-group", // Mitsubishi UFJ Financial Group, Inc. Sponsored
   "US:MUR": "murphy-oil", // Murphy Oil Corporation
+  "US:MURGF": "munichre", // Munchener Ruckversicherungs-Gesellschaft AG
+  "US:MURGY": "munichre", // Munchener Ruckversicherungs-Gesellschaft AG Un
+  "US:MUSA": "murphy-usa", // Murphy USA, Inc.
+  "US:MUX": "mcewen-mining", // McEwen Inc.
+  "US:MVIS": "microvision", // MicroVision, Inc.
+  "US:MWA": "mueller-water-products", // Mueller Water Products, Inc. Class A
+  "US:MWH": "solv-energy-class-a", // SOLV Energy Inc Class A
+  "US:MXL": "maxlinear", // MaxLinear, Inc.
+  "US:MYE": "myers-industries", // Myers Industries, Inc.
+  "US:MYGN": "myriad-genetics", // Myriad Genetics, Inc.
+  "US:MYND": "myndai", // Mynd.ai, Inc. Sponsored ADR Class A
+  "US:MYRG": "myr-group", // MYR Group Inc.
+  "US:MZHOF": "mizuho", // Mizuho Financial Group, Inc.
+  "US:MZTI": "lancaster-colony", // Marzetti Company
+  "US:MZYX": "mozayyx-acquisition-units-cons-of-1-shs-a-1-4-red-wt", // MOZAYYX Acquisition Corp. Class A
+  "US:NABL": "n-able", // N-able, Inc.
+  "US:NABZY": "national-australia-bank", // National Australia Bank Limited Sponsored ADR
+  "US:NAK": "northern-dynasty-minerals", // Northern Dynasty Minerals Ltd.
+  "US:NAMS": "newamsterdam-pharma-company-nv", // NewAmsterdam Pharma Company N.V.
+  "US:NANO": "archimedes-tech-spac-partners-ii-co", // Forge Nano Holdings, Inc.
+  "US:NAT": "nordic-american-tankers", // Nordic American Tankers Limited
+  "US:NATL": "ncr-atleos", // NCR Atleos Corporation
+  "US:NAUBF": "national-australia-bank", // National Australia Bank Limited
+  "US:NAUT": "nautilus-biotechnology", // Nautilus Biotechnolgy, Inc.
+  "US:NAVI": "navient", // Navient Holdings, Inc.
+  "US:NAVN": "navan", // Navan, Inc. Class A
+  "US:NB": "niocorp-developments-ltd", // NioCorp Developments Ltd.
+  "US:NBBK": "nb-bancorp", // NB Bancorp, Inc.
+  "US:NBGRY": "national-bank-of-greece-cr", // National Bank of Greece S.A. Sponsored ADR
+  "US:NBHC": "national-bank", // National Bank Holdings Corporation Class A
   "US:NBIS": "nebius-group-nv", // Nebius Group N.V. Class A
   "US:NBIX": "neurocrine-biosciences", // Neurocrine Biosciences, Inc.
+  "US:NBN": "northeast-bank", // Northeast Bank
+  "US:NBNKF": "nordea-bank-abp", // Nordea Bank Abp
+  "US:NBR": "nabors-industries", // Nabors Industries Ltd.
+  "US:NBTB": "nbt-bancorp", // NBT Bancorp Inc.
+  "US:NBTX": "nanobiotix", // Nanobiotix SA Sponsored ADR
+  "US:NCBDY": "bandai-namco-holdings", // Bandai Namco Holdings Inc. Unsponsored ADR
+  "US:NCDL": "nuveen-churchill-direct-lending", // Nuveen Churchill Direct Lending Corp.
   "US:NCLH": "norwegian-cruise-line", // Norwegian Cruise Line Holdings Ltd.
+  "US:NCNO": "ncino", // nCino Inc
+  "US:NCT": "intercont-cayman-limited-class-a", // Intercont (Cayman) Limited Class A
+  "US:NCV-PA": "infracap-mlp", // Virtus Convertible & Income Fund 5.625 % Cum R
+  "US:NCZ-PA": "infracap-mlp", // Virtus Convertible & Income Fund II 5.5 % Cum 
   "US:NDAQ": "nasdaq", // Nasdaq, Inc.
+  "US:NDBKY": "nedbank-ltd", // Nedbank Group Limited Sponsored ADR
+  "US:NDEKY": "nitto-denko", // Nitto Denko Corp. Unsponsored ADR
   "US:NDSN": "nordson", // Nordson Corporation
+  "US:NE": "noble-plc", // Noble Corporation PLC Class A
+  "US:NECB": "northeast-community-bancorp", // NorthEast Community Bancorp Inc
+  "US:NECPY": "nec", // NEC Corporation Unsponsored ADR
   "US:NEE": "nextera-energy", // NextEra Energy, Inc.
+  "US:NEE-PW": "nextera-energy", // NextEra Energy Capital Holdings Inc 6.5 % Debe
   "US:NEM": "newmont", // Newmont Corporation
+  "US:NEMCL": "newmont", // Newmont Corporation Registered Chess Depositar
+  "US:NEMKY": "nemetschek-se-on", // Nemetschek SE Unsponsored ADR
   "US:NEO": "neogenomics", // NeoGenomics, Inc.
   "US:NEOG": "neogen", // Neogen Corp
+  "US:NESR": "national-energy-services-reunited", // National Energy Services Reunited Corp.
+  "US:NESRF": "northern-star-resources", // Northern Star Resources Ltd
   "US:NET": "cloudflare-inc", // Cloudflare Inc Class A
+  "US:NEU": "newmarket", // NewMarket Corporation
+  "US:NEWP": "new-pacific-metals", // New Pacific Metals Corp
+  "US:NEWT": "newtek-business-services", // NewtekOne, Inc.
+  "US:NEWTG": "newtek-business-services", // NewtekOne, Inc. 8.5 % Notes 2024-01.06.29 Glob
+  "US:NEWTP": "newtek-business-services", // NewtekOne, Inc. Depository Shs Dep Shs Repr 1/
+  "US:NEXA": "nexa-resources-s-a", // Nexa Resources S.A.
+  "US:NEXN": "tremor-intl-ltd", // Nexxen International Ltd.
+  "US:NEXT": "nextdecade", // NextDecade Corp.
   "US:NFG": "national-fuel-gas", // National Fuel Gas Company
+  "US:NFGC": "new-found-gold", // New Found Gold Corp
   "US:NFLX": "netflix", // Netflix, Inc.
+  "US:NG": "novagold-resources", // NovaGold Corporation
   "US:NGG": "national-grid", // National Grid plc Sponsored ADR
+  "US:NGGTF": "national-grid", // National Grid plc
+  "US:NGL": "ngl-energy-partners", // NGL Energy Partners LP
+  "US:NGL-PB": "ngl-energy-partners", // NGL Energy Partners LP Cum Red Perp Pfd Units 
+  "US:NGL-PC": "ngl-energy-partners", // NGL Energy Partners LP Cum Red Perp Pfd Units 
+  "US:NGLOY": "anglo-american", // Anglo American plc Sponsored ADR
+  "US:NGNE": "neurogene", // Neurogene Inc.
+  "US:NGS": "natural-gas-services", // Natural Gas Services Group, Inc.
+  "US:NGVC": "natural-grocers-by-vitamin-cottage", // Natural Grocers by Vitamin Cottage, Inc.
+  "US:NGVT": "ingevity", // Ingevity Corporation
+  "US:NHC": "national-health-care", // National HealthCare Corporation
   "US:NHI": "national-health-investors", // National Health Investors, Inc.
+  "US:NHP": "healthcare-trust-7125-series-b-cumulative-redeemable-perpetual-preferred-stock", // National Healthcare Properties, Inc.
+  "US:NHPEF": "new-hope-corporation-limited", // New Hope Corporation Limited
+  "US:NHYDY": "norsk-hydro", // Norsk Hydro ASA Sponsored ADR
+  "US:NHYKF": "norsk-hydro", // Norsk Hydro ASA
   "US:NI": "nisource", // NiSource Inc
+  "US:NIC": "nicolet-bankshares", // Nicolet Bankshares, Inc.
+  "US:NICE": "nice", // NICE Ltd. Sponsored ADR
   "US:NINE": "nine-energy-service", // Nine Energy Service, Inc.
   "US:NIO": "nio", // NIO Inc. Sponsored ADR Class A
+  "US:NIQ": "niq-global-intelligence-plc", // NIQ Global Intelligence PLC
+  "US:NIU": "niu", // Niu Technologies Sponsored ADR Class A
   "US:NJR": "new-jersey-resources", // New Jersey Resources Corporation
   "US:NKE": "nike", // NIKE, Inc. Class B
-  "US:NLR": "vaneck", // VanEck Uranium and Nuclear ETF
+  "US:NKTR": "nektar-therapeutics", // Nektar Therapeutics
+  "US:NL": "nl-industries", // NLI Holdings, Inc.
+  "US:NLST": "netlist", // Netlist, Inc.
   "US:NLY": "annaly-capital-management", // Annaly Capital Management, Inc.
+  "US:NLY-PF": "annaly-capital-management", // Annaly Capital Management, Inc. Cum Conv Red P
+  "US:NLY-PG": "annaly-capital-management", // Annaly Capital Management, Inc. Cum Conv Red P
+  "US:NLY-PJ": "annaly-capital-management", // Annaly Capital Management, Inc. Cum Red Pfd Re
+  "US:NMAX": "newsmax", // Newsmax Inc. Class B
+  "US:NMFC": "new-mountain-finance", // New Mountain Finance Corporation
+  "US:NMFCZ": "new-mountain-finance", // New Mountain Finance Corporation 8.25 % Notes 
+  "US:NMIH": "nmi-holdings", // NMI Holdings, Inc.
+  "US:NMM": "navios-maritime-partners-lp", // Navios Maritime Partners LP
   "US:NMR": "nomura", // Nomura Holdings, Inc. Sponsored ADR
+  "US:NMRK": "newmark-group", // Newmark Group, Inc. Class A
+  "US:NN": "nextnav", // NextNav Inc.
+  "US:NNBR": "nn", // NN, Inc.
+  "US:NNDM": "nano-dimension", // Nano Dimension Ltd Sponsored ADR
   "US:NNE": "nano-nuclear-energy", // Nano Nuclear Energy Inc.
+  "US:NNGRY": "nn-group", // NN Group N.V. Unsponsored ADR
+  "US:NNI": "nelnet-inc", // Nelnet, Inc. Class A
   "US:NNN": "national-retail-properties", // NNN REIT, Inc.
+  "US:NNNN": "anbio-biotechnology", // Anbio Biotechnology Class A
   "US:NNOX": "nano-x", // NANO-X IMAGING LTD
+  "US:NNWWF": "north-west-company", // North West Company Inc.
+  "US:NOAH": "noah-holdings-limited", // Noah Holdings Ltd. Sponsored ADR Class A
   "US:NOC": "northrop-grumman", // Northrop Grumman Corp.
   "US:NOG": "northern-oil-and-gas", // Northern Oil and Gas, Inc.
   "US:NOK": "nokia", // Nokia Oyj Sponsored ADR
+  "US:NOKBF": "nokia", // Nokia Oyj
+  "US:NOMD": "nomad-foods-limited", // Nomad Foods Ltd.
+  "US:NONOF": "novo-nordisk", // Novo Nordisk A/S Class B
+  "US:NOPMF": "neo-performance-materials", // Neo Performance Materials, Inc.
   "US:NOV": "national-oilwell-varco", // NOV Inc.
+  "US:NOVT": "novanta", // Novanta Inc
   "US:NOW": "servicenow", // ServiceNow, Inc.
+  "US:NP": "neptune-insurance", // Neptune Insurance Holdings, Inc. Class A
+  "US:NPAC": "new-providence-acquisition-iii", // New Providence Acquisition Corp. III Class A
+  "US:NPB": "northpointe-bancshares", // Northpointe Bancshares, Inc.
+  "US:NPCE": "neuropace", // NeuroPace, Inc.
+  "US:NPIFF": "northland-power", // Northland Power Inc.
+  "US:NPK": "national-presto-industries", // National Presto Industries, Inc.
+  "US:NPKI": "newpark-resources", // NPK International Inc.
+  "US:NPO": "enpro-industries", // Enpro Inc.
+  "US:NPPXF": "nippon-tel", // NTT Inc
+  "US:NPSNY": "naspers", // Naspers Limited Sponsored ADR Class N
+  "US:NRC": "national-research", // NRC Health
+  "US:NRDBY": "nordea-bank-abp", // Nordea Bank Abp Sponsored ADR
+  "US:NRDS": "nerdwallet", // NerdWallet, Inc. Class A
+  "US:NREF": "nexpoint-residential-trust", // NexPoint Real Estate Finance, Inc.
+  "US:NREF-PA": "nexpoint-residential-trust", // NexPoint Real Estate Finance, Inc. 8.5 % Cum C
   "US:NRG": "nrg-energy", // NRG Energy, Inc.
+  "US:NRGV": "energy-vault", // Energy Vault Holdings, Inc.
+  "US:NRILY": "nomura-research-institute", // Nomura Research Institute Ltd Unsponsored ADR
+  "US:NRIM": "northrim-bancorp", // Northrim BanCorp, Inc.
+  "US:NRIX": "nurix-therapeutics", // Nurix Therapeutics, Inc.
+  "US:NRP": "natural-resource-partners", // Natural Resource Partners L.P.
+  "US:NSANF": "nissan", // Nissan Motor Co., Ltd.
+  "US:NSANY": "nissan", // Nissan Motor Co Ltd Sponsored ADR
   "US:NSC": "norfolk-southern", // Norfolk Southern Corporation
+  "US:NSIT": "insight-enterprise", // Insight Enterprises, Inc.
+  "US:NSP": "insperity", // Insperity, Inc.
+  "US:NSRGF": "nestle", // Nestle S.A.
+  "US:NSRGY": "nestle", // Nestle S.A. Sponsored ADR
+  "US:NSSC": "napco-security-technologies", // NAPCO Security Technologies, Inc.
   "US:NTAP": "netapp", // NetApp, Inc.
+  "US:NTAQ": "krakacquisition", // KRAKacquisition Corp. Class A
+  "US:NTB": "bank-nt-butterfield", // Bank of N.T. Butterfield & Son Limited (The)
+  "US:NTCT": "netscout-systems", // NetScout Systems, Inc.
+  "US:NTDOF": "nintendo", // Nintendo Co., Ltd.
+  "US:NTDOY": "nintendo", // Nintendo Co., Ltd. Unsponsored ADR
   "US:NTES": "netease", // Netease Inc Sponsored ADR
+  "US:NTGR": "netgear", // NETGEAR, Inc.
+  "US:NTIOF": "national-bank-of-canada", // National Bank of Canada
+  "US:NTIP": "network-1-technologies", // Network-1 Technologies, Inc.
   "US:NTLA": "intellia-therapeutics", // Intellia Therapeutics, Inc.
   "US:NTNX": "nutanix", // Nutanix, Inc. Class A
+  "US:NTOIY": "neste", // Neste Corporation Unsponsored ADR
   "US:NTR": "nutrien", // Nutrien Ltd.
   "US:NTRA": "natera", // Natera, Inc.
   "US:NTRS": "northern-trust", // Northern Trust Corporation
+  "US:NTRSO": "northern-trust", // Northern Trust Corporation Depositary Shs Repr
   "US:NTSK": "netskope", // Netskope, Inc. Class A
+  "US:NTST": "netstreit", // NETSTREIT Corp.
+  "US:NTTYY": "nippon-tel", // NTT Inc Sponsored ADR
   "US:NU": "nu-holdings", // Nu Holdings Ltd. Class A
+  "US:NUAI": "new-era-helium", // New Era Energy & Digital, Inc.
   "US:NUE": "nucor", // Nucor Corporation
+  "US:NUS": "nu-skin-enterprises", // Nu Skin Enterprises, Inc. Class A
+  "US:NUTX": "nutex-health", // Nutex Health Inc
+  "US:NUVB": "nuvation-bio", // Nuvation Bio, Inc. Class A
+  "US:NVAX": "novavax", // Novavax, Inc.
   "US:NVCR": "novocure", // NovoCure Ltd.
+  "US:NVCT": "nuvectis-pharma", // Nuvectis Pharma, Inc.
   "US:NVDA": "nvidia", // NVIDIA Corporation
+  "US:NVEC": "nve", // NVE Corporation
+  "US:NVGS": "navigator-ltd", // Navigator Gas plc
+  "US:NVMI": "nova", // Nova Ltd.
   "US:NVO": "novo-nordisk", // Novo Nordisk A/S Sponsored ADR Class B
   "US:NVR": "nvr", // NVR, Inc.
+  "US:NVRI": "harsco", // Enviri Corporation
   "US:NVS": "novartis", // Novartis AG Sponsored ADR
+  "US:NVSEF": "novartis", // Novartis AG
+  "US:NVST": "envista-holdings", // Envista Holdings Corp.
   "US:NVT": "nvent-electric", // nVent Electric plc
+  "US:NVTS": "navitas-semiconductor", // Navitas Semiconductor Corporation
+  "US:NVZMF": "novozymes-b-a-s", // Novonesis A/S Class B
+  "US:NVZMY": "novozymes-b-a-s", // Novonesis A/S Unsponsored ADR Class B
+  "US:NWAX": "new-america-acquisition-i", // New America Acquisition I Corp. Class A
+  "US:NWBI": "northwest-bancshares", // Northwest Bancshares, Inc.
+  "US:NWBO": "northwest-bio", // Northwest Biotherapeutics, Inc.
+  "US:NWCL": "newhold-investment-iii", // Newcleo plc
   "US:NWE": "northwestern", // NorthWestern Energy Group, Inc. [no longer listed]
+  "US:NWFL": "norwood-financial", // Norwood Financial Corp.
   "US:NWG": "natwest-group", // NatWest Group Plc Sponsored ADR
+  "US:NWL": "newell-brands", // Newell Brands Inc
   "US:NWN": "northwest-natural", // Northwest Natural Holding Co.
+  "US:NWPX": "northwest-pipe-company", // NWPX Infrastructure Inc.
   "US:NWS": "news-corporation", // News Corporation Class B
   "US:NWSA": "news-corporation", // News Corporation Class A
+  "US:NX": "quanex-building-products", // Quanex Building Products Corporation
+  "US:NXAT": "k-wave-media-ltd", // Nexus Advanced Technologies Inc.
+  "US:NXDR": "nextdoor-holdings", // Nextdoor Holdings, Inc. Class A
+  "US:NXDT": "nexpoint-residential-trust", // NexPoint Diversified Real Estate Trust
+  "US:NXDT-PA": "nexpoint-residential-trust", // NexPoint Diversified Real Estate Trust 5.5 % C
   "US:NXE": "nexgen-energy", // NexGen Energy Ltd.
+  "US:NXH": "overstock", // Neighborhood Intelligence Inc
   "US:NXPI": "nxp-semiconductors", // NXP Semiconductors NV
+  "US:NXRT": "nexpoint-residential-trust", // NexPoint Residential Trust, Inc.
+  "US:NXST": "nexstar-media", // Nexstar Media Group, Inc.
   "US:NXT": "nextracker", // Nextpower Inc.
+  "US:NXXT": "nextnrg", // NextNRG, Inc.
+  "US:NYAX": "nayax-ltd", // Nayax Ltd.
   "US:NYT": "new-york-times", // New York Times Company Class A
   "US:O": "realty-income", // Realty Income Corporation
+  "US:OABI": "omniab", // OmniAb, Inc.
+  "US:OBA": "oxley-bridge-acquisition-limited", // Oxley Bridge Acquisition Limited Class A
+  "US:OBDC": "owl-rock-capital", // Blue Owl Capital Corporation
+  "US:OBE": "obsidian-energy-ltd", // Obsidian Energy Ltd
+  "US:OBICY": "obic", // OBIC Co., Ltd. Unsponsored ADR
+  "US:OBIO": "orchestra-biomed", // Orchestra BioMed Holdings, Inc.
+  "US:OBK": "origin-bancorp", // Origin Bancorp, Inc.
+  "US:OBT": "orange-county-bancorp", // Orange County Bancorp, Inc.
+  "US:OBX": "galera-therapeutics", // Obsidian Therapeutics, Inc.
   "US:OC": "owens-corning", // Owens Corning
+  "US:OCC": "optical-cable-corporation", // Optical Cable Corporation
+  "US:OCFC": "oceanfirst-financial-depositary-shares", // OceanFirst Financial Corp.
+  "US:OCGN": "ocugen", // Ocugen Inc
+  "US:OCS": "oculis-ag", // Oculis Holding AG
+  "US:OCSL": "oaktree-specialty-lending", // Oaktree Specialty Lending Corporation
+  "US:OCTV": "octave-intelligence", // Octave Intelligence PLC Class B
+  "US:OCUL": "ocular-therapeutix", // Ocular Therapeutix Inc
+  "US:ODC": "oil-dri-of-america", // Oil-Dri Corporation of America
+  "US:ODD": "oddity-tech-ltd", // ODDITY Tech Ltd. Class A
   "US:ODFL": "old-dominion", // Old Dominion Freight Line, Inc.
-  "US:OEF": "ishares", // iShares S&P 100 ETF
+  "US:ODTX": "odyssey-therapeutics", // Odyssey Therapeutics, Inc.
+  "US:OFG": "ofg-bancorp", // OFG Bancorp
+  "US:OFRM": "once-upon-a-farm-pbc", // Once Upon a Farm, PBC
+  "US:OGC": "oceanagold-corporation", // OceanaGold Corporation
+  "US:OGCP": "empire-state-realty-op-lp-series-250-operating-partnership", // Empire State Realty OP LP Series 60
   "US:OGE": "oge-energy", // OGE Energy Corp.
+  "US:OGFGY": "origin-energy", // Origin Energy Limited Unsponsored ADR
+  "US:OGG": "osisko-development", // Osisko Gold Group Inc.
   "US:OGS": "one-gas", // ONE Gas, Inc.
   "US:OHI": "omega-healthcare-investors", // Omega Healthcare Investors, Inc.
-  "US:OIH": "vaneck", // VanEck Oil Services ETF
+  "US:OI": "owens-illinois", // O-I Glass Inc
   "US:OII": "oceaneering-international", // Oceaneering International, Inc.
+  "US:OIM": "oneim-acquisition-units-cons-of-1-shs-a-1-6-red-wt", // OneIM Acquisition Corp. Class A
+  "US:OIO": "esgl-limited", // OIO Group
+  "US:OIS": "oil-states-international", // Oil States International, Inc.
   "US:OKE": "oneok", // ONEOK, Inc.
   "US:OKLO": "altc", // Oklo Inc. Class A
   "US:OKTA": "okta", // Okta, Inc. Class A
+  "US:OLED": "universal-display", // Universal Display Corporation
   "US:OLLI": "ollies-bargain-outlet", // Ollie's Bargain Outlet Holdings Inc
+  "US:OLMA": "olema", // Olema Oncology, Inc.
   "US:OLN": "olin", // Olin Corporation
+  "US:OLOX": "olenox-industries", // Olenox Industries Inc.
+  "US:OLP": "one-liberty-properties", // One Liberty Properties, Inc.
+  "US:OMAB": "grupo-aeroportuario-del-centro-nort", // Grupo Aeroportuario del Centro Norte SAB de CV
   "US:OMC": "omnicom-group", // Omnicom Group Inc
   "US:OMCL": "omnicell", // Omnicell, Inc.
+  "US:OMDA": "omada-health", // Omada Health, Inc.
+  "US:OMER": "omeros", // Omeros Corporation
+  "US:OMF": "onemain", // OneMain Holdings, Inc.
+  "US:OMVKY": "omv-ag", // OMV Aktiengesellschaft Sponsored ADR
   "US:ON": "on-semiconductor", // ON Semiconductor Corporation
+  "US:ONB": "old-national-bancorp-indiana", // Old National Bancorp
+  "US:ONBPO": "old-national-bancorp-indiana", // Old National Bancorp Depositary Shs Repr 1/40t
+  "US:ONBPP": "old-national-bancorp-indiana", // Old National Bancorp Depositary Shs Repr 1/40t
   "US:ONC": "beigene-ltd", // BeOne Medicines Ltd. Sponsored ADR
+  "US:ONDS": "ondas", // Ondas Inc.
+  "US:ONEN": "hennessy-capital", // ONE Nuclear Energy Inc.
+  "US:ONEXF": "onex-corporation", // Onex Corporation
+  "US:ONIT": "ocwen-financial-new", // Onity Group Inc.
   "US:ONON": "on-holding", // On Holding AG Class A
+  "US:ONT": "montrose-environmental", // Onterris, Inc.
+  "US:ONTO": "onto-innovation", // Onto Innovation, Inc.
+  "US:OOMA": "ooma", // Ooma Inc
   "US:OPCH": "option-care", // Option Care Health Inc
+  "US:OPEN": "opendoor", // Opendoor Technologies Inc
+  "US:OPFI": "oppfi", // OppFi, Inc.
+  "US:OPK": "opko-health", // OPKO Health, Inc.
+  "US:OPLN": "kar-global", // OPENLANE, Inc.
+  "US:OPRA": "opera-limited", // Opera Limited
+  "US:OPRT": "oportun-financial", // Oportun Financial Corp.
+  "US:OPY": "oppenheimer", // Oppenheimer Holdings Inc. Class A
   "US:OR": "osisko-gold-royalties", // OR Royalties Inc.
   "US:ORA": "ormat-technologies", // Ormat Technologies, Inc.
+  "US:ORANY": "orange", // Orange SA Sponsored ADR
+  "US:ORC": "orchid-island-capital", // Orchid Island Capital, Inc.
   "US:ORCL": "oracle", // Oracle Corporation
+  "US:ORCL-PD": "oracle", // Oracle Corporation Depositary Shs Repr 1/2,000
   "US:ORI": "old-republic-international", // Old Republic International Corporation
+  "US:ORIC": "oric-pharmaceuticals", // Oric Pharmaceuticals, Inc.
+  "US:ORKA": "arca-biopharma", // Oruka Therapeutics, Inc.
   "US:ORLY": "o-reilly-auto", // O'Reilly Automotive, Inc.
+  "US:ORN": "orion", // Orion Group Holdings, Inc.
+  "US:ORRF": "orrstown-financial-services", // Orrstown Financial Services, Inc.
+  "US:ORZCF": "orezone-gold", // Orezone Gold Corporation
+  "US:OSBC": "old-second-bancorp", // Old Second Bancorp, Inc.
   "US:OSCR": "oscar-health", // Oscar Health, Inc. Class A
+  "US:OSIS": "osi-systems", // OSI Systems, Inc.
+  "US:OSK": "oshkosh", // Oshkosh Corp
+  "US:OSPN": "onespan", // OneSpan Inc.
+  "US:OSS": "one-stop-systems", // One Stop Systems, Inc.
+  "US:OSW": "onespaworld", // OneSpaWorld Holdings Ltd.
+  "US:OTEX": "open-text", // Open Text Corporation
+  "US:OTF": "blue-owl", // Blue Owl Technology Finance Corp.
+  "US:OTGA": "otg-acquisition-i-units-cons-of-1-shs-1-2-red-wt", // OTG Acquisition Corp. I Class A
   "US:OTIS": "otis-worldwide", // Otis Worldwide Corporation
-  "US:OUNZ": "vaneck", // VanEck Merk Gold ETF
+  "US:OTLY": "oatly-ab", // Oatly Group AB Sponsored ADR
+  "US:OTSKY": "otsuka", // Otsuka Holdings Co., Ltd. Unsponsored ADR
+  "US:OTTR": "otter-tail", // Otter Tail Corporation
+  "US:OUKPY": "metso-outotec-oyj", // Metso Corporation Unsponsored ADR
+  "US:OUST": "ouster", // Ouster, Inc.
+  "US:OUT": "outfront-media", // OUTFRONT Media Inc.
+  "US:OVCHY": "ocbc", // Oversea-Chinese Banking Corporation Limited Un
+  "US:OVID": "ovid-therapeutics", // Ovid Therapeutics Inc.
   "US:OVV": "ovintiv", // Ovintiv Inc
   "US:OWL": "blue-owl", // Blue Owl Capital, Inc. Class A
+  "US:OXM": "oxford-industries", // Oxford Industries, Inc.
   "US:OXY": "occidental-petroleum", // Occidental Petroleum Corporation
+  "US:OYSE": "oyster-enterprises-ii-acquisition", // Oyster Enterprises II Acquisition Corp Class A
+  "US:OZK": "bank-ozk", // Bank OZK
+  "US:OZKAP": "bank-ozk", // Bank OZK Non-Cum Perp Pfd Registered Shs Serie
   "US:P": "pure-storage", // Everpure, Inc. Class A
   "US:PAA": "plains-all-american-pipeline-lp", // Plains All American Pipeline, L.P.
   "US:PAAS": "pan-american-silver", // Pan American Silver Corp.
   "US:PAC": "gpo-aeroportuario-del-pacifico", // Grupo Aeroportuario del Pacifico SAB de CV Spo
+  "US:PACB": "pacific-biosciences", // Pacific Biosciences of California, Inc.
+  "US:PACH": "pioneer-acquisition-i", // Pioneer Acquisition I Corp. Class A
+  "US:PACS": "pacs", // PACS Group, Inc.
   "US:PAG": "penske-automotive-group", // Penske Automotive Group, Inc.
-  "US:PALL": "abrdn", // abrdn Physical Palladium Shares ETF
+  "US:PAGP": "plains-gp", // Plains GP Holdings LP Class A
+  "US:PAGS": "pagseguro-digital", // PagSeguro Digital Ltd. Class A
+  "US:PAHC": "phibro-animal-health-corporation", // Phibro Animal Health Corporation Class A
+  "US:PALAF": "paladin", // Paladin Energy Ltd
+  "US:PAM": "pampa-energia", // Pampa Energia SA Sponsored ADR
+  "US:PANL": "pangaea-logistics-solutions-ltd", // Pangaea Logistics Solutions Ltd.
   "US:PANW": "palo-alto-networks", // Palo Alto Networks, Inc.
+  "US:PAR": "par-technology-corporation", // PAR Technology Corporation
   "US:PARA": "banzai-international", // Parabolic Technologies, Inc. Class A
+  "US:PARR": "par-pacific-common-stock", // Par Pacific Holdings Inc
+  "US:PARXF": "parex-resources", // Parex Resources Inc.
   "US:PATH": "uipath", // UiPath, Inc. Class A
+  "US:PATK": "patrick-industries", // Patrick Industries, Inc.
+  "US:PAX": "patria-investments-limited", // Patria Investments Ltd. Class A
+  "US:PAY": "paymentus", // Paymentus Holdings, Inc Class A
   "US:PAYC": "paycom-software", // Paycom Software, Inc.
+  "US:PAYO": "payoneer", // Payoneer Global Inc.
+  "US:PAYP": "paypay", // PayPay Corporation Sponsored ADR
+  "US:PAYS": "paysign", // Paysign, Inc.
   "US:PAYX": "paychex", // Paychex, Inc.
+  "US:PB": "prosperity-bancshares", // Prosperity Bancshares, Inc.(R)
   "US:PBA": "pembina-pipeline", // Pembina Pipeline Corporation
+  "US:PBAM": "private-bancorp-of-america", // Private Bancorp of America, Inc.
+  "US:PBCRY": "bank-central-asia", // PT Bank Central Asia Tbk Unsponsored ADR
+  "US:PBF": "pbf-energy", // PBF Energy, Inc. Class A
+  "US:PBFS": "pioneer-bancorp", // Pioneer Bancorp, Inc.
+  "US:PBH": "prestige-consumer-healthcare", // Prestige Consumer Healthcare Inc
+  "US:PBI": "pitney-bowes", // Pitney Bowes Inc.
+  "US:PBI-PB": "pitney-bowes", // Pitney Bowes Inc. 6.7 % Notes 2013-7.3.43 Sr
   "US:PBR": "brasileiro-petrobras", // Petroleo Brasileiro SA Sponsored ADR
   "US:PBR-A": "brasileiro-petrobras", // Petroleo Brasileiro SA Sponsored ADR Pfd
+  "US:PBT": "permian-basin-royalty-trust", // PBT Land and Minerals, Inc. Class A
+  "US:PBYI": "puma-biotechnology", // Puma Biotechnology, Inc.
+  "US:PCAP": "procap-acquisition", // ProCap Acquisition Corp Class A
   "US:PCAR": "paccar", // PACCAR Inc
+  "US:PCB": "pcb-bancorp", // PCB Bancorp
   "US:PCG": "pg-and-e", // PG&E Corporation
+  "US:PCG-PX": "pg-and-e", // PG&E Corporation Pfd Shs A Non Voting
   "US:PCOR": "procore", // Procore Technologies Inc
+  "US:PCRFF": "panasonic", // Panasonic Holdings Corporation
+  "US:PCRHY": "panasonic", // Panasonic Holdings Corporation Unsponsored ADR
+  "US:PCT": "purecycle-technologies", // PureCycle Technologies Inc
   "US:PCTY": "paylocity", // Paylocity Holding Corp.
-  "US:PCY": "invesco", // Invesco Emerging Markets Sovereign Debt ETF
+  "US:PCVX": "vaxcyte", // Vaxcyte, Inc.
   "US:PD": "pagerduty", // PagerDuty, Inc.
-  "US:PDBC": "invesco", // Invesco Optimum Yield Diversified Commodity St
   "US:PDD": "pinduoduo", // PDD Holdings Inc. Sponsored ADR Class A
+  "US:PDFS": "pdf-solutions", // PDF Solutions, Inc.
+  "US:PDLB": "ponce-financial", // Ponce Financial Group Inc
+  "US:PDM": "piedmont-office-realty-trust", // Piedmont Realty Trust Inc Class A
+  "US:PDRDF": "pernod", // Pernod Ricard SA
+  "US:PDS": "precision-drilling", // Precision Drilling Corporation
+  "US:PEB": "pebblebrook-hotel-trust", // Pebblebrook Hotel Trust
+  "US:PEB-PE": "pebblebrook-hotel-trust", // Pebblebrook Hotel Trust 6.375 % Cum Red Pfd Re
+  "US:PEB-PF": "pebblebrook-hotel-trust", // Pebblebrook Hotel Trust 6.3 % Cum Red Pfd Regi
+  "US:PEB-PG": "pebblebrook-hotel-trust", // Pebblebrook Hotel Trust 6.375 % Cum Conv Red P
+  "US:PEB-PH": "pebblebrook-hotel-trust", // Pebblebrook Hotel Trust 5.7 % Cum Conv Red Pfd
+  "US:PEBO": "peoples-bancorp", // Peoples Bancorp Inc.
+  "US:PECO": "phillips-edison-and-company", // Phillips Edison & Company, Inc.
   "US:PEG": "public-service-enterprise", // Public Service Enterprise Group Inc
+  "US:PEGA": "pegasystems", // Pegasystems Inc.
+  "US:PEGRY": "pennon-group", // Pennon Group Plc Unsponsored ADR
   "US:PEN": "penumbra", // Penumbra, Inc.
+  "US:PENG": "smart-global", // Penguin Solutions Incorporation
+  "US:PENN": "penn-national-gaming", // PENN Entertainment, Inc.
   "US:PEP": "pepsico", // PepsiCo, Inc.
+  "US:PEPG": "pepgen", // PepGen Inc.
   "US:PERI": "perion-network", // Perion Network Ltd
+  "US:PEYUF": "peyto-exploration-and-development", // Peyto Exploration & Development Corp.
+  "US:PFBC": "preferred-bank", // Preferred Bank
   "US:PFE": "pfizer", // Pfizer Inc.
-  "US:PFF": "ishares", // iShares Preferred & Income Securities ETF
-  "US:PFFD": "global-x", // Global X U.S. Preferred ETF
   "US:PFG": "principal", // Principal Financial Group, Inc.
   "US:PFGC": "performance-food", // Performance Food Group Co
-  "US:PFXF": "vaneck", // VanEck Preferred Securities ex Financials ETF
+  "US:PFH": "prudential", // Prudential Financial, Inc. 4.125 % Notes 2020-
+  "US:PFIS": "peoples-financial-services", // Peoples Financial Services Corp.
+  "US:PFLT": "pennantpark-floating-rate-capital-ltd", // PennantPark Floating Rate Capital Ltd.
+  "US:PFS": "provident-financial-services", // Provident Financial Services, Inc.
+  "US:PFSI": "pennymac-financial-services", // PennyMac Financial Services, Inc.
   "US:PG": "procter-and-gamble", // Procter & Gamble Company
+  "US:PGC": "peapack-gladstone", // Peapack-Gladstone Financial Corporation
+  "US:PGEN": "precigen", // Precigen Inc
   "US:PGNY": "progyny", // Progyny, Inc.
+  "US:PGPEF": "publicis-groupe-sa", // Publicis Groupe SA
   "US:PGR": "progressive-ohio", // Progressive Corporation
-  "US:PGX": "invesco", // Invesco Preferred ETF
+  "US:PGY": "pagaya-technologies-ltd", // Pagaya Technologies Ltd Class A
   "US:PH": "parker-hannifin", // Parker-Hannifin Corporation
+  "US:PHAR": "pharming-group", // Pharming Group NV Sponsored ADR
+  "US:PHAT": "phathom-pharmaceuticals", // Phathom Pharmaceuticals, Inc.
   "US:PHG": "philips", // Koninklijke Philips N.V. Sponsored ADR
+  "US:PHI": "pldt", // PLDT, Inc. Sponsored ADR
+  "US:PHIN": "phinia", // PHINIA Inc.
   "US:PHM": "pulte-group", // PulteGroup, Inc.
+  "US:PHOE": "phoenix-asia-limited", // Phoenix Asia Holdings Ltd.
   "US:PHR": "phreesia", // Phreesia, Inc.
+  "US:PHVS": "pharvaris-nv", // Pharvaris N.V.
+  "US:PI": "impinj", // Impinj, Inc.
+  "US:PIAIF": "ping-an", // Ping An Insurance (Group) Company of China, Lt
+  "US:PICS": "picpay-netherlands-bv", // PicS N.V. Class A
+  "US:PII": "polaris", // Polaris Inc.
   "US:PINE": "alpine-income-property-trust", // Alpine Income Property Trust, Inc.
+  "US:PINE-PA": "alpine-income-property-trust", // Alpine Income Property Trust, Inc. Red Pfd Reg
   "US:PINS": "pinterest", // Pinterest, Inc. Class A
+  "US:PIPR": "piper-sandler-companies", // Piper Sandler Companies
   "US:PJT": "pjt-partners", // PJT Partners, Inc. Class A
+  "US:PK": "park-hotels-and-resorts", // Park Hotels & Resorts, Inc.
+  "US:PKBK": "parke-bancorp", // Parke Bancorp, Inc.
+  "US:PKE": "park-aerospace", // Park Aerospace Corp.
   "US:PKG": "packaging-of-america", // Packaging Corporation of America
+  "US:PKOH": "park-ohio", // Park-Ohio Holdings Corp.
   "US:PKX": "posco", // POSCO Holdings Inc. Sponsored ADR
+  "US:PL": "planet-labs", // Planet Labs PBC Class A
+  "US:PLAB": "photronics", // Photronics, Inc.
   "US:PLAY": "dave-and-buster-s-entertainment", // Dave & Buster's Entertainment, Inc.
+  "US:PLBC": "plumas-bancorp", // Plumas Bancorp
+  "US:PLBL": "polibeli-ltd", // Polibeli Group Ltd Class A
+  "US:PLCEQ": "children-s-place", // Children's Place, Inc.
   "US:PLD": "prologis", // Prologis, Inc.
+  "US:PLGO": "fidelis-insurance-limited", // Pelagos Insurance Capital Limited
+  "US:PLMR": "palomar-holdings", // Palomar Holdings, Inc.
+  "US:PLNT": "planet-fitness", // Planet Fitness, Inc. Class A
+  "US:PLOW": "douglas-dynamics", // Douglas Dynamics, Inc.
+  "US:PLPC": "preformed-line-products-company", // Preformed Line Products Company
+  "US:PLSE": "pulse-biosciences", // Pulse Biosciences, Inc.
+  "US:PLTK": "playtika", // Playtika Holding Corp.
   "US:PLTR": "palantir", // Palantir Technologies Inc. Class A
   "US:PLUG": "plug-power", // Plug Power Inc.
+  "US:PLUS": "eplus", // ePlus inc.
+  "US:PLX": "protalix-biotherapeutics", // Protalix Biotherapeutics, Inc.
+  "US:PLXS": "plexus", // Plexus Corp.
   "US:PM": "philip-morris", // Philip Morris International Inc.
+  "US:PMREF": "primaris-real-estate-inv-trust-tr", // Primaris Real Estate Investment Trust
+  "US:PMT": "pennymac-mortgage-investment-trust-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-shares-of-beneficial-interest", // PennyMac Mortgage Investment Trust
+  "US:PMT-PA": "pennymac-mortgage-investment-trust-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-shares-of-beneficial-interest", // PennyMac Mortgage Investment Trust Cum Red Pfd
+  "US:PMT-PB": "pennymac-mortgage-investment-trust-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-shares-of-beneficial-interest", // PennyMac Mortgage Investment Trust Cum Conv Re
+  "US:PMT-PC": "pennymac-mortgage-investment-trust-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-shares-of-beneficial-interest", // PennyMac Mortgage Investment Trust 6.75 % Cum 
+  "US:PMTR": "perimeter-acquisition-i", // Perimeter Acquisition Corp. I Class A
+  "US:PMTS": "cpi-card", // CPI Card Group, Inc.
+  "US:PMTU": "pennymac-mortgage-investment-trust-800-series-b-fixed-to-floating-rate-cumulative-redeemable-preferred-shares-of-beneficial-interest", // PennyMac Mortgage Investment Trust 8.5 % Notes
   "US:PNC": "pnc-financial", // PNC Financial Services Group, Inc.
+  "US:PNDRY": "pandora-a-s", // Pandora A/S American Depositary Receipts - Uns
   "US:PNFP": "pinnacle-financial-partners", // Pinnacle Financial Partners, Inc.
+  "US:PNFP-PA": "pinnacle-financial-partners", // Pinnacle Financial Partners Inc Non-Cum Red Pe
+  "US:PNFP-PB": "pinnacle-financial-partners", // Pinnacle Financial Partners Inc Non-Cum Red Pe
+  "US:PNFP-PC": "pinnacle-financial-partners", // Pinnacle Financial Partners Inc Depository Shs
+  "US:PNGAY": "ping-an", // Ping An Insurance (Group) Company of China, Lt
+  "US:PNNT": "pennantpark-floating-rate-capital-ltd", // PennantPark Investment Corporation
   "US:PNR": "pentair", // Pentair plc
+  "US:PNRG": "primeenergy-resources", // PrimeEnergy Resources Corporation
+  "US:PNTG": "the-pennant", // Pennant Group Inc
   "US:PNW": "pinnacle-west-capital", // Pinnacle West Capital Corp
+  "US:PNXGF": "phoenix-group-holdings-plc-ord-10p", // Standard Life plc
+  "US:POAHY": "porsche-automobil-holding", // Porsche Automobil Holding SE Unsponsored ADR
+  "US:POAS": "phaos-technology-cayman-limited", // Phaos Technology Holdings (Cayman) Ltd. Class 
   "US:PODD": "insulet", // Insulet Corporation
   "US:POET": "poet-technologies", // POET Technologies Inc.
+  "US:POLA": "polar-power", // Polar Power, Inc.
+  "US:PONY": "pony-ai", // Pony AI Inc. Sponsored ADR
   "US:POOL": "pool", // Pool Corporation
   "US:POR": "portland-general-electric", // Portland General Electric Company
   "US:POST": "post-holdings", // Post Holdings, Inc.
   "US:POWI": "power-integrations", // Power Integrations, Inc.
-  "US:PPA": "invesco", // Invesco Aerospace & Defense ETF
+  "US:POWL": "powell-industries", // Powell Industries, Inc.
+  "US:POWW": "ammo", // Outdoor Holding Company
+  "US:POWWP": "ammo", // Outdoor Holding Company 8.75 % Cum Red Perp Pf
+  "US:PPC": "pilgrims", // Pilgrim's Pride Corporation
+  "US:PPCB": "propanc-biopharma", // Propanc Biopharma Inc
+  "US:PPERY": "bank-mandiri", // PT Bank Mandiri (Persero) Tbk Unsponsored ADR
   "US:PPG": "ppg-industries", // PPG Industries, Inc.
+  "US:PPHC": "public-pol-hldg-co-com-shs-usd0001-di", // Public Policy Holding Co., Inc.
   "US:PPL": "ppl-units-15022029", // PPL Corporation
-  "US:PPLT": "abrdn", // abrdn Physical Platinum Shares ETF
+  "US:PPLI": "iac-interactivecorp", // People Incorporated
+  "US:PPRQF": "choice-properties-real-estate-invt-trust", // Choice Properties Real Estate Investment Trust
+  "US:PPRUF": "kering", // Kering SA
+  "US:PPRUY": "kering", // Kering SA Unsponsored ADR
+  "US:PPTA": "perpetua-resources", // Perpetua Resources Corp.
   "US:PR": "permian-resources", // Permian Resources Corporation Class A
+  "US:PRAA": "pra-group", // PRA Group, Inc.
   "US:PRAX": "praxis-precision-medicines", // Praxis Precision Medicines, Inc.
+  "US:PRBKY": "piraeus-bank-sa-unsponsored-adr", // Piraeus Bank S.A. Unsponsored ADR
+  "US:PRBZF": "premium-brands", // Premium Brands Holdings Corporation
+  "US:PRCH": "porch", // Porch Group, Inc.
+  "US:PRCT": "procept-biorobotics", // PROCEPT BioRobotics Corp.
+  "US:PRDO": "perdoceo-education-corporation", // Perdoceo Education Corporation
+  "US:PRG": "prog", // PROG Holdings, Inc.
+  "US:PRGO": "perrigo", // Perrigo Co. Plc
+  "US:PRGS": "progress-software", // Progress Software Corporation
+  "US:PRI": "primerica", // Primerica, Inc.
   "US:PRIM": "primoris-services-corporation", // Primoris Services Corporation
+  "US:PRK": "park-national", // Park National Corporation
+  "US:PRKS": "seaworld-entertainment", // United Parks & Resorts Inc.
+  "US:PRLB": "proto-labs", // Proto Labs, Inc.
+  "US:PRLD": "prelude-therapeutics", // Prelude Therapeutics, Inc.
+  "US:PRM": "perimeter-solutions", // Perimeter Group Inc.
+  "US:PRMB": "primo-water", // Primo Brands Corporation Class A
+  "US:PRME": "prime-medicine", // Prime Medicine, Inc.
+  "US:PRMRF": "paramount-resources", // Paramount Resources Ltd. Class A
+  "US:PRNDY": "pernod", // Pernod Ricard SA Sponsored ADR
+  "US:PROK": "prokidney", // ProKidney Corp. Class A
+  "US:PROSF": "prosus", // Prosus N.V. Class N
+  "US:PROSY": "prosus", // Prosus N.V. Sponsored ADR
+  "US:PROV": "provident-financial", // Provident Financial Holdings, Inc.
+  "US:PRS": "prudential", // Prudential Financial, Inc. 5.625 % Bonds 2018-
+  "US:PRSU": "viad", // Pursuit Attractions and Hospitality, Inc.
+  "US:PRTA": "prothena-corporation", // Prothena Corporation Public Limited Company
+  "US:PRTH": "priority-technology", // Priority Technology Holdings, Inc.
   "US:PRU": "prudential", // Prudential Financial, Inc.
   "US:PRVA": "privia-health", // Privia Health Group, Inc.
+  "US:PRYMF": "prysmian", // Prysmian S.p.A.
+  "US:PRYMY": "prysmian", // Prysmian S.p.A. Unsponsored ADR
   "US:PS": "pershing-square-holding", // Pershing Square Inc.
   "US:PSA": "public-storage", // Public Storage
+  "US:PSA-PF": "public-storage", // Public Storage Deposit Shs Repr 1/1000th 5.15 
+  "US:PSA-PG": "public-storage", // Public Storage Deposit Shs Repr 1/1000th 5.05 
+  "US:PSA-PH": "public-storage", // Public Storage Depositary Shs Repr 1/1000th Cu
+  "US:PSA-PI": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PJ": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PK": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PL": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PM": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PN": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PO": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PP": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PQ": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PR": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSA-PS": "public-storage", // Public Storage Depositary Shs of Benef Interes
+  "US:PSEC": "prospect-capital-corporation", // Prospect Capital Corporation
+  "US:PSEC-PA": "prospect-capital-corporation", // Prospect Capital Corporation 5.35 % Cum Conv R
+  "US:PSIX": "power-solutions-international", // Power Solutions International, Inc.
+  "US:PSMMY": "persimmon-plc-ord-10p", // Persimmon Plc Unsponsored ADR
+  "US:PSMT": "pricesmart", // PriceSmart, Inc.
+  "US:PSN": "parsons-corporation", // Parsons Corporation
+  "US:PSNY": "polestar-automotive-holding", // Polestar Automotive Holding UK PLC Sponsored A
+  "US:PSNYW": "polestar-automotive-holding", // Polestar Automotive Holding UK PLC Sponsored A
+  "US:PSO": "pearson", // Pearson PLC Sponsored ADR
+  "US:PSQL": "bleichroeder-acquisition-ii", // Pasqal Holding SA
+  "US:PSRHF": "pulsar-helium", // Pulsar Helium, Inc.
+  "US:PSTL": "postal-realty-trust", // Postal Realty Trust, Inc. Class A
+  "US:PSUS": "pershing-square-holding", // Pershing Square USA, Ltd.
   "US:PSX": "phillips-66", // Phillips 66
+  "US:PSZKY": "pkobp", // PKO Bank Polski SA Unsponsored ADR
   "US:PTC": "ptc", // PTC Inc.
+  "US:PTCT": "ptc-therapeutics", // PTC Therapeutics, Inc.
   "US:PTEN": "patterson-uti-energy", // Patterson-UTI Energy, Inc.
+  "US:PTGX": "protagonist-therapeutics", // Protagonist Therapeutics, Inc.
+  "US:PTLO": "portillo-s", // Portillo's, Inc. Class A
+  "US:PTN": "palatin-technologies", // Palatin Technologies, Inc.
+  "US:PTON": "peloton-interactive-inc", // Peloton Interactive, Inc. Class A
+  "US:PTOR": "praetorian-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Praetorian Acquisition Corp. Class A
+  "US:PTRN": "pattern-series-a", // Pattern Group, Inc. Class A
+  "US:PUBGY": "publicis-groupe-sa", // Publicis Groupe SA Sponsored ADR
+  "US:PUBM": "pubmatic", // PubMatic, Inc. Class A
   "US:PUK": "prudential", // Prudential plc Sponsored ADR
+  "US:PUMP": "propetro", // ProPetro Holding Corp.
+  "US:PUMSY": "puma", // PUMA SE Unsponsored ADR
+  "US:PURR": "hyperliquid-strategies", // Hyperliquid Strategies, Inc
+  "US:PUSA": "aureus-greenway", // Powerus Corporation
   "US:PVH": "pvh", // PVH Corp.
+  "US:PVLA": "pieris-pharmaceuticals", // Palvella Therapeutics, Inc.
+  "US:PWCDF": "power-corporation-of-canada", // Power Corporation of Canada
+  "US:PWP": "perella-weinberg-partners", // Perella Weinberg Partners Class A
   "US:PWR": "quanta-services", // Quanta Services, Inc.
+  "US:PXED": "phoenix-education-partners", // Phoenix Education Partners, Inc.
   "US:PYPL": "paypal", // PayPal Holdings, Inc.
+  "US:PZZA": "papa-johns-international", // Papa John's International, Inc.
   "US:Q": "qnity-electronics", // Qnity Electronics, Inc.
+  "US:QABSY": "qantas-airways", // Qantas Airways Ltd Sponsored ADR
+  "US:QBCRF": "quebecor", // Quebecor Inc. Class B
+  "US:QBIEY": "qbe", // QBE Insurance Group Limited Sponsored ADR
   "US:QBTS": "d-wave-quantum", // D-Wave Quantum Inc.
+  "US:QCLS": "mymd-pharmaceuticals", // Q/C Technologies, Inc.
   "US:QCOM": "qualcomm", // QUALCOMM Incorporated
+  "US:QCRH": "qcr", // QCR Holdings, Inc.
+  "US:QDEL": "quidel", // QuidelOrtho Corporation
+  "US:QFIN": "360-finance", // Qfin Holdings, Inc. Sponsored ADR Class A
   "US:QGEN": "qiagen-nv", // QIAGEN NV
+  "US:QLYS": "qualys", // Qualys, Inc.
+  "US:QMCO": "quantum", // Quantum Corporation
+  "US:QNBC": "qnb", // QNB Corp.
+  "US:QNC": "quantum-emotion", // Quantum eMotion Corp.
+  "US:QNST": "quinstreet", // QuinStreet, Inc.
   "US:QNT": "quantinuum", // Quantinuum Inc. Class A
-  "US:QQQ": "invesco", // Invesco QQQ Trust Series I
-  "US:QQQM": "invesco", // Invesco NASDAQ 100 ETF
   "US:QRVO": "qorvo", // Qorvo, Inc. [no longer listed]
+  "US:QS": "quantumscape", // QuantumScape Corporation Class A
+  "US:QSI": "quantum-si", // Quantum-Si Incorporated Class A
   "US:QSR": "restaurant-brands-international", // Restaurant Brands International, Inc.
+  "US:QTTB": "homology-medicines", // Q32 Bio Inc
+  "US:QTWO": "q2-hldgs", // Q2 Holdings, Inc.
+  "US:QUAD": "quad-graphics", // Quad/Graphics, Inc. Class A
+  "US:QUBSF": "qantas-airways", // Qantas Airways Limited
+  "US:QUBT": "quantum-computing", // Quantum Computing Inc.
+  "US:QUIT": "achieve-life-science", // Achieve Life Sciences, Inc.
+  "US:QURE": "uniqure-n-v", // uniQure N.V.
+  "US:QXL": "viewbix", // Quantum X Labs Inc.
   "US:QXO": "qxo", // QXO, Inc.
+  "US:QXO-PB": "qxo", // QXO, Inc. Deposit Shs Repr 1/20th Conv Cum Pfd
   "US:R": "ryder-system", // Ryder System, Inc.
   "US:RACE": "ferrari", // Ferrari NV
+  "US:RAIFF": "raiffeisen-bk-intl-inh", // Raiffeisen Bank International AG
+  "US:RAIFY": "raiffeisen-bk-intl-inh", // Raiffeisen Bank International AG Unsponsored A
+  "US:RAL": "ralliant", // Ralliant Corporation
+  "US:RANG": "range-capital-acquisition", // Range Capital Acquisition Corp.
+  "US:RANJY": "randstad", // Randstad NV Unsponsored ADR
+  "US:RAPP": "rapport-therapeutics", // Rapport Therapeutics, Inc.
   "US:RARE": "ultragenyx-pharmaceutical", // Ultragenyx Pharmaceutical, Inc.
+  "US:RAYA": "erayak-power-solution-incorporation-class-a", // Erayak Power Solution Group Incorporation Clas
   "US:RBA": "ritchie-bros-auctioneers", // RB Global, Inc.
+  "US:RBB": "rbb-bancorp", // RBB Bancorp
   "US:RBC": "rbc-bearings", // RBC Bearings Incorporated
+  "US:RBCAA": "republic-bancorp", // Republic Bancorp, Inc. Class A
+  "US:RBGLY": "reckitt", // Reckitt Benckiser Group plc Sponsored ADR
+  "US:RBGPF": "reckitt", // Reckitt Benckiser Group plc
   "US:RBLX": "roblox", // Roblox Corp. Class A
   "US:RBRK": "rubrik", // Rubrik, Inc. Class A
+  "US:RBSPF": "natwest-group", // NatWest Group Plc
+  "US:RCAT": "red-cat", // Red Cat Holdings Inc
+  "US:RCBC": "river-city-bank", // River City Bank
+  "US:RCEL": "avita-medical", // AVITA Medical Inc
   "US:RCI": "rogers-communications", // Rogers Communications Inc. Class B
+  "US:RCKY": "rocky-brands", // Rocky Brands, Inc.
   "US:RCL": "royal-caribbean-cruises", // Royal Caribbean Group
+  "US:RCRRF": "recruit", // Recruit Holdings Co., Ltd.
+  "US:RCRUY": "recruit", // Recruit Holdings Co., Ltd. Unsponsored ADR
+  "US:RCUS": "arcus-biosciences", // Arcus Biosciences, Inc.
+  "US:RDAG": "republic-digital-acquisition-company", // Republic Digital Acquisition Company Class A
   "US:RDDT": "reddit", // Reddit, Inc. Class A
+  "US:RDEIY": "red-electrica", // Redeia Corporacion SA Unsponsored ADR
+  "US:RDN": "radian", // Radian Group Inc.
+  "US:RDNT": "radnet", // RadNet, Inc.
+  "US:RDVT": "red-violet", // Red Violet, Inc.
   "US:RDW": "redwire", // Redwire Corp
+  "US:RDWR": "radware", // Radware Ltd.
   "US:RDY": "dr-reddys", // Dr. Reddy's Laboratories Ltd. Sponsored ADR
   "US:REAL": "the-realreal", // RealReal, Inc.
+  "US:REAX": "the-real-brokerage", // Real REMAX Group Inc.
   "US:REG": "regency-centers", // Regency Centers Corporation
+  "US:REGCO": "regency-centers", // Regency Centers Corporation 5.875 % Cum Conv R
+  "US:REGCP": "regency-centers", // Regency Centers Corporation 6.25 % Cum Conv Re
   "US:REGN": "regeneron-pharmaceuticals", // Regeneron Pharmaceuticals, Inc.
   "US:RELX": "relx", // RELX PLC Sponsored ADR
-  "US:REMX": "vaneck", // VanEck Rare Earth and Strategic Metals ETF
+  "US:RELY": "remitly-global", // Remitly Global, Inc.
+  "US:REPL": "replimune", // Replimune Group, Inc.
+  "US:REPX": "riley-exploration-permian", // Riley Exploration Permian Inc
+  "US:REPYY": "repsol", // Repsol SA Sponsored ADR
+  "US:RERE": "atrenew", // ATRenew Inc. Sponsored ADR
   "US:RES": "rpc", // RPC, Inc.
+  "US:REX": "rex-american-resources", // REX American Resources Corporation
   "US:REXR": "rexford-industrial-realty-5625-series-c-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Rexford Industrial Realty, Inc.
+  "US:REXR-PB": "rexford-industrial-realty-5625-series-c-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Rexford Industrial Realty, Inc. 5.875 % Cum Co
+  "US:REXR-PC": "rexford-industrial-realty-5625-series-c-cumulative-redeemable-preferred-stock-par-value-001-per-share", // Rexford Industrial Realty Inc 5.625 % Cum Conv
+  "US:REYN": "reynolds-consumer", // Reynolds Consumer Products Inc
+  "US:REZI": "resideo-technologies", // Resideo Technologies, Inc.
   "US:RF": "regions-financial", // Regions Financial Corporation
+  "US:RF-PC": "regions-financial", // Regions Financial Corporation Depositary Shs R
+  "US:RF-PE": "regions-financial", // Regions Financial Corporation Depositary Shs R
+  "US:RF-PF": "regions-financial", // Regions Financial Corporation Pfd Registered s
   "US:RGA": "reinsurance-group-of-america", // Reinsurance Group of America, Incorporated
+  "US:RGC": "regencell-bioscience", // Regencell Bioscience Holdings Ltd.
   "US:RGEN": "repligen", // Repligen Corporation
   "US:RGLD": "royal-gold", // Royal Gold, Inc.
+  "US:RGNX": "regenxbio", // REGENXBIO, Inc.
+  "US:RGR": "sturm-ruger", // Sturm, Ruger & Company, Inc.
   "US:RGTI": "rigetti-computing-redeemable", // Rigetti Computing, Inc.
+  "US:RH": "rh", // RH
+  "US:RHHBY": "roche", // Roche Holding Ltd Sponsored ADR
+  "US:RHHVF": "roche", // Roche Holding Ltd
+  "US:RHI": "robert-half-international", // Robert Half Inc.
+  "US:RHLD": "resolute-management", // Resolute Holdings Management, Inc.
+  "US:RHP": "ryman-hospitality-properties-reit", // Ryman Hospitality Properties, Inc.
+  "US:RICK": "rci-hospitality-holdings", // RCI Hospitality Holdings, Inc.
+  "US:RIG": "transocean-limited", // Transocean Ltd.
+  "US:RIGL": "rigel-pharmaceuticals", // Rigel Pharmaceuticals, Inc.
   "US:RIO": "rio-tinto", // Rio Tinto plc Sponsored ADR
+  "US:RIOCF": "riocan-real-est", // RioCan Real Estate Investment Trust
   "US:RIOT": "riot-blockchain", // Riot Platforms, Inc.
+  "US:RITM": "rithm-capital", // Rithm Capital Corp.
+  "US:RITM-PA": "rithm-capital", // Rithm Capital Corp. Cum Conv Red Perp Pfd Regi
+  "US:RITM-PB": "rithm-capital", // Rithm Capital Corp. Cum Conv Red Perp Pfd Regi
+  "US:RITM-PC": "rithm-capital", // Rithm Capital Corp. Cum Conv Red Perp Pfd Regi
+  "US:RITM-PD": "rithm-capital", // Rithm Capital Corp. Fixed-to-Fltg Cum Conv Red
+  "US:RITM-PE": "rithm-capital", // Rithm Capital Corp. Fixed-to-Fltg Cum Conv Red
+  "US:RITM-PF": "rithm-capital", // Rithm Capital Corp. Red Pfd Registered Shs Ser
   "US:RIVN": "rivian", // Rivian Automotive, Inc. Class A
+  "US:RJET": "mesa-air-group", // Republic Airways Holdings Inc.
   "US:RJF": "raymond-james", // Raymond James Financial, Inc.
   "US:RKLB": "rocket-lab", // Rocket Lab Corporation
   "US:RKT": "rocket-companies", // Rocket Companies, Inc. Class A
+  "US:RKUNY": "rakuten", // Rakuten Group, Inc. Sponsored American Deposit
   "US:RL": "ralph-lauren", // Ralph Lauren Corporation Class A
+  "US:RLAY": "relay-therapeutics", // Relay Therapeutics, Inc.
+  "US:RLGT": "radiant-logistics", // Radiant Logistics, Inc.
   "US:RLI": "rli", // RLI Corp.
+  "US:RLJ": "rlj-lodging-trust", // RLJ Lodging Trust
+  "US:RLJ-PA": "rlj-lodging-trust", // RLJ Lodging Trust USD 1.95 Cum Conv Pfd Regist
+  "US:RLMD": "relmada-therapeutics", // Relmada Therapeutics Inc
+  "US:RLX": "rlx-technology", // RLX Technology, Inc. Sponsored ADR Class A
+  "US:RLXXF": "relx", // RELX PLC
   "US:RMBS": "rambus", // Rambus Inc.
   "US:RMD": "resmed", // ResMed Inc.
+  "US:RMIX": "suncrete-class-a", // Suncrete, Inc. Class A
+  "US:RMNI": "rimini-street", // Rimini Street Inc Class A
+  "US:RMR": "the-rmr-group", // RMR Group, Inc. Class A
+  "US:RNECF": "renesas-electronics", // Renesas Electronics Corporation
+  "US:RNECY": "renesas-electronics", // Renesas Electronics Corporation Unsponsored AD
   "US:RNG": "ringcentral", // RingCentral, Inc. Class A
+  "US:RNGT": "range-capital-acquisition", // Range Capital Acquisition Corp. II Class A
+  "US:RNLSY": "renault", // Renault SA Unsponsored ADR
+  "US:RNMBF": "rheinmetall-ag", // Rheinmetall AG
+  "US:RNMBY": "rheinmetall-ag", // Rheinmetall AG Unsponsored ADR
   "US:RNR": "renaissancere", // RenaissanceRe Holdings Ltd.
+  "US:RNR-PF": "renaissancere", // RenaissanceRe Holdings Ltd. Deposit Shs Repr 1
+  "US:RNR-PG": "renaissancere", // RenaissanceRe Holdings Ltd. Depositary Shs Rep
+  "US:RNST": "renasant-corporation", // Renasant Corporation
+  "US:RNW": "renew-energy-global-plc", // ReNew Energy Global plc Class A
   "US:ROAD": "construction-partners", // Construction Partners, Inc. Class A
+  "US:ROCK": "gibraltar-industries", // Gibraltar Industries, Inc.
+  "US:ROG": "rogers-corp", // Rogers Corporation
   "US:ROIV": "roivant-sciences", // Roivant Sciences Ltd.
   "US:ROK": "rockwell-automation", // Rockwell Automation, Inc.
   "US:ROKU": "roku", // Roku, Inc. Class A [no longer listed]
@@ -5383,425 +10135,1125 @@ export const TV_SLUG = {
   "US:ROOT": "root", // Root, Inc. Class A
   "US:ROP": "roper-technologies", // Roper Technologies, Inc.
   "US:ROST": "ross-stores", // Ross Stores, Inc.
+  "US:RPAY": "repay", // Repay Holdings Corp. Class A
+  "US:RPC": "p10", // Ridgepost Capital, Inc. Class A
+  "US:RPD": "rapid7", // Rapid7 Inc.
+  "US:RPGRY": "rea-group", // REA Group Ltd Unsponsored ADR
+  "US:RPGSF": "rockpoint-gas-storage-class-a", // Rockpoint Gas Storage, Inc. Class A
   "US:RPM": "rpm-international", // RPM International Inc.
   "US:RPRX": "royalty-pharma", // Royalty Pharma Plc Class A
+  "US:RRBI": "red-river-bancshares", // Red River Bancshares, Inc.
   "US:RRC": "range-resources", // Range Resources Corporation
+  "US:RREV": "rre-ventures-acquisition-units-cons-of-1-sh-a-1-3-red-wt", // RRE Ventures Acquisition Corp. Class A
+  "US:RRR": "red-rock-resorts", // Red Rock Resorts, Inc. Class A
   "US:RRX": "regal-beloit", // Regal Rexnord Corporation
   "US:RS": "reliance-steel-and-aluminium", // Reliance, Inc.
   "US:RSG": "republic-services", // Republic Services, Inc.
-  "US:RSP": "invesco", // Invesco S&P 500 Equal Weight ETF
+  "US:RSHGY": "resona-holdings", // Resona Holdings, Inc. Unsponsored ADR
+  "US:RSI": "rush-street-interactive", // Rush Street Interactive, Inc. Class A
+  "US:RSKD": "riskified", // Riskified Ltd. Class A
+  "US:RSNHF": "resona-holdings", // Resona Holdings, Inc.
+  "US:RSVR": "reservoir-media", // Reservoir Media, Inc.
+  "US:RTAC": "renatus-tactical-acquisition-i", // Renatus Tactical Acquisition Corp I Class A
   "US:RTO": "rentokil-initial", // Rentokil Initial plc Sponsored ADR
   "US:RTX": "raytheon", // RTX Corporation
+  "US:RUM": "rumble", // RUM Group Inc. Class A
+  "US:RUN": "sunrun", // Sunrun Inc.
+  "US:RUSHA": "rush-enterprises", // Rush Enterprises, Inc. Class A
+  "US:RUSHB": "rush-enterprises", // Rush Enterprises, Inc. Class B
+  "US:RUSMF": "russel-metals", // Russel Metals Inc.
   "US:RVLV": "revolve", // Revolve Group, Inc Class A
   "US:RVMD": "revolution-medicines", // Revolution Medicines, Inc.
   "US:RVTY": "perkinelmer", // Revvity, Inc.
+  "US:RWEOY": "rwe", // RWE AG Sponsored ADR
+  "US:RWNFF": "rwe", // RWE AG
+  "US:RWT": "redwood-trust", // Redwood Trust, Inc.
+  "US:RWT-PA": "redwood-trust", // Redwood Trust, Inc. Cum Red Pfd Registered Shs
+  "US:RWTN": "redwood-trust", // Redwood Trust, Inc. 9.125 % Notes 2024-01.03.2
+  "US:RXEEY": "rexel", // Rexel SA Unsponsored ADR Repr 1 Sh
+  "US:RXLSF": "rexel", // Rexel SA
   "US:RXO": "rxo", // RXO, Inc.
   "US:RXRX": "recursion", // Recursion Pharmaceuticals, Inc. Class A
+  "US:RXST": "rxsight", // RxSight, Inc.
+  "US:RXT": "rackspace-technology", // Rackspace Technology, Inc.
   "US:RY": "royal-bank-of-canada", // Royal Bank of Canada
   "US:RYAAY": "ryanair", // Ryanair Holdings PLC Sponsored ADR
+  "US:RYAM": "rayonier-advanced-materials", // Rayonier Advanced Materials Inc
   "US:RYAN": "ryan-specialty-group", // Ryan Specialty Holdings, Inc. Class A
+  "US:RYCEF": "rolls-royce", // Rolls-Royce Holdings plc
+  "US:RYCEY": "rolls-royce", // Rolls-Royce Holdings PLC Sponsored ADR
+  "US:RYDAF": "shell", // Shell Plc
+  "US:RYLPF": "philips", // Koninklijke Philips N.V.
+  "US:RYN": "rayonier-reit", // Rayonier Inc.
+  "US:RYTM": "rhythm-pharmaceuticals", // Rhythm Pharmaceuticals, Inc.
+  "US:RYZ": "ryerson", // Ryerson Holding Corporation
+  "US:RZLT": "rezolute", // Rezolute, Inc.
+  "US:RZLV": "rezolve-ai-limited", // Rezolve AI PLC
   "US:S": "sentinelone", // SentinelOne, Inc. Class A
+  "US:SA": "seabridge-gold", // Seabridge Gold Inc
+  "US:SAABF": "saab-ab-ser-b", // Saab AB Class B
+  "US:SAABY": "saab-ab-ser-b", // Saab AB Unsponsored ADR
+  "US:SAAQ": "space-asset-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Space Asset Acquisition Corp. Class A
+  "US:SABR": "sabre", // Sabre Corporation
+  "US:SAC": "safeguard-acquisition-units-cons-of-1-shs-a-1-2-red-wt", // Safeguard Acquisition Corp. Class A
+  "US:SAFE": "safehold-new", // Safehold Inc.
+  "US:SAFRF": "safran", // Safran SA
+  "US:SAFRY": "safran", // Safran SA Unsponsored ADR
+  "US:SAFT": "safety-insurance", // Safety Insurance Group, Inc.
+  "US:SAFX": "xcf-global", // XCF Global, Inc. Class A
+  "US:SAH": "sonic-automotive", // Sonic Automotive, Inc. Class A
   "US:SAIA": "saia", // Saia, Inc.
   "US:SAIC": "science-application-intl", // Science Applications International Corp.
   "US:SAIL": "sailpoint", // SailPoint, Inc.
+  "US:SAM": "boston-beer-co", // Boston Beer Company, Inc. Class A
   "US:SAN": "santander", // Banco Santander S.A. Sponsored ADR
+  "US:SANA": "sana-biotechnology", // Sana Biotechnology, Inc.
+  "US:SANM": "sanmina", // Sanmina Corporation
   "US:SAP": "sap", // SAP SE Sponsored ADR
+  "US:SAPGF": "sap", // SAP SE
+  "US:SAPIF": "saputo", // Saputo Inc.
+  "US:SARO": "standardaero", // StandardAero, Inc.
+  "US:SATA": "strive", // Strive, Inc. Perf Pfd Registered Shs Series A
+  "US:SATL": "satellogic", // Satellogic Inc. Class A
+  "US:SATS": "strive", // Strive, Inc. 15% Fixed Rate Cumulative Perpatu
+  "US:SAUHF": "straumann-n", // Straumann Holding AG
+  "US:SAUHY": "straumann-n", // Straumann Holding AG Unsponsored ADR
+  "US:SAXPY": "sampo-plc-a", // Sampo Oyj Unsponsored ADR
+  "US:SB": "safe-bulkers", // Safe Bulkers, Inc.
+  "US:SB-PC": "safe-bulkers", // Safe Bulkers Inc 8 % Cum Red Perp Pfd Shs Seri
+  "US:SB-PD": "safe-bulkers", // Safe Bulkers Inc 8 % Cum Red Perp Pfd Shs Seri
   "US:SBAC": "sba-communications", // SBA Communications Corp. Class A
+  "US:SBC": "pono-capital-two", // SBC Medical Group Holdings Incorporated
+  "US:SBCF": "seacoast-banking-of-florida", // Seacoast Banking Corporation of Florida
+  "US:SBET": "sharplink-gaming", // Sharplink, Inc.
+  "US:SBGI": "sinclair-broadcast-group", // Sinclair, Inc. Class A
+  "US:SBGOF": "standard-bank-ltd", // Standard Bank Group Limited
+  "US:SBGSF": "schneider", // Schneider Electric SE
+  "US:SBGSY": "schneider", // Schneider Electric SE Unsponsored ADR
+  "US:SBH": "sally-beauty", // Sally Beauty Holdings, Inc.
+  "US:SBLK": "star-bulk-carriers", // Star Bulk Carriers Corp.
+  "US:SBR": "sabine-royalty-trust", // Sabine Royalty Trust
   "US:SBRA": "sabra-health-care-reit", // Sabra Health Care REIT, Inc.
   "US:SBS": "sabesp", // Companhia de Saneamento Basico do Estado de Sa
+  "US:SBSI": "southside-bancshares", // Southside Bancshares, Inc.
   "US:SBSW": "sibanye-stillwater", // Sibanye Stillwater Limited Sponsored ADR
   "US:SBUX": "starbucks", // Starbucks Corporation
+  "US:SBXE": "silverbox-corp", // SilverBox Corp V Class A
+  "US:SCBFF": "standard-chartered", // Standard Chartered PLC
+  "US:SCBFY": "standard-chartered", // Standard Chartered PLC Unsponsored ADR
   "US:SCCO": "southern-copper", // Southern Copper Corporation
-  "US:SCHA": "schwab", // Schwab U.S. Small-Cap ETF
-  "US:SCHB": "schwab", // Schwab U.S. Broad Market ETF
-  "US:SCHC": "schwab", // Schwab International Small-Cap Equity ETF
-  "US:SCHD": "schwab", // Schwab US Dividend Equity ETF
-  "US:SCHE": "schwab", // Schwab Emerging Markets Equity ETF
-  "US:SCHF": "schwab", // Schwab International Equity ETF
-  "US:SCHG": "schwab", // Schwab U.S. Large-Cap Growth ETF
-  "US:SCHH": "schwab", // Schwab U.S. REIT ETF
-  "US:SCHM": "schwab", // Schwab U.S. Mid-Cap ETF
-  "US:SCHO": "schwab", // Schwab Short-Term US Treasury ETF
-  "US:SCHP": "schwab", // Schwab US TIPS ETF
-  "US:SCHQ": "schwab", // Schwab Long-Term U.S. Treasury ETF
-  "US:SCHR": "schwab", // Schwab Intermediate-Term US Treasury ETF
+  "US:SCCTY": "scout24-se-na-o-n", // Scout24 SE Unsponsored ADR
+  "US:SCGLF": "societe-generale", // Societe Generale SA Class A
+  "US:SCGLY": "societe-generale", // Societe Generale S.A. Sponsored ADR
+  "US:SCHL": "scholastic", // Scholastic Corporation
   "US:SCHW": "schwab", // Charles Schwab Corp
-  "US:SCHX": "schwab", // Schwab U.S. Large-Cap ETF
-  "US:SCO": "proshares", // ProShares UltraShort Bloomberg Crude Oil
-  "US:SDY": "spdr-sandp500-etf-tr", // State Street SPDR S&P Dividend ETF
+  "US:SCHW-PD": "schwab", // Charles Schwab Corp Depositary Shs Repr 1/40th
+  "US:SCHW-PJ": "schwab", // Charles Schwab Corp Depositary Shs Repr 1/40th
+  "US:SCHYY": "sands-china", // Sands China Ltd. Unsponsored ADR
+  "US:SCI": "service-international", // Service Corporation International
+  "US:SCL": "stepan-co", // Stepan Co
+  "US:SCMWY": "swisscom-n", // Swisscom AG Sponsored ADR
+  "US:SCSC": "scansource", // ScanSource, Inc.
+  "US:SCYX": "scynexis", // SCYNEXIS, Inc.
+  "US:SCZM": "santacruz-silver-mining-ltd", // Santacruz Silver Mining Ltd.
+  "US:SD": "sandridge-energy", // SandRidge Energy, Inc.
+  "US:SDGR": "schrodinger", // Schrodinger, Inc.
+  "US:SDHC": "smith-douglas-homes-corp", // Smith Douglas Homes Corp. Class A
+  "US:SDHI": "siddhi-acquisition", // Siddhi Acquisition Corp. Class A
+  "US:SDMHF": "sartorius", // Sartorius Stedim Biotech SA
+  "US:SDRL": "seadrill-limited", // Seadrill Limited
+  "US:SDVKF": "sandvik-ab", // Sandvik AB
+  "US:SDVKY": "sandvik-ab", // Sandvik AB Sponsored ADR Class B
+  "US:SDXAY": "sodexo", // Sodexo SA Sponsored ADR
+  "US:SDXOF": "sodexo", // Sodexo SA
+  "US:SDZNY": "sandoz-ag", // Sandoz Group Ltd Sponsored ADR
+  "US:SDZXF": "sandoz-ag", // Sandoz Group Ltd
   "US:SE": "sea-limited", // Sea Limited Sponsored ADR Class A
+  "US:SEAL-PA": "teekay-tankers-ltd", // Seapeak LLC 9 % Cum Red Perp Pfd Registered Un
+  "US:SEAL-PB": "teekay-tankers-ltd", // Seapeak LLC Cum Red Perp Pfd Registered Units 
+  "US:SEAT": "vivid-seats", // Vivid Seats Inc. Class A
+  "US:SEB": "seaboard", // Seaboard Corporation
+  "US:SECZ": "securitize-corp", // Securitize Corp.
   "US:SEDG": "solaredge-technologies", // SolarEdge Technologies, Inc.
+  "US:SEI": "solaris-oilfield-infrastructure", // Solaris Energy Infrastructure, Inc. Class A
   "US:SEIC": "sei-investment", // SEI Investments Company
+  "US:SEMHF": "siemens-health-ag-na-o-n", // Siemens Healthineers AG
+  "US:SENEA": "seneca-foods", // Seneca Foods Corporation Class A
+  "US:SENEB": "seneca-foods", // Seneca Foods Corporation Class B
   "US:SENS": "senseonics", // Senseonics Holdings, Inc.
+  "US:SEOAY": "stora-enso", // Stora Enso Oyj Sponsored ADR Class R
+  "US:SEPLF": "seplat-petroleum-development-co-plc", // Seplat Energy PLC
+  "US:SEPN": "septerna", // Septerna, Inc.
+  "US:SERV": "serve-robotics", // Serve Robotics Inc
+  "US:SES": "ses-ai", // SES AI Corporation Class A
+  "US:SEZL": "sezzle", // Sezzle Inc.
   "US:SF": "stifel-financial", // Stifel Financial Corp
+  "US:SF-PB": "stifel-financial", // Stifel Financial Corp Depositary Shs Repr 1/10
+  "US:SF-PC": "stifel-financial", // Stifel Financial Corp Depositary Shs Repr 1/10
+  "US:SF-PD": "stifel-financial", // Stifel Financial Corp Depositary Shs Repr 1/10
+  "US:SFBS": "servisfirst-bancshares", // ServisFirst Bancshares Inc
+  "US:SFD": "smithfield-foods", // Smithfield Foods, Inc.
+  "US:SFGYY": "sony-financial", // Sony Financial Group Inc. Unsponsored ADR
+  "US:SFIX": "stitch-fix", // Stitch Fix, Inc. Class A
+  "US:SFL": "ship-finance-international", // SFL Corporation Limited
+  "US:SFM": "sprouts-farmers-markets", // Sprouts Farmers Market, Inc.
+  "US:SFNC": "simmons-first-national", // Simmons First National Corporation Class A
+  "US:SFST": "southern-first-bancshares", // Southern First Bancshares, Inc.
+  "US:SFTBF": "softbank", // SoftBank Group Corp.
+  "US:SFTBY": "softbank", // SoftBank Group Corp. Unsponsored ADR
+  "US:SG": "sweetgreen", // Sweetgreen, Inc. Class A
+  "US:SGAPY": "singtel", // Singapore Telecommunications Limited Sponsored
+  "US:SGBLY": "standard-bank-ltd", // Standard Bank Group Limited Sponsored ADR
+  "US:SGHC": "super-sghc-limited", // Super Group (SGHC) Limited
+  "US:SGHT": "sight-sciences", // Sight Sciences, Inc.
   "US:SGI": "tempur-sealy-international", // Somnigroup International Inc.
   "US:SGML": "sigma-lithium", // Sigma Lithium Corporation
-  "US:SGOL": "abrdn", // abrdn Physical Gold Shares ETF
-  "US:SGOV": "ishares", // iShares 0-3 Month Treasury Bond ETF
+  "US:SGMT": "sagimet-biosciences-series-a", // Sagimet Biosciences Inc. Class A
+  "US:SGP": "spyglass-pharma", // SpyGlass Pharma, Inc.
+  "US:SGPYY": "sage-group", // Sage Group plc Unsponsored ADR
+  "US:SGRY": "surgery-partners", // Surgery Partners, Inc.
+  "US:SGSOF": "sgs-n", // SGS SA
+  "US:SGSOY": "sgs-n", // SGS SA Unsponsored ADR
+  "US:SGTSF": "singulus-technologies-br", // SINGULUS TECHNOLOGIES AG
+  "US:SGU": "star-lp", // Star Group LP
+  "US:SGYEF": "surge-energy", // Surge Energy Inc.
   "US:SHAK": "shake-shack", // Shake Shack, Inc. Class A
+  "US:SHAZ": "sharonai", // SharonAI Holdings, Inc. Class A
+  "US:SHBI": "shore-bancshares", // Shore Bancshares, Inc.
+  "US:SHC": "sotera-health", // Sotera Health Company
+  "US:SHECF": "shin-etsu-chemical", // Shin-Etsu Chemical Co., Ltd.
+  "US:SHECY": "shin-etsu-chemical", // Shin-Etsu Chemical Co Ltd Unsponsored ADR
   "US:SHEL": "shell", // Shell Plc Sponsored ADR
+  "US:SHEN": "shenandoah-telecomunications", // Shenandoah Telecommunications Company
+  "US:SHFS": "shf", // SHF Holdings Inc Class A
   "US:SHG": "shinhan-financial", // Shinhan Financial Group Co., Ltd. Sponsored AD
+  "US:SHIP": "seanergy-maritime", // Seanergy Maritime Holdings Corp.
+  "US:SHLS": "shoals-technologies-group", // Shoals Technologies Group, Inc. Class A
+  "US:SHMXY": "shimadzu", // Shimadzu Corporation Unsponsored ADR
+  "US:SHO": "sunstone-hotel-investors", // Sunstone Hotel Investors, Inc.
+  "US:SHO-PH": "sunstone-hotel-investors", // Sunstone Hotel Investors, Inc. 6.125 % Cum Con
+  "US:SHO-PI": "sunstone-hotel-investors", // Sunstone Hotel Investors, Inc. 5.70 % Cum Conv
+  "US:SHOE": "shoe-carnival", // Shoe Station Group, Inc.
+  "US:SHOO": "madden-steven", // Steven Madden, Ltd.
   "US:SHOP": "shopify", // Shopify, Inc. Class A
-  "US:SHV": "ishares", // iShares Trust iShares 0-1 Year Treasury Bond E
+  "US:SHTDY": "sinopharm-group-co-ltd", // Sinopharm Group Co., Ltd. Unsponsored ADR Clas
+  "US:SHTLF": "south32", // South32 Ltd.
   "US:SHW": "sherwin-williams", // Sherwin-Williams Company
-  "US:SHY": "ishares", // iShares 1-3 Year Treasury Bond ETF
+  "US:SI": "shoulder-innovations", // Shoulder Innovations, Inc.
+  "US:SIBN": "si-bone", // SI-BONE, Inc.
   "US:SID": "companhia-siderurgica-nacional", // Companhia Siderurgica Nacional Sponsored ADR
-  "US:SIL": "global-x", // Global X Silver Miners ETF
-  "US:SILJ": "amplify", // Amplify Junior Silver Miners ETF
+  "US:SIDU": "sidus-space", // Sidus Space, Inc. Class A
+  "US:SIEGY": "siemens", // Siemens AG Sponsored ADR
+  "US:SIEVF": "d-ieteren", // D'Ieteren Group SA/NV
+  "US:SIFY": "sify-technologies-limited-american-depository-shares-each-represented-by-one", // Sify Technologies Limited Sponsored ADR
+  "US:SIG": "signet-jewelers", // Signet Jewelers Limited
+  "US:SIGI": "selective-insurance", // Selective Insurance Group, Inc.
+  "US:SIGIP": "selective-insurance", // Selective Insurance Group, Inc. Depositary Shs
+  "US:SII": "sprott", // Sprott Inc.
+  "US:SILC": "silicom-ltd", // Silicom Ltd.
+  "US:SILXY": "silex-systems-ltd", // Silex Systems Limited Sponsored ADR
+  "US:SIM": "grupo-simec", // Grupo Simec SAB de CV Sponsored ADR Class B
+  "US:SIMO": "silicon-motion-technology", // Silicon Motion Technology Corporation Sponsore
+  "US:SIND": "sinda-limited", // Sinda Limited
+  "US:SINGF": "singapore-airlines", // Singapore Airlines Ltd.
+  "US:SINGY": "singapore-airlines", // Singapore Airlines Ltd. Unsponsored ADR
+  "US:SINT": "sintx-technologies", // SINTX Technologies, Inc.
   "US:SIRI": "sirius-xm", // SiriusXM Holdings Inc.
+  "US:SITC": "site-centers", // SITE Centers Corp.
+  "US:SITE": "siteone-landscape-supply", // SiteOne Landscape Supply, Inc.
   "US:SITM": "sitime", // SiTime Corporation
-  "US:SIVR": "abrdn", // abrdn Physical Silver Shares ETF
+  "US:SIVEF": "sivers-semiconductors-ab", // Sivers Semiconductors AB
   "US:SJM": "smucker", // J.M. Smucker Company
-  "US:SJNK": "spdr-sandp500-etf-tr", // State Street SPDR Bloomberg Short Term High Yi
+  "US:SKE": "skeena-resources-limited", // Skeena Resources Limited
+  "US:SKFRY": "skf-ab", // SKF AB Sponsored ADR Class B
+  "US:SKHHY": "sonic-healthcare", // Sonic Healthcare Limited Sponsored ADR
+  "US:SKHSY": "sekisui-house", // Sekisui House, Ltd. Sponsored ADR
   "US:SKHY": "sk-telecom", // SK hynix Inc. Sponsored ADR
+  "US:SKIL": "skillsoft", // Skillsoft Corp Class A
   "US:SKM": "sk-telecom", // SK Telecom Co., Ltd. Sponsored ADR
+  "US:SKT": "tanger-factory-outlet-centers", // Tanger Inc.
+  "US:SKWD": "skyward_specialty_insurance_group", // Skyward Specialty Insurance Group, Inc.
+  "US:SKY": "skyline-champion", // Champion Homes, Inc.
   "US:SKYD": "viacomcbs", // Skydance Corporation Class B
-  "US:SKYY": "first-trust", // First Trust Cloud Computing ETF
+  "US:SKYH": "sky-harbour", // Sky Harbour Group Corp. Class A
+  "US:SKYW": "skywest", // SkyWest, Inc
   "US:SLAB": "silicon-laboratories", // Silicon Laboratories Inc.
   "US:SLB": "schlumberger", // SLB Limited
+  "US:SLDB": "solid-biosciences", // Solid Biosciences Inc.
+  "US:SLDE": "slide-insurance", // Slide Insurance Holdings, Inc.
+  "US:SLDP": "solid-power", // Solid Power, Inc. Class A
   "US:SLF": "sun-life", // Sun Life Financial Inc.
   "US:SLG": "sl-green-realty", // SL Green Realty Corp.
-  "US:SLV": "ishares", // iShares Silver Trust
-  "US:SLX": "vaneck", // VanEck Steel ETF
+  "US:SLG-PI": "sl-green-realty", // SL Green Realty Corporation 6 1/2 % Cum Red Pf
+  "US:SLGL": "sol-gel-technologies-ltd", // Sol-Gel Technologies Ltd.
+  "US:SLGN": "silgan-holdings", // Silgan Holdings Inc.
+  "US:SLLDY": "sanlam-limited", // Sanlam Limited Sponsored ADR
+  "US:SLM": "slm", // SLM Corp
+  "US:SLMBP": "slm", // SLM Corp Floating-Rate Non-Cum Pfd Shs Series 
+  "US:SLN": "silence-therapeutics-plc-american-depository-share", // Silence Therapeutics PLC Sponsored ADR
+  "US:SLOIF": "soitec", // Soitec SA
+  "US:SLRC": "slr-investment", // SLR Investment Corp.
+  "US:SLS": "sellas-life-sciences-group", // SELLAS Life Sciences Group, Inc.
+  "US:SLSR": "solaris-resources", // Solaris Resources Inc
+  "US:SLVM": "sylvamo", // Sylvamo Corporation
   "US:SM": "sm-energy-company", // SM Energy Company
+  "US:SMA": "smartstop-sest-dl-001", // SmartStop Self Storage REIT, Inc.
+  "US:SMAWF": "siemens", // Siemens AG
+  "US:SMBC": "southern-missouri-bancorp", // Southern Missouri Bancorp, Inc.
+  "US:SMBK": "smartfinancial", // SmartFinancial, Inc.
+  "US:SMC": "summit-midstream", // Summit Midstream Corporation
+  "US:SMCAY": "smc", // SMC Corporation Sponsored ADR Repr 1/20 Sh
   "US:SMCI": "super-micro-computer", // Super Micro Computer, Inc.
+  "US:SMECF": "smc", // SMC Corporation
+  "US:SMEGF": "siemens-energy", // Siemens Energy AG
+  "US:SMERY": "siemens-energy", // Siemens Energy AG Sponsored ADR
   "US:SMFG": "sumitomo-mitsui", // Sumitomo Mitsui Financial Group Inc Sponsored 
+  "US:SMFNF": "sumitomo-mitsui", // Sumitomo Mitsui Financial Group, Inc.
   "US:SMG": "scotts-miracle-gro-company", // Scotts Miracle-Gro Company Class A
-  "US:SMH": "vaneck", // VanEck Semiconductor ETF
+  "US:SMGZY": "smiths-group-plc-ord-37-5p", // Smiths Group Plc Sponsored ADR
+  "US:SMMNY": "siemens-health-ag-na-o-n", // Siemens Healthineers AG Unsponsored ADR
   "US:SMMT": "summit-therapeutics", // Summit Therapeutics Inc
+  "US:SMMYY": "sumitomo-metal-mining", // Sumitomo Metal Mining Co Ltd Unsponsored ADR
+  "US:SMNNY": "shimano", // Shimano Inc Unsponsored ADR
+  "US:SMP": "standard-motor-products", // Standard Motor Products, Inc.
   "US:SMPL": "simply-good-foods-company", // Simply Good Foods Co
+  "US:SMPNY": "sompo-holdings", // Sompo Holdings,Inc. Unsponsored ADR
   "US:SMR": "nuscale-power", // NuScale Power Corporation Class A
+  "US:SMRT": "smartrent", // SmartRent Inc Class A
+  "US:SMTC": "semtech", // Semtech Corporation
+  "US:SMTI": "sanara-medtech", // Sanara MedTech, Inc.
+  "US:SMTOF": "sumitomo-electric-industries", // Sumitomo Electric Industries, Ltd.
+  "US:SMTOY": "sumitomo-electric-industries", // Sumitomo Electric Industries Ltd Unsponsored A
+  "US:SMWB": "similarweb", // Similarweb Ltd.
+  "US:SMX": "smx-security-matters-public-limited-company", // SMX (Security Matters) Public Limited Company
   "US:SN": "sharkninja", // SharkNinja, Inc.
   "US:SNA": "snap-on", // Snap-on Incorporated
   "US:SNAP": "snap", // Snap, Inc. Class A
+  "US:SNCAF": "snc-lavalin", // Atkinsrealis Group Inc.
+  "US:SNDA": "sonida-senior-living", // Sonida Senior Living, Inc.
   "US:SNDK": "sandisk", // Sandisk Corporation
+  "US:SNDL": "sundial-growers", // SNDL Inc.
+  "US:SNDR": "schneider-national", // Schneider National, Inc. Class B
+  "US:SNDX": "syndax-pharmaceuticals", // Syndax Pharmaceuticals Inc
+  "US:SNEJF": "sony", // Sony Group Corporation
+  "US:SNEX": "stonex", // StoneX Group Inc.
+  "US:SNGNF": "singtel", // Singapore Telecommunications Limited
+  "US:SNGX": "soligenix", // Soligenix, Inc.
+  "US:SNMCY": "suncorp-group-limited", // Suncorp Group Limited Sponsored ADR
+  "US:SNMRY": "snam", // Snam S.p.A. Unsponsored ADR
   "US:SNN": "smith-and-nephew", // Smith & Nephew plc Sponsored ADR
   "US:SNOW": "snowflake", // Snowflake, Inc.
   "US:SNPS": "synopsys", // Synopsys, Inc.
+  "US:SNWGF": "snowline-gold", // Snowline Gold Corp.
   "US:SNX": "synnex", // TD SYNNEX Corporation
   "US:SNY": "sanofi", // Sanofi SA Sponsored ADR
+  "US:SNYNF": "sanofi", // Sanofi SA
   "US:SO": "southern", // Southern Company
+  "US:SOAGY": "sartorius", // Sartorius AG Unsponsored ADR Pfd
+  "US:SOBKY": "softbank", // SoftBank Corp. Unsponsored ADR
+  "US:SOBO": "south-bow", // South Bow Corp
+  "US:SOC": "sable-offshore", // Sable Offshore Corp.
   "US:SOFI": "sofi", // SoFi Technologies Inc
+  "US:SOHU": "sohu-com", // Sohu.com Limited Sponsored ADR
+  "US:SOJD": "southern", // Southern Company 4.95 % Notes 2020-30.01.80 Gl
+  "US:SOJE": "southern", // Southern Co 4.2 % Notes 2020-15.10.60 Global S
   "US:SOLS": "solstice-advanced-materials", // Solstice Advanced Materials, Inc.
   "US:SOLV": "solventum", // Solventum Corporation
+  "US:SOMLY": "secom", // Secom Co., Ltd. Unsponsored ADR
+  "US:SON": "sonoco", // Sonoco Products Company
+  "US:SONO": "sonos", // Sonos, Inc.
+  "US:SONVY": "sonova-n", // Sonova Holding AG Unsponsored ADR
   "US:SONY": "sony", // Sony Group Corporation Sponsored ADR
+  "US:SOPH": "sophia-genetics-sa", // SOPHiA GENETICS SA
+  "US:SORN": "soren-acquisition-units-cons-of-1-shs-a-1-3-red-wt", // Soren Acquisition Corp. Class A
+  "US:SOUHY": "south32", // South32 Ltd. Sponsored ADR
   "US:SOUN": "soundhound-ai", // SoundHound AI, Inc Class A
-  "US:SOXX": "ishares", // iShares Semiconductor ETF
-  "US:SOYB": "teucrium-agricultural", // Teucrium Soybean Fund
-  "US:SPBO": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Corporate Bond Ind
+  "US:SPB": "spectrum-brands-holdings", // Spectrum Brands Holdings, Inc.
+  "US:SPCE": "virgin-galactic", // Virgin Galactic Holdings Inc
   "US:SPCX": "spacex", // Space Exploration Technologies Corp
+  "US:SPFI": "south-plains-financial", // South Plains Financial Inc
   "US:SPG": "simon-property", // Simon Property Group, Inc.
+  "US:SPG-PJ": "simon-property", // Simon Property Group, Inc. 8.375 % Cum Red Pfd
   "US:SPGI": "s-and-p-global", // S&P Global, Inc.
-  "US:SPHY": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio High Yield Bond In
-  "US:SPIB": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Intermediate Term 
-  "US:SPLV": "invesco", // Invesco S&P 500 Low Volatility ETF
-  "US:SPMD": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio S&P 400 Mid Cap ET
-  "US:SPMO": "invesco", // Invesco S&P 500 Momentum ETF
+  "US:SPH": "suburban-propane-partners", // Suburban Propane Partners, L.P.
+  "US:SPHR": "madison-square-garden", // Sphere Entertainment Co. Class A
+  "US:SPIIY": "spie", // SPIE SA Unsponsored ADR
+  "US:SPIR": "spire", // Spire Global, Inc. Class A
+  "US:SPKKY": "spark-nz", // Spark New Zealand Limited Sponsored ADR
+  "US:SPNT": "siriuspoint-ltd", // SiriusPoint Ltd
   "US:SPOT": "spotify-technology", // Spotify Technology SA
-  "US:SPSB": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Short Term Corpora
-  "US:SPSM": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio S&P 600 Small Cap 
-  "US:SPTI": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Intermediate Term 
-  "US:SPTL": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Long Term Treasury
-  "US:SPTS": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio Short Term Treasur
-  "US:SPY": "spdr-sandp500-etf-tr", // State Street SPDR S&P 500 ETF
-  "US:SPYG": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio S&P 500 Growth ETF
-  "US:SPYV": "spdr-sandp500-etf-tr", // State Street SPDR Portfolio S&P 500 Value ETF
+  "US:SPRY": "ars-pharmaceuticals", // ARS Pharmaceuticals, Inc.
+  "US:SPSC": "sps-commerce", // SPS Commerce, Inc.
+  "US:SPT": "sprout-social", // Sprout Social, Inc. Class A
+  "US:SPTX": "seaport-therapeutics", // Seaport Therapeutics, Inc.
+  "US:SPWH": "sportsmans-warehouse", // Sportsman's Warehouse Holdings, Inc.
+  "US:SPXC": "spx-technologies", // SPX Technologies, Inc.
+  "US:SPXCF": "sgx", // Singapore Exchange Ltd.
+  "US:SPXCY": "sgx", // Singapore Exchange Ltd. Unsponsored ADR
+  "US:SPXSF": "spirax-sarco-engineering-plc-ord-26-12-13p", // Spirax Group plc.
+  "US:SPXSY": "spirax-sarco-engineering-plc-ord-26-12-13p", // Spirax Group plc. Unsponsored ADR Repr 1/2 Sh
   "US:SQM": "sqm", // Sociedad Quimica y Minera de Chile S.A. Sponso
   "US:SR": "spire", // Spire Inc.
+  "US:SRAD": "sportradar", // Sportradar Group AG Class A
+  "US:SRCE": "1st-source", // 1st Source Corporation
   "US:SRE": "sempra-energy", // Sempra
-  "US:SRLN": "spdr-sandp500-etf-tr", // State Street Blackstone Senior Loan ETF
+  "US:SREMF": "sunrise-energy-metals-ltd", // Sunrise Energy Metals Limited
+  "US:SRGHY": "shoprite-ltd", // Shoprite Holdings Limited Sponsored ADR
   "US:SRPT": "sarepta-therapeutics", // Sarepta Therapeutics, Inc.
+  "US:SRRK": "scholar-rock", // Scholar Rock Holding Corp.
+  "US:SRTA": "blade-urban-air-mobility", // Strata Critical Medical, Inc. Class A
+  "US:SRTOY": "sartorius", // Sartorius Stedim Biotech SA Unsponsored ADR
+  "US:SRZN": "surrozen", // Surrozen Inc
+  "US:SSB": "independent-bank-group", // SouthState Bank Corporation
+  "US:SSD": "simpson-mfg-co", // Simpson Manufacturing Co., Inc.
+  "US:SSDOY": "shiseido", // Shiseido Company,Limited Sponsored ADR
+  "US:SSEZF": "sse-plc", // SSE PLC
+  "US:SSEZY": "sse-plc", // SSE plc Sponsored ADR
+  "US:SSL": "sasol", // Sasol Limited Sponsored ADR
+  "US:SSLZY": "santos", // Santos Limited Sponsored ADR
+  "US:SSMR": "sunshine-silver-mining-and-refining-co", // Sunshine Silver Mining & Refining Company
   "US:SSNC": "ss-and-c", // SS&C Technologies Holdings, Inc.
+  "US:SSP": "scripps-ew-company", // E. W. Scripps Company Class A
+  "US:SSREY": "swiss-re-n", // Swiss Re AG Sponsored ADR
   "US:SSRM": "ssr-mining", // SSR Mining Inc
+  "US:SSTK": "shutterstock", // Shutterstock, Inc.
+  "US:SSUMF": "sumitomo", // Sumitomo Corporation
+  "US:SSUMY": "sumitomo", // Sumitomo Corporation Sponsored ADR
+  "US:SSYS": "stratasys", // Stratasys Ltd.
+  "US:ST": "sensata-technologies-holding-plc", // Sensata Technologies Holding PLC
+  "US:STAA": "staar-surgical", // STAAR Surgical Company
   "US:STAG": "stag-industrial", // STAG Industrial, Inc.
+  "US:STBA": "s-and-t-bancorp", // S&T Bancorp, Inc.
+  "US:STC": "stewart-information-services-corporation", // Stewart Information Services Corporation
+  "US:STDN": "standard-nuclear", // Standard Nuclear, Inc. Class A
   "US:STE": "steris", // STERIS plc
-  "US:STIP": "ishares", // iShares 0-5 Year TIPS Bond ETF
+  "US:STEP": "stepstone", // StepStone Group, Inc. Class A
+  "US:STGW": "stagwell", // Stagwell, Inc. Class A
+  "US:STHRF": "strathcona-resources", // Strathcona Resources Ltd.
+  "US:STIM": "neuronetics", // Neuronetics, Inc.
   "US:STLA": "stellantis", // Stellantis N.V.
   "US:STLD": "steel-dynamics", // Steel Dynamics, Inc.
+  "US:STLJF": "stella-jones", // Stella-Jones Inc.
+  "US:STLN": "the-oncology-institute", // Starling Oncology Inc.
   "US:STM": "stmicroelectronics", // STMicroelectronics NV Sponsored ADR RegS
+  "US:STMEF": "stmicroelectronics", // STMicroelectronics NV
+  "US:STN": "stantec", // Stantec Inc
+  "US:STNE": "stoneco", // StoneCo Ltd. Class A
+  "US:STNG": "scorpio-tankers", // Scorpio Tankers Inc.
+  "US:STOHF": "equinor", // Equinor ASA
+  "US:STOK": "stoke-therapeutics", // Stoke Therapeutics, Inc.
+  "US:STRA": "strategic-education", // Strategic Education, Inc.
+  "US:STRC": "strategy-cad-hedged-cibc-cdr", // Strategy Inc 11.5% Perp Stretch PFD Registered
+  "US:STRD": "strategy-cad-hedged-cibc-cdr", // Strategy Inc 10 % Perp Stride Pfd Registered S
+  "US:STRF": "strategy-cad-hedged-cibc-cdr", // Strategy Inc 10 % Perp Strife Pfd Registered S
+  "US:STRK": "strategy-cad-hedged-cibc-cdr", // Strategy Inc 8 % Pfd Registered shs Series A
   "US:STRL": "sterling-construction", // Sterling Infrastructure, Inc.
+  "US:STRNY": "severn-trent", // Severn Trent Plc Sponsored ADR
+  "US:STRW": "strawberry-fields-reit", // Strawberry Fields REIT, Inc.
+  "US:STRZ": "lions-gate-entertainment", // Starz Entertainment Corp
   "US:STT": "state-street", // State Street Corporation
+  "US:STT-PG": "state-street", // State Street Corp Deposit Shs Repr 1/4000th No
+  "US:STTK": "shattuck-labs", // Shattuck Labs, Inc.
+  "US:STUB": "stubhub", // StubHub Holdings Incorporation Class A
+  "US:STVN": "stevanato-group", // Stevanato Group SpA
   "US:STWD": "starwood-property-trust", // Starwood Property Trust, Inc.
   "US:STX": "seagate", // Seagate Technology Holdings PLC
   "US:STZ": "constellation-brands", // Constellation Brands, Inc. Class A
   "US:SU": "suncor-energy", // Suncor Energy Inc.
+  "US:SUHJY": "sun-hung-kai-properties-ltd", // Sun Hung Kai Properties Limited Sponsored ADR
   "US:SUI": "sun-communities", // Sun Communities, Inc.
+  "US:SUJA": "suja-life", // Suja Life, Inc. Class A
   "US:SUN": "sunoco", // Sunoco LP
   "US:SUNB": "sunbelt-rentals", // Sunbelt Rentals Holdings Inc
-  "US:SUSC": "ishares", // iShares ESG Aware USD Corporate Bond ETF
+  "US:SUNC": "sunococorp-llc", // SunocoCorp LLC
+  "US:SUPN": "indivior-pharmaceuticals", // Supernus, Inc.
+  "US:SUPV": "grupo-supervielle", // Grupo Supervielle SA Sponsored ADR Class B
+  "US:SUTNY": "sumitomo-mitsui-trust-holdings", // Sumitomo Mitsui Trust Group.Inc. Sponsored ADR
   "US:SUZ": "suzano", // Suzano S.A. Sponsored ADR
+  "US:SVAQ": "spring-valley-acquisition-ii", // Silicon Valley Acquisition Corp. Class A
+  "US:SVC": "service-properties-trust-shares-of-beneficial-interest", // Service Properties Trust
+  "US:SVIV": "spring-valley-acquisition-ii", // Spring Valley Acquisition Corp. IV Class A
+  "US:SVM": "silvercorp-metals", // Silvercorp Metals Inc.
+  "US:SVNDY": "seven-and-i-holdings", // Seven & I Holdings Co Ltd Unsponsored ADR
+  "US:SVNLY": "svenska-handelsbanken-ser-a", // Svenska Handelsbanken AB Unsponsored ADR Class
+  "US:SVRA": "savara", // Savara, Inc.
+  "US:SVRE": "saverone-2014-ltd", // SaverOne 2014 Ltd. ADR
+  "US:SVV": "savers-value-village", // Savers Value Village Inc.
   "US:SW": "smurfit-kappa", // Smurfit Westrock PLC
+  "US:SWBI": "smith-and-wesson", // Smith & Wesson Brands, Inc.
+  "US:SWDBY": "swedbank-ab-ser-a", // Swedbank AB Sponsored ADR Class A
+  "US:SWGAY": "swatch-group", // Swatch Group Ltd. Unsponsored ADR
+  "US:SWIM": "latham", // Latham Group Inc
   "US:SWK": "stanley-black-and-decker", // Stanley Black & Decker, Inc.
   "US:SWKS": "skyworks-solutions", // Skyworks Solutions, Inc.
+  "US:SWRD": "favo-capital", // Stewards, Inc.
   "US:SWX": "southwest-gas", // Southwest Gas Holdings, Inc.
+  "US:SWZCF": "swisscom-n", // Swisscom AG
+  "US:SXC": "suncoke-energy", // SunCoke Energy, Inc.
+  "US:SXGCF": "mawson-gold-ltd", // Southern Cross Gold Consolidated Ltd.
+  "US:SXI": "standex-international", // Standex International Corporation
   "US:SXT": "sensient-technologies", // Sensient Technologies Corporation
+  "US:SXYAY": "sika", // Sika AG Shs Unsponsored American Depositary Re
+  "US:SYBT": "stock-yards-bancorp", // Stock Yards Bancorp, Inc.
   "US:SYF": "synchrony", // Synchrony Financial
+  "US:SYF-PA": "synchrony", // Synchrony Financial Depositary Shs Repr 1/40th
+  "US:SYF-PB": "synchrony", // Synchrony Financial Non Cum Pfd Shs Depository
+  "US:SYIEF": "symrise-ag-inh-o-n", // Symrise AG
+  "US:SYIEY": "symrise-ag-inh-o-n", // Symrise AG Unsponsored ADR
   "US:SYK": "stryker", // Stryker Corporation
   "US:SYM": "symbotic", // Symbotic, Inc. Class A
-  "US:SYY": "sysco", // Sysco Corporation
+  "US:SYNA": "synaptics", // Synaptics Incorporated
+  "US:SYRE": "aeglea-biotherapeutics", // Spyre Therapeutics, Inc
+  "US:SYY": "sysco", // Sysco Holdings Corporation
+  "US:SZKMY": "suzuki", // Suzuki Motor Corp. Unsponsored ADR
+  "US:SZLMY": "swiss-life-ag-n", // Swiss Life Holding AG Unsponsored ADR
   "US:T": "at-and-t", // AT&T Inc
+  "US:T-PA": "at-and-t", // AT&T Inc Depositary Shs Repr 1/1000th 5 % Cum 
+  "US:T-PC": "at-and-t", // AT&T Inc Depositary Shs Repr 1/1000th 4.75 % R [no longer listed]
+  "US:TAC": "transalta-mtn", // TransAlta Corporation
+  "US:TACH": "titan-acquisition", // Titan Acquisition Corp Class A
+  "US:TACO": "berto-acquisition", // Berto Acquisition Corporation
   "US:TAK": "takeda", // Takeda Pharmaceutical Co. Ltd. Sponsored ADR
+  "US:TAL": "tal-education", // TAL Education Group Sponsored ADR Class A
+  "US:TALO": "talos-energy", // Talos Energy, Inc.
   "US:TAP": "molson-coors", // Molson Coors Beverage Company Class B
+  "US:TAP-A": "molson-coors", // Molson Coors Beverage Company Class A
+  "US:TARS": "tarsus-pharmaceuticals", // Tarsus Pharmaceuticals, Inc.
+  "US:TASK": "taskus", // TaskUs, Inc. Class A
+  "US:TATT": "tat-technologies", // TAT Technologies Ltd.
+  "US:TBBB": "bbb-foods-inc", // BBB Foods, Inc. Class A
+  "US:TBBK": "the-bancorp", // Bancorp Inc
+  "US:TBCH": "turtle-beach", // Turtle Beach Corporation
+  "US:TBI": "trueblue", // TrueBlue, Inc.
+  "US:TBLA": "taboola", // Taboola.com Ltd.
+  "US:TBN": "tamboran-res-ltd", // Tamboran Resources Corporation
+  "US:TCBK": "trico-bancshares", // TriCo Bancshares
+  "US:TCBX": "third-coast-bancshares", // Third Coast Bancshares Inc
+  "US:TCEHY": "tencent", // Tencent Holdings Ltd Unsponsored ADR
+  "US:TCI": "transcontinental-realty-investors", // Transcontinental Realty Investors, Inc.
+  "US:TCMD": "tactile-systems-technology", // Tactile Systems Technology, Inc.
   "US:TCOM": "ctrip-com-international", // Trip.com Group Ltd. Sponsored ADR
+  "US:TCPC": "blackrock", // BlackRock TCP Capital Corp.
+  "US:TCTZF": "tencent", // Tencent Holdings Ltd
+  "US:TCX": "tucows", // Tucows Inc.
   "US:TD": "toronto-dominion-bank", // Toronto-Dominion Bank
+  "US:TDAY": "gannett", // USA TODAY Co., Inc.
+  "US:TDC": "teradata", // Teradata Corporation
   "US:TDG": "transdigm-group", // TransDigm Group Incorporated
+  "US:TDOC": "teladoc-health", // Teladoc Health, Inc.
+  "US:TDS": "telephone-and-data-systems", // Telephone and Data Systems, Inc.
+  "US:TDS-PU": "telephone-and-data-systems", // Telephone and Data Systems, Inc. Depositary Sh
+  "US:TDS-PV": "telephone-and-data-systems", // Telephone and Data Systems, Inc. Depositary Sh
+  "US:TDW": "tidewater", // Tidewater Inc
   "US:TDY": "teledyne-technologies", // Teledyne Technologies Incorporated
+  "US:TE": "freyr-battery", // T1 Energy Inc.
   "US:TEAM": "atlassian", // Atlassian Corp Class A
   "US:TECH": "bio-techne", // Bio-Techne Corporation [no longer listed]
   "US:TECK": "teck-resources", // Teck Resources Limited Class B
+  "US:TECX": "tectonic-therapeutic", // Tectonic Therapeutic Inc
   "US:TEL": "te-connectivity", // TE Connectivity plc
+  "US:TELFY": "telefonica", // Telefonica SA Sponsored ADR
+  "US:TELNY": "telenor", // Telenor ASA Sponsored ADR
+  "US:TELWY": "tokyo-electron", // Tokyo Electron Ltd Sponsored ADR
   "US:TEM": "tempus-ai", // Tempus AI, Inc. Class A
+  "US:TEN": "tsakos-energy-navigation", // Tsakos Energy Navigation Limited
+  "US:TEN-PE": "tsakos-energy-navigation", // Tsakos Energy Navigation Ltd Cum Red Perp Pfd 
+  "US:TEN-PF": "tsakos-energy-navigation", // Tsakos Energy Navigation Limited Cum Red Perp 
   "US:TENB": "tenable-holdings", // Tenable Holdings, Inc.
+  "US:TEO": "telecom-argentina", // Telecom Argentina SA Sponsored ADR
   "US:TER": "teradyne", // Teradyne, Inc.
   "US:TEVA": "teva", // Teva Pharmaceutical Industries Limited
+  "US:TEX": "terex", // Terex Corporation
+  "US:TEZNY": "terna", // Terna S.p.A. Unsponsored ADR
   "US:TFC": "truist-financial", // Truist Financial Corporation
+  "US:TFC-PI": "truist-financial", // Truist Financial Corporation Depositary Shs Re
+  "US:TFC-PO": "truist-financial", // Truist Financial Corporation Depositary Shs Re
+  "US:TFC-PR": "truist-financial", // Truist Financial Corporation Depositary Shs Re
+  "US:TFII": "tfi-international", // TFI International Inc.
+  "US:TFIN": "triumph-bancorp", // Triumph Financial, Inc.
+  "US:TFIN-P": "triumph-bancorp", // Triumph Financial, Inc. Depositary Shs Repr 1/
+  "US:TFPM": "triple-flag-precious", // Triple Flag Precious Metals Corp.
+  "US:TFSL": "tfs-financial-corporation", // TFS Financial Corporation
+  "US:TFX": "teleflex", // Teleflex Incorporated
+  "US:TGB": "taseko-mines", // Trekor Metals Limited
+  "US:TGLS": "tecnoglass", // Tecnoglass Holdings Inc.
+  "US:TGONF": "tetragon-financial-group", // Tetragon Financial Group Limited
+  "US:TGOPF": "3i-group", // 3i Group plc
+  "US:TGOPY": "3i-group", // 3i Group PLC Unsponsored ADR
+  "US:TGS": "transport-gas-sur", // Transportadora de Gas del Sur SA Sponsored ADR
   "US:TGT": "target", // Target Corporation
   "US:TGTX": "tg-therapeutics", // TG Therapeutics, Inc.
+  "US:TH": "target-hospitality", // Target Hospitality Corp.
   "US:THC": "tenet-healthcare", // Tenet Healthcare Corporation
+  "US:THFF": "first-financial-indiana", // First Financial Corporation
+  "US:THG": "hanover-insurance-group", // Hanover Insurance Group, Inc.
+  "US:THLEF": "thales", // Thales SA
+  "US:THLLY": "thales", // Thales SA Unsponsored ADR
+  "US:THM": "international-tower-hill-mines-ltd", // International Tower Hill Mines Ltd.
+  "US:THNBY": "technoprobe", // Technoprobe SpA Unsponsored ADR
+  "US:THNPY": "technip-energies-n-v", // Technip Energies NV Sponsored ADR
+  "US:THO": "thor-industries", // Thor Industries, Inc.
+  "US:THRM": "gentherm", // Gentherm Incorporated
+  "US:TIC": "acuren", // TIC Solutions, Inc.
   "US:TIGO": "millicom", // Millicom International Cellular SA
-  "US:TIP": "ishares", // iShares TIPS Bond ETF
+  "US:TIGR": "tiger-broker", // UP Fintech Holding Ltd. Sponsored ADR Class A
+  "US:TIIAY": "telecom-italia", // Telecom Italia SPA Sponsored ADR
+  "US:TILE": "interface", // Interface, Inc.
+  "US:TIMB": "tim-participacoes", // TIM S.A. Sponsored ADR
+  "US:TIPT": "tiptree", // Tiptree Inc.
+  "US:TITN": "titan-machinery", // Titan Machinery Inc.
   "US:TJX": "tjx-cos", // TJX Companies Inc
+  "US:TK": "teekay-tankers-ltd", // Teekay Corporation Ltd
+  "US:TKAMY": "thyssenkrupp", // ThyssenKrupp AG Sponsored ADR
+  "US:TKC": "turkcell", // Turkcell Iletisim Hizmetleri A.S. Sponsored AD
+  "US:TKNO": "alpha-teknova", // Alpha Teknova, Inc.
   "US:TKO": "tko", // TKO Group Holdings, Inc. Class A
-  "US:TLH": "ishares", // iShares 10-20 Year Treasury Bond ETF
+  "US:TKOMF": "tokio-marine", // Tokio Marine Holdings, Inc.
+  "US:TKOMY": "tokio-marine", // Tokio Marine Holdings, Inc. Sponsored ADR
+  "US:TKPHF": "takeda", // Takeda Pharmaceutical Co. Ltd.
+  "US:TKR": "timken", // Timken Company
+  "US:TLGPY": "telstra", // Telstra Group Limited Shs Sponsored American D
   "US:TLK": "telekom-indonesia", // PT Telkom Indonesia (Persero) Tbk Sponsored AD
   "US:TLN": "talen-energy", // Talen Energy Corp
-  "US:TLT": "ishares", // iShares 20+ Year Treasury Bond ETF
+  "US:TLNC": "talon-capital-units-cons-of-1-shs-a-1-3-red-wt", // Talon Capital Corp. Class A
+  "US:TLPFY": "teleperformance", // Teleperformance SE Unsponsored ADR Unsponsored
+  "US:TLRY": "tilray", // Tilray Brands, Inc.
+  "US:TLS": "telos", // Telos Corporation
+  "US:TLTZY": "tele2-ab-ser-b", // Tele2 AB Unsponsored ADR Class B
+  "US:TLWR": "jatt-ii-acquisition", // Talawar Tx Inc.
+  "US:TLX": "telix-pharmaceuticals-limited", // Telix Pharmaceuticals Limited Sponsored ADR
   "US:TM": "toyota", // Toyota Motor Corp. Sponsored ADR
   "US:TMC": "the-metals-company", // TMC the metals company Inc.
+  "US:TMCI": "treace-medical-concepts", // Treace Medical Concepts, Inc.
+  "US:TMDX": "transmedics", // TransMedics Group, Inc.
   "US:TME": "tencent-music-entertainment", // Tencent Music Entertainment Group Sponsored AD
   "US:TMO": "thermo-fisher-scientific", // Thermo Fisher Scientific Inc.
+  "US:TMP": "tompkins-financial", // Tompkins Financial Corporation
+  "US:TMTNF": "toromont-industries-ltd", // Toromont Industries Ltd.
+  "US:TMTNY": "toromont-industries-ltd", // Toromont Industries Ltd. Unsponsored ADR
+  "US:TMTS": "spartacus-acquisition-ii-units-cons-of-1-shs-a-1-3-red-wt", // Spartacus Acquisition Corp. II Class A
   "US:TMUS": "t-mobile", // T-Mobile US, Inc.
+  "US:TMXXF": "tmx-group", // TMX Group Ltd.
+  "US:TNC": "tennant-company", // Tennant Company
   "US:TNDM": "tandem-diabetes-care", // Tandem Diabetes Care, Inc.
+  "US:TNET": "trinet", // TriNet Group, Inc.
+  "US:TNEYF": "tamarack-valley-energy", // Tamarack Valley Energy Ltd.
+  "US:TNGX": "tango-therapeutics", // Tango Therapeutics, Inc.
+  "US:TNK": "teekay-tankers-ltd", // Teekay Tankers Ltd Class A
+  "US:TNL": "travel-leisure-co", // Travel + Leisure Co.
+  "US:TNRSF": "tenaris", // Tenaris S.A.
+  "US:TOELF": "tokyo-electron", // Tokyo Electron Ltd.
+  "US:TOITF": "topicus-com", // Topicus.com, Inc.
   "US:TOL": "toll-bros", // Toll Brothers, Inc.
+  "US:TOP": "top-financial-limited", // TOP Financial Group Limited Class A
   "US:TOST": "toast", // Toast, Inc. Class A
+  "US:TOWN": "townebank", // TowneBank
+  "US:TOYOF": "toyota", // Toyota Motor Corp.
+  "US:TPB": "turning-point-brands", // Turning Point Brands Inc
+  "US:TPC": "at-and-t", // AT&T Inc Depositary Shs Repr 1/1000th 4.75 % R
   "US:TPG": "tpg-partners", // TPG Inc Class A
+  "US:TPGXL": "tpg-partners", // TPG Operating Group II LP 6.95 % Notes 2024-15
   "US:TPL": "texas-pacific-land-corporation", // Texas Pacific Land Corporation
+  "US:TPLWF": "temple-and-webster-group", // Temple & Webster Group Ltd
   "US:TPR": "tapestry", // Tapestry, Inc.
+  "US:TPZEF": "topaz-energy", // Topaz Energy Corp
+  "US:TR": "tootsie-roll-industries", // Tootsie Roll Industries, Inc.
+  "US:TRAX": "first-tracks-biotherapeutics", // First Tracks Biotherapeutics Inc
+  "US:TRC": "tejon-ranch-co", // Tejon Ranch Co.
   "US:TREE": "lendingtree", // LendingTree, Inc.
   "US:TREX": "trex-company", // Trex Company, Inc.
   "US:TRGP": "targa-resources", // Targa Resources Corp.
   "US:TRI": "thomson-reuters", // Thomson Reuters Corporation
+  "US:TRIN": "trinity-capital", // Trinity Capital, Inc.
+  "US:TRIP": "tripadvisor", // TripAdvisor, Inc.
+  "US:TRLN": "standard-biotools", // Treeline Biosciences, Inc.
+  "US:TRLV": "trulieve-cannabis", // Trulieve Cannabis Corp.
   "US:TRMB": "trimble", // Trimble Inc.
+  "US:TRMD": "torm", // TORM PLC Class A
+  "US:TRMK": "trustmark", // Trustmark Corporation
+  "US:TRMLF": "tourmaline-oil", // Tourmaline Oil Corp.
   "US:TRN": "trinity-industries", // Trinity Industries, Inc.
   "US:TRNO": "terreno-realty", // Terreno Realty Corporation
+  "US:TRNS": "transcat", // Transcat, Inc.
+  "US:TRON": "srm-entertainment", // Tron Inc.
   "US:TROW": "rowe-price", // T. Rowe Price Group, Inc.
   "US:TROX": "tronox", // Tronox Holdings Plc
   "US:TRP": "tc-energy", // TC Energy Corporation
+  "US:TRRSF": "trisura-group", // Trisura Group Ltd.
+  "US:TRS": "trimas", // TriMas Corporation
+  "US:TRST": "trustco-bank-ny", // TrustCo Bank Corp NY
+  "US:TRTX": "tpg-partners", // TPG RE Finance Trust, Inc.
+  "US:TRTX-PC": "tpg-partners", // TPG RE Finance Trust, Inc. 6.25 % Cum Conv Red
   "US:TRU": "transunion", // TransUnion
+  "US:TRUMY": "terumo", // Terumo Corp Unsponsored ADR
+  "US:TRUP": "trupanion", // Trupanion, Inc.
   "US:TRV": "travelers", // Travelers Companies, Inc.
+  "US:TRVG": "trivago", // trivago N.V. Sponsored ADR Class A
+  "US:TRVI": "trevi-therapeutics", // Trevi Therapeutics, Inc.
+  "US:TRXB": "trex-bio", // TRex Bio, Inc.
   "US:TS": "tenaris", // Tenaris S.A. Sponsored ADR
+  "US:TSAT": "telesat", // Telesat Corp.
+  "US:TSBK": "timberland-bancorp", // Timberland Bancorp, Inc.
+  "US:TSCDY": "tesco", // Tesco PLC Sponsored ADR
   "US:TSCO": "tractor-supply", // Tractor Supply Company
   "US:TSEM": "tower-semiconductor", // Tower Semiconductor Ltd
+  "US:TSHA": "taysha-gene-therapies", // Taysha Gene Therapies, Inc.
   "US:TSLA": "tesla", // Tesla, Inc.
+  "US:TSLX": "tpg-specialty-lending", // Sixth Street Specialty Lending, Inc.
   "US:TSM": "taiwan-semiconductor", // Taiwan Semiconductor Manufacturing Co., Ltd. S
   "US:TSN": "tyson-foods", // Tyson Foods, Inc. Class A
+  "US:TSWCF": "smarter-web-company-plc", // Smarter Web Company PLC
   "US:TT": "trane-technologies", // Trane Technologies plc
+  "US:TTAM": "titan-america-sa", // Titan America SA
+  "US:TTAN": "servicetitan", // ServiceTitan, Inc. Class A
+  "US:TTC": "toro-company-the", // Toro Company
   "US:TTD": "the-trade-desk", // Trade Desk, Inc. Class A
+  "US:TTDKF": "tdk", // TDK Corporation
+  "US:TTDKY": "tdk", // TDK Corporation Sponsored ADR
   "US:TTE": "total", // TotalEnergies SE
+  "US:TTEC": "ttec", // TTEC Holdings, Inc.
   "US:TTEK": "tetra-tech", // Tetra Tech, Inc.
+  "US:TTI": "tetra-technologies", // TETRA Technologies, Inc.
+  "US:TTMI": "ttm-technologies", // TTM Technologies, Inc.
+  "US:TTNDY": "techtronic-ind", // Techtronic Industries Co., Ltd. Sponsored ADR
   "US:TTWO": "take-two-interactive-software", // Take-Two Interactive Software, Inc.
   "US:TU": "telus", // TELUS Corporation
+  "US:TUYA": "tuya", // Tuya, Inc. Sponsored ADR Class A
+  "US:TV": "grupo-televisa", // Grupo Televisa, S.A.B. Sponsored ADR
+  "US:TVTX": "travere-therapeutics", // Travere Therapeutics, Inc.
   "US:TW": "tradeweb", // Tradeweb Markets, Inc. Class A
+  "US:TWFG": "twfg", // TWFG, Inc. Class A
+  "US:TWG": "top-wealth-limited", // Top Wealth Group Holding Limited Class A
+  "US:TWIN": "twin-disc-incorporated", // Twin Disc, incorporated
   "US:TWLO": "twilio", // Twilio, Inc. Class A
+  "US:TWODY": "taylor-wimpey", // Taylor Wimpey plc Unsponsored ADR
+  "US:TWST": "twist-bioscience", // Twist Bioscience Corp.
+  "US:TX": "ternium", // Ternium S.A. Sponsored ADR
+  "US:TXCP": "texas-capital-bancshares", // Texas Capital Bancshares, Inc.
+  "US:TXCP-PB": "texas-capital-bancshares", // Texas Capital Bancshares Inc Depositary Shares
+  "US:TXG": "10x-genomics", // 10x Genomics Inc Class A
   "US:TXN": "texas-instruments", // Texas Instruments Incorporated
+  "US:TXNM": "pnm-resources", // TXNM Energy, Inc.
+  "US:TXO": "txo_energy_partners", // TXO Partners, L.P.
+  "US:TXR": "torex-gold-resources", // Torex Resources Inc.
   "US:TXRH": "texas-roadhouse", // Texas Roadhouse, Inc.
   "US:TXT": "textron", // Textron Inc.
+  "US:TYHOY": "toyota-tsusho", // Toyota Tsusho Corp. Unsponsored ADR
   "US:TYL": "tyler-technologies", // Tyler Technologies, Inc.
+  "US:TYOYF": "taiyo-yuden", // Taiyo Yuden Co., Ltd.
+  "US:TYOYY": "taiyo-yuden", // Taiyo Yuden Co., Ltd. Unsponsored ADR
+  "US:TYRA": "tyra-biosciences", // Tyra Bioscience, Inc
   "US:U": "unity", // Unity Software, Inc.
   "US:UA": "under-armour", // Under Armour, Inc. Class C
   "US:UAA": "under-armour", // Under Armour, Inc. Class A
   "US:UAL": "united-airlines", // United Airlines Holdings, Inc.
+  "US:UAMY": "united-states-antimony", // United States Antimony Corporation
+  "US:UAN": "cvr-partners", // CVR Partners, LP
+  "US:UAVS": "ageagle-aerial-systems", // AgEagle Aerial Systems, Inc.
   "US:UBER": "uber", // Uber Technologies, Inc.
   "US:UBS": "ubs-group", // UBS Group AG
-  "US:UCO": "proshares", // ProShares Ultra Bloomberg Crude Oil
+  "US:UBSFY": "ubisoft", // UBISOFT Entertainment Unsponsored ADR
+  "US:UBSI": "united-bankshares", // United Bankshares, Inc.
+  "US:UCB": "united-community-banks-georgia", // United Community Banks, Inc.
+  "US:UCBJY": "ucb", // UCB S.A. Unsponsored ADR
+  "US:UCTT": "ultra-clean", // Ultra Clean Holdings, Inc.
   "US:UDR": "udr", // UDR, Inc.
+  "US:UE": "urban-edge-properties", // Urban Edge Properties
   "US:UEC": "uranium-energy", // Uranium Energy Corp.
-  "US:UGA": "uscf-fund", // United States Gasoline Fund LP
+  "US:UFCS": "united-fire", // United Fire Group, Inc.
+  "US:UFPI": "universal-forest-products", // UFP Industries, Inc.
+  "US:UFPT": "ufp-technologies", // UFP Technologies, Inc.
+  "US:UGI": "ugi", // UGI Corporation
+  "US:UGP": "ultrapar-participacoes", // Ultrapar Participacoes S.A. Sponsored ADR
+  "US:UHAL": "amerco", // U-Haul Holding Company
+  "US:UHAL-B": "amerco", // U-Haul Holding Company Series N Non-Voting
   "US:UHS": "universal-health-services", // Universal Health Services, Inc. Class B
+  "US:UHT": "universal-health-realty-income-trust", // Universal Health Realty Income Trust
   "US:UI": "ubiquiti-networks", // Ubiquiti Inc.
   "US:UL": "unilever", // Unilever PLC Sponsored ADR
+  "US:ULCC": "frontier", // Frontier Group Holdings, Inc.
+  "US:ULH": "universal-logistics", // Universal Logistics Holdings, Inc.
   "US:ULS": "ul-solutions", // UL Solutions Inc. Class A
   "US:ULTA": "ulta-beauty", // Ulta Beauty Inc.
+  "US:UMAC": "unusual-machines", // Unusual Machines Inc.
+  "US:UMBF": "umb-financial", // UMB Financial Corporation
   "US:UMC": "united-micro-electronics", // United Microelectronics Corp. Sponsored ADR
-  "US:UNG": "uscf-fund", // United States Natural Gas Fund LP
+  "US:UMGNF": "universal-music-group-n-v", // Universal Music Group N.V.
+  "US:UMH": "umh-prop", // UMH Properties, Inc.
+  "US:UMH-PD": "umh-prop", // UMH Properties Inc Cum Conv Red Perp Pfd Regis
+  "US:UMICY": "umicore", // Umicore SA Unsponsored ADR
+  "US:UNB": "union-bankshares", // Union Bankshares, Inc.
+  "US:UNCFF": "unicredit", // UniCredit S.p.A.
+  "US:UNCRY": "unicredit", // UniCredit S.p.A. Unsponsored ADR
+  "US:UNF": "unifirst", // UniFirst Corporation
+  "US:UNFI": "united-natural-foods", // United Natural Foods, Inc.
   "US:UNH": "unitedhealth", // UnitedHealth Group Incorporated
+  "US:UNICY": "unicharm", // Unicharm Corporation Sponsored ADR
+  "US:UNIT": "uniti", // Uniti Group Inc.
+  "US:UNLYF": "unilever", // Unilever PLC
   "US:UNM": "unum-group", // Unum Group
   "US:UNP": "union-pacific", // Union Pacific Corporation
+  "US:UNTY": "unity-bancorp", // Unity Bancorp, Inc.
+  "US:UNVGY": "universal-music-group-n-v", // Universal Music Group N.V. Unsponsored ADR
+  "US:UOVEY": "uob", // United Overseas Bank Limited Sponsored ADR
+  "US:UPBD": "rent-a-center", // Upbound Group, Inc.
+  "US:UPMMY": "upm-kymmene", // UPM-Kymmene Corp Unsponsored ADR
   "US:UPS": "united-parcel", // United Parcel Service, Inc. Class B
   "US:UPST": "upstart", // Upstart Holdings, Inc.
-  "US:URA": "global-x", // Global X Uranium ETF
+  "US:UPWK": "upwork", // Upwork, Inc.
   "US:URBN": "urban-outfitters", // Urban Outfitters, Inc.
+  "US:URG": "ur-energy", // Ur-Energy Inc.
+  "US:URGN": "urogen-pharma-ltd", // UroGen Pharma Ltd.
   "US:URI": "united-rentals", // United Rentals, Inc.
-  "US:URNM": "sprott", // Sprott Uranium Miners ETF
-  "US:URTH": "ishares", // iShares MSCI World ETF
+  "US:URMCY": "unibail-rodamco-westfield", // Unibail-Rodamco-Westfield SE Unsponsored ADR
+  "US:UROY": "uranium-royalty", // Uranium Royalty Corporation
+  "US:USAC": "usa-compression-partners", // USA Compression Partners LP
+  "US:USAR": "usa-rare-earth", // USA Rare Earth, Inc. Class A
+  "US:USAS": "americas-silver", // Americas Gold and Silver Corporation
+  "US:USAU": "us-gold", // U.S. Gold Corp.
   "US:USB": "us-bancorp", // U.S. Bancorp
+  "US:USB-PA": "us-bancorp", // U.S. Bancorp Deposit Shs Repr 1/1000th Non-Cum
+  "US:USB-PH": "us-bancorp", // U.S. Bancorp Depositary Shs Repr 1/1000th Non-
+  "US:USB-PP": "us-bancorp", // U.S. Bancorp Depositary Shs Repr 1/1000th Non-
+  "US:USB-PQ": "us-bancorp", // U.S. Bancorp Depositary Shs Repr 1/1000th Non-
+  "US:USB-PR": "us-bancorp", // U.S. Bancorp Depositary Shs Repr 1/1000th Non-
+  "US:USB-PS": "us-bancorp", // U.S. Bancorp Depositary Shs Repr 1/1000th Non-
+  "US:USCB": "uscb-financial", // USCB Financial Holdings, Inc. Class A
   "US:USFD": "us-foods", // US Foods Holding Corp.
-  "US:USIG": "ishares", // iShares Broad USD Investment Grade Corporate B
-  "US:USL": "uscf-fund", // United States 12 Month Oil Fund LP
+  "US:USGO": "goldmining", // U.S. GoldMining Inc.
   "US:USLM": "united-states-lime-and-minerals", // United States Lime & Minerals, Inc.
-  "US:USO": "uscf-fund", // United States Oil Fund LP
+  "US:USLRF": "unico-silver-limited", // Unico Silver Limited
+  "US:USNA": "usana-health-sciences", // USANA Health Sciences, Inc.
+  "US:USPH": "us-physical-therapy", // U.S. Physical Therapy, Inc.
   "US:UTHR": "united-therapeutics", // United Therapeutics Corporation
+  "US:UTI": "universal-technical-institute", // Universal Technical Institute, Inc.
   "US:UTL": "unitil", // Unitil Corporation
   "US:UTZ": "utz-brands", // UTZ Brands, Inc. Class A [no longer listed]
+  "US:UUGRY": "united-utilities-group-plc-ord-5p", // United Utilities Group PLC Sponsored ADR
   "US:UUUU": "energy-fuels", // Energy Fuels Inc.
+  "US:UVE": "universal-insurance", // Universal Insurance Holdings, Inc.
+  "US:UVSP": "univest-financial", // Univest Financial Corporation
+  "US:UVV": "universal", // Universal Corp
+  "US:UWMC": "uwm-holdings", // UWM Holdings Corp. Class A
   "US:V": "visa", // Visa Inc. Class A
+  "US:VAC": "marriott-vacations-worldwide", // Marriott Vacations Worldwide Corporation
+  "US:VACNY": "vat-n", // VAT Group AG Unsponsored ADR
   "US:VALE": "vale", // Vale S.A. Sponsored ADR
-  "US:VAW": "vanguard", // Vanguard Materials ETF
-  "US:VB": "vanguard", // Vanguard Morningstar Small-Cap ETF
-  "US:VBK": "vanguard", // Vanguard Morningstar Small-Cap Growth ETF
-  "US:VBR": "vanguard", // Vanguard Morningstar Small-Cap Value ETF
-  "US:VCIT": "vanguard", // Vanguard Intermediate-Term Corporate Bond ETF
-  "US:VCR": "vanguard", // Vanguard Consumer Discretionary ETF
-  "US:VCSH": "vanguard", // Vanguard Short-Term Corporate Bond ETF
-  "US:VDC": "vanguard", // Vanguard Consumer Staples ETF
-  "US:VDE": "vanguard", // Vanguard Energy ETF
-  "US:VEA": "vanguard", // Vanguard FTSE Developed Markets ETF
+  "US:VALN": "valneva-se", // Valneva SE Sponsored ADR
+  "US:VALU": "value-line", // Value Line, Inc.
+  "US:VBIO": "tivic-health-systems", // Valion Bio, Inc.
+  "US:VC": "visteon-corporation", // Visteon Corporation
+  "US:VCEL": "vericel", // Vericel Corporation
+  "US:VCISF": "vinci", // VINCI SA
+  "US:VCISY": "vinci", // VINCI SA Unsponsored ADR
+  "US:VCTR": "victory-capital", // Victory Capital Holdings, Inc. Class A
+  "US:VCYT": "veracyte", // Veracyte, Inc.
+  "US:VDMCY": "vodacom-ltd", // Vodacom Group Limited Sponsored ADR
+  "US:VECO": "veeco", // Veeco Instruments Inc.
   "US:VEEV": "veeva-systems", // Veeva Systems Inc. Class A
-  "US:VEU": "vanguard", // Vanguard FTSE All-World ex-US Index Fund
+  "US:VEL": "velocity-financial-llc", // Velocity Financial, Inc.
+  "US:VEOEF": "veolia-environnement", // Veolia Environnement SA
+  "US:VEOEY": "veolia-environnement", // Veolia Environnement SA Sponsored ADR
+  "US:VEON": "veon", // VEON Ltd. Sponsored ADR
+  "US:VERA": "vera-therapeutics", // Vera Therapeutics, Inc. Class A
+  "US:VERI": "veritone", // Veritone, Inc.
+  "US:VERX": "vertex", // Vertex, Inc. Class A
+  "US:VET": "vermilion-energyl", // Vermilion Energy Inc.
   "US:VFC": "v-f", // V.F. Corporation
-  "US:VFH": "vanguard", // Vanguard Financials ETF
+  "US:VFS": "vinfast-auto", // VinFast Auto Ltd.
   "US:VG": "venture-global", // Venture Global, Inc. Class A
-  "US:VGIT": "vanguard", // Vanguard Intermediate-Term Treasury ETF
-  "US:VGK": "vanguard", // Vanguard FTSE Europe ETF
-  "US:VGLT": "vanguard", // Vanguard Long-Term Treasury ETF
-  "US:VGSH": "vanguard", // Vanguard Short-Term Treasury ETF
-  "US:VGT": "vanguard", // Vanguard Information Technology ETF
-  "US:VHT": "vanguard", // Vanguard Health Care ETF
+  "US:VGNT": "versigent-plc", // Versigent PLC
+  "US:VGZ": "vista-gold", // Vista Gold Corp.
+  "US:VHCP": "vine-hill-capital-investment", // Vine Hill Capital Investment Corp. II Class A
+  "US:VHI": "valhi", // Valhi, Inc.
+  "US:VIA": "via-transportation", // Via Transportation, Inc. Class A
+  "US:VIAV": "viavi-solutions", // Viavi Solutions Inc
   "US:VICI": "vici-properties", // VICI Properties Inc
-  "US:VIG": "vanguard", // Vanguard Dividend Appreciation ETF
+  "US:VICR": "vicor", // Vicor Corporation
   "US:VIK": "viking-ltd", // Viking Holdings Ltd
+  "US:VINP": "fii-vinci-iuci-er", // Vinci Compass Investments Ltd. Class A
+  "US:VIPS": "vipshop", // Vipshop Holdings Ltd Sponsored ADR
+  "US:VIR": "vir-biotechnology", // Vir Biotechnology, Inc.
   "US:VIRT": "virtu-financial", // Virtu Financial, Inc. Class A
-  "US:VIS": "vanguard", // Vanguard Industrials ETF
+  "US:VISN": "commscope", // Vistance Networks, Inc.
+  "US:VIST": "vista-oil-and-gas", // Vista Energy SAB de CV Sponsored ADR Class A
   "US:VITL": "vital-farms", // Vital Farms, Inc.
   "US:VIV": "telefonica", // Telefonica Brasil SA Sponsored ADR
+  "US:VIVS": "organovo", // VivoSim Labs Inc
   "US:VKTX": "viking-therapeutics", // Viking Therapeutics, Inc.
+  "US:VLGEA": "village-super-market", // Village Super Market, Inc. Class A
   "US:VLO": "valero-energy", // Valero Energy Corporation
+  "US:VLOS": "m3-brigade-acquisition-v", // Velos Acquisition I Corp. Class A
+  "US:VLOWY": "vallourec", // Vallourec Usines a Tubes de Lorraine Escaut et
+  "US:VLRS": "controladora-vuela-cia-de-aviacion", // Controladora Vuela Compania de Aviacion SAB de
   "US:VLTO": "veralto", // Veralto Corporation
+  "US:VLVLY": "volvo-car", // Volvo AB Unsponsored ADR Class B
+  "US:VLY": "valley-national-bancorp", // Valley National Bancorp
+  "US:VLYPN": "valley-national-bancorp", // Valley National Bancorp Fixed Rate Reset Prep 
+  "US:VLYPO": "valley-national-bancorp", // Valley National Bancorp Non-Cum Perp Red Pfd R
+  "US:VLYPP": "valley-national-bancorp", // Valley National Bancorp Non-Cum Perp Pfd Shs S
   "US:VMC": "vulcan-materials", // Vulcan Materials Company
+  "US:VMD": "viemed-healthcare", // Viemed Healthcare, Inc.
+  "US:VMET": "versamet-royalties", // Versamet Royalties Corp.
   "US:VMI": "valmont-industries", // Valmont Industries, Inc.
   "US:VMRK": "equity-residential", // Vivmark Residential
+  "US:VNDA": "vanda-pharmaceuticals", // Vanda Pharmaceuticals Inc.
+  "US:VNET": "21vianet", // VNET Group, Inc. Sponsored ADR
   "US:VNO": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust
+  "US:VNO-PL": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust 5.4 % Cum Red Pfd Series 
+  "US:VNO-PM": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust Cum Perp Red Pfd Register
+  "US:VNO-PN": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust 5.25 % Cum Perp Red Pfd R
+  "US:VNO-PO": "vornado-realty-trust-525-series-m-cumulative-redeemable-preferred-shares-of-beneficial-interest-liquidation-preference-2500-per-share-no-par-value-per-sha", // Vornado Realty Trust 4.45 % Cum Perp Red Pfd R
   "US:VNOM": "viper-energy", // Viper Energy, Inc.
-  "US:VNQ": "vanguard", // Vanguard Real Estate ETF
-  "US:VO": "vanguard", // Vanguard Morningstar Mid-Cap ETF
+  "US:VNT": "vontier", // Vontier Corp
   "US:VOD": "vodafone", // Vodafone Group Public Limited Company Sponsore
-  "US:VOE": "vanguard", // Vanguard Morningstar Mid-Cap Value ETF
-  "US:VONE": "vanguard", // Vanguard Russell 1000 ETF
-  "US:VONG": "vanguard", // Vanguard Russell 1000 Growth ETF
-  "US:VONV": "vanguard", // Vanguard Russell 1000 Value ETF
-  "US:VOO": "vanguard", // Vanguard S&P 500 ETF
-  "US:VOT": "vanguard", // Vanguard Morningstar Mid-Cap Growth ETF
-  "US:VOX": "vanguard", // Vanguard Communication Services ETF
+  "US:VONOY": "vonovia", // Vonovia SE Shs Unsponsored American Depositary
+  "US:VOR": "vor-biopharma", // Vor Biopharma, Inc.
   "US:VOYA": "voya-financial", // Voya Financial, Inc.
-  "US:VPL": "vanguard", // Vanguard FTSE Pacific ETF
-  "US:VPU": "vanguard", // Vanguard Utilities ETF
-  "US:VRP": "invesco", // Invesco Variable Rate Preferred ETF
+  "US:VOYA-PB": "voya-financial", // Voya Financial, Inc. Depositary Shs Repr 1/40t
+  "US:VOYG": "voyager-technologies", // Voyager Technologies, Inc. Class A
+  "US:VPG": "vishay-precision", // Vishay Precision Group, Inc.
+  "US:VRDN": "viridian-therapeutics", // Viridian Therapeutics, Inc.
+  "US:VREX": "varex-imaging", // Varex Imaging Corporation
+  "US:VRNS": "varonis-systems", // Varonis Systems, Inc.
+  "US:VRRM": "verra-mobility", // Verra Mobility Corp. Class A
+  "US:VRSA": "versabank", // Versa Bancorp
   "US:VRSK": "verisk-analytics", // Verisk Analytics, Inc.
   "US:VRSN": "verisign", // VeriSign, Inc.
   "US:VRT": "vertiv-holdings", // Vertiv Holdings Co. Class A
+  "US:VRTS": "infracap-mlp", // Virtus Investment Partners, Inc.
   "US:VRTX": "vertex-pharmaceutical", // Vertex Pharmaceuticals Incorporated
+  "US:VSAT": "viasat", // ViaSat, Inc.
+  "US:VSEC": "vse", // VSE Corporation
+  "US:VSH": "vishay-intertechnology", // Vishay Intertechnology, Inc.
+  "US:VSNT": "versant-media-group", // Versant Media Group, Inc. Class A
   "US:VST": "vistra-energy", // Vistra Corp.
-  "US:VT": "vanguard", // Vanguard Total World Stock ETF
-  "US:VTEB": "vanguard", // Vanguard Tax-Exempt Bond ETF
-  "US:VTHR": "vanguard", // Vanguard Russell 3000 ETF
-  "US:VTI": "vanguard", // Vanguard Morningstar Total Stock Market ETF
-  "US:VTIP": "vanguard", // Vanguard Short-Term Inflation-Protected Securi
+  "US:VSTM": "verastem", // Verastem, Inc.
+  "US:VSTS": "vestis", // Vestis Corporation
+  "US:VSXY": "victorias-secret", // Victoria's Secret & Company
+  "US:VTEX": "vtex", // VTEX Class A
+  "US:VTMX": "corporacion-inmobiliaria-vesta-sab", // Corporacion Inmobiliaria Vesta S.A.B. de C.V. 
+  "US:VTOL": "bristow", // Bristow Group Inc
   "US:VTR": "ventas", // Ventas, Inc.
   "US:VTRS": "viatris", // Viatris, Inc.
-  "US:VTV": "vanguard", // Vanguard Morningstar Value ETF
-  "US:VTWO": "vanguard", // Vanguard Russell 2000 ETF
-  "US:VUG": "vanguard", // Vanguard Morningstar Growth ETF
+  "US:VTS": "vitesse-energy", // Vitesse Energy, Inc.
   "US:VUZI": "vuzix", // Vuzix Corporation
-  "US:VWO": "vanguard", // Vanguard FTSE Emerging Markets ETF
-  "US:VWOB": "vanguard", // Vanguard Emerging Markets Government Bond ETF
-  "US:VXUS": "vanguard", // Vanguard Total International Stock ETF
-  "US:VYM": "vanguard", // Vanguard High Dividend Yield Index ETF
+  "US:VVV": "valvoline", // Valvoline, Inc.
+  "US:VVX": "vectrus", // V2X Inc
+  "US:VWAGY": "volkswagen", // Volkswagen AG Unsponsored ADR
+  "US:VWAPY": "volkswagen", // Volkswagen AG Unsponsored ADR Pfd
+  "US:VWDRY": "vestas", // Vestas Wind Systems A/S Unsponsored ADR
+  "US:VWSYF": "vestas", // Vestas Wind Systems A/S
+  "US:VYX": "ncr", // NCR Voyix Corporation
   "US:VZ": "verizon", // Verizon Communications Inc.
+  "US:VZLA": "vizsla-silver", // Vizsla Silver Corp.
   "US:W": "wayfair", // Wayfair, Inc. Class A
   "US:WAB": "wabtec", // Westinghouse Air Brake Technologies Corporatio
+  "US:WABC": "westamerica-bancorp", // Westamerica Bancorporation
+  "US:WAFD": "washington-federal", // WaFd, Inc.
+  "US:WAFDP": "washington-federal", // WaFd, Inc. Depositary Shs Repr 1/40th 4.875% N
+  "US:WAL": "western-alliance-bancorp", // Western Alliance Bancorp
+  "US:WAL-PA": "western-alliance-bancorp", // Western Alliance Bancorp Depositary Shs Repr 1
+  "US:WASH": "washington-trust-bancorp", // Washington Trust Bancorp, Inc.
   "US:WAT": "waters", // Waters Corporation
+  "US:WATT": "energous", // Energous Corp.
+  "US:WAY": "waystar", // Waystar Holding Corp.
+  "US:WB": "weibo", // Weibo Corp. Sponsored ADR Class A
   "US:WBD": "warner-bros-discovery", // Warner Bros. Discovery, Inc. Series A [no longer listed]
+  "US:WBI": "waterbridge-infrastructure-llc", // Waterbridge Infrastructure LLC Class A
+  "US:WBKCY": "westpac", // Westpac Banking Corp Unsponsored ADR
   "US:WBS": "webster-financial", // Webster Financial Corporation [no longer listed]
+  "US:WBTN": "webtoon-entertainment", // WEBTOON Entertainment Inc.
   "US:WCC": "wesco-international", // WESCO International, Inc.
-  "US:WCLD": "wisdomtree", // WisdomTree Cloud Computing Fund
+  "US:WCCB": "west-coast-community-bancorp", // West Coast Community Bancorp
   "US:WCN": "waste-connections-ca", // Waste Connections, Inc.
+  "US:WCPRF": "whitecap-resources", // Whitecap Resources Inc.
   "US:WD": "walker-and-dunlop", // Walker & Dunlop, Inc.
   "US:WDAY": "workday", // Workday, Inc. Class A
   "US:WDC": "webster-financial", // Western Digital Corporation
+  "US:WDFC": "wd-40", // WD-40 Company
+  "US:WDH": "waterdrop", // Waterdrop, Inc. Sponsored ADR Class A
+  "US:WDOFF": "wesdome-gold-mines", // Wesdome Gold Mines Ltd.
   "US:WDS": "woodside-petroleum", // Woodside Energy Group Ltd Sponsored ADR
-  "US:WEAT": "teucrium-agricultural", // Teucrium Wheat Fund
+  "US:WEBNF": "westpac", // Westpac Banking Corporation
   "US:WEC": "wec-energy", // WEC Energy Group Inc
+  "US:WEGRY": "weir-group-plc-ord-12-5p", // Weir PLC Sponsored ADR
+  "US:WEGZY": "weg", // WEG SA Sponsored ADR
   "US:WELL": "welltower-indrn", // Welltower Inc.
   "US:WEN": "wendys-company", // Wendy's Company
+  "US:WENN": "wen-acquisition", // Wen Acquisition Corp Class A
   "US:WERN": "werner-enterprises", // Werner Enterprises, Inc.
   "US:WES": "western-midstream-partners", // Western Midstream Partners, LP
+  "US:WEST": "westrock-coffee-company", // Westrock Coffee Company
+  "US:WETO": "webus-international-limited", // Wetour Robotics Limited
+  "US:WEX": "wex", // WEX Inc.
+  "US:WEYS": "weyco", // Weyco Group, Inc.
   "US:WF": "woori-financial", // Woori Financial Group, Inc. Sponsored ADR
+  "US:WFAFF": "wesfarmers", // Wesfarmers Limited
+  "US:WFAFY": "wesfarmers", // Wesfarmers Limited Unsponsored ADR
   "US:WFC": "wells-fargo", // Wells Fargo & Company
+  "US:WFC-PA": "wells-fargo", // Wells Fargo & Co Depositary Shs Repr 1/1000th 
+  "US:WFC-PC": "wells-fargo", // Wells Fargo & Company Depositary Shs Repr 1/10
+  "US:WFC-PD": "wells-fargo", // Wells Fargo & Co Depositary Shs Repr 1/1000th 
+  "US:WFC-PL": "wells-fargo", // Wells Fargo & Company 7.5 % Non Cum Perp Conv 
+  "US:WFC-PY": "wells-fargo", // Wells Fargo & Company Deposit Shs A Repr 1/100
+  "US:WFC-PZ": "wells-fargo", // Wells Fargo & Co Depositary Shs Repr 1/1000th 
+  "US:WFG": "west-fraser-timber", // West Fraser Timber Co. Ltd.
   "US:WFRD": "weatherford", // Weatherford International Corp
-  "US:WGMI": "coinshares", // CoinShares Bitcoin Mining and Digital Power ET
+  "US:WGO": "winnebago-industries", // Winnebago Industries, Inc.
+  "US:WGS": "sema4", // GeneDx Holdings Corp. Class A
+  "US:WGXRF": "westgold-resources-ltd-registered-shares-on", // Westgold Resources Ltd
+  "US:WH": "wyndham-hotels", // Wyndham Hotels & Resorts, Inc.
+  "US:WHD": "cactus-inc", // Cactus, Inc. Class A
+  "US:WHGLY": "wh-group-limited", // WH Group Ltd. (HK) Sponsored ADR
+  "US:WHK": "whitehawk-income", // WhiteHawk Minerals Corp Class A
+  "US:WHR": "whirlpool", // Whirlpool Corporation
+  "US:WHR-PA": "whirlpool", // Whirlpool Corporation Conv Pfd Registered shs 
+  "US:WIGBY": "wisetech-global", // Wisetech Global Ltd. Unsponsored ADR
+  "US:WIMI": "wimi-hologram-cloud", // WiMi Hologram Cloud Inc. Class B
+  "US:WINA": "winmark", // Winmark Corporation
   "US:WING": "wingstop", // Wingstop, Inc.
-  "US:WIP": "spdr-sandp500-etf-tr", // State Street SPDR FTSE International Governmen
   "US:WIT": "wipro", // Wipro Limited Sponsored ADR
   "US:WIX": "wix", // Wix.com Ltd.
   "US:WK": "workiva-inc", // Workiva Inc. Class A
+  "US:WKC": "world-fuel-services", // World Kinect Corporation
+  "US:WKHS": "workhorse", // Workhorse Group Inc
+  "US:WLDN": "willdan", // Willdan Group, Inc.
+  "US:WLFC": "willis-lease-finance", // Willis Lease Finance Corporation
   "US:WLK": "westlake-chemical", // Westlake Corporation
+  "US:WLKP": "westlake-chemical-partners-lp", // Westlake Chemical Partners LP
+  "US:WLMIY": "wilmar", // Wilmar International Limited Unsponsored ADR
+  "US:WLTH": "wealthfront", // Wealthfront Corporation
+  "US:WLY": "wiley-john-and-sons", // John Wiley & Sons, Inc. Class A
+  "US:WLYB": "wiley-john-and-sons", // John Wiley & Sons, Inc. Class B
   "US:WM": "waste-management", // Waste Management, Inc.
   "US:WMB": "williams", // Williams Companies, Inc.
   "US:WMG": "wmg", // Warner Music Group Corp. Class A
+  "US:WMK": "weis-markets", // Weis Markets, Inc.
+  "US:WMMVF": "walmart", // Wal-Mart de Mexico SAB de CV
+  "US:WMMVY": "walmart", // Wal-Mart de Mexico SAB de CV Sponsored ADR Cla
   "US:WMS": "advanced-drainage-system", // Advanced Drainage Systems, Inc.
   "US:WMT": "walmart", // Walmart Inc.
+  "US:WNC": "wabash-national", // Wabash National Corporation
+  "US:WNGRF": "weston-george", // George Weston Limited
   "US:WOLF": "wolfspeed", // Wolfspeed Inc
-  "US:WOOD": "ishares", // iShares Global Timber & Forestry ETF
+  "US:WOOF": "petco-health-and-wellness", // Petco Health & Wellness Company, Inc. Class A
   "US:WOR": "worthington-industries", // Worthington Enterprises, Inc.
   "US:WPC": "w-p-carey", // W. P. Carey Inc.
   "US:WPM": "wheaton-precious-metals", // Wheaton Precious Metals Corp
+  "US:WPP": "wpp", // WPP Plc Sponsored ADR
   "US:WRB": "berkley-w-r-corp", // W. R. Berkley Corporation
+  "US:WRB-PH": "berkley-w-r-corp", // W. R. Berkley Corporation 4.125 % Debentures 2
   "US:WRBY": "warby-parker", // Warby Parker, Inc. Class A
+  "US:WRD": "weride", // WeRide Inc. Sponsored ADR Class A
+  "US:WRLD": "world-acceptance", // World Acceptance Corporation
+  "US:WRTBY": "wartsila", // Wartsila Oyj Abp Unsponsored ADR
+  "US:WS": "worthington-steel", // Worthington Steel, Inc.
+  "US:WSBC": "wesbanco", // WesBanco, Inc.
+  "US:WSBCO": "wesbanco", // WesBanco, Inc. Non Cum Pfd Shs Depository Shs 
+  "US:WSC": "willscot-mobile-mini", // WillScot Holdings Corporation Class A
   "US:WSE": "wise", // Wise Group plc Class A
+  "US:WSFS": "wsfs-financial", // WSFS Financial Corporation
   "US:WSM": "williams-sonoma", // Williams-Sonoma, Inc.
   "US:WSO": "watsco", // Watsco, Inc.
   "US:WSO-B": "watsco", // Watsco, Inc. Class B
+  "US:WSPOF": "wsp-global", // WSP Global Inc
   "US:WST": "west-pharmaceutical-services", // West Pharmaceutical Services, Inc.
+  "US:WT": "wisdomtree", // WisdomTree, Inc.
+  "US:WTBA": "west-bancorporation", // West Bancorporation, Inc.
+  "US:WTCHF": "wisetech-global", // Wisetech Global Ltd.
+  "US:WTFC": "wintrust-financial", // Wintrust Financial Corporation
+  "US:WTFCN": "wintrust-financial", // Wintrust Financial Corporation Depositary Shs 
+  "US:WTI": "w-and-t-offshore", // W&T Offshore, Inc.
+  "US:WTKWY": "wolters-kluwer", // Wolters Kluwer N.V. Sponsored ADR
+  "US:WTM": "white-mountains-insurance-group", // White Mountains Insurance Group Ltd
   "US:WTRG": "essential-utilities", // Essential Utilities, Inc.
   "US:WTS": "watts-water-technologies", // Watts Water Technologies, Inc. Class A
+  "US:WTTR": "select-energy-services", // Select Water Solutions, Inc. Class A
   "US:WTW": "willis-towers-watson", // Willis Towers Watson Public Limited Company
+  "US:WU": "western-union-company", // Western Union Company
   "US:WULF": "terawulf", // TeraWulf Inc.
+  "US:WVE": "wave-life-sciences", // Wave Life Sciences Inc
   "US:WWD": "woodward", // Woodward, Inc.
+  "US:WWW": "wolverine-world-wide", // Wolverine World Wide, Inc.
+  "US:WXXWY": "wuxi-bio", // WuXi Biologics (Cayman) Inc. Unsponsored ADR
   "US:WY": "weyerhaeuserdrn", // Weyerhaeuser Company
+  "US:WYFI": "whitefiber", // WhiteFiber, Inc.
   "US:WYNN": "wynn-resorts", // Wynn Resorts, Limited
-  "US:XAR": "spdr-sandp500-etf-tr", // State Street SPDR S&P Aerospace & Defense ETF
-  "US:XBI": "spdr-sandp500-etf-tr", // State Street SPDR S&P Biotech ETF
+  "US:XE": "x-energy-class-a", // X-Energy, Inc. Class A
   "US:XEL": "xcel-energy", // Xcel Energy Inc.
-  "US:XLB": "spdr-sandp500-etf-tr", // State Street Materials Select Sector SPDR ETF
-  "US:XLC": "spdr-sandp500-etf-tr", // State Street Communication Services Select Sec
-  "US:XLE": "spdr-sandp500-etf-tr", // State Street Energy Select Sector SPDR ETF
-  "US:XLF": "spdr-sandp500-etf-tr", // State Street Financial Select Sector SPDR ETF
-  "US:XLG": "invesco", // Invesco S&P 500 Top 50 ETF
-  "US:XLI": "spdr-sandp500-etf-tr", // State Street Industrial Select Sector SPDR ETF
-  "US:XLK": "spdr-sandp500-etf-tr", // State Street Technology Select Sector SPDR ETF
-  "US:XLP": "spdr-sandp500-etf-tr", // State Street Consumer Staples Select Sector SP
-  "US:XLRE": "spdr-sandp500-etf-tr", // State Street Real Estate Select Sector SPDR ET
-  "US:XLU": "spdr-sandp500-etf-tr", // State Street Utilities Select Sector SPDR ETF
-  "US:XLV": "spdr-sandp500-etf-tr", // State Street Health Care Select Sector SPDR ET
-  "US:XLY": "spdr-sandp500-etf-tr", // State Street Consumer Discretionary Select Sec
+  "US:XELLL": "xcel-energy", // Xcel Energy Inc. 6.25 % Notes 2025-15.10.85
+  "US:XENE": "xenon-pharmaceuticals", // Xenon Pharmaceuticals Inc.
+  "US:XERS": "xeris-pharmaceuticals", // Xeris Biopharma Holdings, Inc.
+  "US:XHR": "xenia-hotels-and-resorts", // Xenia Hotels & Resorts, Inc.
+  "US:XIACY": "xiaomi", // Xiaomi Corporation Unsponsored ADR Class B
+  "US:XIFR": "nextera-energy", // XPLR Infrastructure, LP
+  "US:XLAB": "d-boral-arc-acquisition-i", // Exascale Labs Holdings Inc. Class A
+  "US:XMAX": "nova-lifestyle", // XMAX, Inc.
+  "US:XMTR": "xometry", // Xometry, Inc. Class A
+  "US:XNCR": "xencor", // Xencor, Inc.
+  "US:XNDU": "xanadu-quantum-technologies-limited-class-b", // Xanadu Quantum Technologies Limited Class B
   "US:XOM": "exxon", // Exxonmobil Holdings Corporation
-  "US:XOP": "spdr-sandp500-etf-tr", // State Street SPDR S&P Oil & Gas Exploration & 
+  "US:XP": "xp", // XP Inc. Class A
+  "US:XPEL": "xpel", // XPEL, Inc.
   "US:XPEV": "xpeng", // XPeng, Inc. ADR Sponsored Class A
   "US:XPO": "xpo-logistics", // XPO, Inc.
-  "US:XRT": "spdr-sandp500-etf-tr", // State Street SPDR S&P Retail ETF
+  "US:XPRO": "franks-international", // Expro Ltd
+  "US:XRAY": "dentsply-sirona", // DENTSPLY SIRONA, Inc.
+  "US:XRN": "global-medical-reit-series-a-cumulative-redeemable-preferred-stock", // Chiron Real Estate Inc.
+  "US:XRN-PA": "global-medical-reit-series-a-cumulative-redeemable-preferred-stock", // Chiron Real Estate Inc. 7.5 % Cum Conv Red Per
+  "US:XRN-PB": "global-medical-reit-series-a-cumulative-redeemable-preferred-stock", // Chiron Real Estate Inc. Cum Conv Red Perp Pfd 
+  "US:XROLF": "xero", // Xero Limited
+  "US:XRPN": "armada-acquisition-ii", // Evernorth Holdings, Inc. Class A
+  "US:XRX": "xerox", // Xerox Holdings Corporation
+  "US:XTND": "jfb-construction", // Xtend AI Robotics Inc
+  "US:XXI": "cantor-equity-partners", // Twenty One Capital, Inc. Class A
   "US:XYL": "xylem", // Xylem Inc.
   "US:XYZ": "block", // Block, Inc. Class A
+  "US:XZO": "exzeo", // Exzeo Group, Inc.
+  "US:YAAS": "youxin-technology-ltd", // Youxin Technology Limited Class A
+  "US:YALA": "yalla-limited", // Yalla Group Ltd. Sponsored ADR Class A
+  "US:YARIY": "yara-international", // Yara International ASA Sponsored ADR
+  "US:YASKY": "yaskawa-electric", // Yaskawa Electric Corporation Unsponsored ADR
+  "US:YB": "yuanbao", // Yuanbao, Inc. Unsponsored ADR
+  "US:YDES": "yd-bio-limited", // YD Bio Limited
+  "US:YELP": "yelp", // Yelp Inc.
   "US:YETI": "yeti", // YETI Holdings, Inc.
+  "US:YEXT": "yext", // Yext, Inc.
+  "US:YMM": "full-truck-alliance-co-ltd", // Full Truck Alliance Co. Ltd. Sponsored ADR
   "US:YORW": "the-york-water-company", // York Water Company
+  "US:YOU": "clear-secure", // Clear Secure, Inc. Class A
   "US:YPF": "ypf", // YPF SA Sponsored ADR Class D
+  "US:YSS": "york-space-systems", // York Space Systems, Inc.
+  "US:YSWY": "yesway-class-a", // Yesway, Inc. Class A
   "US:YUM": "yum-brands", // Yum! Brands, Inc.
   "US:YUMC": "yum-china-holdings", // Yum China Holdings, Inc.
   "US:Z": "zillow-group", // Zillow Group, Inc. Class C
   "US:ZBH": "zimmer-biomet", // Zimmer Biomet Holdings, Inc.
+  "US:ZBIO": "zenas-biopharma", // Zenas BioPharma, Inc.
   "US:ZBRA": "zebra", // Zebra Technologies Corporation Class A
+  "US:ZD": "j2-global", // Ziff Davis, Inc.
+  "US:ZETA": "zeta", // Zeta Global Holdings Corp. Class A
+  "US:ZFSVF": "zurich", // Zurich Insurance Group Ltd
   "US:ZG": "zillow-group", // Zillow Group, Inc. Class A
+  "US:ZGN": "ermenegildo-zegna-n-v", // Ermenegildo Zegna N.V.
+  "US:ZIJMY": "zijin-mining", // Zijin Mining Group Co., Ltd. Unsponsored ADR C
+  "US:ZIM": "zim-integrated-shipping", // ZIM Integrated Shipping Services Ltd.
+  "US:ZION": "zions-bancorporation", // Zions Bancorporation NA
+  "US:ZIONP": "zions-bancorporation", // Zions Bancorporation NA Depositary Shs Repr 1/
+  "US:ZIP": "ziprecruiter", // ZipRecruiter, Inc. Class A
+  "US:ZJYL": "jin-medical-international-ltd-class-a", // Jin Medical International Ltd. Class A
+  "US:ZKH": "zkh-limited", // ZKH Group Limited Sponsored ADR
+  "US:ZKP": "lafayette-digital-acquisition-i-units-cons-of-1-shs-a-1-4-red-wt", // Lafayette Digital Acquisition Corp. I Class A
+  "US:ZLAB": "zai-lab", // Zai Lab Ltd. Sponsored ADR
+  "US:ZLNDY": "zalando", // Zalando SE Unsponsored ADR
   "US:ZM": "zoom-video-communications", // Zoom Communications, Inc. Class A
+  "US:ZOAR": "impact-biomedical", // Zoar Limited
   "US:ZS": "zscaler", // Zscaler, Inc.
   "US:ZTO": "zto-express-cayman", // ZTO Express (Cayman), Inc. Sponsored ADR Class
   "US:ZTS": "zoetis", // Zoetis, Inc. Class A
+  "US:ZURVY": "zurich", // Zurich Insurance Group Ltd Sponsored ADR
+  "US:ZVRA": "kempharm", // Zevra Therapeutics, Inc.
+  "US:ZWS": "zurn-water-solutions", // Zurn Elkay Water Solutions Corporation
+  "US:ZYME": "zymeworks", // Zymeworks Inc.
 };
