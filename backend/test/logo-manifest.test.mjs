@@ -20,6 +20,8 @@ const LOGOS = join(ROOT, 'logos');
 // so it is loaded through createRequire rather than `import`.
 const { LOGO_MANIFEST, logoFor } = createRequire(import.meta.url)(join(ROOT, 'pb-content.js'));
 
+const PBCore = createRequire(import.meta.url)(join(ROOT, 'pb-core.js'));
+
 const onDisk = existsSync(LOGOS)
   ? readdirSync(LOGOS).filter(f => f.endsWith('.png'))
   : [];
@@ -151,6 +153,19 @@ test('logoFor resolves a known entry, market-scoped, arguments not swappable', (
   assert.strictEqual(npn.f, 'JSE-NPN.png');
   assert.ok(existsSync(join(LOGOS, npn.f)), 'the resolved path must exist on disk');
   assert.strictEqual(logoFor('JSE', 'NPN'), null, 'arguments are (ticker, market), not (market, ticker)');
+});
+
+test('a coin stored under its numbered Yahoo code has its logo', () => {
+  // Bittensor is TAO22974 on Yahoo, and that is how a holding added from search is
+  // stored. The pack only knew TAO, so it showed letters (Jan's phone, 2026-12-23).
+  assert.ok(logoFor('TAO', 'CRYPTO').f);
+  assert.strictEqual(logoFor('TAO22974', 'CRYPTO').f, logoFor('TAO', 'CRYPTO').f);
+  for (const [coin, yahoo] of Object.entries(PBCore.CRYPTO_YAHOO)) {
+    const a = logoFor(coin, 'CRYPTO'), b = logoFor(yahoo, 'CRYPTO');
+    assert.ok(a && a.f && b && b.f, `${coin} / ${yahoo} has no logo`);
+  }
+  // The number is what tells two coins apart: another PEPE is not Pepe.
+  assert.strictEqual(logoFor('PEPE24549', 'CRYPTO'), null);
 });
 
 test('the same ticker in two markets ships DIFFERENT art on disk', () => {
