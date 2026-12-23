@@ -4339,12 +4339,158 @@ function App() {
     canPrompt: !!installEvent
   }), React.createElement(LoadingScreen, { visible: booting }));
 }
-// Marquee ribbon motion. Cruise speed in px/s; how fast a fling decays back to it
-// (time constant, s); and a cap on release velocity so a hard flick cannot spin
-// the strip through several laps.
+// The strip of prices moving along the top. RIBBON_SPEED is its own pace in px/s; RIBBON_EASE_S how
+// fast it gets back to that after a flick (the time constant iOS uses for its own scrolling); and
+// RIBBON_MAX_FLING stops a hard flick from spinning it through several laps.
 const RIBBON_SPEED = 30;
-const RIBBON_EASE_S = 0.45;
-const RIBBON_MAX_FLING = 2500;
+const RIBBON_EASE_S = 0.5;
+const RIBBON_MAX_FLING = 4000;
+// Left alone, the strip is one endless animation that the browser runs by itself: prices landing
+// keep the page busy, and a strip moved by script stuttered every time. A finger takes it over
+// where it is, the strip stays under it, and it glides back to its own pace when let go.
+// Touch is touch events, not pointer events (as on the growth graph, useGraphTouch): with those the
+// browser could start scrolling the page halfway through a pull, and the strip was dropped.
+// `n` pills make one lap; the strip holds as many laps as it takes to never show its end.
+function useRibbonMotion(trackRef, on, n) {
+  const [laps, setLaps] = useState(2);
+  const moved = useRef(false);               // the last touch pulled or caught the strip: no tap on a pill
+  const place = useRef({ x: 0, starts: [] }); // how far along it is, and where each pill starts
+  useEffect(() => {
+    const track = trackRef.current, box = track && track.parentElement;
+    if (!on || !track) return;
+    let x = place.current.x, starts = [], lap = 0, v = RIBBON_SPEED, ride = null, raf = 0, hold = null;
+    const go = by => {
+      if (lap > 0) x = (((x + by) % lap) + lap) % lap;
+      track.style.transform = `translate3d(${-x}px, 0, 0)`;
+    };
+    const cruise = () => {
+      if (!(lap > 0)) return;
+      v = RIBBON_SPEED;
+      ride = track.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-lap}px, 0, 0)` }],
+        { duration: lap / RIBBON_SPEED * 1000, iterations: Infinity });
+      ride.currentTime = x / RIBBON_SPEED * 1000;
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (!ride) return;
+      x = (ride.currentTime || 0) / 1000 * RIBBON_SPEED;
+      go(0);
+      ride.cancel();
+      ride = null;
+    };
+    // From the speed it was let go at back to its own, then the browser has it again. Its
+    // first step is one frame long: none was a hitch, and all the time since the finger's last move a leap.
+    const glide = () => {
+      let last = 0;
+      const step = now => {
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60, left = Math.exp(-dt / RIBBON_EASE_S);
+        last = now;
+        go(RIBBON_SPEED * dt + (v - RIBBON_SPEED) * RIBBON_EASE_S * (1 - left));
+        v = RIBBON_SPEED + (v - RIBBON_SPEED) * left;
+        raf = 0;
+        if (Math.abs(v - RIBBON_SPEED) < 0.5) cruise();
+        else raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    // Pills get wider when their first price lands. The one at the left edge stays where it is.
+    const measure = () => {
+      const from = track.getBoundingClientRect().left;
+      const next = [...track.children].slice(0, n + 1).map(p => Math.round((p.getBoundingClientRect().left - from) * 100) / 100);
+      if (!(next[n] > 0)) return;
+      setLaps(Math.max(2, 1 + Math.ceil(box.clientWidth / next[n])));
+      if (String(next) === String(starts)) return;
+      const riding = !!ride || !lap;
+      stop();
+      const old = lap ? starts : place.current.starts;
+      let i = old.length - 1;
+      while (i > 0 && old[i] > x) i--;
+      if (old.length === next.length) x += next[i] - old[i];
+      starts = next;
+      lap = next[n];
+      go(0);
+      if (hold) return;
+      if (riding) cruise(); else glide();
+    };
+
+    const grab = (id, px, py, t) => {
+      // A finger that stops a strip still gliding only wants it to stop.
+      moved.current = !!raf && Math.abs(v - RIBBON_SPEED) > 90;
+      stop();
+      hold = { id, px, x0: px, y0: py, sideways: false, path: [[t, px]] };
+    };
+    const pull = (px, t) => {
+      go(hold.px - px);
+      hold.px = px;
+      if (Math.abs(px - hold.x0) > 5) { moved.current = true; box.classList.add('dragging'); }
+      hold.path.push([t, px]);
+      while (t - hold.path[0][0] > 80) hold.path.shift();
+    };
+    const drop = (t, thrown) => {
+      // Its speed over the last moment. A finger that rested before lifting lets go at a standstill.
+      const a = hold.path[0], b = hold.path[hold.path.length - 1];
+      v = thrown && moved.current && b[0] > a[0] && t - b[0] < 60 ? (a[1] - b[1]) / (b[0] - a[0]) * 1000 : 0;
+      v = Math.max(-RIBBON_MAX_FLING, Math.min(RIBBON_MAX_FLING, v));
+      hold = null;
+      box.classList.remove('dragging');
+      glide();
+    };
+    const mine = e => hold && [...e.touches].find(p => p.identifier === hold.id);
+    const onStart = e => {
+      if (mine(e)) return;
+      const p = e.changedTouches[0];
+      grab(p.identifier, p.clientX, p.clientY, e.timeStamp);
+    };
+    const onMove = e => {
+      const p = mine(e);
+      if (!p) return;
+      const dx = Math.abs(p.clientX - hold.x0), dy = Math.abs(p.clientY - hold.y0);
+      if (!hold.sideways && (dx >= 5 || dy >= 5)) {
+        if (dy > dx) { drop(e.timeStamp, false); return; }   // scrolling the page
+        hold.sideways = true;
+      }
+      if (hold.sideways && e.cancelable) e.preventDefault();
+      pull(p.clientX, e.timeStamp);
+    };
+    const onEnd = e => { if (hold && hold.id !== 'mouse' && !mine(e)) drop(e.timeStamp, e.type === 'touchend'); };
+    const onMouse = e => {
+      if (e.pointerType !== 'mouse') return;
+      if (e.type === 'pointerdown') { if (e.button === 0) grab('mouse', e.clientX, e.clientY, e.timeStamp); return; }
+      if (!hold || hold.id !== 'mouse') return;
+      if (e.type !== 'pointermove') { drop(e.timeStamp, e.type === 'pointerup'); return; }
+      pull(e.clientX, e.timeStamp);
+      // Only once it is a pull: captured, a plain click would never reach the pill.
+      if (moved.current) box.setPointerCapture(e.pointerId);
+    };
+    // iOS can leave an animation standing after the app was in the background.
+    const onShow = () => { if (!document.hidden && ride) { stop(); cruise(); } };
+
+    const mouse = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+    box.addEventListener('touchstart', onStart, { passive: true });
+    box.addEventListener('touchmove', onMove, { passive: false });
+    box.addEventListener('touchend', onEnd);
+    box.addEventListener('touchcancel', onEnd);
+    mouse.forEach(t => box.addEventListener(t, onMouse));
+    document.addEventListener('visibilitychange', onShow);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) { ro.observe(track); ro.observe(box); }
+    measure();
+    return () => {
+      stop();
+      place.current = { x, starts };
+      if (ro) ro.disconnect();
+      box.classList.remove('dragging');
+      box.removeEventListener('touchstart', onStart);
+      box.removeEventListener('touchmove', onMove);
+      box.removeEventListener('touchend', onEnd);
+      box.removeEventListener('touchcancel', onEnd);
+      mouse.forEach(t => box.removeEventListener(t, onMouse));
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [on, n, laps]);
+  return [laps, moved];
+}
 function Hero(_ref4) {
   let {
     onOpenDetail
@@ -4352,135 +4498,16 @@ function Hero(_ref4) {
   const ribbonItems = PBStore.useSetting('ribbonItems');
   const ribbonMode = PBStore.useSetting('ribbonMode');
   const prices = PBStore.usePricesMap();
-  const ribbonScrollRef = useRef(null);
-  const ribbonAnimRef = useRef(null);
-  // Offset into the track in px (positive = content moved left). Kept UNWRAPPED
-  // while a finger is down so a drag maps 1:1 onto the finger; ribbonApply folds
-  // it into [0, period) for display.
-  const ribbonOffsetRef = useRef(0);
-  // Current drift velocity in px/s (positive = leftward, the ticker's direction).
-  // At rest it sits at RIBBON_SPEED; a fling sets it to the finger's release
-  // velocity and the animation eases it back, so a swipe either way coasts,
-  // slows, and hands back to the auto-scroll without a stop-start jolt.
-  const ribbonVelRef = useRef(RIBBON_SPEED);
-  // Width of ONE copy of the pills, measured from the first duplicate's
-  // position. It used to be scrollWidth / 2, which is short by half a flex gap
-  // (the track has n*2 - 1 gaps, not n*2), so every wrap jumped 4px.
-  const ribbonPeriodRef = useRef(0);
-  const ribbonDragRef = useRef(null);
-  // Tracks whether the last pointer interaction was a drag (scrub) rather than a
-  // tap, so dragging the marquee never accidentally opens a card on release.
-  const ribbonMovedRef = useRef(false);
-
-  // Paint the current offset. The modulo is what makes a left-to-right drag work:
-  // the old code wrote translateX(-${offset}px) straight from the raw offset, and
-  // dragging right drove it NEGATIVE -- "translateX(--12px)" is invalid CSS, the
-  // browser dropped the transform, and the strip snapped back to 0 under the
-  // finger. That was the "buggy" scroll in that direction.
-  const ribbonApply = () => {
-    const el = ribbonScrollRef.current;
-    const period = ribbonPeriodRef.current;
-    if (!el || !(period > 0)) return;
-    const x = ((ribbonOffsetRef.current % period) + period) % period;
-    el.style.transform = `translate3d(${-x}px, 0, 0)`;
-  };
-
-  useEffect(() => {
-    if (ribbonMode !== 'marquee') return;
-    const el = ribbonScrollRef.current;
-    if (!el) return;
-    const n = el.children.length / 2;
-    const measure = () => {
-      const first = el.children[0], dup = el.children[n];
-      ribbonPeriodRef.current = (first && dup) ? dup.offsetLeft - first.offsetLeft : el.scrollWidth / 2;
-    };
-    measure();
-    // Pills widen when their first quote lands, so the period is re-measured on
-    // resize instead of read (and forcing layout) on every frame.
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (ro) ro.observe(el);
-    let lastT = null;
-    const tick = (t) => {
-      // Clamp the step: after the tab was backgrounded rAF resumes with a gap of
-      // seconds, which would otherwise teleport the strip.
-      const dt = lastT == null ? 0 : Math.min(0.05, (t - lastT) / 1000);
-      lastT = t;
-      if (!ribbonDragRef.current) {
-        // Exponential ease of the velocity toward the cruise speed: decays a fling
-        // in either direction and ramps back up after a tap-hold, both smoothly.
-        const v = ribbonVelRef.current;
-        ribbonVelRef.current = v + (RIBBON_SPEED - v) * (1 - Math.exp(-dt / RIBBON_EASE_S));
-        const period = ribbonPeriodRef.current;
-        let off = ribbonOffsetRef.current + ribbonVelRef.current * dt;
-        if (period > 0) off = ((off % period) + period) % period;
-        ribbonOffsetRef.current = off;
-        ribbonApply();
-      }
-      ribbonAnimRef.current = requestAnimationFrame(tick);
-    };
-    ribbonAnimRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (ribbonAnimRef.current) cancelAnimationFrame(ribbonAnimRef.current);
-      if (ro) ro.disconnect();
-    };
-  }, [ribbonMode, ribbonItems]);
-
-  // Pointer events cover touch, mouse and pen with one code path. The marquee is
-  // `touch-action: pan-y`, so a vertical swipe that starts on the ribbon still
-  // scrolls the page (the browser takes it and sends pointercancel), while a
-  // horizontal one comes to us. It used to be `touch-action: none`, which made the
-  // ribbon a dead zone for scrolling the page.
-  const onRibbonPointerDown = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    ribbonMovedRef.current = false;
-    ribbonDragRef.current = {
-      id: e.pointerId, startX: e.clientX, startOffset: ribbonOffsetRef.current,
-      samples: [{ x: e.clientX, t: e.timeStamp }]
-    };
-    // A finger on the strip holds it still; release eases it back up to speed.
-    ribbonVelRef.current = 0;
-  };
-  const onRibbonPointerMove = (e) => {
-    const drag = ribbonDragRef.current;
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.startX;
-    if (!ribbonMovedRef.current) {
-      if (Math.abs(dx) <= 6) return;
-      ribbonMovedRef.current = true;
-      // Capture only once it is a drag, so a plain tap still clicks the pill.
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
-      e.currentTarget.classList.add('dragging');
-    }
-    ribbonOffsetRef.current = drag.startOffset - dx;
-    drag.samples.push({ x: e.clientX, t: e.timeStamp });
-    while (drag.samples.length > 2 && e.timeStamp - drag.samples[0].t > 100) drag.samples.shift();
-    ribbonApply();
-  };
-  const onRibbonPointerEnd = (e) => {
-    const drag = ribbonDragRef.current;
-    if (!drag || e.pointerId !== drag.id) return;
-    ribbonDragRef.current = null;
-    e.currentTarget.classList.remove('dragging');
-    let v = 0;
-    if (ribbonMovedRef.current && e.type === 'pointerup') {
-      // Release velocity from the last ~100ms of movement. A finger that stopped
-      // before lifting releases at rest instead of flinging on stale samples.
-      const s = drag.samples, a = s[0], b = s[s.length - 1];
-      const span = b.t - a.t;
-      if (span > 0 && e.timeStamp - b.t < 80) v = -(b.x - a.x) / span * 1000;
-      v = Math.max(-RIBBON_MAX_FLING, Math.min(RIBBON_MAX_FLING, v));
-    }
-    ribbonVelRef.current = v;
-    // Re-base the unwrapped drag offset so the tick's modulo starts from here.
-    const period = ribbonPeriodRef.current;
-    if (period > 0) ribbonOffsetRef.current = ((ribbonOffsetRef.current % period) + period) % period;
-  };
+  const trackRef = useRef(null);
+  const sortedRibbon = RIBBON_CATALOG.filter(r => ribbonItems.includes(r.key)).map(r => r.key);
+  const useMarquee = ribbonMode === 'marquee' && sortedRibbon.length > 3;
+  const [laps, pulled] = useRibbonMotion(trackRef, useMarquee, sortedRibbon.length);
 
   const openPill = (cat) => {
-    if (ribbonMovedRef.current) return; // a drag, not a tap — don't open a card
+    if (pulled.current) return; // a pull, not a tap — don't open a card
     if (onOpenDetail) onOpenDetail(cat.ticker, cat.market);
   };
-  const renderPill = (key, suffix) => {
+  const renderPill = (key, lap = 0) => {
     const cat = RIBBON_CATALOG_MAP[key];
     if (!cat) return null;
     const quote = prices[key];
@@ -4491,12 +4518,12 @@ function Hero(_ref4) {
       : (cat.unit ? fmtIndicator(cat, quote.price)
                   : quote.price.toLocaleString('en-US', { minimumFractionDigits: cat.decimals, maximumFractionDigits: cat.decimals }));
     return React.createElement("div", {
-      key: key + (suffix || ''),
+      key: key + ':' + lap,
       className: "ribbon-pill ribbon-pill-tappable",
-      role: "button", tabIndex: 0,
+      role: "button", tabIndex: lap ? -1 : 0, "aria-hidden": lap ? true : undefined,
       title: cat.label + ' — tap for chart, info & alerts',
       onClick: () => openPill(cat),
-      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ribbonMovedRef.current = false; openPill(cat); } }
+      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulled.current = false; openPill(cat); } }
     },
       React.createElement("span", { className: "ribbon-pill-label" }, cat.short),
       React.createElement("span", { className: "ribbon-pill-val" }, valStr),
@@ -4509,20 +4536,11 @@ function Hero(_ref4) {
       )
     );
   };
-  const sortedRibbon = RIBBON_CATALOG.filter(r => ribbonItems.includes(r.key)).map(r => r.key);
-  const pills = sortedRibbon.map(k => renderPill(k)).filter(Boolean);
-
-  const useMarquee = ribbonMode === 'marquee' && pills.length > 3;
   const ribbonEl = useMarquee
-    ? React.createElement("div", {
-        className: "ribbon-marquee",
-        onPointerDown: onRibbonPointerDown,
-        onPointerMove: onRibbonPointerMove,
-        onPointerUp: onRibbonPointerEnd,
-        onPointerCancel: onRibbonPointerEnd
-      }, React.createElement("div", { ref: ribbonScrollRef, className: "ribbon-marquee-track" },
-        ...pills, ...sortedRibbon.map(k => renderPill(k, '-dup')).filter(Boolean)))
-    : pills.length > 0 ? React.createElement("div", { className: "ribbon-grid" }, pills) : null;
+    ? React.createElement("div", { className: "ribbon-marquee" },
+        React.createElement("div", { ref: trackRef, className: "ribbon-marquee-track" },
+          Array.from({ length: laps }, (_, lap) => sortedRibbon.map(k => renderPill(k, lap)))))
+    : sortedRibbon.length > 0 ? React.createElement("div", { className: "ribbon-grid" }, sortedRibbon.map(k => renderPill(k))) : null;
 
   return React.createElement("section", {
     className: "hero"

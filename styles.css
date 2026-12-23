@@ -329,7 +329,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Market ribbon — marquee */
 /* pan-y: a vertical swipe starting on the ribbon still scrolls the page (it was
-   `none`, which made the strip a dead zone); horizontal drags come to the JS. */
+   `none`, which made the strip a dead zone); sideways pulls go to useRibbonMotion. */
 .ribbon-marquee {
   overflow: hidden; padding: 0 0; touch-action: pan-y;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -2052,15 +2052,15 @@ button.opt-row:active { opacity: 0.6; }
 .pie-filter-opt.active { color: var(--text); font-weight: 600; }
 .chart-wrap {
   position: relative; width: 100%; height: 180px;
-  user-select: none; -webkit-user-select: none;
-  /* The chart is a scrubbing surface (1 finger) / range-compare surface (2
-     fingers), so we own all touch gestures here and prevent the browser from
-     hijacking them for scroll or pinch-zoom — matches the iOS Stocks chart. */
-  touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  /* One finger sideways reads a price, two compare; up and down scrolls the card (useGraphTouch).
+     It was `none`, which made the chart a dead spot for scrolling. The box takes the touches,
+     never the drawing in it. */
+  touch-action: pan-y; cursor: crosshair;
 }
 .chart-svg {
   width: 100%; height: 100%; display: block;
-  overflow: visible;
+  overflow: visible; pointer-events: none; animation: fade 0.24s ease-out;
 }
 .chart-tooltip {
   position: absolute; top: 0;
@@ -2069,6 +2069,8 @@ button.opt-row:active { opacity: 0.6; }
   border-radius: 6px; padding: 5px 8px;
   font-size: 11px; pointer-events: none;
   white-space: nowrap;
+  /* One width while the figures in it change, or it shivers as it slides. */
+  min-width: 132px; font-variant-numeric: tabular-nums;
   box-shadow: 0 4px 14px var(--shadow-strong);
   z-index: 3; /* above .chart-open-tag (2): the scrub readout always wins */
 }
@@ -3434,10 +3436,10 @@ button.opt-row:active { opacity: 0.6; }
    box takes the touches, never the drawing in it. */
 .growth-plot { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .chart-line-svg { display: block; overflow: visible; pointer-events: none; animation: fade 0.24s ease-out; }
-.growth-marks { position: absolute; inset: 0; overflow: visible; pointer-events: none; will-change: transform; }
+.chart-marks, .growth-marks { position: absolute; inset: 0; overflow: visible; pointer-events: none; will-change: transform; }
 .growth-skeleton, .growth-empty { height: 180px; }
 @media (prefers-reduced-motion: reduce) {
-  .chart-line-svg { animation: none; }
+  .chart-svg, .chart-line-svg { animation: none; }
 }
 .growth-grid { stroke: var(--border); stroke-width: 1; }
 .growth-axis { fill: var(--text-muted); font-size: 10px; font-family: var(--mono); }
