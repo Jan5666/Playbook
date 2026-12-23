@@ -195,8 +195,9 @@ try {
   await sleep(300);
   const blurBefore = await evals(ws, `return getComputedStyle(document.querySelector('.total-portfolio-card .stat-value')).filter;`);
   await evals(ws, `document.querySelector('.total-portfolio-card .icon-btn').click(); return true;`);
-  await sleep(500);
-  const blurAfter = await evals(ws, `return getComputedStyle(document.querySelector('.total-portfolio-card .stat-value')).filter;`);
+  // The blur fades in: read it once the fade is over, not after a fixed wait (11.9px on a busy machine).
+  const blurAfter = await evals(ws, `const el = document.querySelector('.total-portfolio-card .stat-value'); await new Promise(r => setTimeout(r, 100));
+    await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); return getComputedStyle(el).filter;`);
   console.log('  stat-value filter before/after:', blurBefore, '/', blurAfter);
   ok('total not blurred while visible', blurBefore === 'blur(0px)' || blurBefore === 'none', blurBefore);
   ok('total blurred when hidden', /blur\((1[0-9]|[1-9])px\)/.test(blurAfter) && blurAfter !== 'blur(0px)', blurAfter);
