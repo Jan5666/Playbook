@@ -14,11 +14,11 @@
 //      the page -> the splash vanished and replayed. That is the flicker. The
 //      reload is correct for a real deploy takeover, so the fix is a guard on
 //      whether a controller existed at load, not removing the reload.
-//   2. FROZEN BARS. `pb-wave` has no animation-fill-mode, so during a POSITIVE
-//      animation-delay a bar renders un-animated (scaleY(1), full opacity) -
-//      taller and brighter than the one bar already moving. Bars 2 and 3 sat
-//      still for the first 160/320ms of every animation start. Negative delays
-//      start each bar mid-wave on the first painted frame instead.
+//   2. FROZEN BARS. The old loader's animation had no fill-mode, so during a
+//      POSITIVE animation-delay a bar rendered un-animated: taller and brighter
+//      than the one bar already moving. Bars 2 and 3 sat still for the first
+//      160/320ms of every start. The loader is now the app's own loading mark
+//      (.load-mark), where a waiting bar and a bar at 0% are in the same place.
 //   3. TWO LOADERS. index.html's #pb-splash and app.js's <LoadingScreen> render
 //      identical markup. Handing off between them restarted the keyframes from
 //      zero part-way through the >=2.5s intro, so the bars visibly jumped. There
@@ -83,32 +83,52 @@ test('sw.js still self-activates, so the guard above is load-bearing', () => {
   assert.match(swSrc, /self\.clients\.claim\(\)/, 'sw.js activate still calls clients.claim()');
 });
 
-test('all three loader bars carry a negative animation-delay', () => {
-  const delays = [...stylesSrc.matchAll(
-    /\.pb-bar:nth-child\((\d)\)\s*\{[^}]*animation-delay:\s*(-?[\d.]+)s/g)]
-    .map(m => ({ bar: Number(m[1]), delay: Number(m[2]) }));
-
-  assert.strictEqual(delays.length, 3, 'expected exactly three .pb-bar:nth-child rules');
-
-  for (const { bar, delay } of delays) {
-    assert.ok(delay < 0,
-      `.pb-bar:nth-child(${bar}) has animation-delay: ${delay}s. It must be NEGATIVE. ` +
-      'pb-wave has no animation-fill-mode, so a positive delay leaves the bar ' +
-      'frozen at scaleY(1) until it elapses - that is the "only one bar moves" bug.');
+test('no loader bar is ever drawn somewhere its animation does not start', () => {
+  const css = stylesSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (sel) => (css.match(new RegExp(sel.replace(/[.()>]/g, '\\$&') + ' \\{([^}]*)\\}')) || [])[1] || '';
+  const at = (decl) => (decl.match(/transform:\s*translateY\(([^)]+)\)/) || [, '0'])[1];
+  for (const n of [1, 2, 3]) {
+    const still = n < 3 ? rule(`.load-track:nth-child(${n}) > i`) : rule('.load-track > i');
+    const start = css.match(new RegExp(`@keyframes load-bar-${n} \\{ 0%[^{]*\\{ transform: translateY\\(([^)]+)\\)`));
+    assert.ok(still && start, `bar ${n}: rule or keyframes not found`);
+    assert.strictEqual(at(still), start[1],
+      `bar ${n} is drawn at ${at(still)} but its animation starts at ${start[1]}: it would jump ` +
+      'on the first frame, or stand apart from the others while it waits its turn.');
+    const delay = Number((still.match(/animation-delay:\s*(-?[\d.]+)s/) || [, 0])[1]);
+    assert.ok(delay <= 0, `bar ${n} waits ${delay}s before it moves; a positive delay is the "only one bar moves" bug`);
   }
+});
 
-  // The visual stagger must be unchanged from the original 0 / .16 / .32s. A
-  // delay -D starts the animation at phase D, so what the eye reads as "bar N
-  // lags bar 1" is (phase1 - phaseN) mod period. That lag is the invariant.
-  const period = Number(stylesSrc.match(/animation:\s*pb-wave\s+([\d.]+)s/)[1]);
-  assert.strictEqual(period, 1.4, 'pb-wave period changed; the delay values below assume 1.4s');
-  const phase = (d) => ((-d % period) + period) % period;
-  const phases = delays.sort((a, b) => a.bar - b.bar).map(d => phase(d.delay));
-  const lag = (i) => ((phases[0] - phases[i]) % period + period) % period;
-  assert.ok(Math.abs(lag(1) - 0.16) < 1e-9,
-    `bar 2 should lag bar 1 by 0.16s, got ${lag(1)}s`);
-  assert.ok(Math.abs(lag(2) - 0.32) < 1e-9,
-    `bar 3 should lag bar 1 by 0.32s, got ${lag(2)}s`);
+test('the splash moves without the page: only transform and opacity', () => {
+  // Opening is when the page is busiest. Measured with the page blocked for 1.2s: a slid
+  // bar changed in 66 of 66 frames, a moving text gradient in 0 of 66.
+  const css = stylesSrc.replace(/\/\*[\s\S]*?\*\//g, '');
+  const splash = indexSrc.match(/<div id="pb-splash"[\s\S]*?\n<\/div>/)[0];
+  assert.doesNotMatch(splash, /load-words/, 'the text gradient stands still while scripts run; use .pb-word');
+  for (const name of ['load-bar-1', 'load-bar-2', 'load-bar-3', 'pb-shine', 'load-in']) {
+    const frames = css.match(new RegExp(`@keyframes ${name} (\\{.*\\})`));
+    assert.ok(frames, `@keyframes ${name} not found`);
+    const props = new Set([...frames[1].matchAll(/([a-z-]+):/g)].map(m => m[1]));
+    assert.ok([...props].every(p => p === 'transform' || p === 'opacity'), `${name} animates ${[...props]}`);
+  }
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.pb-word::after \{ display: none; \}/,
+    'with Reduce Motion on, no light may sweep over the name');
+});
+
+test('index.html, <LoadingScreen> and LoadMark draw the same loader', () => {
+  // index.html spells the bars out by hand because no script has run yet.
+  const views = read('pb-views.js');
+  const mark = views.slice(views.indexOf('function LoadMark('), views.indexOf('// `say`: a key of LOADING_WORDS'));
+  const h = (t, p, ...k) => `<${t}${p && p.className ? ` class="${p.className}"` : ''}${p && p['aria-hidden'] ? ' aria-hidden="true"' : ''}>${k.flat().join('')}</${t}>`;
+  const html = new Function('React', mark + '\nreturn LoadMark({});')({ createElement: h });
+  const splash = indexSrc.match(/<div id="pb-splash"[\s\S]*?\n<\/div>/)[0];
+  assert.ok(splash.includes(html), 'the bars in index.html are not what LoadMark draws:\n' + html);
+
+  const start = appSrc.indexOf('function LoadingScreen(');
+  const fn = appSrc.slice(start, appSrc.indexOf('\nfunction App(', start));
+  assert.match(fn, /createElement\(PBViews\.LoadMark, null\)/);
+  const slow = splash.match(/class="pb-slow">([^<]+)</)[1];
+  assert.ok(fn.includes(`"${slow.replace('\u2026', '\\u2026')}"`), 'the slow-open line differs between the two');
 });
 
 test('splash theming follows data-theme, not the OS', () => {

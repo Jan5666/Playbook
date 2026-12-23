@@ -39,10 +39,11 @@ const code = [views, modals, app].map(s => s.replace(/^\s*\/\/.*$/gm, '')).join(
 const said = [...code.matchAll(/waiting\('([^']+)'/g)].map(m => m[1]), keys = Object.keys(LOADING_WORDS);
 ok('every wait has its words, and all the words are used', keys.every(k => said.includes(k)) && said.every(k => keys.includes(k) || /\u2026$/.test(k)), { unused: keys.filter(k => !said.includes(k)), unknown: said.filter(k => !keys.includes(k) && !/\u2026$/.test(k)) });
 ok('no line is long enough to wrap on a phone', Object.values(LOADING_WORDS).flat().every(w => w.length <= 32), Object.values(LOADING_WORDS).flat().filter(w => w.length > 32));
-// The header's refresh pill ("Updating...") comes from PBCore and keeps its own dot.
+// The header's refresh pill ("Updating...") comes from PBCore and keeps its own dot, and the
+// opening screen has its own line under the name (splash-boot.test.mjs).
 const bare = [...code.matchAll(/["'`](?:Loading|Fetching|Searching|Reading|Getting)[^"'`]*(?:\u2026|\\u2026)["'`]/g)]
   .filter(m => !/(?:waiting|busyLabel|setOcrStep)\([^\n]{0,60}$/.test(code.slice(Math.max(0, m.index - 80), m.index))).map(m => m[0]);
-ok('no bare "Loading..." left on a screen', bare.filter(t => !/Searching live listings|Reading screenshot|Reading\u2026/.test(t)).length === 0, bare);
+ok('no bare "Loading..." left on a screen', bare.filter(t => !/Searching live listings|Reading screenshot|Reading\u2026|Getting your prices/.test(t)).length === 0, bare);
 ok('no lonely "..." as a busy button', !/\? ["'](?:\u2026|\\u2026)["'] :/.test(code));
 ok('the old ones are gone', !/calc-spinner|chart-skeleton-shimmer|className: parsing \? "spin"|size: 22, className: "spin"/.test(code + css));
 ok('both graphs wait with it', (code.match(/"chart-skeleton-line" \}\), waiting\('(?:growth|chart)', 'lg'\)/g) || []).length === 2);

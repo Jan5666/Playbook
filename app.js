@@ -3394,7 +3394,7 @@ function BrandMark({ theme }) {
 function LoadingScreen({ visible }) {
   // index.html already painted this exact `.pb-loader` markup as #pb-splash before
   // React existed. When it is there we do NOT mount a second copy: a fresh element
-  // restarts the pb-wave keyframes from zero, and the bars visibly jumped mid-boot.
+  // restarts the animation from zero, and the bars visibly jumped mid-boot.
   // Instead that one element rides the whole boot and we only tell it when to go.
   // Captured once at mount so the render path cannot change underneath us. The
   // React-rendered loader below is still the path for contexts with no splash in
@@ -3432,12 +3432,9 @@ function LoadingScreen({ visible }) {
     className: "pb-loader" + (hiding ? " pb-hiding" : ""),
     role: "status", "aria-label": "Loading Playbook"
   },
-    React.createElement("div", { className: "pb-tile" },
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-sheen" })),
-    React.createElement("div", { className: "pb-word" }, "Playbook"));
+    React.createElement(PBViews.LoadMark, null),
+    React.createElement("div", { className: "pb-word" }, "Playbook"),
+    React.createElement("div", { className: "pb-slow" }, "Getting your prices\u2026"));
 }
 const NO_ITEMS = Object.freeze([]);
 function App() {

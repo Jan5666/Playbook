@@ -4646,69 +4646,45 @@ button.opt-row:active { opacity: 0.6; }
 .alert-item-tap:hover .alert-item-go { color: var(--blue); transform: translateX(2px); }
 
 /* ─── Startup loader (.pb-loader) ──────────────────────────────────────────
-   Markup + CSS lifted from loader/playbook-loader-text.html. Used both as the
-   pre-React splash in index.html (#pb-splash) and as the React <LoadingScreen>
-   shown while the dashboard's first quotes are still loading. Colors and the
-   bar/sheen/wordmark animation timing are unchanged from the source; the only
-   additions are the opacity transition for the fade-out and a wordmark font
-   swapped to the app's brand serif (var(--serif)) so we don't pull a second
-   web font just for the splash. Theme follows the app's own data-theme (set
-   pre-paint by the inline script in index.html), NOT prefers-color-scheme as in
-   the source: the splash and the app must never disagree, or the handoff flashes
-   for anyone whose OS preference differs from their saved pb.theme.v2. The global
-   reset already sets box-sizing/margins, so the source's `*` and `html,body`
-   rules are intentionally omitted. */
-:root, :root[data-theme="dark"] {
-  --pb-bg: #070709; --pb-tile: #0E0E16; --pb-border: #1C1C28;
-  --pb-word: #F2F2F7; --pb-sheen: rgba(255,255,255,0.16);
-}
-:root[data-theme="light"] {
-  --pb-bg: #F4F4F2; --pb-tile: #FFFFFF; --pb-border: #E6E4DD;
-  --pb-word: #13131A; --pb-sheen: rgba(110,110,240,0.14);
-}
+   The app's own loading animation (.load-mark, see "Waiting"), large, over the name. Used both
+   as the pre-React splash in index.html (#pb-splash) and as the React <LoadingScreen>. The name
+   is in the brand serif, so no second web font is pulled just for the splash. Theme follows the
+   app's own data-theme (set pre-paint by the inline script in index.html), NOT
+   prefers-color-scheme: the splash and the app must never disagree, or the handoff flashes for
+   anyone whose OS preference differs from their saved pb.theme.v2. */
+:root, :root[data-theme="dark"] { --pb-bg: #070709; --pb-word: #F2F2F7; }
+:root[data-theme="light"] { --pb-bg: #F4F4F2; --pb-word: #13131A; }
 .pb-loader {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 30px; background: var(--pb-bg);
+  gap: 24px; background: var(--pb-bg);
   opacity: 1; transition: opacity 0.3s ease;
 }
 .pb-loader.pb-hiding { opacity: 0; pointer-events: none; }
-.pb-tile {
-  position: relative; width: 118px; height: 118px; border-radius: 28px;
-  background: var(--pb-tile); border: 1px solid var(--pb-border);
-  display: flex; align-items: flex-end; justify-content: center; gap: 9px;
-  padding: 34px 0; overflow: hidden; box-shadow: 0 10px 40px rgba(110,110,240,0.14);
-}
-.pb-bar {
-  width: 13px; height: 50px; border-radius: 4px; transform-origin: bottom center;
-  animation: pb-wave 1.4s ease-in-out infinite;
-}
-/* Delays are NEGATIVE on purpose - do not "tidy" them back to 0/.16/.32s.
-   pb-wave has no animation-fill-mode, so during a POSITIVE delay a bar renders in
-   its un-animated state (scaleY(1), full opacity): taller and brighter than the
-   one bar already moving. That left bars 2 and 3 frozen for the first 160/320ms of
-   every animation start, which read as "only one bar moves". A negative delay -D
-   starts the animation immediately at phase D, and since the period is 1.4s these
-   values are congruent to the old 0 / -.16 / -.32 stagger (mod 1.4) - identical
-   look, but all three bars are mid-wave on the very first painted frame. */
-.pb-bar:nth-child(1) { background: linear-gradient(180deg,#8A8AFF,#6E6EF0); animation-delay: -1.40s; }
-.pb-bar:nth-child(2) { background: linear-gradient(180deg,#7C7CF5,#5A5AD0); animation-delay: -1.24s; }
-.pb-bar:nth-child(3) { background: linear-gradient(180deg,#9A9AFF,#6E6EF0); animation-delay: -1.08s; }
-.pb-sheen {
-  position: absolute; top: 0; left: 0; width: 42%; height: 100%;
-  background: linear-gradient(105deg,transparent,var(--pb-sheen),transparent);
-  animation: pb-sweep 2.1s cubic-bezier(.45,0,.2,1) infinite;
-}
+.pb-loader .load-mark { font-size: 76px; }
 .pb-word {
-  font-family: var(--serif); font-weight: 700; font-size: 24px; color: var(--pb-word);
-  letter-spacing: -0.01em; animation: pb-fade 1.8s ease-in-out infinite;
+  position: relative; overflow: hidden; padding: 2px 4px;
+  font-family: var(--serif); font-weight: 700; font-size: 26px; line-height: 1.3; color: var(--pb-word);
+  letter-spacing: -0.01em;
 }
-@keyframes pb-wave { 0%,100% { transform: scaleY(.42); opacity: .45; } 50% { transform: scaleY(1); opacity: 1; } }
-@keyframes pb-sweep { 0% { transform: translateX(-160%); } 60%,100% { transform: translateX(320%); } }
+/* The light passing over the name. The page is at its busiest while this is up, and the text
+   gradient .load-words uses stands still whenever a script is running. So here a veil in the
+   page's own colour, with a clear band in it, slides over the name: moving is all the phone does. */
+.pb-word::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -200%; width: 500%;
+  background: linear-gradient(100deg, var(--pb-veil) 42%, transparent 50%, var(--pb-veil) 58%);
+  --pb-veil: color-mix(in srgb, var(--pb-bg) 42%, transparent);
+  animation: pb-shine 2.2s linear -0.35s infinite;
+}
+/* Only an open that is really waiting on the network gets this far. */
+.pb-slow {
+  position: absolute; left: 0; right: 0; top: calc(50% + 92px); text-align: center;
+  font: var(--t-note); color: var(--text-muted); animation: load-in 0.4s ease-out 4s both;
+}
+@keyframes pb-shine { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
 @keyframes pb-fade { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .pb-bar, .pb-sheen, .pb-word { animation: none; }
-  .pb-bar { transform: scaleY(1); }
+  .pb-word::after { display: none; }
 }
 
 /* ── Market rotation (Rotation tab) ── */
