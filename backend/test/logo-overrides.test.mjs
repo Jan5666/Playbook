@@ -11,7 +11,7 @@
 //     effect (an add-only build carries shipped entries over verbatim);
 //   - a CANONICAL_ART source with no tile makes the alias silently resolve to
 //     nothing;
-//   - PARQET_WRONG and LOCKUP_OK name bare US tickers, and rule #1 of the pack
+//   - PARQET_WRONG is about Parqet's bare-ticker lookup, and rule #1 of the pack
 //     is that a bare ticker never keys a lookup outside the US.
 import assert from 'node:assert';
 import { test } from 'node:test';
@@ -19,8 +19,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { TV_SLUG } from '../../tools/logo-tv-ids.mjs';
 import {
-  DENY, CANONICAL_ART, PARQET_WRONG, LOCKUP_OK, ISSUERS, chainFor, issuerArtFor,
+  DENY, CANONICAL_ART, PARQET_WRONG, LOCKUP_OK, SLUG_NOW, ISSUERS, chainFor, issuerArtFor,
+  effectiveSlugFor, isDenied,
 } from '../../tools/logo-sources.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -59,10 +61,28 @@ test('a fund house with an `art` key ships that key\'s tile on every fund', () =
   }
 });
 
-test('PARQET_WRONG and LOCKUP_OK are US-only (bare tickers)', () => {
-  for (const key of [...PARQET_WRONG, ...Object.keys(LOCKUP_OK)]) {
+test('nothing outside the US leans on Parqet, whose lookup is a bare ticker', () => {
+  for (const key of [...PARQET_WRONG, ...Object.keys(LOCKUP_OK).filter(k => LOCKUP_OK[k] === 'parqet')]) {
     assert.ok(key.startsWith('US:'), `${key}: ticker-keyed overrides are only legal in the US market`);
   }
+});
+
+test('a renamed company never shows its former logo again', () => {
+  // SLUG_NOW is by slug, so it has to reach every listing of the company: the share,
+  // its preference shares and its Frankfurt or London line.
+  let seen = 0;
+  for (const [key, slug] of Object.entries(TV_SLUG)) {
+    if (!(slug in SLUG_NOW)) continue;
+    seen++;
+    const i = key.indexOf(':'), art = effectiveSlugFor(key.slice(0, i), key.slice(i + 1));
+    assert.notStrictEqual(art, slug, `${key} still asks for the retired logo "${slug}"`);
+    if (SLUG_NOW[slug] === null && art === null) {
+      assert.ok(isDenied(key), `${key} has no usable logo and must be denied`);
+      const v = resolve(key);
+      assert.ok(CANONICAL_ART[key] || !(v && v.f), `${key} should show letters, ships ${v && v.f}`);
+    }
+  }
+  assert.ok(seen >= Object.keys(SLUG_NOW).length * 0.9, `only ${seen} listings match SLUG_NOW — stale slugs`);
 });
 
 test('a PARQET_WRONG key never asks Parqet', () => {
@@ -74,7 +94,8 @@ test('a PARQET_WRONG key never asks Parqet', () => {
 
 test('every LOCKUP_OK exemption names a source that key actually uses', () => {
   for (const [key, source] of Object.entries(LOCKUP_OK)) {
-    const chain = chainFor('US', key.slice(3));
+    const i = key.indexOf(':');
+    const chain = chainFor(key.slice(0, i), key.slice(i + 1));
     assert.ok(chain.some(c => c.source === source),
       `${key}: LOCKUP_OK names '${source}', which is not in its chain — the exemption can never apply`);
   }

@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { analysePng } from '../../tools/png-analyse.mjs';
 import { DENY } from '../../tools/logo-sources.mjs';
+import { packManifest } from '../../tools/logo-pack.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOGOS = join(ROOT, 'logos');
@@ -22,11 +23,8 @@ const { LOGO_MANIFEST, logoFor } = createRequire(import.meta.url)(join(ROOT, 'pb
 const onDisk = existsSync(LOGOS)
   ? readdirSync(LOGOS).filter(f => f.endsWith('.png'))
   : [];
-// Entries are read through logoFor, NOT off the raw manifest. Most rows are the
-// compact `1` ("art is at the default path for this key"), which has no `.f` of
-// its own — reading raw would classify every one of them as a chip and quietly
-// skip the file-integrity tests for the bulk of the pack. logoFor is also the
-// thing the app actually calls, so testing through it tests what ships.
+// Entries are read through logoFor, the thing the app actually calls, so testing
+// through it tests what ships.
 const resolved = Object.keys(LOGO_MANIFEST).map((key) => {
   const [market, ticker] = key.split(':');
   return [key, logoFor(ticker, market)];
@@ -34,18 +32,30 @@ const resolved = Object.keys(LOGO_MANIFEST).map((key) => {
 const tiles = resolved.filter(([, v]) => v && v.f);
 const chips = resolved.filter(([, v]) => v && !v.f);
 
-test('the compact encoding resolves, and the pack is mostly compact', () => {
-  // Guards the encoding both ways: `1` must expand to the default path, and the
-  // saving must be real. If a change ever stopped emitting `1`, every test above
-  // would still pass while pb-content.js silently doubled.
-  const compact = Object.values(LOGO_MANIFEST).filter(v => v === 1).length;
-  assert.ok(compact > tiles.length * 0.5,
-    `only ${compact} of ${tiles.length} tiles use the compact form — the encoding regressed`);
-  for (const [key, v] of resolved) {
-    if (LOGO_MANIFEST[key] !== 1) continue;
-    assert.strictEqual(v.f, `${key.replace(':', '-')}.png`,
-      `${key}: compact entry did not expand to its default path`);
-  }
+// The pack as written in pb-content.js (LOGO_PACK), before the app unpacks it.
+const SRC = readFileSync(join(ROOT, 'pb-content.js'), 'utf8').replace(/\r\n/g, '\n');
+const packText = SRC.slice(SRC.indexOf('const LOGO_PACK = '), SRC.indexOf('// <<< LOGO_MANIFEST_END'));
+const PACK = new Function(packText + '\nreturn LOGO_PACK;')();
+const houseFiles = [...PACK.houses, ...PACK.saHouses].map(([f]) => f);
+// One picture serves hundreds of instruments, so the pixels are read once a file:
+// [file, analysis, one key that uses it].
+const byFile = new Map(houseFiles.map(f => [f, 'fund house']));
+for (const [key, v] of tiles) byFile.set(v.f, key);
+const analysed = [...byFile].map(([f, key]) => [f, existsSync(join(LOGOS, f)) ? analysePng(readFileSync(join(LOGOS, f))) : null, key]);
+
+test('the app unpacks exactly what the builder packed', () => {
+  // The builder writes LOGO_PACK and the app has its own reader (logoIndex). Packing
+  // what the app read must give back the same text, or an instrument was lost, moved
+  // to another file, or listed twice.
+  assert.ok(tiles.length > 24000, `only ${tiles.length} instruments have a mark`);
+  assert.strictEqual(packText.trim(), packManifest({ ...LOGO_MANIFEST }, PACK.houses, PACK.saHouses).trim());
+});
+
+test('the packed form stays small', () => {
+  // pb-content.js is downloaded and parsed on every cold start. One row per
+  // instrument would be about 40 bytes each; the packed form is under 7.
+  const perKey = packText.length / resolved.length;
+  assert.ok(perKey < 10, `${perKey.toFixed(1)} bytes an instrument — the encoding regressed`);
 });
 
 test('every manifest entry has a file on disk', () => {
@@ -55,7 +65,9 @@ test('every manifest entry has a file on disk', () => {
 });
 
 test('every PNG on disk is listed in the manifest', () => {
-  const listed = new Set(tiles.map(([, v]) => v.f));
+  // A fund house's own mark (HOUSE-*.png) is reached by the fund's name, not by a key.
+  const listed = new Set([...tiles.map(([, v]) => v.f), ...houseFiles]);
+  for (const f of houseFiles) assert.ok(existsSync(join(LOGOS, f)), `a fund house points at ${f}, which is missing`);
   for (const f of onDisk) {
     assert.ok(listed.has(f), `${f} is deployed but unlisted — dead weight`);
   }
@@ -68,9 +80,8 @@ test('manifest keys are MARKET:TICKER', () => {
 });
 
 test('every committed logo clears the quality gate', () => {
-  for (const [key, v] of tiles) {
-    const a = analysePng(readFileSync(join(LOGOS, v.f)));
-    assert.ok(a, `${key}: ${v.f} is not a readable PNG`);
+  for (const [f, a, key] of analysed) {
+    assert.ok(a, `${key}: ${f} is not a readable PNG`);
     assert.ok(a.w >= 64 && a.h >= 64, `${key}: ${a.w}x${a.h} is below the 64px floor`);
     assert.ok(a.alphaCoverage >= 0.12, `${key}: ${a.alphaCoverage} ink is too sparse to read at 34px`);
   }
@@ -85,8 +96,7 @@ test('every committed logo clears the quality gate', () => {
 // CSS radius identically to every other one. Both halves are asserted from the
 // committed bytes, so a rebuild that regresses either one fails here.
 test('every committed logo is a square, full-bleed, opaque tile', () => {
-  for (const [key, v] of tiles) {
-    const a = analysePng(readFileSync(join(LOGOS, v.f)));
+  for (const [, a, key] of analysed) {
     assert.strictEqual(a.w, a.h, `${key}: ${a.w}x${a.h} is not square — the CSS radius would clip it unevenly`);
     assert.ok(a.alphaCoverage >= 0.995,
       `${key}: coverage ${a.alphaCoverage} — a transparent margin lets the tile behind it read as a frame`);
@@ -99,10 +109,9 @@ test('the manifest carries no per-mark rendering flags', () => {
   // what made the pack look like three styles at once. A tile names its file and
   // nothing else; a chip names its brand colour and nothing else.
   for (const [key, v] of Object.entries(LOGO_MANIFEST)) {
-    if (v === 1) continue; // the compact default-path form carries no flags at all
     const shape = Object.keys(v).sort().join(',');
     assert.ok(shape === 'f' || shape === 'c',
-      `${key}: manifest entry is ${JSON.stringify(v)} — expected 1, { f } or { c }`);
+      `${key}: manifest entry is ${JSON.stringify(v)} — expected { f } or { c }`);
   }
 });
 
@@ -125,9 +134,8 @@ test('logoFor is market-scoped and returns null for unknowns', () => {
 // so no committed logo should ever measure as whiteOnly — every opaque pixel
 // pure white, rendering as an empty square on the app's white tile.
 test('no committed logo is whiteOnly', () => {
-  for (const [key, v] of tiles) {
-    const a = analysePng(readFileSync(join(LOGOS, v.f)));
-    assert.ok(!a.whiteOnly, `${key}: ${v.f} is all-white — renders as a blank tile`);
+  for (const [f, a, key] of analysed) {
+    assert.ok(!a.whiteOnly, `${key}: ${f} is all-white — renders as a blank tile`);
   }
 });
 
@@ -137,9 +145,6 @@ test('no committed logo is whiteOnly', () => {
 // arguments, kept every suite green. The feature could have been entirely dead
 // (every instrument monogramming) with CI none the wiser. These fail on both.
 test('logoFor resolves a known entry, market-scoped, arguments not swappable', () => {
-  // Asserts the RESOLVED shape, not the stored one. Comparing against the raw
-  // manifest entry stopped meaning anything once most rows became the compact
-  // `1`: `deepStrictEqual(logoFor(...), 1)` would only ever restate the encoding.
   // Callers depend on { f: <path> }, so that is what is pinned.
   const npn = logoFor('NPN', 'JSE');
   assert.ok(npn, 'a known holding must resolve — a dead logoFor fails here');

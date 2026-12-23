@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { TV_SLUG } from './logo-tv-ids.mjs';
-import { issuerFor } from './logo-sources.mjs';
+import { issuerFor, FUND_SLUG, TV_SLUG_EXTRA, CANONICAL_ART } from './logo-sources.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -69,8 +69,10 @@ export const SUPPLEMENTAL = [
   // only records rows that HAVE a slug) never put them in the universe. Each
   // reuses a mark the pack already ships: the fund house's via issuerFor (and
   // its TFSA twin follows automatically), OEL via CANONICAL_ART.
-  // Not listed: ADXWWE, AWWHC, ORBT30, PWMEXI — independent Prescient-hosted
-  // managers with no mark anywhere the pipeline can reach.
+  // Not listed: PWMEXI and WGINC — no mark anywhere the pipeline can reach.
+  { market: 'JSE', ticker: 'AWWHC' }, { market: 'TFSA', ticker: 'AWWHC' },     // Anchor
+  { market: 'JSE', ticker: 'ADXWWE' }, { market: 'TFSA', ticker: 'ADXWWE' },   // AdviceWorx
+  { market: 'JSE', ticker: 'ORBT30' }, { market: 'TFSA', ticker: 'ORBT30' },   // Oribi
   { market: 'JSE', ticker: '91GEQ' },    // Ninety One Global Strategic Equity AMETF
   { market: 'JSE', ticker: '91SAEQ' },   // Ninety One Top Choice SA Equity AMETF
   { market: 'JSE', ticker: 'AFXBAL' },   // Alexander Forbes Balanced Growth (Satrix)
@@ -137,7 +139,8 @@ export function collectUniverse({ backupPath = null } = {}) {
   // catalogue and was never an inventory of what an owner can hold. Scottish
   // Mortgage and Bittensor were both "missing a logo" purely because no
   // suggestion row happened to name them.
-  for (const key of Object.keys(TV_SLUG)) {
+  // The same goes for a listing whose mark was picked by hand.
+  for (const key of [TV_SLUG, FUND_SLUG, TV_SLUG_EXTRA, CANONICAL_ART].flatMap(Object.keys)) {
     const i = key.indexOf(':');
     if (i > 0) add(key.slice(i + 1), key.slice(0, i));
   }
