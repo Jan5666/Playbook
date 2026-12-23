@@ -639,6 +639,24 @@ for (const [label, closes, tss, metaPrice, tickIso, nowIso, wantPrice, wantPrev,
   } finally { Date.now = realNow; }
 }
 
+// ─── New York's closing auction prints AFTER 16:00 (2026-12-23) ──────────────
+// 29 of the 145 largest US shares closed at 16:02-16:03 the day before, all on the NYSE. That
+// was refused as an extended-hours print, and Yahoo's bar for the day stays null until the next
+// one opens, so all night Oracle read $120.98, +0.43% (Monday's) for a true $118.06, -2.41%.
+{
+  const { quotes } = JSON.parse(readFileSync(new URL('./fixtures/day-move/yahoo-2026-12-23-nyse.json', import.meta.url), 'utf8'));
+  for (const [sym, { market, capturedAt, result }] of Object.entries(quotes)) {
+    const m = result.meta, q = parseYahooQuote(result, market, { now: capturedAt });
+    ok(`REAL ${sym}: the last close is Yahoo's own, ${m.regularMarketPrice}`, q.price === m.regularMarketPrice, q.price);
+    ok(`REAL ${sym}: and so is the move, ${m.regularMarketChangePercent}%`, near(q.changePct, m.regularMarketChangePercent, 0.002), q.changePct);
+    ok(`REAL ${sym}: filed under the day it closed`, q.sessionDay === '2026-12-22', q.sessionDay);
+  }
+  const monday = [{ t: Date.parse('2026-12-18T14:30:00Z'), p: 100 }, { t: Date.parse('2026-12-21T14:30:00Z'), p: 101 }];
+  const at = hhmm => PBCore.regularTickAfterBars(monday, Date.parse(`2026-12-22T${hhmm}:00Z`), 'US');
+  ok('a print up to ten past four is the auction', at('21:03') === '2026-12-22' && at('21:10') === '2026-12-22');
+  ok('a later one is after-hours trading, and never a close', at('21:11') === null && at('23:30') === null && at('14:29') === null);
+}
+
 // ─── Anti-drift source guards ────────────────────────────────────────────────
 import { readFileSync } from 'node:fs';
 const coreSrc = readFileSync(new URL('../../pb-core.js', import.meta.url), 'utf8');
@@ -668,7 +686,7 @@ ok('parseYahooQuote consults regularTickAfterBars before taking the bar',
 // The regular-hours condition is the ORCL fix's load-bearing half: without it a
 // pre/post print on a later day would be believed as a regular close again.
 ok('regularTickAfterBars gates on the regular window, not just the day',
-  /function\s+regularTickAfterBars[\s\S]{0,2000}?mins\s*>=\s*regOpen\s*&&\s*mins\s*<=\s*regClose/.test(coreSrc));
+  /function\s+regularTickAfterBars[\s\S]{0,2000}?mins\s*>=\s*regOpen\s*&&\s*mins\s*<=\s*regClose \+ CLOSING_PRINT_MINS/.test(coreSrc));
 ok('fetchQuoteLight delegates to the same guard, no private copy',
   /outsideRegular[\s\S]{0,400}?regularTickAfterBars\(/.test(dataSrc));
 ok('the intraday splice checks the ext reading is not a session behind',

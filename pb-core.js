@@ -2637,9 +2637,12 @@
   // is the last TRADED print, so during US pre/post it is an EXTENDED-hours tick on
   // a day the daily series legitimately has no bar for yet. Believing it there is
   // precisely the defect deriveDayMove exists to prevent (Oracle read +11.18%
-  // against Yahoo's +9.00%), so a tick outside [regOpen, regClose] never qualifies.
+  // against Yahoo's +9.00%), so a tick outside the regular hours never qualifies.
   // Markets with no extended session (JSE/TFSA/LSE/ASX/EU) have regOpen/regClose
   // spanning their whole window — see SESSIONS — so their close print qualifies.
+  // New York closes with an auction too: the NYSE's lands at 16:02-16:03 (measured 2026-12-23),
+  // so ten minutes past the bell still counts as that session's close.
+  const CLOSING_PRINT_MINS = 10;
   function regularTickAfterBars(bars, lastTickMs, market) {
     if (!Array.isArray(bars) || !bars.length) return null;
     if (typeof lastTickMs !== 'number' || !isFinite(lastTickMs)) return null;
@@ -2661,7 +2664,7 @@
       // (close 17:35). Every one was refused as "extended hours", so with that day's
       // bar still null the whole session was dropped until the next open.
       if (!hasExtendedSession(market)) return mins >= regOpen ? tickDay : null;
-      return (mins >= regOpen && mins <= regClose) ? tickDay : null;
+      return (mins >= regOpen && mins <= regClose + CLOSING_PRINT_MINS) ? tickDay : null;
     } catch (_e) { return null; } // Intl failure → keep the bar, the cautious side
   }
   // Yahoo's OWN previous close for the session meta.regularMarketPrice belongs to, in

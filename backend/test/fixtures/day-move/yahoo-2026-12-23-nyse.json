@@ -1,0 +1,122 @@
+{
+ "_note": "Real Yahoo chart responses (interval=1d&range=5d) captured 2026-12-23 ~14:20Z = 09:20 in New York, before the bell. LLY and ORCL trade on the NYSE, whose closing auction printed at 16:02-16:03 the day before; JPM's came at 16:00:02. Trimmed to the fields the parser reads; nothing altered or added.",
+ "quotes": {
+  "LLY": {
+   "market": "US",
+   "capturedAt": 1798035443792,
+   "result": {
+    "meta": {
+     "currency": "USD",
+     "symbol": "LLY",
+     "regularMarketTime": 1797973339,
+     "regularMarketPrice": 1321.72,
+     "regularMarketChangePercent": 0.552,
+     "fulldayPrice": 1327.326,
+     "fulldayChange": 5.416,
+     "fulldayChangePercent": 0.41,
+     "chartPreviousClose": 1347.48,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797431400,
+     1797517800,
+     1797604200,
+     1797863400,
+     1797949800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        1331.1099853515625,
+        1325.0,
+        1315.0,
+        1314.469970703125,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ORCL": {
+   "market": "US",
+   "capturedAt": 1798035443995,
+   "result": {
+    "meta": {
+     "currency": "USD",
+     "symbol": "ORCL",
+     "regularMarketTime": 1797973388,
+     "regularMarketPrice": 118.06,
+     "regularMarketChangePercent": -2.414,
+     "fulldayPrice": 117.05,
+     "fulldayChange": -0.97,
+     "fulldayChangePercent": -0.822,
+     "chartPreviousClose": 108.32,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797431400,
+     1797517800,
+     1797604200,
+     1797863400,
+     1797949800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        112.41999816894531,
+        120.01000213623047,
+        120.45999908447266,
+        120.9800033569336,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "JPM": {
+   "market": "US",
+   "capturedAt": 1798035444142,
+   "result": {
+    "meta": {
+     "currency": "USD",
+     "symbol": "JPM",
+     "regularMarketTime": 1797973202,
+     "regularMarketPrice": 307.5,
+     "regularMarketChangePercent": 0.513,
+     "fulldayPrice": 307.581,
+     "fulldayChange": -0.019,
+     "fulldayChangePercent": -0.006,
+     "chartPreviousClose": 290.41,
+     "dataGranularity": "1d",
+     "range": "5d"
+    },
+    "timestamp": [
+     1797431400,
+     1797517800,
+     1797604200,
+     1797863400,
+     1797949800
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        292.010009765625,
+        300.8999938964844,
+        304.2300109863281,
+        305.92999267578125,
+        null
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}
