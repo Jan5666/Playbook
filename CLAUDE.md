@@ -791,7 +791,7 @@ Adding a **new runtime file** additionally requires ALL of:
   screenshot too: account number and name included.
 - **A logo is looked up with the NAME too: `logoFor(ticker, market, name)`** (`LogoMark` takes `name`). It is how a unit trust or a brand-new ETF gets
   its fund house's mark, so a new screen must pass it. The list is packed (`LOGO_PACK` in pb-content.js, written by `tools/build-logos.mjs`): never
-  edit it by hand. Look at every new picture yourself: a wrong company's logo passes most checks. `logo-funds.test.mjs`, LOGOS_STATUS.md Rev 6.
+  edit it by hand. A coin can be stored under Yahoo's numbered code (`TAO22974`): give it a line in `CANONICAL_ART`. Look at every new picture yourself: a wrong company's logo passes most checks. `logo-funds.test.mjs`, LOGOS_STATUS.md Rev 6.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

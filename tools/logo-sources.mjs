@@ -518,6 +518,15 @@ export const CANONICAL_ART = {
   'US:VOD': 'LSE:VOD',    // Vodafone ADR (Parqet's tile is a blank card)
   // Spun off from Honeywell and trades under its name; no source has art of its own.
   'US:HONA': 'US:HON',
+  // Yahoo numbers a coin whose short code another coin already has, and a holding
+  // added from search is stored under that numbered code. Each checked by name on
+  // Yahoo, 2026-12-23. Never strip the digits instead: PEPE24549 is another coin.
+  'CRYPTO:TAO22974': 'CRYPTO:TAO',     // Bittensor
+  'CRYPTO:ARB11841': 'CRYPTO:ARB', 'CRYPTO:TON11419': 'CRYPTO:TON', 'CRYPTO:UNI7083': 'CRYPTO:UNI',
+  'CRYPTO:APT21794': 'CRYPTO:APT', 'CRYPTO:SUI20947': 'CRYPTO:SUI', 'CRYPTO:POL28321': 'CRYPTO:POL',
+  'CRYPTO:GRT6719': 'CRYPTO:GRT', 'CRYPTO:STX4847': 'CRYPTO:STX', 'CRYPTO:IMX10603': 'CRYPTO:IMX',
+  'CRYPTO:PEPE24478': 'CRYPTO:PEPE', 'CRYPTO:COMP5692': 'CRYPTO:COMP', 'CRYPTO:STRK22691': 'CRYPTO:STRK',
+  'CRYPTO:JUP29210': 'CRYPTO:JUP', 'CRYPTO:AERO29270': 'CRYPTO:AERO', 'CRYPTO:MOVE32452': 'CRYPTO:MOVE',
   // Preference shares and second listings the board shows without a logo.
   'US:METAM': 'US:META', 'US:MTB-PL': 'US:MTB', 'US:CHTRP': 'US:CHTR', 'US:SMCIP': 'US:SMCI',
   'US:BMNP': 'US:BMNR', 'US:BFH-PC': 'US:BFH', 'US:DX-PD': 'US:DX',
