@@ -28,6 +28,7 @@ const BACKUP_SKIP = new Set([
   'pb.fxRates.v1',         // refreshed from network
   'pb.fxDays.v1',          // the exchange rate on past buy days, refetched
   'pb.sectorCache.v1',     // sector classifications, refetched
+  'pb.fundSplits.v1',      // sector splits of the big indexes, worked out again monthly
   'pb.heatmap.lastgood.v1',// last-good heatmap snapshot, recomputed
   'pb.rotation.lastgood.v1',// last-good rotation aggregates + series, recomputed
   'pb.installDismissed.v2',// per-device UI nag state
@@ -990,25 +991,6 @@ async function fetchFundamentals(ticker, market, companyName, perplexityKey) {
     if (ed) merged.earningsDate = ed;
   }
   return merged;
-}
-// Lightweight sector/industry lookup for the background allocator fill — one
-// CORS-open request to stockanalysis.com (US listings). Used to self-heal any
-// holding the static map can't classify, so the dashboard stops dumping odd
-// tickers into "Other". Returns raw labels; the caller normalises them.
-async function fetchSectorStockAnalysis(ticker) {
-  try {
-    // Direct + time-boxed like fetchFundamentalsStockAnalysis (see the note
-    // there): the API is 404-dead and CORS-open again, so riding the proxy
-    // cascade only burns ~25s and shared-proxy rate limits per lookup.
-    const j = await fetchJsonDirect(`https://stockanalysis.com/api/symbol/s/${encodeURIComponent(String(ticker).toUpperCase())}/overview`);
-    const o = j && j.data ? j.data : null;
-    if (!o || !Array.isArray(o.infoTable)) return null;
-    const sector = o.infoTable.find(x => x.t === 'Sector')?.v || null;
-    const industry = o.infoTable.find(x => x.t === 'Industry')?.v || null;
-    return sector ? { sector, industry } : null;
-  } catch (_e) {
-    return null;
-  }
 }
 async function fetchPerplexityNews(ticker, market, companyName, apiKey) {
   if (!apiKey) return [];
@@ -2414,26 +2396,34 @@ function usePortfolio(fxRates) {
   const tfsaDeposits = PBStore.useCollection('tfsaDeposits');
   const setTfsaDeposits = useCallback(v => PBStore.setCollection('tfsaDeposits', v), []);
   const moneyLines = PBStore.useCollection('moneyLines');
-  // Background-resolved sectors for holdings the static map can't classify,
-  // keyed "MARKET:TICKER" → { sector, industry, at }. Persisted so the dashboard
-  // allocation stays accurate across reloads without re-fetching.
+  // What the background lookup found for holdings the ticker lists don't have, keyed
+  // "MARKET:TICKER" -> { sector, industry, name, kind, at }. Only a cache: what the USER
+  // chose is in sectorWeights below.
   const sectorCache = PBStore.useCollection('sectorCache');
   const setSectorCache = useCallback(v => PBStore.setCollection('sectorCache', v), []);
-  // Per-instrument sector breakdowns for ETFs/funds, keyed "MARKET:TICKER" →
-  // [{ sector, weight }]. When present, the allocation charts split that holding's
-  // value across these sectors (normalised) instead of dumping it into one bucket
-  // — giving a true look-through sector mix. Shared across accounts that hold the
-  // same fund (e.g. a normal + TFSA position). Future AI auto-fills this from the
-  // fund's latest MDD / fact sheet.
+  // The sectors the user chose for an instrument, keyed "MARKET:TICKER" ->
+  // [{ sector, weight }]: one row at 100% for a single sector, several for a fund. An
+  // instrument without an entry is worked out by the app (DATA.fundSplit / resolveSector).
   const sectorWeights = PBStore.useCollection('sectorWeights');
   const setSectorWeights = useCallback(v => PBStore.setCollection('sectorWeights', v), []);
+  // null = back to automatic.
   const setSectorWeightsFor = (key, weights) => {
     // Preview shows the demo book; a save there must not clear the REAL map.
     if (PBStore.getSetting('previewMode')) return { ok: false, code: 'preview-readonly' };
+    const [market, ticker] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    const keys = DATA.sectorKeys(ticker, market);   // a TFSA and a JSE holding are one instrument
     setSectorWeights(prev => {
       const next = { ...prev };
+      keys.forEach(k => { delete next[k]; });
       if (weights && weights.length) next[key] = weights;
-      else delete next[key];
+      return next;
+    });
+    // A choice saved the old way (among the looked-up sectors) goes too, or it would come back.
+    setSectorCache(prev => {
+      const old = keys.filter(k => prev[k] && !prev[k].kind);
+      if (!old.length) return prev;
+      const next = { ...prev };
+      old.forEach(k => { delete next[k]; });
       return next;
     });
   };
@@ -2631,22 +2621,19 @@ function usePortfolio(fxRates) {
     const newTx = tagNewBuys(prepared.map(r => ({
       id: uid(), type: 'buy', ticker: r.ticker.toUpperCase(), market: r.market,
       shares: r.shares, price: r.costBasis, notes: r.notes || '', boughtInto: r.boughtInto,
+      ...(r.costs ? { costs: r.costs } : {}),   // the fees printed on the screenshot
       date: r.purchaseDate || today, createdAt: new Date().toISOString()
     })), t => opts && (t.market === 'TFSA' ? opts.tfsaFromSales : opts.fromSales));
     const tfsaBuys = newTx.filter(t => t.market === 'TFSA')
-      .map(t => ({ t, deposit: PBCore.splitBuy(t.shares * t.price, t.fromSales).deposit })).filter(x => x.deposit > 0)
+      .map(t => ({ t, deposit: PBCore.splitBuy(PBCore.buyCost(t), t.fromSales).deposit })).filter(x => x.deposit > 0)
       .map(({ t, deposit }) => ({ id: uid(), amount: deposit, date: t.date, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id }));
     setTransactions(prev => [...prev, ...newTx]);
     if (tfsaBuys.length) setTfsaDeposits(prev => [...prev, ...tfsaBuys]);
-    // Learn any sector the user assigned to an unrecognised symbol during import,
-    // so the allocation chart classifies it from now on instead of "Other".
-    const learned = {};
+    // A sector the user picked in the review is their choice; one the app worked out isn't saved.
     for (const r of prepared) {
-      if (!r.sector) continue;
-      const s = DATA.normalizeSector(r.sector);
-      if (s && s !== 'Other') learned[priceKey(r.market, r.ticker.toUpperCase())] = { sector: s, industry: r.sector, at: Date.now() };
+      const sector = DATA.normalizeSector(r.sector);
+      if (sector !== 'Other') setSectorWeightsFor(priceKey(r.market, r.ticker.toUpperCase()), [{ sector, weight: 100 }]);
     }
-    if (Object.keys(learned).length) setSectorCache(prev => ({ ...prev, ...learned }));
     return { ok: true, code: 'positions-imported', added, merged };
   };
   // `currency`: what the price is in, when that isn't the market's (a coin bought in rand).
@@ -3330,6 +3317,7 @@ const PORTFOLIO_SCHEMA = [
   { name: 'alerts',          key: 'pb.alerts.v2',          default: [] },
   { name: 'sectorCache',     key: 'pb.sectorCache.v1',     default: {} },
   { name: 'sectorWeights',   key: 'pb.sectorWeights.v1',   default: {} },
+  { name: 'fundSplits',      key: 'pb.fundSplits.v1',      default: {} },
   // Money slices (Increment 3b): same mechanism, all four arrays. Mutator bodies
   // in usePortfolio are unchanged — they call the setter wrappers over setCollection.
   { name: 'positions',       key: 'pb.positions.v2',       default: [] },
@@ -3393,7 +3381,7 @@ function BrandMark({ theme }) {
 function LoadingScreen({ visible }) {
   // index.html already painted this exact `.pb-loader` markup as #pb-splash before
   // React existed. When it is there we do NOT mount a second copy: a fresh element
-  // restarts the pb-wave keyframes from zero, and the bars visibly jumped mid-boot.
+  // restarts the animation from zero, and the bars visibly jumped mid-boot.
   // Instead that one element rides the whole boot and we only tell it when to go.
   // Captured once at mount so the render path cannot change underneath us. The
   // React-rendered loader below is still the path for contexts with no splash in
@@ -3431,12 +3419,9 @@ function LoadingScreen({ visible }) {
     className: "pb-loader" + (hiding ? " pb-hiding" : ""),
     role: "status", "aria-label": "Loading Playbook"
   },
-    React.createElement("div", { className: "pb-tile" },
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-bar" }),
-      React.createElement("span", { className: "pb-sheen" })),
-    React.createElement("div", { className: "pb-word" }, "Playbook"));
+    React.createElement(PBViews.LoadMark, null),
+    React.createElement("div", { className: "pb-word" }, "Playbook"),
+    React.createElement("div", { className: "pb-slow" }, "Getting your prices\u2026"));
 }
 const NO_ITEMS = Object.freeze([]);
 function App() {
@@ -3583,37 +3568,47 @@ function App() {
     // to (defined in index.html; absent in the verify-*.mjs harness shells).
     if (typeof window.applySplashTheme === 'function') window.applySplashTheme(theme);
   }, [theme]);
-  // Self-healing sector fill: any US holding the static classifier can't place
-  // (→ "Other") gets one lightweight stockanalysis.com lookup, normalised and
-  // persisted, so the allocation chart converges on real GICS sectors instead
-  // of a fat "Other" wedge. Already-classified or already-attempted symbols are
-  // skipped, so for most portfolios this does nothing.
+  // Look up what the app's own lists don't know: any holding, on any market, in one request.
+  // Something it can't find is asked again after a week; a request that failed, next launch.
+  const sectorAsked = useRef(new Set());
   useEffect(() => {
     const pending = positions.filter(p => {
-      if (p.market !== 'US') return false;
       const key = priceKey(p.market, p.ticker);
-      if (sectorCache[key]) return false;
-      if (DATA.findSector(p.ticker, p.market).sector !== 'Other') return false;
-      // The name classifier already places funds/bonds/gold/keyword names, so
-      // don't spend a network lookup on those — only genuinely unknown equities.
-      if (p.name && DATA.classifySectorByName(p.name) !== 'Other') return false;
-      return true;
+      const e = sectorCache[key];
+      if (p.market === 'CRYPTO' || isUnitTrustId(p.ticker) || sectorAsked.current.has(key)) return false;
+      if (e && e.sector) return false;
+      if (e && e.kind && Date.now() - (e.at || 0) < 7 * 86400000) return false;
+      return DATA.findSector(p.ticker, p.market).sector === 'Other';
     });
     if (pending.length === 0) return;
-    let alive = true;
-    (async () => {
-      for (const p of pending) {
-        if (!alive) break;
-        const got = await fetchSectorStockAnalysis(p.ticker).catch(() => null);
-        if (!alive) break;
-        setSectorCache(prev => ({
-          ...prev,
-          [priceKey(p.market, p.ticker)]: { sector: got?.sector || null, industry: got?.industry || null, at: Date.now() }
-        }));
-      }
-    })();
-    return () => { alive = false; };
+    pending.forEach(p => sectorAsked.current.add(priceKey(p.market, p.ticker)));
+    PBData.fetchSectorFacts(pending).then(found => {
+      if (!found) return;
+      const at = Date.now(), got = {};
+      pending.forEach(p => {
+        const key = priceKey(p.market, p.ticker);
+        got[key] = { sector: null, industry: null, name: null, kind: 'none', ...found[key], at };
+      });
+      setSectorCache(prev => ({ ...prev, ...got }));
+    }).catch(() => {});
   }, [positions, sectorCache, setSectorCache]);
+  // The big indexes move a point or so a month, so the split of one the user holds is worked
+  // out again when it is over 30 days old. Not in the first seconds: prices come first.
+  const splitsAsked = useRef(new Set());
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      const live = PBStore.getCollection('fundSplits');
+      const ids = new Set(positions.map(p => DATA.fundSplit(p.ticker, p.market, { name: p.name || resolveTickerName(p.ticker, p.market, PBStore.getPrices()[priceKey(p.market, p.ticker)]), cache: PBStore.getCollection('sectorCache'), live }))
+        .filter(f => f && PBContent.FUND_SPLITS[f.id].tv && Date.now() - Date.parse(f.asOf) > 30 * 86400000).map(f => f.id));
+      for (const id of ids) {
+        if (splitsAsked.current.has(id)) continue;
+        splitsAsked.current.add(id);
+        const w = await PBData.fetchIndexSplit(PBContent.FUND_SPLITS[id], PBContent.SPLIT_SECTORS, DATA.sectorOfTvSymbol).catch(() => null);
+        if (w) PBStore.setCollection('fundSplits', prev => ({ ...prev, [id]: { asOf: PBCore.localDateKey(), w } }));
+      }
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [positions]);
   // Persist any sector learned from an opened stock's fundamentals (Yahoo /
   // stockanalysis / Perplexity). This is how international holdings the static
   // map and the US-only background fill can't reach get permanently classified
@@ -3623,9 +3618,10 @@ function App() {
     positions.forEach(p => {
       const key = priceKey(p.market, p.ticker);
       if (sectorCache[key] && sectorCache[key].sector) return;
+      if (DATA.findSector(p.ticker, p.market).sector !== 'Other') return;   // the lists already know it
       const fund = fundamentalsByTicker[key]?.data;
       if (fund && fund.sector && DATA.normalizeSector(fund.sector) !== 'Other') {
-        updates[key] = { sector: fund.sector, industry: fund.industry || null, at: Date.now() };
+        updates[key] = { name: null, ...sectorCache[key], sector: fund.sector, industry: fund.industry || null, kind: 'stock', at: Date.now() };
       }
     });
     if (Object.keys(updates).length) setSectorCache(prev => ({ ...prev, ...updates }));
@@ -4245,10 +4241,7 @@ function App() {
     existing: posModalEditId ? positions.find(p => p.id === posModalEditId) : null,
     defaultMarket: posModalDefaultMarket,
     displayCurrency: displayCurrency,
-    initialSectorWeights: (() => {
-      const ex = posModalEditId ? positions.find(p => p.id === posModalEditId) : null;
-      return ex ? (sectorWeights[priceKey(ex.market, ex.ticker)] || null) : null;
-    })(),
+    sectorWeights: sectorWeights,
     transactions: transactions, contributions: contributions, fxRates: fxRates,
     onClose: () => setPosModalOpen(false),
     onSave: (data, quote) => {
@@ -4273,17 +4266,8 @@ function App() {
         setPosModalOpen(false);
         return;
       }
-      // Remember the sector the user confirmed/picked so the allocation chart uses
-      // it (same learned-cache path the import flow writes to).
-      if (data.sector) {
-        const s = DATA.normalizeSector(data.sector);
-        if (s && s !== 'Other') setSectorCache(prev => ({ ...prev, [priceKey(data.market, data.ticker)]: { sector: s, industry: data.sector, at: Date.now() } }));
-      }
-      // Persist the fund's sector breakdown (keyed by instrument, shared across
-      // accounts holding the same fund). Empty clears it -- but only from the EDIT
-      // form, which is seeded with the stored split. "Add holding" always opens
-      // with empty rows, so topping up a fund you already hold that way used to
-      // silently erase its look-through breakdown.
+      // The sectors the user chose; none means automatic. "Add holding" starts out automatic, so
+      // topping up a fund that way must not clear a split it already has.
       if (posModalEditId || (data.sectorWeights && data.sectorWeights.length))
         setSectorWeightsFor(priceKey(data.market, data.ticker), data.sectorWeights || null);
       setPosModalOpen(false);
@@ -4338,12 +4322,158 @@ function App() {
     canPrompt: !!installEvent
   }), React.createElement(LoadingScreen, { visible: booting }));
 }
-// Marquee ribbon motion. Cruise speed in px/s; how fast a fling decays back to it
-// (time constant, s); and a cap on release velocity so a hard flick cannot spin
-// the strip through several laps.
+// The strip of prices moving along the top. RIBBON_SPEED is its own pace in px/s; RIBBON_EASE_S how
+// fast it gets back to that after a flick (the time constant iOS uses for its own scrolling); and
+// RIBBON_MAX_FLING stops a hard flick from spinning it through several laps.
 const RIBBON_SPEED = 30;
-const RIBBON_EASE_S = 0.45;
-const RIBBON_MAX_FLING = 2500;
+const RIBBON_EASE_S = 0.5;
+const RIBBON_MAX_FLING = 4000;
+// Left alone, the strip is one endless animation that the browser runs by itself: prices landing
+// keep the page busy, and a strip moved by script stuttered every time. A finger takes it over
+// where it is, the strip stays under it, and it glides back to its own pace when let go.
+// Touch is touch events, not pointer events (as on the growth graph, useGraphTouch): with those the
+// browser could start scrolling the page halfway through a pull, and the strip was dropped.
+// `n` pills make one lap; the strip holds as many laps as it takes to never show its end.
+function useRibbonMotion(trackRef, on, n) {
+  const [laps, setLaps] = useState(2);
+  const moved = useRef(false);               // the last touch pulled or caught the strip: no tap on a pill
+  const place = useRef({ x: 0, starts: [] }); // how far along it is, and where each pill starts
+  useEffect(() => {
+    const track = trackRef.current, box = track && track.parentElement;
+    if (!on || !track) return;
+    let x = place.current.x, starts = [], lap = 0, v = RIBBON_SPEED, ride = null, raf = 0, hold = null;
+    const go = by => {
+      if (lap > 0) x = (((x + by) % lap) + lap) % lap;
+      track.style.transform = `translate3d(${-x}px, 0, 0)`;
+    };
+    const cruise = () => {
+      if (!(lap > 0)) return;
+      v = RIBBON_SPEED;
+      ride = track.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-lap}px, 0, 0)` }],
+        { duration: lap / RIBBON_SPEED * 1000, iterations: Infinity });
+      ride.currentTime = x / RIBBON_SPEED * 1000;
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (!ride) return;
+      x = (ride.currentTime || 0) / 1000 * RIBBON_SPEED;
+      go(0);
+      ride.cancel();
+      ride = null;
+    };
+    // From the speed it was let go at back to its own, then the browser has it again. Its
+    // first step is one frame long: none was a hitch, and all the time since the finger's last move a leap.
+    const glide = () => {
+      let last = 0;
+      const step = now => {
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60, left = Math.exp(-dt / RIBBON_EASE_S);
+        last = now;
+        go(RIBBON_SPEED * dt + (v - RIBBON_SPEED) * RIBBON_EASE_S * (1 - left));
+        v = RIBBON_SPEED + (v - RIBBON_SPEED) * left;
+        raf = 0;
+        if (Math.abs(v - RIBBON_SPEED) < 0.5) cruise();
+        else raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    // Pills get wider when their first price lands. The one at the left edge stays where it is.
+    const measure = () => {
+      const from = track.getBoundingClientRect().left;
+      const next = [...track.children].slice(0, n + 1).map(p => Math.round((p.getBoundingClientRect().left - from) * 100) / 100);
+      if (!(next[n] > 0)) return;
+      setLaps(Math.max(2, 1 + Math.ceil(box.clientWidth / next[n])));
+      if (String(next) === String(starts)) return;
+      const riding = !!ride || !lap;
+      stop();
+      const old = lap ? starts : place.current.starts;
+      let i = old.length - 1;
+      while (i > 0 && old[i] > x) i--;
+      if (old.length === next.length) x += next[i] - old[i];
+      starts = next;
+      lap = next[n];
+      go(0);
+      if (hold) return;
+      if (riding) cruise(); else glide();
+    };
+
+    const grab = (id, px, py, t) => {
+      // A finger that stops a strip still gliding only wants it to stop.
+      moved.current = !!raf && Math.abs(v - RIBBON_SPEED) > 90;
+      stop();
+      hold = { id, px, x0: px, y0: py, sideways: false, path: [[t, px]] };
+    };
+    const pull = (px, t) => {
+      go(hold.px - px);
+      hold.px = px;
+      if (Math.abs(px - hold.x0) > 5) { moved.current = true; box.classList.add('dragging'); }
+      hold.path.push([t, px]);
+      while (t - hold.path[0][0] > 80) hold.path.shift();
+    };
+    const drop = (t, thrown) => {
+      // Its speed over the last moment. A finger that rested before lifting lets go at a standstill.
+      const a = hold.path[0], b = hold.path[hold.path.length - 1];
+      v = thrown && moved.current && b[0] > a[0] && t - b[0] < 60 ? (a[1] - b[1]) / (b[0] - a[0]) * 1000 : 0;
+      v = Math.max(-RIBBON_MAX_FLING, Math.min(RIBBON_MAX_FLING, v));
+      hold = null;
+      box.classList.remove('dragging');
+      glide();
+    };
+    const mine = e => hold && [...e.touches].find(p => p.identifier === hold.id);
+    const onStart = e => {
+      if (mine(e)) return;
+      const p = e.changedTouches[0];
+      grab(p.identifier, p.clientX, p.clientY, e.timeStamp);
+    };
+    const onMove = e => {
+      const p = mine(e);
+      if (!p) return;
+      const dx = Math.abs(p.clientX - hold.x0), dy = Math.abs(p.clientY - hold.y0);
+      if (!hold.sideways && (dx >= 5 || dy >= 5)) {
+        if (dy > dx) { drop(e.timeStamp, false); return; }   // scrolling the page
+        hold.sideways = true;
+      }
+      if (hold.sideways && e.cancelable) e.preventDefault();
+      pull(p.clientX, e.timeStamp);
+    };
+    const onEnd = e => { if (hold && hold.id !== 'mouse' && !mine(e)) drop(e.timeStamp, e.type === 'touchend'); };
+    const onMouse = e => {
+      if (e.pointerType !== 'mouse') return;
+      if (e.type === 'pointerdown') { if (e.button === 0) grab('mouse', e.clientX, e.clientY, e.timeStamp); return; }
+      if (!hold || hold.id !== 'mouse') return;
+      if (e.type !== 'pointermove') { drop(e.timeStamp, e.type === 'pointerup'); return; }
+      pull(e.clientX, e.timeStamp);
+      // Only once it is a pull: captured, a plain click would never reach the pill.
+      if (moved.current) box.setPointerCapture(e.pointerId);
+    };
+    // iOS can leave an animation standing after the app was in the background.
+    const onShow = () => { if (!document.hidden && ride) { stop(); cruise(); } };
+
+    const mouse = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+    box.addEventListener('touchstart', onStart, { passive: true });
+    box.addEventListener('touchmove', onMove, { passive: false });
+    box.addEventListener('touchend', onEnd);
+    box.addEventListener('touchcancel', onEnd);
+    mouse.forEach(t => box.addEventListener(t, onMouse));
+    document.addEventListener('visibilitychange', onShow);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) { ro.observe(track); ro.observe(box); }
+    measure();
+    return () => {
+      stop();
+      place.current = { x, starts };
+      if (ro) ro.disconnect();
+      box.classList.remove('dragging');
+      box.removeEventListener('touchstart', onStart);
+      box.removeEventListener('touchmove', onMove);
+      box.removeEventListener('touchend', onEnd);
+      box.removeEventListener('touchcancel', onEnd);
+      mouse.forEach(t => box.removeEventListener(t, onMouse));
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [on, n, laps]);
+  return [laps, moved];
+}
 function Hero(_ref4) {
   let {
     onOpenDetail
@@ -4351,151 +4481,32 @@ function Hero(_ref4) {
   const ribbonItems = PBStore.useSetting('ribbonItems');
   const ribbonMode = PBStore.useSetting('ribbonMode');
   const prices = PBStore.usePricesMap();
-  const ribbonScrollRef = useRef(null);
-  const ribbonAnimRef = useRef(null);
-  // Offset into the track in px (positive = content moved left). Kept UNWRAPPED
-  // while a finger is down so a drag maps 1:1 onto the finger; ribbonApply folds
-  // it into [0, period) for display.
-  const ribbonOffsetRef = useRef(0);
-  // Current drift velocity in px/s (positive = leftward, the ticker's direction).
-  // At rest it sits at RIBBON_SPEED; a fling sets it to the finger's release
-  // velocity and the animation eases it back, so a swipe either way coasts,
-  // slows, and hands back to the auto-scroll without a stop-start jolt.
-  const ribbonVelRef = useRef(RIBBON_SPEED);
-  // Width of ONE copy of the pills, measured from the first duplicate's
-  // position. It used to be scrollWidth / 2, which is short by half a flex gap
-  // (the track has n*2 - 1 gaps, not n*2), so every wrap jumped 4px.
-  const ribbonPeriodRef = useRef(0);
-  const ribbonDragRef = useRef(null);
-  // Tracks whether the last pointer interaction was a drag (scrub) rather than a
-  // tap, so dragging the marquee never accidentally opens a card on release.
-  const ribbonMovedRef = useRef(false);
-
-  // Paint the current offset. The modulo is what makes a left-to-right drag work:
-  // the old code wrote translateX(-${offset}px) straight from the raw offset, and
-  // dragging right drove it NEGATIVE -- "translateX(--12px)" is invalid CSS, the
-  // browser dropped the transform, and the strip snapped back to 0 under the
-  // finger. That was the "buggy" scroll in that direction.
-  const ribbonApply = () => {
-    const el = ribbonScrollRef.current;
-    const period = ribbonPeriodRef.current;
-    if (!el || !(period > 0)) return;
-    const x = ((ribbonOffsetRef.current % period) + period) % period;
-    el.style.transform = `translate3d(${-x}px, 0, 0)`;
-  };
-
-  useEffect(() => {
-    if (ribbonMode !== 'marquee') return;
-    const el = ribbonScrollRef.current;
-    if (!el) return;
-    const n = el.children.length / 2;
-    const measure = () => {
-      const first = el.children[0], dup = el.children[n];
-      ribbonPeriodRef.current = (first && dup) ? dup.offsetLeft - first.offsetLeft : el.scrollWidth / 2;
-    };
-    measure();
-    // Pills widen when their first quote lands, so the period is re-measured on
-    // resize instead of read (and forcing layout) on every frame.
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (ro) ro.observe(el);
-    let lastT = null;
-    const tick = (t) => {
-      // Clamp the step: after the tab was backgrounded rAF resumes with a gap of
-      // seconds, which would otherwise teleport the strip.
-      const dt = lastT == null ? 0 : Math.min(0.05, (t - lastT) / 1000);
-      lastT = t;
-      if (!ribbonDragRef.current) {
-        // Exponential ease of the velocity toward the cruise speed: decays a fling
-        // in either direction and ramps back up after a tap-hold, both smoothly.
-        const v = ribbonVelRef.current;
-        ribbonVelRef.current = v + (RIBBON_SPEED - v) * (1 - Math.exp(-dt / RIBBON_EASE_S));
-        const period = ribbonPeriodRef.current;
-        let off = ribbonOffsetRef.current + ribbonVelRef.current * dt;
-        if (period > 0) off = ((off % period) + period) % period;
-        ribbonOffsetRef.current = off;
-        ribbonApply();
-      }
-      ribbonAnimRef.current = requestAnimationFrame(tick);
-    };
-    ribbonAnimRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (ribbonAnimRef.current) cancelAnimationFrame(ribbonAnimRef.current);
-      if (ro) ro.disconnect();
-    };
-  }, [ribbonMode, ribbonItems]);
-
-  // Pointer events cover touch, mouse and pen with one code path. The marquee is
-  // `touch-action: pan-y`, so a vertical swipe that starts on the ribbon still
-  // scrolls the page (the browser takes it and sends pointercancel), while a
-  // horizontal one comes to us. It used to be `touch-action: none`, which made the
-  // ribbon a dead zone for scrolling the page.
-  const onRibbonPointerDown = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    ribbonMovedRef.current = false;
-    ribbonDragRef.current = {
-      id: e.pointerId, startX: e.clientX, startOffset: ribbonOffsetRef.current,
-      samples: [{ x: e.clientX, t: e.timeStamp }]
-    };
-    // A finger on the strip holds it still; release eases it back up to speed.
-    ribbonVelRef.current = 0;
-  };
-  const onRibbonPointerMove = (e) => {
-    const drag = ribbonDragRef.current;
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.startX;
-    if (!ribbonMovedRef.current) {
-      if (Math.abs(dx) <= 6) return;
-      ribbonMovedRef.current = true;
-      // Capture only once it is a drag, so a plain tap still clicks the pill.
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
-      e.currentTarget.classList.add('dragging');
-    }
-    ribbonOffsetRef.current = drag.startOffset - dx;
-    drag.samples.push({ x: e.clientX, t: e.timeStamp });
-    while (drag.samples.length > 2 && e.timeStamp - drag.samples[0].t > 100) drag.samples.shift();
-    ribbonApply();
-  };
-  const onRibbonPointerEnd = (e) => {
-    const drag = ribbonDragRef.current;
-    if (!drag || e.pointerId !== drag.id) return;
-    ribbonDragRef.current = null;
-    e.currentTarget.classList.remove('dragging');
-    let v = 0;
-    if (ribbonMovedRef.current && e.type === 'pointerup') {
-      // Release velocity from the last ~100ms of movement. A finger that stopped
-      // before lifting releases at rest instead of flinging on stale samples.
-      const s = drag.samples, a = s[0], b = s[s.length - 1];
-      const span = b.t - a.t;
-      if (span > 0 && e.timeStamp - b.t < 80) v = -(b.x - a.x) / span * 1000;
-      v = Math.max(-RIBBON_MAX_FLING, Math.min(RIBBON_MAX_FLING, v));
-    }
-    ribbonVelRef.current = v;
-    // Re-base the unwrapped drag offset so the tick's modulo starts from here.
-    const period = ribbonPeriodRef.current;
-    if (period > 0) ribbonOffsetRef.current = ((ribbonOffsetRef.current % period) + period) % period;
-  };
+  const trackRef = useRef(null);
+  const sortedRibbon = RIBBON_CATALOG.filter(r => ribbonItems.includes(r.key)).map(r => r.key);
+  const useMarquee = ribbonMode === 'marquee' && sortedRibbon.length > 3;
+  const [laps, pulled] = useRibbonMotion(trackRef, useMarquee, sortedRibbon.length);
 
   const openPill = (cat) => {
-    if (ribbonMovedRef.current) return; // a drag, not a tap — don't open a card
+    if (pulled.current) return; // a pull, not a tap — don't open a card
     if (onOpenDetail) onOpenDetail(cat.ticker, cat.market);
   };
-  const renderPill = (key, suffix) => {
+  const renderPill = (key, lap = 0) => {
     const cat = RIBBON_CATALOG_MAP[key];
     if (!cat) return null;
     const quote = prices[key];
     const has = !!quote;
     const up = has && quote.changePct >= 0;
     const colorUp = cat.invertColor ? !up : up;
-    const valStr = !has ? '—'
+    const valStr = !has ? React.createElement(PBViews.PriceWait)
       : (cat.unit ? fmtIndicator(cat, quote.price)
                   : quote.price.toLocaleString('en-US', { minimumFractionDigits: cat.decimals, maximumFractionDigits: cat.decimals }));
     return React.createElement("div", {
-      key: key + (suffix || ''),
+      key: key + ':' + lap,
       className: "ribbon-pill ribbon-pill-tappable",
-      role: "button", tabIndex: 0,
+      role: "button", tabIndex: lap ? -1 : 0, "aria-hidden": lap ? true : undefined,
       title: cat.label + ' — tap for chart, info & alerts',
       onClick: () => openPill(cat),
-      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ribbonMovedRef.current = false; openPill(cat); } }
+      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulled.current = false; openPill(cat); } }
     },
       React.createElement("span", { className: "ribbon-pill-label" }, cat.short),
       React.createElement("span", { className: "ribbon-pill-val" }, valStr),
@@ -4508,20 +4519,11 @@ function Hero(_ref4) {
       )
     );
   };
-  const sortedRibbon = RIBBON_CATALOG.filter(r => ribbonItems.includes(r.key)).map(r => r.key);
-  const pills = sortedRibbon.map(k => renderPill(k)).filter(Boolean);
-
-  const useMarquee = ribbonMode === 'marquee' && pills.length > 3;
   const ribbonEl = useMarquee
-    ? React.createElement("div", {
-        className: "ribbon-marquee",
-        onPointerDown: onRibbonPointerDown,
-        onPointerMove: onRibbonPointerMove,
-        onPointerUp: onRibbonPointerEnd,
-        onPointerCancel: onRibbonPointerEnd
-      }, React.createElement("div", { ref: ribbonScrollRef, className: "ribbon-marquee-track" },
-        ...pills, ...sortedRibbon.map(k => renderPill(k, '-dup')).filter(Boolean)))
-    : pills.length > 0 ? React.createElement("div", { className: "ribbon-grid" }, pills) : null;
+    ? React.createElement("div", { className: "ribbon-marquee" },
+        React.createElement("div", { ref: trackRef, className: "ribbon-marquee-track" },
+          Array.from({ length: laps }, (_, lap) => sortedRibbon.map(k => renderPill(k, lap)))))
+    : sortedRibbon.length > 0 ? React.createElement("div", { className: "ribbon-grid" }, sortedRibbon.map(k => renderPill(k))) : null;
 
   return React.createElement("section", {
     className: "hero"
@@ -4627,8 +4629,8 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
     currency
   } = _ref5;
   if (!quote) return React.createElement("span", {
-    className: "mono text-dim"
-  }, "\u2014");
+    className: "mono text-dim price-wait" + (size === 'xl' ? " xl" : "")
+  }, React.createElement(PBViews.PriceWait));
   // A Morningstar unit-trust NAV with no ClosePriceDate deliberately carries
   // changePct: null. Calling .toFixed on it threw out of DetailModal (which has no
   // ModalBoundary) and took the whole app to the root error screen.
@@ -4733,32 +4735,9 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
 });
 // PortfolioLineChart (+ CHART_MONTHS / chartDayLabel / buildTimeAxisTicks axis helpers) moved to
 // pb-views.js (Phase 4 inc 24) as DashboardView's single-caller growth-chart subtree.
-// Resolve a held position to a canonical sector. Prefers a live/cached
-// classification — the persisted background fill or an opened-stock fundamentals
-// fetch — over the static map, so the allocation chart reflects real GICS
-// sectors and keeps "Other" to genuinely unknown symbols only.
+// The one sector of a holding that isn't a fund with a split. The rules are in data.js.
 function resolvePositionSector(ticker, market, sectorCache, fundamentals, name) {
-  const key = priceKey(market, ticker);
-  const cached = sectorCache && sectorCache[key];
-  if (cached && cached.sector) {
-    const s = DATA.normalizeSector(cached.sector);
-    if (s !== 'Other') return { sector: s, industry: cached.industry || s };
-  }
-  const fund = fundamentals && fundamentals[key] && fundamentals[key].data;
-  if (fund && fund.sector) {
-    const s = DATA.normalizeSector(fund.sector);
-    if (s !== 'Other') return { sector: s, industry: fund.industry || s };
-  }
-  const found = DATA.findSector(ticker, market);
-  if (found.sector !== 'Other') return found;
-  // Final fallback: read the instrument's display name. Catches funds, bonds,
-  // gold, crypto, REITs and keyword-bearing foreign equities the maps miss, so
-  // the allocation chart converges to ~zero "Other".
-  if (name) {
-    const byName = DATA.classifySectorByName(name);
-    if (byName && byName !== 'Other') return { sector: byName, industry: byName };
-  }
-  return found;
+  return DATA.resolveSector(ticker, market, { cache: sectorCache, fundamentals, name });
 }
 // SectorAllocationModal moved to pb-modals.js (Phase 4 inc 11).
 // SectorWeightRows moved to pb-modals.js (Phase 4 inc 31) — it now lives beside its only callers
@@ -5594,7 +5573,7 @@ function TickerSearch({ value, onChange, market, onMarketChange, onSelect, onEnt
           React.createElement('span', { className: 'market-badge' }, s.market)
         )
       ),
-      remoteLoading && React.createElement('div', { className: 'ticker-sug-loading' }, 'Searching global exchanges\u2026'),
+      remoteLoading && React.createElement('div', { className: 'ticker-sug-loading' }, PBViews.waiting('search')),
       // Force-use the typed symbol \u2014 the actual override entry point.
       exactSym && React.createElement('div', {
         className: 'ticker-suggestion ticker-suggestion-exact' + (activeIdx === ordered.length ? ' active' : ''),

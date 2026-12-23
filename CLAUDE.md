@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (77)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (80)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v155`), or installed PWAs serve stale assets offline.
+`playbook-shell-v161`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -693,6 +693,20 @@ Adding a **new runtime file** additionally requires ALL of:
   events (the browser starts scrolling halfway and cancels both fingers), and never on the svg: a finger that lands on a line or dot is that
   element's, and its later events are lost once React redraws it. A one-finger test misses that; test two, started on top of a mark, and with
   the fingers lifted one after the other. Marks live in their own `.growth-marks` svg so a move never redraws the lines. `growth-chart.test.mjs` T.
+- **The stock card's chart (`PriceChart`) uses the same `useGraphTouch`**, on `.chart-wrap`. Its line (`PriceLines`, from `priceChartPlot`) is drawn
+  once; the marks are their own `.chart-marks` svg, across in percent and down in pixels, or the stretched 600-wide drawing squashes the dots.
+  Its readout changes ends only when the line reaches it (`held.low`): decided by the chart's middle, it flipped all along a line that ran there.
+  `view-figures.test.mjs`.
+- **The strip along the top is `useRibbonMotion` (app.js), and left alone it is ONE endless `element.animate()`, never a script moving it each frame.**
+  Prices landing keep the page busy, and a scripted strip stood still each time (measured on the screen: 0 px in 700 ms, now 18). A finger takes it
+  over where it is, then it glides back to its own pace and the browser has it again. Test it with every touch move reported from the first pixel, as
+  iOS does: desktop Chrome holds back the first 15 px. `ribbon-motion.test.mjs`.
+- **"Laggy" is usually the page being busy, not the thing under the finger. Measure with a full book and prices coming in (60 holdings, the refresh
+  button pressed), never on a quiet page.** The strip and the stock chart were rebuilt first and still felt laggy: every US price held the page up for
+  30 ms in Safari's engine, because each of its up to 960 one-minute bars got its own `Intl.DateTimeFormat`. Readers are kept in `zoneReader`
+  (pb-core.js); never make one inside a loop. Bun (`npm pack @oven/bun-linux-x64-baseline`) is Safari's engine and runs here, so it can be timed.
+- **No `backdrop-filter` over the whole screen on a phone.** Something always moves behind a sheet (the strip), so the blur is redone every frame:
+  the stock chart ran at 41 frames a second, 60 without it. `.modal-backdrop` only dims below 640px. `view-figures.test.mjs`, `day-move.test.mjs`.
 - **A history Yahoo does not have (`none: true` -> `series.gone`) is not one that didn't load (`missing`).** Only the second gets "Try again".
 - **Boxes in one part of the Growth Tracker get their gap from `.growth-stat > * + *`**, never a rule per pair: the pair nobody thought of
   ("Check your records" under the list) sat at 0px. A long list of trades or deposits gets `listFilter` (pb-views.js); a report's own buys
@@ -751,7 +765,24 @@ Adding a **new runtime file** additionally requires ALL of:
   showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a
   day and is only the fallback. Yahoo names the pound `GBP=X` one minute and `USDGBP=X` the next. `forex-gain.test.mjs`.
 - **A coin trade without `currency` may be in rand.** `settleCoinCurrency` tells by the coin's price that day; new ones always store it.
-- **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
+- **Anything that waits uses `waiting('key')` (pb-views.js; `'lg'` in an empty box), `busyLabel(text)` in a button.** The words sit in
+  `LOADING_WORDS`; the first line must be the plain one. A price not here yet is `PriceWait`, which ends as a dash after 15 s: only show a
+  wait that is sure to end. The bars slide inside their slots (`transform` only), so they keep moving while the page is busy. It is the
+  Playbook logo on purpose, not Claude's star. The opening screen (`#pb-splash`) is the same mark, spelled out in index.html; the
+  light over its name is a veil that slides (`pb-shine`), because a text gradient (`.load-words`) stands still while scripts run. `loading.test.mjs` fails on a bare "Loading...".
+- **A card fee on a TFSA deposit is money put in, but not towards the yearly limit.** The log keeps the net amount (`amount`, with `fee`); only
+  `PBCore.tfsaContributions` adds the fee, so read any return through it and any limit from the log. `cardFee` finds it in the note of older imports.
+- **A scanned confirmation's fees are `costs` on the buy, never in its price** (`_eeNoteCosts`, `_eeFeeRows`). What such a buy took out of the
+  account is `PBCore.buyCost(t)`: use that, not shares x price, wherever a deposit or sale money pays for a buy. For a report's buy and a coin
+  it is just the price. `ee-ocr-parse.test.mjs`, `dividends-costs.test.mjs`.
+- **A holding's sector: what the user chose (`pb.sectorWeights.v1`) > the app's lists > the lookup > the name** (`DATA.resolveSector`). Never save one the
+  app worked out as if it were chosen: that is how wrong labels got stuck. `pb.sectorCache.v1` is only a cache (`kind` = looked up; no `kind` = from
+  before v160). Sectors are Yahoo's, so Naspers and Prosus are Consumer Cyclical. A correction goes in `_correctSectors`, which also keeps what it was before.
+- **A fund gets the split of its index** (`DATA.fundSplit`; `FUND_SPLITS`, `FUND_TICKERS`, `FUND_NAME_RULES` in pb-content.js, "~" = near match).
+  `node tools/build-fund-splits.mjs --write` renews the worked-out ones, `--check` every ticker. No South African index or the ASX 200 that way: Rio or BHP
+  would count at their whole size. Rules: `docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md`; `fund-sectors.test.mjs`.
+- **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data. That goes for the text of a
+  screenshot too: account number and name included.
 - **A logo is looked up with the NAME too: `logoFor(ticker, market, name)`** (`LogoMark` takes `name`). It is how a unit trust or a brand-new ETF gets
   its fund house's mark, so a new screen must pass it. The list is packed (`LOGO_PACK` in pb-content.js, written by `tools/build-logos.mjs`): never
   edit it by hand. Look at every new picture yourself: a wrong company's logo passes most checks. `logo-funds.test.mjs`, LOGOS_STATUS.md Rev 6.

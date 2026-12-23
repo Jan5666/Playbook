@@ -1410,6 +1410,44 @@
       return r.ok ? PBCore.parseMarketCap(r.value, tickers) : null;
     } catch (_e) { return null; }
   }
+  // One screener request, straight to TradingView (see fetchMarketCap for the string body).
+  async function tvScan(query, timeoutMs) {
+    try {
+      const r = await fetchWithDeadline('https://scanner.tradingview.com/global/scan', {
+        method: 'POST', body: JSON.stringify({ options: { lang: 'en' }, ...query })
+      }, timeoutMs, res => res.json());
+      return r.ok && r.value && Array.isArray(r.value.data) ? r.value : null;
+    } catch (_e) { return null; }
+  }
+  // What each listing is: { key: { sector, industry, name, kind } }, for shares and funds on
+  // every market the app has. One request says share or fund; a share's sector then comes from
+  // Yahoo (whose sectors the app uses), with the screener's own industry as the fallback.
+  // null when the screener did not answer, so nothing is remembered as "not found".
+  async function fetchSectorFacts(list) {
+    const wanted = (list || []).filter(p => !isUnitTrustId(p.ticker))
+      .map(p => ({ key: p.market + ':' + p.ticker, p, symbols: PBCore.marketCapSymbols(p.ticker, p.market) })).filter(w => w.symbols.length);
+    if (!wanted.length) return {};
+    const json = await tvScan({ symbols: { tickers: [...new Set(wanted.flatMap(w => w.symbols))] }, columns: PBCore.SECTOR_COLUMNS }, 9000);
+    if (!json) return null;
+    const out = PBCore.parseSectorScan(json, wanted);
+    await Promise.all(wanted.map(async w => {
+      if (out[w.key] && out[w.key].kind === 'fund') return;
+      const symbol = decodeURIComponent(yahooSymbol(w.p.ticker, w.p.market));
+      const text = await fetchViaProxies(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&quotesCount=6&newsCount=0&listsCount=0`, { timeoutMs: 8000 });
+      let hit = null;
+      try { hit = text ? PBCore.parseSectorSearch(JSON.parse(text), symbol) : null; } catch (_e) {}
+      if (hit) out[w.key] = { name: null, kind: 'stock', ...out[w.key], ...hit };
+    }));
+    return out;
+  }
+  // An index's sector split worked out from its members as they are now, or null when the
+  // answer isn't good enough to replace what the app has (PBCore.indexSplitOk).
+  async function fetchIndexSplit(split, sectors, sectorOf) {
+    if (!split || !split.tv) return null;
+    const json = await tvScan({ symbols: { symbolset: ['SYML:' + split.tv] }, columns: PBCore.INDEX_COLUMNS, range: [0, 4000] }, 20000);
+    const got = json && PBCore.indexSplit(json, sectors, sectorOf, split.byPrice);
+    return PBCore.indexSplitOk(got, split) ? got.w : null;
+  }
   function hotSymbolToItem(symbol, name) {
     const sym = String(symbol || '').trim().toUpperCase();
     if (!sym || /[\^=\/]/.test(sym)) return null;                 // ^GSPC, ES=F, EURUSD=X
@@ -1644,7 +1682,7 @@
     isUnitTrustId, searchUnitTrusts, fetchUnitTrustQuote, fetchUnitTrustHistory,
     fetchIndicatorQuote, fetchIndicatorHistory,
     cacheName, cachedName,
-    fetchFxRates, fetchLiveRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, workerStatus,
+    fetchFxRates, fetchLiveRates, fetchHistoricalFx, fetchSplitEvents, fetchMarketCap, fetchSectorFacts, fetchIndexSplit, workerStatus,
     _setLastGoodProxy,
     _resetProxyHealth,
     _resetStooqBackoff() { stooqBackoffUntil = 0; stooqMisses.clear(); },

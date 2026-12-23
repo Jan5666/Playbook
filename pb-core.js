@@ -43,13 +43,25 @@
     CRYPTO: { tz: 'UTC',               open: 0,       close: 24 * 60, alwaysOpen: true }
   };
 
+  // One date reader per kind and time zone, kept. Making one is what costs: a US price has up to
+  // 960 one-minute bars and each was given its own, which held the page up for 30 ms per price
+  // (Safari's engine), so anything under a finger stuttered whenever prices came in.
+  const ZONE_READERS = {
+    clock: ['en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }],
+    day: ['en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }],
+    name: ['en-US', { timeZoneName: 'short' }]
+  };
+  const _zoneReaders = {};
+  function zoneReader(kind, tz) {
+    const key = kind + tz, [locale, parts] = ZONE_READERS[kind];
+    return _zoneReaders[key] || (_zoneReaders[key] = new Intl.DateTimeFormat(locale, { timeZone: tz, ...parts }));
+  }
+
   function marketOpen(market, now = new Date()) {
     if (market === 'CRYPTO') return true; // 24/7, incl. weekends
     const s = SESSIONS[market] || SESSIONS.US;
     try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: s.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
-      }).formatToParts(now);
+      const parts = zoneReader('clock', s.tz).formatToParts(now);
       const get = t => parts.find(p => p.type === t)?.value;
       const wd = get('weekday');
       if (wd === 'Sat' || wd === 'Sun') return false;
@@ -74,9 +86,7 @@
   // Market-local { weekday short, minutes-since-midnight } for an instant, via
   // Intl (DST-correct). Same parse shape marketOpen uses inline.
   function localWeekdayMins(tz, now) {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
-    }).formatToParts(now);
+    const parts = zoneReader('clock', tz).formatToParts(now);
     const get = t => parts.find(p => p.type === t)?.value;
     let hh = parseInt(get('hour'), 10);
     if (hh === 24) hh = 0;
@@ -90,7 +100,7 @@
     const mm = String(openMins % 60).padStart(2, '0');
     let abbr = '';
     try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(new Date(now));
+      const parts = zoneReader('name', tz).formatToParts(new Date(now));
       abbr = parts.find(p => p.type === 'timeZoneName')?.value || '';
     } catch (_e) {}
     return abbr ? `${hh}:${mm} ${abbr}` : `${hh}:${mm}`;
@@ -1031,12 +1041,19 @@
     return cash >= 1 && amount > 0 && cash >= amount * 0.02;
   }
   // Split one buy between that cash and new money: { fromSales, deposit }.
+  // `amount` is what the buy took out of the account: buyCost.
   function splitBuy(amount, saleCash) {
     if (!(amount > 0) || !isFinite(amount)) return { fromSales: 0, deposit: 0 };
     const fromSales = Math.min(amount, saleCash > 0 ? saleCash : 0);
     const deposit = amount - fromSales;
     return { fromSales, deposit: deposit < 0.005 ? 0 : deposit };
   }
+  // The fees printed on a scanned confirmation were paid on top of the price. A report has its own
+  // record of the money, and a coin's fee is taken in coins.
+  function feesOnTop(t) {
+    return !t || !t.costs || isReport(t) || t.market === 'CRYPTO' ? 0 : Object.values(t.costs).reduce((n, v) => n + (v > 0 ? v : 0), 0);
+  }
+  function buyCost(t) { return t.shares * t.price + feesOnTop(t); }
   // Record the answer on new buys, oldest first so each uses what is left. `answer(tx)`:
   // true = cash from a sale, false = new money, undefined = not asked (left as it is).
   function tagBuys(buys, held, contributions, rates, answer) {
@@ -1045,7 +1062,7 @@
       const a = t.type === 'buy' ? answer(t) : undefined;
       if (a == null) return;
       out[i] = withoutSource(t);
-      out[i] = a ? payFromSales(out[i], out[i].shares * out[i].price, [...(held || []), ...out], contributions, rates)
+      out[i] = a ? payFromSales(out[i], buyCost(out[i]), [...(held || []), ...out], contributions, rates)
         : { ...out[i], fromSales: 0 };
     });
     return out;
@@ -1181,16 +1198,17 @@
     for (const m of String(tx.notes || '').matchAll(/\bfee (\d*\.?\d+) ([A-Z0-9]+)/g)) n += m[2] === tx.ticker ? m[1] * tx.price : m[2] === txCcy(tx) ? +m[1] : 0;
     return n > 0 ? { broker: n } : null;
   }
-  // { total, byType: [{ type, total }], byMarket: [{ market, currency, total, own, traded, onTrades }], to }.
+  // { total, byType: [{ type, total }], byMarket: [{ market, currency, total, own, traded, onTrades, types }], to }.
+  // `types` = that market's total per kind.
   // `traded` = what was bought and sold in the trades whose costs are known, `onTrades` = their costs, own currency.
   function costSummary(transactions, lines, ccy, rates) {
     const types = {}, markets = new Map(), days = [];
     let total = 0;
     const add = (market, currency, type, n) => {
       const v = inCcy(n, currency, ccy, rates);
-      if (!markets.has(market)) markets.set(market, { market, currency, total: 0, own: 0, traded: 0, onTrades: 0 });
+      if (!markets.has(market)) markets.set(market, { market, currency, total: 0, own: 0, traded: 0, onTrades: 0, types: {} });
       const a = markets.get(market);
-      total += v; types[type] = (types[type] || 0) + v; a.total += v; a.own += inCcy(n, currency, a.currency, rates);
+      total += v; types[type] = (types[type] || 0) + v; a.types[type] = (a.types[type] || 0) + v; a.total += v; a.own += inCcy(n, currency, a.currency, rates);
       return a;
     };
     (transactions || []).forEach(t => {
@@ -1202,8 +1220,21 @@
       a.onTrades += inCcy(sum, txCcy(t), a.currency, rates); a.traded += inCcy(t.shares * t.price, txCcy(t), a.currency, rates);
       days.push(txDay(t));
     });
-    (lines || []).filter(m => m && m.kind === 'cost').forEach(m => { add(m.market, m.currency, m.type || 'account', m.amount); days.push(m.date); });
+    // VAT of no trade is VAT on moving money to another currency (imports before 23 Dec 2026 kept it apart).
+    (lines || []).filter(m => m && m.kind === 'cost').forEach(m => { add(m.market, m.currency, m.type === 'vat' ? 'fx' : m.type || 'account', m.amount); days.push(m.date); });
     return { total, byType: Object.keys(types).map(type => ({ type, total: types[type] })).filter(x => Math.abs(x.total) >= 0.005).sort(biggest), byMarket: [...markets.values()].sort(biggest), to: lastDay(days) };
+  }
+
+  // The fee on every deposit made by card, newest first: [{ date, market, currency, fee, paid }]. `paid` =
+  // what the card paid, or null when several deposits came in that day and it can't tell which.
+  function cardDeposits(lines, tfsaDeposits, contributions) {
+    return (lines || []).filter(m => m && m.kind === 'cost' && m.type === 'deposit' && m.amount > 0).map(m => {
+      const own = m.market === 'TFSA' ? (tfsaDeposits || []).filter(d => d && d.date === m.date && cardFee(d) > 0).map(d => Number(d.amount) + cardFee(d))
+        : (contributions || []).filter(c => c && c.source === 'ee' && c.date === m.date && c.currency === m.currency && c.amount > 0).map(c => c.amount);
+      const two = own.filter(n => Math.abs(n / 51 - m.amount) < 0.02);   // 2% on top, the rate since 2025
+      const paid = m.market === 'TFSA' ? own.reduce((n, x) => n + x, 0) : own.length === 1 ? own[0] : two.length === 1 ? two[0] : 0;
+      return { date: m.date, market: m.market, currency: m.currency, fee: m.amount, paid: paid > 0 ? paid : null };
+    }).sort((a, b) => b.date.localeCompare(a.date) || b.fee - a.fee);
   }
 
   // ─── Undoing a sale ──────────────────────────────────────────────────────────
@@ -1321,7 +1352,7 @@
       // An answer given afterwards never shortened the log, so only add what is missing.
       const day = txDay(t), here = x => x.ticker === t.ticker;
       const logged = [...(tfsaDeposits || []), ...deposits].filter(d => d && d.source === 'purchase' && here(d) && d.date === day).reduce((n, d) => n + (Number(d.amount) || 0), 0);
-      const due = txs.filter(x => x && x.type === 'buy' && x.market === 'TFSA' && here(x) && txDay(x) === day).reduce((n, x) => n + splitBuy(x.shares * x.price, x.fromSales).deposit, 0);
+      const due = txs.filter(x => x && x.type === 'buy' && x.market === 'TFSA' && here(x) && txDay(x) === day).reduce((n, x) => n + splitBuy(buyCost(x), x.fromSales).deposit, 0);
       const amount = Math.round(Math.min(t.fromSales - (now.fromSales || 0), due - logged) * 100) / 100;
       if (amount > 0) deposits.push({ id: uid(), amount, date: day, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id });
     }
@@ -1347,7 +1378,7 @@
   function buyDeposits(tx, tfsaDeposits) {
     if (tx.market !== 'TFSA') return [];
     const all = (tfsaDeposits || []).filter(d => d && d.source === 'purchase'), mine = all.filter(d => d.buyId === tx.id);
-    const paid = tx.shares * tx.price, near = (a, b) => Math.abs(a - b) < 0.01;
+    const paid = buyCost(tx), near = (a, b) => Math.abs(a - b) < 0.01;
     const due = splitBuy(paid, tx.fromSales).deposit - mine.reduce((n, d) => n + Number(d.amount), 0);
     const old = due > 0.005 || !mine.length ? all.find(d => !d.buyId && d.ticker === tx.ticker && d.date === txDay(tx) && (near(d.amount, due) || (!mine.length && near(d.amount, paid)))) : null;
     return old ? [...mine, old] : mine;
@@ -1517,12 +1548,19 @@
   // ─── Do the records add up? ──────────────────────────────────────────────────
   // Rules and reasons: docs/superpowers/specs/2026-12-22-records-add-up-design.md.
 
+  // What the card fee on a TFSA deposit was. The log keeps what reached the account, because that is
+  // what counts for the yearly limit. Imports before 23 Dec 2026 only wrote the fee in the note.
+  function cardFee(d) {
+    if (!d || d.source !== 'ee' || d.inDeposits) return 0;
+    return d.fee > 0 ? d.fee : Number((/^Deposit, after a R(\d+(?:\.\d+)?) fee$/.exec(d.note || '') || [])[1]) || 0;
+  }
   // The TFSA log as deposits Overall Return can take off (it counts the TFSA shares, so it
-  // has to count the money too): { entries, total, twice } in rand. `twice` = left out
-  // because the same amount is in the normal deposits within three days.
+  // has to count the money too): { entries, total, fees, twice } in rand. A card fee was paid as
+  // well, so it is in the total (`fees` = how much), like it is for the other accounts. `twice` =
+  // left out because the same amount is in the normal deposits within three days.
   function tfsaContributions(tfsaDeposits, contributions, transactions) {
     // Moved in from the Easy Equities ZAR account: that money is in the normal deposits already.
-    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date && !d.inDeposits).map(d => ({ d, amount: Number(d.amount) }));
+    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date && !d.inDeposits).map(d => ({ d, amount: Number(d.amount) + cardFee(d) }));
     // A buy logged in full and later said to be paid from a sale put in only the rest.
     const groups = new Map();
     list.forEach(x => {
@@ -1534,7 +1572,7 @@
       const { ticker, date } = group[0].d;
       const buys = (transactions || []).filter(t => t && t.type === 'buy' && t.market === 'TFSA' && t.ticker === ticker && txDay(t) === date);
       if (!buys.some(t => t.fromSales > 0)) return;
-      const due = buys.reduce((n, t) => n + splitBuy(t.shares * t.price, t.fromSales).deposit, 0);
+      const due = buys.reduce((n, t) => n + splitBuy(buyCost(t), t.fromSales).deposit, 0);
       const logged = group.reduce((n, x) => n + x.amount, 0);
       if (due < logged) group.forEach(x => { x.amount *= due / logged; });
     });
@@ -1542,15 +1580,15 @@
     // One from a statement went into the ZAR account; it cannot be this deposit.
     const free = (contributions || []).filter(c => c && c.source !== 'ee' && !c.buyKey && c.market !== 'CRYPTO' && c.currency === 'ZAR' && c.amount > 0 && c.date);
     const entries = [];
-    let total = 0, twice = 0;
+    let total = 0, twice = 0, fees = 0;
     list.forEach(({ d, amount }) => {
-      const i = free.findIndex(c => Math.abs(c.amount - Number(d.amount)) < 0.01 && Math.abs(day(c.date) - day(d.date)) <= 3);
+      const i = free.findIndex(c => [Number(d.amount), Number(d.amount) + cardFee(d)].some(n => Math.abs(c.amount - n) < 0.01) && Math.abs(day(c.date) - day(d.date)) <= 3);
       if (i >= 0) { free.splice(i, 1); twice += amount; return; }
       if (!(amount > 0.005)) return;
-      total += amount;
+      total += amount; fees += cardFee(d);
       entries.push({ id: 'tfsa:' + d.id, amount, currency: 'ZAR', date: d.date, note: d.note || '', fxRateAtContrib: null, tfsa: true });
     });
-    return { entries, total, twice };
+    return { entries, total, fees, twice };
   }
 
   // Overall Return cannot be more than what the shares made (unrealised + realised). When it
@@ -1714,7 +1752,8 @@
       const mixed = buys.some(x => txCcy(x.t) !== ccy) || sells.some(t => txCcy(t) !== ccy), fits = !mixed && within(0.01), near = mixed && within(0.25);
       mine.forEach(({ day, shares: n, logged, t }) => {
         const amount = fits ? (t ? t.shares * t.price : n * each) : due * (near ? logged / sum : n / shares), currency = fits && t ? txCcy(t) : ccy;
-        out.push({ day, amount, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
+        const fees = t ? convertCcy(feesOnTop(t), txCcy(t), currency, rates) || 0 : 0;
+        out.push({ day, amount: amount + fees, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
       });
     });
     return out;
@@ -1725,7 +1764,7 @@
     return transactions.map(t => {
       if (!t || t.type !== 'buy' || isReport(t) || t.market === 'TFSA') return t;
       const x = real.get(t.id), amount = x ? convertCcy(x.amount, x.currency, txCcy(t), rates) || 0 : 0;
-      return Math.abs(amount - t.shares * t.price) <= amount * 1e-9 ? t : { ...t, price: amount / t.shares };
+      return Math.abs(amount - buyCost(t)) <= amount * 1e-9 ? t : { ...t, price: amount / t.shares };
     });
   }
   // Money spent outside the reports that no deposit or sale on record explains, compared the
@@ -2548,9 +2587,7 @@
   function marketDayKey(ms, market) {
     const tz = (SESSIONS[market] || SESSIONS.US).tz;
     try {
-      return new Intl.DateTimeFormat('en-CA', {
-        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'
-      }).format(new Date(ms));
+      return zoneReader('day', tz).format(new Date(ms));
     } catch (_e) { return null; }
   }
   // How many WEEKDAYS lie strictly between two market-local day keys (YYYY-MM-DD)?
@@ -3588,6 +3625,180 @@ function parseMarketCap(json, symbols) {
   }
   return null;
 }
+// ─── Sectors: looked up for a share, looked through for a fund ───────────────
+// docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md. All pure: the tables
+// live in PBContent (FUND_*), the ticker lists in data.js, the requests in pb-data.
+//
+// TradingView's screener says what an instrument is. Its industries are finer than the
+// app's sectors, so each maps to one; measured against Yahoo on 1,373 shares, 89% agree
+// (95% by company size), so Yahoo's own answer is still asked for first.
+const TV_INDUSTRY = (() => {
+  const out = {};
+  const add = (sector, list) => list.split('|').forEach(i => { out[i] = sector; });
+  add('Technology', 'Computer Communications|Computer Peripherals|Computer Processing Hardware|Data Processing Services|Electronic Components|Electronic Equipment/Instruments|Electronics Distributors|Information Technology Services|Office Equipment/Supplies|Packaged Software|Semiconductors|Specialty Telecommunications|Telecommunications Equipment');
+  add('Communication Services', 'Advertising/Marketing Services|Broadcasting|Cable/Satellite TV|Internet Software/Services|Major Telecommunications|Media Conglomerates|Movies/Entertainment|Publishing: Books/Magazines|Publishing: Newspapers|Wireless Telecommunications');
+  add('Consumer Cyclical', 'Apparel/Footwear|Apparel/Footwear Retail|Auto Parts: OEM|Automotive Aftermarket|Casinos/Gaming|Catalog/Specialty Distribution|Department Stores|Electronics/Appliance Stores|Electronics/Appliances|Home Furnishings|Home Improvement Chains|Homebuilding|Hotels/Resorts/Cruise lines|Internet Retail|Motor Vehicles|Other Consumer Services|Other Consumer Specialties|Recreational Products|Restaurants|Specialty Stores|Textiles');
+  add('Consumer Defensive', 'Agricultural Commodities/Milling|Beverages: Alcoholic|Beverages: Non-Alcoholic|Consumer Sundries|Discount Stores|Food Distributors|Food Retail|Food: Major Diversified|Food: Meat/Fish/Dairy|Food: Specialty/Candy|Household/Personal Care|Tobacco');
+  add('Healthcare', 'Biotechnology|Drugstore Chains|Hospital/Nursing Management|Managed Health Care|Medical Distributors|Medical Specialties|Medical/Nursing Services|Pharmaceuticals: Generic|Pharmaceuticals: Major|Pharmaceuticals: Other|Services to the Health Industry');
+  add('Financial Services', 'Finance/Rental/Leasing|Financial Conglomerates|Financial Publishing/Services|Insurance Brokers/Services|Investment Banks/Brokers|Investment Managers|Life/Health Insurance|Major Banks|Multi-Line Insurance|Property/Casualty Insurance|Regional Banks|Savings Banks|Specialty Insurance');
+  add('Industrials', 'Aerospace & Defense|Air Freight/Couriers|Airlines|Building Products|Commercial Printing/Forms|Electrical Products|Electronic Production Equipment|Engineering & Construction|Environmental Services|Industrial Conglomerates|Industrial Machinery|Marine Shipping|Metal Fabrication|Miscellaneous Commercial Services|Miscellaneous Manufacturing|Other Transportation|Personnel Services|Railroads|Tools & Hardware|Trucking|Trucks/Construction/Farm Machinery|Wholesale Distributors');
+  add('Energy', 'Coal|Contract Drilling|Integrated Oil|Oil & Gas Pipelines|Oil & Gas Production|Oil Refining/Marketing|Oilfield Services/Equipment');
+  add('Basic Materials', 'Aluminum|Chemicals: Agricultural|Chemicals: Major Diversified|Chemicals: Specialty|Construction Materials|Containers/Packaging|Forest Products|Industrial Specialties|Other Metals/Minerals|Precious Metals|Pulp & Paper|Steel');
+  add('Real Estate', 'Real Estate Development|Real Estate Investment Trusts');
+  add('Utilities', 'Alternative Power Generation|Electric Utilities|Gas Distributors|Water Utilities');
+  return out;
+})();
+// A fund that says which sector it tracks (its "focus").
+const TV_FUND_FOCUS = { 'information technology': 'Technology', 'communication services': 'Communication Services', 'consumer discretionary': 'Consumer Cyclical',
+  'consumer staples': 'Consumer Defensive', 'health care': 'Healthcare', 'financials': 'Financial Services', 'industrials': 'Industrials', 'energy': 'Energy',
+  'materials': 'Basic Materials', 'real estate': 'Real Estate', 'utilities': 'Utilities' };
+const SECTOR_COLUMNS = ['description', 'type', 'industry', 'asset_class.tr', 'category.tr', 'focus.tr'];
+// -> { sector, industry, name, kind: 'stock' | 'fund' }, or null. `sector` null: found, but
+// it doesn't say (a themed fund, say), so the name has to decide.
+function parseSectorRow(d) {
+  if (!Array.isArray(d) || !d[0]) return null;
+  const [name, type, industry, asset, category, focus] = d;
+  if (type !== 'fund') return type === 'stock' || type === 'dr' ? { sector: TV_INDUSTRY[industry] || null, industry: industry || null, name, kind: 'stock' } : null;
+  const sector = asset === 'Fixed income' ? 'Bonds & Income' : asset === 'Commodities' ? 'Gold & Commodities'
+    : asset === 'Currency' ? (/bitcoin|ether|crypto|solana|xrp/i.test(focus || '') ? 'Crypto' : 'Bonds & Income')
+    : category === 'Sector' ? TV_FUND_FOCUS[String(focus || '').toLowerCase()] || null : 'ETFs & Funds';
+  return { sector, industry: focus || category || null, name, kind: 'fund' };
+}
+// wanted: [{ key, symbols }]. -> { key: row } for every one the answer holds.
+function parseSectorScan(json, wanted) {
+  const rows = json && Array.isArray(json.data) ? json.data : [];
+  const bySymbol = new Map(rows.map(r => [r && r.s, r && r.d]));
+  const out = {};
+  for (const w of wanted) {
+    const hit = w.symbols.map(s => parseSectorRow(bySymbol.get(s))).find(Boolean);
+    if (hit) out[w.key] = hit;
+  }
+  return out;
+}
+// The sector on Yahoo's own search result for exactly this symbol, or null.
+function parseSectorSearch(json, symbol) {
+  const q = ((json && json.quotes) || []).find(x => x && String(x.symbol).toUpperCase() === String(symbol).toUpperCase());
+  return q && q.sector ? { sector: q.sector, industry: q.industry || null } : null;
+}
+
+// Which split a fund follows: by ticker first, then by its name. -> { id, near } or null.
+// near = it follows something close to that index, not that index itself.
+const _fundIndex = new WeakMap();
+function matchFundSplit(ticker, market, name, tables) {
+  const mk = market === 'TFSA' ? 'JSE' : market;
+  let index = _fundIndex.get(tables.FUND_TICKERS);
+  if (!index) {
+    index = {};
+    for (const m of Object.keys(tables.FUND_TICKERS)) for (const id of Object.keys(tables.FUND_TICKERS[m]))
+      tables.FUND_TICKERS[m][id].split(' ').forEach(t => { if (t) index[m + ':' + t.replace('~', '')] = { id, near: t[0] === '~' }; });
+    _fundIndex.set(tables.FUND_TICKERS, index);
+  }
+  const t = String(ticker || '').trim().toUpperCase();
+  if (index[mk + ':' + t]) return index[mk + ':' + t];
+  const n = String(name || '').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  if (!n || n.toUpperCase() === t || tables.FUND_NAME_SKIP.test(n)) return null;
+  const rule = tables.FUND_NAME_RULES.find(r => r[0].test(n) && (!r[1] || r[1].test(n)));
+  if (!rule || !rule[2]) return null;
+  return { id: rule[2].replace('~', ''), near: rule[2][0] === '~' || tables.FUND_NAME_NEAR.test(n) };
+}
+// Percentages in the order of `sectors` -> [{ sector, weight }], largest first, one
+// decimal, adding up to exactly 100.
+function splitRows(w, sectors) {
+  const total = (w || []).reduce((n, x) => n + (x > 0 ? x : 0), 0);
+  if (!(total > 0)) return [];
+  const rows = sectors.map((sector, i) => ({ sector, weight: Math.round((w[i] > 0 ? w[i] : 0) / total * 1000) / 10 }))
+    .filter(r => r.weight > 0).sort((a, b) => b.weight - a.weight);
+  if (rows.length) rows[0].weight = Math.round((rows[0].weight + 100 - rows.reduce((n, r) => n + r.weight, 0)) * 10) / 10;
+  return rows;
+}
+// An index's members -> percentages in the order of `sectors`. An index weighs a company by
+// the value of the shares anyone can buy, so size x free float. Two share classes of one
+// company (Alphabet's GOOGL and GOOG) each carry the WHOLE company's size, so they share it.
+// byPrice: the Dow weighs by share price alone. Checked against the published tables on
+// 2026-12-23: S&P 500 and MSCI World within about 1 point per sector.
+const INDEX_COLUMNS = ['industry', 'market_cap_basic', 'float_shares_percent_current', 'close'];
+function indexSplit(json, sectors, sectorOf, byPrice) {
+  const rows = ((json && json.data) || []).filter(r => r && Array.isArray(r.d) && (byPrice ? r.d[3] > 0 : r.d[1] > 0));
+  if (!rows.length) return null;
+  const classes = {};
+  rows.forEach(r => { const k = Math.round(r.d[1]); classes[k] = (classes[k] || 0) + 1; });
+  const floats = rows.map(r => r.d[2]).filter(x => x > 0).sort((a, b) => a - b);
+  const typical = floats.length ? floats[floats.length >> 1] : 100;
+  const sums = sectors.map(() => 0);
+  let total = 0, placed = 0;
+  for (const r of rows) {
+    const v = byPrice ? r.d[3] : r.d[1] * (r.d[2] > 0 ? r.d[2] : typical) / 100 / classes[Math.round(r.d[1])];
+    total += v;
+    const i = sectors.indexOf(sectorOf(r.s) || TV_INDUSTRY[r.d[0]]);
+    if (i >= 0) { sums[i] += v; placed += v; }
+  }
+  return { rows: rows.length, placed: placed / total, w: sums.map(x => Math.round(x / placed * 1000) / 10) };
+}
+// Good enough to use in place of what the app has? Nearly all members there, nearly all of
+// them in a sector, and no wild jump: an index does not move a quarter of itself in a year.
+function indexSplitOk(got, shipped) {
+  if (!got || !shipped || got.rows < shipped.rows * 0.9 || got.rows > shipped.rows * 1.25 || got.placed < 0.97) return false;
+  return got.w.reduce((n, x, i) => n + Math.abs(x - shipped.w[i]), 0) / 2 <= 25;
+}
+// The index lists' symbols -> the app's own listings ("NYSE:BRK.B" -> US BRK-B).
+function listingFromTv(symbol) {
+  const m = String(symbol || '').match(/^([A-Z]+):(.+)$/);
+  if (!m) return [];
+  const markets = Object.keys(CAP_EXCHANGES).filter(k => k !== 'TFSA' && CAP_EXCHANGES[k].includes(m[1]));
+  const t = m[2].replace(/\.$/, '').replace(/[._\/]/g, '-');
+  return markets.map(market => ({ market, ticker: t }));
+}
+
+// Sector lines out of a fact sheet: pasted, or read off a screenshot. Takes the first
+// number after each sector's name, or the one before it where the sheet puts it there.
+// -> [{ sector, weight }] in the order found; [] when it isn't a sector table.
+const SECTOR_LABELS = [
+  ['Technology', 'information technology|info(?:rmation)? tech|technology|i\\.?t\\.?(?= +\\d)'],
+  ['Communication Services', 'communication services|communications?|telecommunications?(?: services)?|telecoms?'],
+  ['Consumer Cyclical', 'consumer discretionary|consumer cyclicals?|consumer services|cyclical consumer goods'],
+  ['Consumer Defensive', 'consumer staples|consumer defensive|consumer goods|consumer non-cyclicals?|non-cyclical consumer goods'],
+  ['Healthcare', 'health ?care'],
+  ['Financial Services', 'financial services|financials?|banks'],
+  ['Industrials', 'industrials?'],
+  ['Energy', 'energy|oil (?:&|and) gas'],
+  ['Basic Materials', 'basic materials|materials|resources|metals (?:&|and) mining'],
+  ['Real Estate', 'real estate|property'],
+  ['Utilities', 'utilities'],
+  ['Bonds & Income', 'bonds?|fixed income'],
+  ['Gold & Commodities', 'commodities|gold'],
+  ['', 'cash(?: (?:&|and|\\/)[a-z\\/ ]+)?|other|money market'],
+];
+function parseSectorText(text) {
+  const src = String(text || '').replace(/(\d),(\d)/g, '$1.$2').replace(/[|\u2502\t]/g, ' ')
+    .replace(/\b\d{1,2}(?:st|nd|rd|th)?(?= +(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gi, ' ');   // "31 October" is no 31%
+  const re = new RegExp('\\b(?:' + SECTOR_LABELS.map(x => '(' + x[1] + ')').join('|') + ')(?![a-z])', 'gi');
+  const hits = [];
+  for (let m; (m = re.exec(src));) {
+    const which = SECTOR_LABELS[m.slice(1).findIndex(Boolean)];
+    hits.push({ sector: which[0], from: m.index, to: m.index + m[0].length });
+  }
+  const numbers = [...src.matchAll(/\d[\d.]*/g)].filter(m => /^\d{1,3}(\.\d+)?\.?$/.test(m[0]))
+    .map(m => ({ v: parseFloat(m[0]), at: m.index })).filter(n => n.v <= 100);
+  const pick = after => {
+    const out = {}; let sameLine = 0;
+    hits.forEach((h, i) => {
+      const lo = after ? h.to : (i ? hits[i - 1].to : 0), hi = after ? (i + 1 < hits.length ? hits[i + 1].from : src.length) : h.from;
+      const near = numbers.filter(n => n.at >= lo && n.at < hi && (after ? n.at - h.to : h.from - n.at) < 60);
+      const n = after ? near[0] : near[near.length - 1];
+      if (!n) return;
+      if (!src.slice(Math.min(h.from, n.at), Math.max(h.to, n.at)).includes('\n')) sameLine++;
+      if (h.sector && !(h.sector in out)) out[h.sector] = n.v;
+    });
+    return { sameLine, rows: Object.keys(out).filter(k => out[k] > 0).map(sector => ({ sector, weight: out[sector] })) };
+  };
+  const score = rows => { const t = rows.reduce((n, r) => n + r.weight, 0); return rows.length < 2 || t > 104 ? 0 : t; };
+  // The number is either after its name or before it, the same way for the whole table:
+  // whichever puts more pairs on one line, or else the one that adds up to more.
+  const a = pick(true), b = pick(false);
+  const best = (b.sameLine - a.sameLine || score(b.rows) - score(a.rows)) > 0 ? [b, a] : [a, b];
+  return (best.find(x => score(x.rows) >= 50) || { rows: [] }).rows;
+}
+
 // Shares x price, or null where that would be wrong rather than missing. The share
 // count is ORDINARY shares, and one US-listed ADR can be 2 (Shell), 5 (TSMC) or 10
 // (Vodafone) of them: TSMC came out at $9.3tn. Nothing in the payload gives the ratio,
@@ -5187,7 +5398,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, dollarSales, restoreReportBuys, settleSaleCash, withDayRate, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, relogDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, cardDeposits, averageCost, tfsaContributions, buyCost, recordGap, dollarSales, restoreReportBuys, settleSaleCash, withDayRate, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, relogDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,
@@ -5232,6 +5443,8 @@ function analyzeBacktestSeries(series) {
     mergeFundamentals,
     baseCurrencyCode,
     fundamentalsMoney, marketCapSymbols, parseMarketCap, CAP_COLUMNS,
+    SECTOR_COLUMNS, parseSectorScan, parseSectorSearch, matchFundSplit, splitRows,
+    INDEX_COLUMNS, indexSplit, indexSplitOk, listingFromTv, parseSectorText,
     parseDividendEvents,
     parseSAForecast,
     parseSAOverviewEarnings,
