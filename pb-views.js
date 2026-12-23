@@ -1829,7 +1829,7 @@ const moneyRow = (key, label, up, text, pct, hidden) => React.createElement("div
   React.createElement("span", { className: `opt-value ${up ? 'text-up' : 'text-down'}` + (hidden ? " hsum-blur-inline" : "") }, text),
   pct == null ? null : React.createElement("span", { className: `opt-pct ${up ? 'text-up' : 'text-down'}` }, (up ? '+' : '\u2212') + Math.abs(pct).toFixed(1) + '%'));
 
-// Fingers on the growth graph, at most once a frame. A finger moving up or down still scrolls the
+// Fingers on the growth graph and the stock card's chart, at most once a frame. A finger moving up or down still scrolls the
 // page; once it goes sideways, rests, or is joined by a second one, the graph has it and the page
 // stays still. (With pointer events the browser could start scrolling halfway through, which
 // dropped both fingers.) `on`: grab(x), is there a handle here to drag; hold(xs, dragging), where
@@ -6209,6 +6209,7 @@ function CalculatorView({ onOpenDetail }) {
   window.PBViews.PriceWait = PriceWait;
   window.PBViews.waiting = waiting;
   window.PBViews.busyLabel = busyLabel;
+  window.PBViews.useGraphTouch = useGraphTouch;
   window.PBViews.switchRow = switchRow;
   window.PBViews.linkRow = linkRow;
   window.PBViews.useRecords = useRecords;
