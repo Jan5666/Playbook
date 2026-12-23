@@ -267,7 +267,7 @@ a { color: inherit; text-decoration: none; }
 }
 .icon-btn:active { background: var(--bg-elev); }
 .icon-btn svg { width: 15px; height: 15px; }
-.icon-btn.spin svg { animation: spin 1s linear infinite; }
+.icon-btn.spin svg, .btn.spin svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .badge {
@@ -2146,16 +2146,49 @@ button.opt-row:active { opacity: 0.6; }
 .chart-skeleton-line {
   position: absolute; inset: 0; opacity: 0.55;
   background-image: repeating-linear-gradient(0deg, transparent 0, transparent 35px, var(--border) 35px, var(--border) 36px);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
-          mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  /* Clear in the middle, where the words are. */
+  -webkit-mask-image: radial-gradient(ellipse 48% 50% at center, transparent 45%, #000);
+          mask-image: radial-gradient(ellipse 48% 50% at center, transparent 45%, #000);
 }
-.chart-skeleton-shimmer {
-  position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 8%, transparent) 50%, transparent 70%);
-  background-size: 220% 100%;
-  animation: chart-shimmer 1.25s ease-in-out infinite;
+.chart-skeleton > .load, .rot-sk-card > .load { position: absolute; inset: 0; }
+
+/* ── Waiting ──
+   One look for every wait (Loading / LoadMark in pb-views.js): the logo's three bars, and words
+   with a light passing over them. Sized in em, so the bars take after the text beside them. */
+.load { display: inline-flex; align-items: center; gap: 8px; font: var(--t-note); color: var(--text-muted); animation: load-in 0.25s ease-out 0.12s both; }
+.load-lg { display: flex; flex-direction: column; justify-content: center; gap: 12px; font: var(--t-row); }
+.load-mark { flex: 0 0 auto; display: inline-flex; gap: 0.13em; width: 0.96em; height: 1.1em; vertical-align: -0.15em; }
+.load-lg .load-mark { font-size: 30px; }
+/* Each bar slides up and down inside its own slot. Stretching it instead would squash the round
+   ends, and moving is all the phone has to do per frame, so it stays smooth on a busy page. */
+.load-track { flex: 1; border-radius: 0.08em; overflow: hidden; isolation: isolate; }
+.load-track > i { display: block; height: 100%; border-radius: 0.08em; background: var(--brand); animation: load-bar-3 2.8s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.load-track:nth-child(1) > i { background: color-mix(in srgb, var(--brand) 45%, transparent); transform: translateY(63%); animation-name: load-bar-1; animation-delay: -0.14s; }
+.load-track:nth-child(2) > i { background: var(--brand-dim); transform: translateY(30%); animation-name: load-bar-2; animation-delay: -0.07s; }
+/* All three start and end in the logo, and rest there a moment. */
+@keyframes load-bar-1 { 0%, 10%, 90%, 100% { transform: translateY(63%); } 28% { transform: translateY(12%); } 46% { transform: translateY(56%); } 64% { transform: translateY(22%); } 78% { transform: translateY(70%); } }
+@keyframes load-bar-2 { 0%, 10%, 90%, 100% { transform: translateY(30%); } 28% { transform: translateY(64%); } 46% { transform: translateY(4%); } 64% { transform: translateY(58%); } 78% { transform: translateY(18%); } }
+@keyframes load-bar-3 { 0%, 10%, 90%, 100% { transform: translateY(0); } 28% { transform: translateY(44%); } 46% { transform: translateY(70%); } 64% { transform: translateY(12%); } 78% { transform: translateY(48%); } }
+.load-words {
+  background: linear-gradient(100deg, var(--text-muted) 38%, var(--load-light) 50%, var(--text-muted) 62%) 100% 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  animation: load-shine 2.2s linear infinite, load-in 0.3s ease-out;
 }
-@keyframes chart-shimmer { from { background-position: 220% 0; } to { background-position: -220% 0; } }
+:root, :root[data-theme="dark"] { --load-light: #ffffff; }
+:root[data-theme="light"] { --load-light: #a3a3fb; }
+@keyframes load-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes load-in { from { opacity: 0; } to { opacity: 1; } }
+/* On a filled button the bars take the button's own text colour. */
+.btn-primary .load-track > i { background: currentColor; }
+.btn-primary .load-track:nth-child(1) > i { opacity: 0.55; }
+.btn-primary .load-track:nth-child(2) > i { opacity: 0.8; }
+.price-wait.xl { display: block; height: 48px; font-size: 26px; line-height: 48px; }
+@media (prefers-reduced-motion: reduce) {
+  /* nth-child(n): the rules that name each bar's movement are that specific too. */
+  .load, .load-track:nth-child(n) > i { animation: none; }
+  .load-mark { animation: pulse 2s ease-in-out infinite; }
+  .load-words { animation: none; background: none; color: var(--text-muted); -webkit-text-fill-color: currentColor; }
+}
 
 /* ATH badge (watchlist) */
 .ath-badge {
@@ -3690,7 +3723,6 @@ button.opt-row:active { opacity: 0.6; }
 .ee-scan-drop.busy { cursor: default; }
 .ee-scan-drop svg { color: var(--blue); }
 .ee-scan-cta { font-weight: 600; color: var(--text); font-size: 13px; }
-.ee-scan-status { font-weight: 600; color: var(--text); font-size: 13px; }
 .ee-scan-hint { font-size: 11px; color: var(--text-dim); font-family: var(--mono); letter-spacing: 0.01em; line-height: 1.35; }
 .ee-scan-bar {
   width: 100%; max-width: 220px; height: 5px; border-radius: 999px;
@@ -4716,11 +4748,6 @@ button.opt-row:active { opacity: 0.6; }
 .rot-sk-card { height: 190px; }
 .rot-sk-panel { height: 260px; }
 .rot-sk-panel.short { height: 150px; }
-.rot-sk-card::after, .rot-sk-panel::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text-dim) 10%, transparent), transparent);
-  animation: pb-sweep 1.5s ease-in-out infinite;
-}
 
 .rot-verdict-card {
   background: var(--bg-raised); border: 1px solid var(--border);
@@ -4934,7 +4961,6 @@ button.opt-row:active { opacity: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rot-phase-dot { animation: none; }
-  .rot-sk-card::after, .rot-sk-panel::after { animation: none; }
 }
 
 /* ─── Instrument logos ──────────────────────────────────────────────────────
@@ -5079,12 +5105,7 @@ button.opt-row:active { opacity: 0.6; }
 .calc-more { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
 
 /* Loading / error. */
-.calc-loading { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
-.calc-spinner {
-  width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
-  border: 2px solid var(--border-strong); border-top-color: var(--blue);
-  animation: spin 0.8s linear infinite;
-}
+.calc-loading { display: flex; align-items: center; justify-content: center; min-height: 180px; }
 .calc-error { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 
 /* The headline result. */

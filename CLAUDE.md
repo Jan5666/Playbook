@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (76)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (77)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v154`), or installed PWAs serve stale assets offline.
+`playbook-shell-v155`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -751,6 +751,10 @@ Adding a **new runtime file** additionally requires ALL of:
   showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a
   day and is only the fallback. Yahoo names the pound `GBP=X` one minute and `USDGBP=X` the next. `forex-gain.test.mjs`.
 - **A coin trade without `currency` may be in rand.** `settleCoinCurrency` tells by the coin's price that day; new ones always store it.
+- **Anything that waits uses `waiting('key')` (pb-views.js; `'lg'` in an empty box), `busyLabel(text)` in a button.** The words sit in
+  `LOADING_WORDS`; the first line must be the plain one. A price not here yet is `PriceWait`, which ends as a dash after 15 s: only show a
+  wait that is sure to end. The bars slide inside their slots (`transform` only), so they keep moving while the page is busy. It is the
+  Playbook logo on purpose, not Claude's star. `loading.test.mjs` fails on a bare "Loading...".
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in

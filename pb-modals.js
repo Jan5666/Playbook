@@ -7,6 +7,11 @@
   const cleanAmountInput = PBCore.cleanAmountInput; // PBCore global (typed amounts keep their commas)
   // "Read as 1,500 / Use 1.500 instead" under an amount box. Lives in pb-views (loaded first).
   const amountHint = (value, onUse) => React.createElement(window.PBViews.AmountHint, { value, onUse });
+  // What a wait looks like (pb-views.js): waiting(say, 'lg'?) in a page, busyLabel(text) in a button,
+  // busyMark(label) in a button too narrow for words.
+  const waiting = (say, size) => window.PBViews.waiting(say, size);
+  const busyLabel = text => window.PBViews.busyLabel(text);
+  const busyMark = label => React.createElement(window.PBViews.LoadMark, { label });
   const CURRENCY_SYMBOLS = PBContent.CURRENCY_SYMBOLS; // PBContent global (loaded before this script)
   const priceKey = PBCore.priceKey; // PBCore global
   const marketCurrency = PBCore.marketCurrency; // PBCore global
@@ -370,7 +375,7 @@ function SectorDetailModal({ sectorName, rows, exchangeLabel, onClose, onOpenDet
           }, t.pct == null ? '—' : (t.pct >= 0 ? '+' : '') + t.pct.toFixed(1) + '%')
         )))
     : (trendLoading
-        ? React.createElement("div", { className: "sector-trend-loading" }, "Loading sector trend…")
+        ? React.createElement("div", { className: "sector-trend-loading" }, waiting('trend'))
         : React.createElement("div", { className: "sector-trend-loading" },
             trend && trend.unsupported ? "No trend proxy for this sector." : "Sector trend unavailable right now."));
 
@@ -654,8 +659,8 @@ function ContributionImportModal({ onClose, onImport }) {
       onDragLeave: () => setDragOver(false),
       onDrop: e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }
     },
-      React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 24, className: parsing ? "spin" : "" }),
-      React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading…" : "Drop a CSV or Excel file, or tap to browse"),
+      parsing ? waiting('file', 'lg') : React.createElement(Icon, { name: "download", size: 24 }),
+      parsing ? null : React.createElement("div", { className: "import-drop-title" }, "Drop a CSV or Excel file, or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "Columns in any order: date · amount · type · currency · note"),
       React.createElement("input", {
         ref: fileRef, type: "file", accept: ".csv,.tsv,.txt,.xlsx,.xls", style: { display: 'none' },
@@ -669,7 +674,7 @@ function ContributionImportModal({ onClose, onImport }) {
     parseError ? React.createElement("div", { className: "verify-error", style: { marginTop: 10 } }, parseError) : null,
     React.createElement("div", { className: "form-actions", style: { marginTop: 4 } },
       React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
-      React.createElement("button", { className: "btn btn-primary", onClick: handlePaste, disabled: parsing || !pasteText.trim() }, parsing ? "Reading…" : "Review")));
+      React.createElement("button", { className: "btn btn-primary", onClick: handlePaste, disabled: parsing || !pasteText.trim() }, parsing ? busyLabel("Reading…") : "Review")));
 
   const reviewStage = React.createElement(React.Fragment, null,
     React.createElement("div", { className: "cfi-summary" },
@@ -1780,7 +1785,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
               : on ? { cls: 'ok', label: 'Connected' }
               : viaPush ? { cls: 'ok', label: 'Via push server' }
               : { cls: 'warn', label: 'Public proxies' };
-            const body = checking ? 'Checking the Worker and fetching a test quote…'
+            const body = checking ? waiting('Checking the Worker and fetching a test quote…')
               : failed ? 'Not saved. Check the URL, and that the Worker is deployed and up to date (backend/README.md: cd backend && npx wrangler deploy).'
               : on ? 'Prices load through your own Worker, straight from Yahoo. The free public proxies are only a fallback.'
               : viaPush ? 'Prices load through your push server (the same Worker). Paste a URL here only to use a different one.'
@@ -1809,7 +1814,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                   className: "btn btn-primary btn-xs", type: "button",
                   disabled: checking || (on && psDraft.trim().replace(/\/+$/, '') === priceServer && !failed),
                   onClick: connectPriceServer
-                }, checking ? "…" : "Connect")),
+                }, checking ? busyMark("Checking") : "Connect")),
               on && React.createElement("div", { className: "pk-actions" },
                 React.createElement("button", {
                   className: "btn btn-ghost btn-xs", type: "button", onClick: clearPriceServer
@@ -1862,7 +1867,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             const body = pushStatus === 'connected'
               ? 'Connected. Your alerts are checked on the server every minute during market hours and pushed instantly — even with Playbook fully closed, on iPhone and Android.'
               : pushStatus === 'connecting'
-              ? 'Connecting to your push server…'
+              ? waiting('Connecting to your push server…')
               : pushStatus === 'unsupported'
               ? "Push isn't available in this browser. On iPhone, install to the Home Screen and reopen from the icon (iOS 16.4+)."
               : pushStatus === 'error'
@@ -1891,7 +1896,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                       className: "btn btn-primary btn-xs", type: "button",
                       disabled: pushStatus === 'connecting',
                       onClick: () => onConnectPush(pushDraft)
-                    }, pushStatus === 'connecting' ? "…" : "Connect")),
+                    }, pushStatus === 'connecting' ? busyMark("Connecting") : "Connect")),
               pushStatus === 'connected' && React.createElement("div", { className: "pk-actions" },
                 React.createElement("button", {
                   className: "btn btn-ghost btn-xs", type: "button", onClick: onTestPush
@@ -1952,7 +1957,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             ),
             React.createElement("div", { className: "pk-actions mt-2" },
               React.createElement("button", { className: "btn btn-ghost btn-xs", onClick: cb.pushNow, disabled: cb.status === 'syncing' },
-                React.createElement(Icon, { name: "refresh", size: 13 }), cb.status === 'syncing' ? " Syncing…" : " Sync now"))
+                cb.status === 'syncing' ? busyLabel("Syncing…") : React.createElement(React.Fragment, null, React.createElement(Icon, { name: "refresh", size: 13 }), " Sync now")))
           ),
 
           // Restore-from-cloud — works on a fresh device too (enter the code).
@@ -1971,7 +1976,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             React.createElement("button", {
               className: "btn btn-primary btn-xs", disabled: restoreBusy || !cb.base || normalizeCode(restoreCode).length < 8,
               onClick: doRestore
-            }, restoreBusy ? "…" : "Restore")
+            }, restoreBusy ? busyMark("Restoring") : "Restore")
           ),
           restoreErr && React.createElement("div", { className: "settings-row-desc", style: { color: 'var(--negative, #f87171)', marginTop: 6 } }, restoreErr),
 
@@ -2130,12 +2135,9 @@ function PriceChart(_refChart) {
             className: "chart-retry-btn", onClick: onRetry
           }, "Retry") : null));
     }
-    // Shimmer skeleton while the series loads \u2014 reads as a premium fintech app
-    // instead of a bare "Loading\u2026" string.
     return React.createElement("div", { className: "chart-block" }, rangeBar,
       React.createElement("div", { className: "chart-skeleton" },
-        React.createElement("div", { className: "chart-skeleton-line" }),
-        React.createElement("div", { className: "chart-skeleton-shimmer" })
+        React.createElement("div", { className: "chart-skeleton-line" }), waiting('chart', 'lg')
       )
     );
   }
@@ -2654,9 +2656,9 @@ function FundamentalsBlock(_refFB) {
   return React.createElement("div", { className: "fundamentals-block" },
     React.createElement("div", { className: "eyebrow", style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
       React.createElement("span", null, "Key stats & ratios"),
-      ai && React.createElement("span", { className: "news-ai-badge" }, "AI"),
-      loading && React.createElement("span", { className: "text-xs" }, "Loading\u2026")
+      ai && React.createElement("span", { className: "news-ai-badge" }, "AI")
     ),
+    loading && waiting('stats'),
     sectorRow,
     headline.length > 0 && React.createElement("div", { className: "fundamentals-grid headline" },
       headline.map((s, i) => React.createElement("div", { key: 'h' + i, className: "fund-cell" },
@@ -2812,7 +2814,7 @@ function IndicatorValueBlock(_refIVB) {
   const { fmtIndicator } = window.PBApp;
   let { indicator, quote } = _refIVB;
   if (!quote) return React.createElement("div", { className: "price-block-wrap" },
-    React.createElement("span", { className: "price price-xl mono text-dim" }, "—"));
+    React.createElement("span", { className: "mono text-dim price-wait xl" }, React.createElement(window.PBViews.PriceWait)));
   const up = quote.change >= 0;
   const flat = !quote.change;
   const hasAsOf = !!quote.asOf;
@@ -3205,9 +3207,7 @@ function DetailModal(_ref10) {
     !isIndicator && React.createElement("div", null, React.createElement("div", {
       className: "eyebrow",
       style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }
-    }, React.createElement("span", null, "News"), news?.loading && React.createElement("span", {
-      className: "text-xs"
-    }, "Loading…")), news && news.data && news.data.length > 0 ? React.createElement("div", null, news.data.map((n, i) => React.createElement("a", {
+    }, React.createElement("span", null, "News"), news?.loading && news.data ? busyMark("Fetching headlines") : null), news && news.data && news.data.length > 0 ? React.createElement("div", null, news.data.map((n, i) => React.createElement("a", {
       key: i,
       href: /^https?:\/\//i.test(n.link || '') ? n.link : undefined, // only http(s): feed/AI-supplied text must never become a javascript: link
       target: "_blank", rel: "noopener",
@@ -3222,7 +3222,7 @@ function DetailModal(_ref10) {
           React.createElement("span", null, timeAgo(n.pubDate))),
         React.createElement(Icon, { name: "external", size: 11 }))))) : React.createElement("div", {
       className: "text-sm text-dim"
-    }, news?.loading ? 'Fetching headlines…' : 'No recent headlines found. Yahoo Finance RSS may be rate-limited — try again later.')))));
+    }, news?.loading ? waiting('news') : 'No recent headlines found. Yahoo Finance RSS may be rate-limited — try again later.')))));
 }
 // AlertsModal (moved from app.js, Phase 4 inc 18) — price-trigger + triggered-history sheet.
 // Pure display/delegate: removes/clears alerts and requests notification permission through
@@ -3854,8 +3854,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       },
         ocrBusy
           ? React.createElement(React.Fragment, null,
-              React.createElement(Icon, { name: "refresh", size: 22, className: "spin" }),
-              React.createElement("div", { className: "ee-scan-status" }, ocrStep || "Reading…"),
+              waiting(ocrStep || "Reading…", 'lg'),
               React.createElement("div", { className: "ee-scan-bar" },
                 React.createElement("div", { className: "ee-scan-bar-fill", style: { width: Math.round(ocrProgress * 100) + "%" } })),
               React.createElement("div", { className: "ee-scan-hint" }, "First scan downloads the on-device reader — a few seconds."))
@@ -3881,8 +3880,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       onDrop: e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); },
       onClick: () => fileRef.current?.click()
     },
-      React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 26, className: parsing ? "spin" : "" }),
-      React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading your file…" : "Drop a file or tap to browse"),
+      parsing ? waiting('file', 'lg') : React.createElement(Icon, { name: "download", size: 26 }),
+      parsing ? null : React.createElement("div", { className: "import-drop-title" }, "Drop a file or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "CSV · Excel (.xlsx) · PDF · Markdown · plain text"),
       React.createElement("div", { className: "import-drop-sub" }, "Easy Equities reports bring in your full history. Choose all your files together, trading statements and transaction histories. Where they overlap, nothing counts twice."),
       React.createElement("input", {
@@ -4089,7 +4088,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       React.createElement("span", null, validRows.length, " of ", rows.length, " ready"),
       notFoundCount > 0 ? React.createElement("span", { className: "text-down text-xs" }, notFoundCount, " unmatched") : null,
       unverifiedCount > 0 ? React.createElement("span", { className: "text-warn text-xs" }, unverifiedCount, " unverified") : null,
-      resolving ? React.createElement("span", { className: "text-dim text-xs" }, "Matching…") : React.createElement("button", {
+      resolving ? waiting("Matching…") : React.createElement("button", {
         className: "btn btn-ghost btn-xs", onClick: () => resolveRows(rows.filter(r => r.include))
       }, React.createElement(Icon, { name: "refresh", size: 12 }), " Re-match all")
     ),
@@ -4121,7 +4120,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       React.createElement("button", {
         className: "btn btn-primary", onClick: doImport,
         disabled: validRows.length === 0 || importing || resolving || needsCashAnswer
-      }, importing ? "Importing…" : resolving ? "Matching…" : "Import " + validRows.length + " holding" + (validRows.length !== 1 ? "s" : ""))
+      }, importing ? busyLabel("Importing…") : resolving ? busyLabel("Matching…") : "Import " + validRows.length + " holding" + (validRows.length !== 1 ? "s" : ""))
     )
   );
 
@@ -4327,7 +4326,7 @@ function CryptoTradesReview({ scan, positions, transactions, contributions, fxRa
       React.createElement("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
       React.createElement("button", {
         className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
-      }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
+      }, applying ? busyLabel("Applying…") : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
 }
 // A transaction history doesn't say which account it is. Where its lines don't give it away, ask.
 function StatementAccounts({ statements, onBack, onDone }) {
@@ -4576,7 +4575,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
     h("div", { className: "form-actions ees-actions" },
       h("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
       h("button", { className: "btn btn-primary", onClick: apply, disabled: !plan || stuck.length > 0 || applying || !plan.added.trades || !records.ready },
-        applying ? "Importing\u2026" : matching || daily == null ? "Checking\u2026" : "Import")));
+        applying ? busyLabel("Importing\u2026") : matching || daily == null ? busyLabel("Checking\u2026") : "Import")));
 }
 // A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
 // fmt/fmtCcy stay for sums of money).
@@ -5214,7 +5213,7 @@ function PositionModal(_ref12) {
     className: "btn btn-primary",
     onClick: () => submit(),
     disabled: verifying
-  }, verifying ? 'Verifying…' : isEdit ? 'Save changes' : 'Add position'))))),
+  }, verifying ? busyLabel('Verifying…') : isEdit ? 'Save changes' : 'Add position'))))),
     confirmEdit ? ReactDOM.createPortal(
       React.createElement("div", { className: "import-confirm import-confirm-elevated" },
         React.createElement("div", { className: "import-confirm-card", style: { maxWidth: 400 } },
