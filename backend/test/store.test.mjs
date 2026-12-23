@@ -244,6 +244,33 @@ test('namespace isolation: collections and settings do not clobber each other', 
   assert.deepStrictEqual(PBStore.getCollection('alerts'), [{ id: 1 }], 'setting write left collections intact');
 });
 
+// Prices land every 300 ms while the app opens. Drawing them took the frames from whatever was being pulled.
+const clock = () => { let now = 0, id = 0; const due = new Map(); return { opts: { setTimeout: (f, ms) => { due.set(++id, [now + ms, f]); return id; }, clearTimeout: i => due.delete(i) },
+  wait(ms) { now += ms; for (const [i, [at, f]] of [...due]) if (at <= now && due.has(i)) { due.delete(i); f(); } } }; };
+test('calm: jobs wait for the finger, run once, and at once when there is none', () => {
+  const c = clock(), calm = PBStore.createCalm(c.opts); let a = 0, b = 0; const A = () => a++, B = () => b++;
+  calm.whenCalm(A); assert.strictEqual(a, 1, 'no finger: at once');
+  calm.pause(); calm.whenCalm(A); calm.whenCalm(A); calm.whenCalm(B); c.wait(3000);
+  assert.deepStrictEqual([a, b], [1, 0], 'finger down: they wait');
+  calm.resume(); c.wait(30); assert.strictEqual(a, 1, 'let go: what was thrown starts moving first');
+  calm.pause(); c.wait(500); assert.strictEqual(a, 1, 'taken hold of again: still waiting');
+  calm.resume(); c.wait(60); assert.deepStrictEqual([a, b], [2, 1], 'each once');
+  calm.whenCalm(A); assert.strictEqual(a, 3, 'and at once again');
+});
+test('calm: a finger that stays, or whose lifting was never reported, does not hold prices up for good', () => {
+  const c = clock(), calm = PBStore.createCalm(c.opts); let a = 0; const A = () => a++;
+  calm.pause(); calm.whenCalm(A); c.wait(7900); assert.strictEqual(a, 0); c.wait(200); assert.strictEqual(a, 1);
+  calm.whenCalm(A); assert.strictEqual(a, 2, 'at once from then on'); calm.resume(); c.wait(100); assert.strictEqual(a, 2);
+});
+test('prices that land under a finger are in the store at once and drawn after it, other changes are not held up', () => {
+  let drawn = 0; const off = PBStore.subscribe(() => drawn++);
+  PBStore.pause(); PBStore.mergePrices({ 'US:CALM': { price: 1 } });
+  assert.strictEqual(PBStore.getPrices()['US:CALM'].price, 1, 'the next quote is compared with it'); assert.strictEqual(drawn, 0);
+  PBStore.setPricesMap(PBStore.getPrices()); assert.strictEqual(drawn, 1);
+  PBStore.resume(); off();
+  assert.ok(/addEventListener\('touchstart', PBStore\.pause/.test(appSrc) && /!e\.touches\.length\) PBStore\.resume\(\)/.test(appSrc), 'app.js tells it about the fingers');
+});
+
 test('anti-drift: migrated portfolio slices no longer use usePersistedState', () => {
   for (const k of ['pb.watchlist.v2','pb.watchlistGroups.v1','pb.alerts.v2',
     'pb.sectorCache.v1','pb.sectorWeights.v1',

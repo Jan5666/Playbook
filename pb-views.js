@@ -2004,15 +2004,14 @@ function PortfolioLineChart({ positions, transactions, contributions, sharesOnly
     // One commit for the whole load, so the line appears once instead of redrawing as each
     // holding lands. The exception: past 10 seconds show what there is, so one dead symbol
     // can't hold the graph back.
+    // Not under a finger: working out years of it takes a frame or two (PBStore.whenCalm).
     const commit = () => { if (!cancelled) setFeed(prev => ({ history: { ...prev.history, ...got.history }, fx: { ...prev.fx, ...got.fx } })); };
-    const slow = setTimeout(() => { if (Object.keys(got.history).length) commit(); }, 10000);
+    const slow = setTimeout(() => { if (Object.keys(got.history).length) PBStore.whenCalm(commit); }, 10000);
     // Five at a time: 20+ at once swamps the shared free proxies.
     const worker = async () => { while (jobs.length && !cancelled) await jobs.shift()().catch(() => {}); };
     Promise.all([1, 2, 3, 4, 5].map(worker)).then(() => {
       clearTimeout(slow);
-      if (cancelled) return;
-      commit();
-      setLoading(false);
+      PBStore.whenCalm(() => { if (!cancelled) { commit(); setLoading(false); } });
     });
     return () => { cancelled = true; clearTimeout(slow); };
   }, [needKey, attempt]);

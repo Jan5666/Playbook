@@ -699,8 +699,14 @@ Adding a **new runtime file** additionally requires ALL of:
   `view-figures.test.mjs`.
 - **The strip along the top is `useRibbonMotion` (app.js), and left alone it is ONE endless `element.animate()`, never a script moving it each frame.**
   Prices landing keep the page busy, and a scripted strip stood still each time (measured on the screen: 0 px in 700 ms, now 18). A finger takes it
-  over where it is, then it glides back to its own pace and the browser has it again. Test it with every touch move reported from the first pixel, as
+  over where it is; let go, the glide back to its own pace is the browser's too, one animation worked out beforehand (Chrome runs two at once on one
+  element by script, so never lay one over another). Check it on screenshots while the page is kept busy, not in the DOM. Test it with every touch move reported from the first pixel, as
   iOS does: desktop Chrome holds back the first 15 px. `ribbon-motion.test.mjs`.
+- **Nothing is drawn under a finger while prices land** (`createCalm` in pb-store.js): `mergePrices` changes the store at once and tells React when the
+  finger is off (8 s at most). Anything heavy that finishes by itself goes through `PBStore.whenCalm(fn)`, as the growth chart's history does.
+  The strip was laggy only while the app opened, and that was why. `store.test.mjs`.
+- **Test opening with answers of the size Yahoo really sends** (a daily history is 53 KB and 480 days, per holding, from two hosts): with 5-day
+  stand-ins opening looked perfect here while it stuttered on the phone. Safari's whole engine runs here too: `apt-get install webkit2gtk-driver xvfb`.
 - **"Laggy" is usually the page being busy, not the thing under the finger. Measure with a full book and prices coming in (60 holdings, the refresh
   button pressed), never on a quiet page.** The strip and the stock chart were rebuilt first and still felt laggy: every US price held the page up for
   30 ms in Safari's engine, because each of its up to 960 one-minute bars got its own `Intl.DateTimeFormat`. Readers are kept in `zoneReader`

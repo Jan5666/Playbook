@@ -14,12 +14,14 @@
   function createStore(initial) {
     let state = initial;
     const listeners = new Set();
+    const tell = () => listeners.forEach(fn => fn());
     return {
       getState() { return state; },
-      setState(patchOrFn) {
+      // `via` decides when the listeners hear of it; the state itself changes at once.
+      setState(patchOrFn, via) {
         const patch = typeof patchOrFn === 'function' ? patchOrFn(state) : patchOrFn;
         state = Object.assign({}, state, patch);
-        listeners.forEach(fn => fn());
+        if (via) via(tell); else tell();
       },
       subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; }
     };
@@ -75,6 +77,28 @@
     return { schedule, flush, cancel, isPending };
   }
 
+  // Drawing waits for the finger. Prices land every 300 ms while the app opens, and drawing them
+  // took the frames from whatever was being pulled. pause() on the first finger, resume() when
+  // the last is gone; whenCalm(fn) runs fn now, or then (once, however often it was asked for).
+  // The short wait lets what the finger threw start moving first. A finger that stays, or one whose
+  // lifting was never reported, holds things up for `max` at most.
+  function createCalm(opts) {
+    const { max = 8000, after = 60, setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = id => clearTimeout(id) } = opts || {};
+    let waiting = null, last = null, lift = null;
+    const run = () => {
+      clearT(last); clearT(lift);
+      const jobs = waiting || [];
+      waiting = null;
+      jobs.forEach(fn => fn());
+    };
+    return {
+      pause() { clearT(lift); if (!waiting) { waiting = []; last = setT(run, max); } },
+      resume() { if (waiting) { clearT(lift); lift = setT(run, after); } },
+      whenCalm(fn) { if (!waiting) fn(); else if (!waiting.includes(fn)) waiting.push(fn); }
+    };
+  }
+  const calm = createCalm();
+
   // The single app store. Holds prices (Increment 1) + settings (Increment 2) +
   // non-money portfolio collections (Increment 3a).
   const appStore = createStore({ prices: {}, settings: {}, portfolio: {} });
@@ -84,7 +108,7 @@
   // (the per-symbol memo win depends on this — do NOT deep-clone untouched quotes).
   function mergePrices(obj) {
     if (!obj || !Object.keys(obj).length) return;
-    appStore.setState(prev => ({ prices: Object.assign({}, prev.prices, obj) }));
+    appStore.setState(prev => ({ prices: Object.assign({}, prev.prices, obj) }), calm.whenCalm);
   }
   function setPricesMap(map) { appStore.setState({ prices: map || {} }); }
 
@@ -166,7 +190,8 @@
   }
 
   const PBStore = {
-    createStore, createWriteScheduler,
+    createStore, createWriteScheduler, createCalm,
+    pause: calm.pause, resume: calm.resume, whenCalm: calm.whenCalm,
     getPrices, mergePrices, setPricesMap,
     configureSettings, getSettings, getSetting, setSetting,
     configureCollections, getCollection, setCollection,

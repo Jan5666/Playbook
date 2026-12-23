@@ -2340,10 +2340,14 @@
       if (real) bars.forEach(b => { if (b.day >= from && b.day <= end) days.add(b.day); });
       // Shares sold out have no live quote: today's own bar is the best there is.
       const lastBar = real && !stale ? h.bars[h.bars.length - 1] : bars[bars.length - 1];
+      // Asked for day after day, never backwards: it walks along. Looking each day up from scratch was
+      // most of the work here, and this runs again for every few prices that land.
+      let bar = -1;
       const priceOn = day => {
         if (day >= now) return quote != null ? quote : lastBar ? lastBar.close : 0;
         if (!bars.length) return quote || 0;
-        const i = lastOnOrBefore(bars, day);
+        while (bar + 1 < bars.length && bars[bar + 1].day <= day) bar++;
+        const i = bar;
         if (i < 0 || (real && !(stale && i === bars.length - 1))) return bars[Math.max(0, i)].close;
         const a = bars[i], b = bars[i + 1] || (quote != null ? { day: now, close: quote } : null);
         if (!b) return a.close;
@@ -2381,12 +2385,12 @@
       if (hasSale && (!pools || cashDays.has(date) || date === now)) pools = poolsOn(date);
       const cash = pools ? saleCashTotal(pools, displayCurrency, ratesOn(date)) : 0;
       let value = 0, left = 0;
-      const then = freeze && date >= freeze;
+      const then = freeze && date >= freeze, r = ratesOn(date);
       lines.forEach((l, i) => {
         while (cur[i] + 1 < l.steps.length && l.steps[cur[i] + 1].day <= date) cur[i]++;
         const n = cur[i] >= 0 ? l.steps[cur[i]].shares : 0;
-        if (n > 0) value += show(n * l.priceOn(date), l.native, date);
-        if (then && l.frozen > 0) left += show(l.frozen * l.priceOn(date), l.native, date);
+        if (n > 0) value += convertCcy(n * l.priceOn(date), l.native, displayCurrency, r) || 0;
+        if (then && l.frozen > 0) left += convertCcy(l.frozen * l.priceOn(date), l.native, displayCurrency, r) || 0;
       });
       while (k < paidIn.length && paidIn[k].day <= date) paid += paidIn[k++].v;
       const point = { date, value: value + cash, contributed: paid };

@@ -3306,6 +3306,9 @@ const SETTINGS_SCHEMA = [
   { name: 'hiddenTabs',      key: 'pb.hiddenTabs.v1',      default: [] },
 ];
 PBStore.configureSettings({ schema: SETTINGS_SCHEMA, storage: LS });
+// New prices are drawn once the finger is off the screen (createCalm in pb-store.js).
+document.addEventListener('touchstart', PBStore.pause, { capture: true, passive: true });
+['touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) PBStore.resume(); }, { capture: true, passive: true }));
 // ─── Portfolio collections registry (Increment 3a: non-money slices → PBStore) ─
 // The 5 non-money usePortfolio slices, each seeded from / written through to its
 // own pb.* key via the injected LS adapter (cloud backup stays byte-identical;
@@ -4330,7 +4333,8 @@ const RIBBON_EASE_S = 0.5;
 const RIBBON_MAX_FLING = 4000;
 // Left alone, the strip is one endless animation that the browser runs by itself: prices landing
 // keep the page busy, and a strip moved by script stuttered every time. A finger takes it over
-// where it is, the strip stays under it, and it glides back to its own pace when let go.
+// where it is, the strip stays under it, and let go it glides back to its own pace. The glide is
+// the browser's too, worked out beforehand: by script it stuttered while the app was opening.
 // Touch is touch events, not pointer events (as on the growth graph, useGraphTouch): with those the
 // browser could start scrolling the page halfway through a pull, and the strip was dropped.
 // `n` pills make one lap; the strip holds as many laps as it takes to never show its end.
@@ -4341,41 +4345,56 @@ function useRibbonMotion(trackRef, on, n) {
   useEffect(() => {
     const track = trackRef.current, box = track && track.parentElement;
     if (!on || !track) return;
-    let x = place.current.x, starts = [], lap = 0, v = RIBBON_SPEED, ride = null, raf = 0, hold = null;
+    let x = place.current.x, starts = [], lap = 0, v = RIBBON_SPEED, ride = null, hold = null;
+    const place3d = px => `translate3d(${-px}px, 0, 0)`;
     const go = by => {
       if (lap > 0) x = (((x + by) % lap) + lap) % lap;
-      track.style.transform = `translate3d(${-x}px, 0, 0)`;
+      track.style.transform = place3d(x);
+    };
+    // One animation of the browser's at a time: with two on the strip Chrome runs neither by itself.
+    // `ride` is that one: { run, at, extra }, `at(t)` = how far along the strip is after t seconds.
+    const start = (at, extra, begin, frames, opts) => {
+      ride = { run: track.animate(frames, opts), at, extra };
+      ride.run.currentTime = begin * 1000;
     };
     const cruise = () => {
-      if (!(lap > 0)) return;
       v = RIBBON_SPEED;
-      ride = track.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-lap}px, 0, 0)` }],
-        { duration: lap / RIBBON_SPEED * 1000, iterations: Infinity });
-      ride.currentTime = x / RIBBON_SPEED * 1000;
+      if (lap > 0) start(t => RIBBON_SPEED * t, 0, x / RIBBON_SPEED, [{ transform: place3d(0) }, { transform: place3d(lap) }], { duration: lap / RIBBON_SPEED * 1000, iterations: Infinity });
     };
     const stop = () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
       if (!ride) return;
-      x = (ride.currentTime || 0) / 1000 * RIBBON_SPEED;
+      const t = (ride.run.currentTime || 0) / 1000;
+      x = ride.at(t);
+      v = RIBBON_SPEED + ride.extra * Math.exp(-t / RIBBON_EASE_S);
       go(0);
-      ride.cancel();
+      ride.run.cancel();
       ride = null;
     };
-    // From the speed it was let go at back to its own, then the browser has it again. Its
-    // first step is one frame long: none was a hitch, and all the time since the finger's last move a leap.
+    // From the speed it was let go at (`v`) back to its own, and two laps more. The endless one
+    // takes over after those, when a frame late can't be seen.
     const glide = () => {
-      let last = 0;
-      const step = now => {
-        const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60, left = Math.exp(-dt / RIBBON_EASE_S);
-        last = now;
-        go(RIBBON_SPEED * dt + (v - RIBBON_SPEED) * RIBBON_EASE_S * (1 - left));
-        v = RIBBON_SPEED + (v - RIBBON_SPEED) * left;
-        raf = 0;
-        if (Math.abs(v - RIBBON_SPEED) < 0.5) cruise();
-        else raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
+      const from = x, extra = v - RIBBON_SPEED;
+      if (!(lap > 0) || Math.abs(extra) < 0.5) { cruise(); return; }
+      const at = t => from + RIBBON_SPEED * t + extra * RIBBON_EASE_S * (1 - Math.exp(-t / RIBBON_EASE_S));
+      const slow = Math.log(Math.abs(extra) / 0.5) * RIBBON_EASE_S, secs = slow + 2 * lap / RIBBON_SPEED;
+      const frames = [], add = (t, px) => frames.push({ offset: Math.min(1, t / secs), transform: place3d(px) });
+      // Straight pieces, short where it slows down hard: never a tenth of a pixel off the curve.
+      // Past the end of a lap it goes on at the start of the next, in no time.
+      let t = 0, n = 0;
+      add(0, from);
+      while (t < secs) {
+        const a = at(t), t2 = t >= slow ? secs : Math.min(slow, t + Math.min(0.25, Math.sqrt(0.8 * RIBBON_EASE_S / Math.abs(extra)) * Math.exp(t / 2 / RIBBON_EASE_S))), b = at(t2);
+        while (Math.floor(b / lap) !== n) {
+          const up = b > a, edge = (up ? n + 1 : n) * lap, when = t + (t2 - t) * (edge - a) / (b - a);
+          add(when, edge - n * lap);
+          n += up ? 1 : -1;
+          add(when, edge - n * lap);
+        }
+        add(t = t2, b - n * lap);
+      }
+      // One frame along at once: it would show the place it was let go at a second time.
+      start(at, extra, 1 / 60, frames, { duration: secs * 1000, fill: 'forwards' });
+      ride.run.onfinish = () => { stop(); cruise(); };
     };
     // Pills get wider when their first price lands. The one at the left edge stays where it is.
     const measure = () => {
@@ -4384,7 +4403,6 @@ function useRibbonMotion(trackRef, on, n) {
       if (!(next[n] > 0)) return;
       setLaps(Math.max(2, 1 + Math.ceil(box.clientWidth / next[n])));
       if (String(next) === String(starts)) return;
-      const riding = !!ride || !lap;
       stop();
       const old = lap ? starts : place.current.starts;
       let i = old.length - 1;
@@ -4393,14 +4411,13 @@ function useRibbonMotion(trackRef, on, n) {
       starts = next;
       lap = next[n];
       go(0);
-      if (hold) return;
-      if (riding) cruise(); else glide();
+      if (!hold) glide();
     };
 
     const grab = (id, px, py, t) => {
       // A finger that stops a strip still gliding only wants it to stop.
-      moved.current = !!raf && Math.abs(v - RIBBON_SPEED) > 90;
       stop();
+      moved.current = Math.abs(v - RIBBON_SPEED) > 90;
       hold = { id, px, x0: px, y0: py, sideways: false, path: [[t, px]] };
     };
     const pull = (px, t) => {
@@ -4447,7 +4464,7 @@ function useRibbonMotion(trackRef, on, n) {
       if (moved.current) box.setPointerCapture(e.pointerId);
     };
     // iOS can leave an animation standing after the app was in the background.
-    const onShow = () => { if (!document.hidden && ride) { stop(); cruise(); } };
+    const onShow = () => { if (!document.hidden && ride) { stop(); glide(); } };
 
     const mouse = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
     box.addEventListener('touchstart', onStart, { passive: true });
