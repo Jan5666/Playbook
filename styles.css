@@ -1062,9 +1062,12 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 }
 .modal-backdrop {
   position: absolute; inset: 0;
-  background: var(--backdrop); backdrop-filter: blur(2px);
+  background: var(--backdrop);
   animation: fade 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Not on a phone. The strip along the top keeps moving behind a sheet, so the whole screen was blurred
+   again for every frame: 41 frames a second on the stock chart instead of 60, for the 48px that show. */
+@media (min-width: 640px) { .modal-backdrop { backdrop-filter: blur(2px); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .modal-panel {
   position: relative; background: var(--bg);

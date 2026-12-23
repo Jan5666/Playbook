@@ -71,6 +71,7 @@ s('other ranges have no previous close', stats([10, 30, 20], 5, '1mo'), { prev: 
   ok('but never covers the dot', high.bottom === 0 && lowEnd.top === 0, [high, lowEnd]); touch.drop();
   ok('one touch for both graphs, taken by the box and not by the drawing in it', /useGraphTouch\(plotRef, ready,/.test(modals) && /PBViews\.useGraphTouch = useGraphTouch/.test(read('pb-views.js')) && !/addEventListener\('touch/.test(fn(modals, 'PriceChart'))
     && /\.chart-wrap \{[^}]*touch-action: pan-y/.test(read('styles.css')) && /\.chart-svg \{[^}]*pointer-events: none/.test(read('styles.css')) && /\.chart-marks, \.growth-marks \{[^}]*pointer-events: none/.test(read('styles.css')));
+  ok('a phone never blurs the whole screen behind a sheet (41 frames a second instead of 60)', !/\.modal-backdrop \{[^}]*backdrop-filter/.test(read('styles.css').replace(/@media \(min-width: 640px\) \{ \.modal-backdrop[^\n]*/, '')));
   ok('the line is drawn once, not for every move', /const PriceLines = React\.memo\(/.test(modals) && /const plot = useMemo\(\(\) => ready \? priceChartPlot/.test(modals));
 }
 

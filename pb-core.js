@@ -43,13 +43,25 @@
     CRYPTO: { tz: 'UTC',               open: 0,       close: 24 * 60, alwaysOpen: true }
   };
 
+  // One date reader per kind and time zone, kept. Making one is what costs: a US price has up to
+  // 960 one-minute bars and each was given its own, which held the page up for 30 ms per price
+  // (Safari's engine), so anything under a finger stuttered whenever prices came in.
+  const ZONE_READERS = {
+    clock: ['en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }],
+    day: ['en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }],
+    name: ['en-US', { timeZoneName: 'short' }]
+  };
+  const _zoneReaders = {};
+  function zoneReader(kind, tz) {
+    const key = kind + tz, [locale, parts] = ZONE_READERS[kind];
+    return _zoneReaders[key] || (_zoneReaders[key] = new Intl.DateTimeFormat(locale, { timeZone: tz, ...parts }));
+  }
+
   function marketOpen(market, now = new Date()) {
     if (market === 'CRYPTO') return true; // 24/7, incl. weekends
     const s = SESSIONS[market] || SESSIONS.US;
     try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: s.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
-      }).formatToParts(now);
+      const parts = zoneReader('clock', s.tz).formatToParts(now);
       const get = t => parts.find(p => p.type === t)?.value;
       const wd = get('weekday');
       if (wd === 'Sat' || wd === 'Sun') return false;
@@ -74,9 +86,7 @@
   // Market-local { weekday short, minutes-since-midnight } for an instant, via
   // Intl (DST-correct). Same parse shape marketOpen uses inline.
   function localWeekdayMins(tz, now) {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
-    }).formatToParts(now);
+    const parts = zoneReader('clock', tz).formatToParts(now);
     const get = t => parts.find(p => p.type === t)?.value;
     let hh = parseInt(get('hour'), 10);
     if (hh === 24) hh = 0;
@@ -90,7 +100,7 @@
     const mm = String(openMins % 60).padStart(2, '0');
     let abbr = '';
     try {
-      const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(new Date(now));
+      const parts = zoneReader('name', tz).formatToParts(new Date(now));
       abbr = parts.find(p => p.type === 'timeZoneName')?.value || '';
     } catch (_e) {}
     return abbr ? `${hh}:${mm} ${abbr}` : `${hh}:${mm}`;
@@ -2577,9 +2587,7 @@
   function marketDayKey(ms, market) {
     const tz = (SESSIONS[market] || SESSIONS.US).tz;
     try {
-      return new Intl.DateTimeFormat('en-CA', {
-        timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'
-      }).format(new Date(ms));
+      return zoneReader('day', tz).format(new Date(ms));
     } catch (_e) { return null; }
   }
   // How many WEEKDAYS lie strictly between two market-local day keys (YYYY-MM-DD)?
