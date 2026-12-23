@@ -21,7 +21,7 @@ and its olive the graph's line and the logo. Anyone who had picked Moss gets the
    `"light"` (Moss) and gains `data-palette="shrine"`. So every rule for dark or light keeps working, and a theme is one
    block of tokens in styles.css ("Colour themes"). Stored as `pb.theme.v2` = `"shrine"` / `"moss"`; a value the app
    does not know is Dark.
-2. **Light and Dark did not change by a pixel** (11 screens in each, compared before and after). Roles that had been the same
+2. **Light and Dark did not change by a pixel** when the themes came (11 screens in each, compared before and after). Roles that had been the same
    colour in both got a name of their own first: `--accent-ink` (the accent as text), `--on-accent` (text on it),
    `--accent-2`, `--fill-up` / `--fill-down` (the day chips), `--menu`, `--logo-1..3`.
 3. **The accent never looks like money made or lost.** Vermilion sits close to a red and moss close to a green. So
@@ -34,10 +34,10 @@ and its olive the graph's line and the logo. Anyone who had picked Moss gets the
 6. Drawn by script, so in `APP_THEMES` (pb-content.js) and not in the CSS: the Allocation donut (both scales; "Indigo" is
    called Vermilion or Moss there) and the heatmap's tiles.
 7. The home-screen icon is a separate setting and stays indigo.
-8. **The strip behind the clock is moss green in Moss, not cream** (`bar` in `APP_THEMES`, `THEME_BAR` in index.html). On
-   Jan's iPhone that strip was `#121010`, Shrine's colour, while the app was already in Moss: iOS seems to take it from the
-   page when the app opens and not to follow a later change (one screenshot, not tested further). Whether its clock turns dark on a light strip could not be
-   settled from any source, and a white clock on cream cannot be read, so the strip stays dark enough for white.
+8. **The strip behind the clock is the page's own colour**, and `bar` (`APP_THEMES`, `THEME_BAR` in index.html) is too. It was
+   moss green in Moss for a few hours, on the guess that iOS takes it from `theme-color` and keeps its clock white. Jan's
+   next screenshot showed neither is true: see "Fixed on the way" in `2026-12-23-shrine-shapes-design.md`.
+9. Shrine also has shapes of its own, not just colours: same file.
 
 ## Adding another theme
 

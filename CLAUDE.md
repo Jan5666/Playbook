@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v167`), or installed PWAs serve stale assets offline.
+`playbook-shell-v168`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -798,8 +798,13 @@ Adding a **new runtime file** additionally requires ALL of:
   day and Jan did not like it). Never test for a theme by name, and never write a colour into a rule: use the tokens at the top of styles.css, by role. `--blue` is the accent as a FILL, whatever its colour;
   as text it is `--accent-ink`, and text on it is `--on-accent` (cream in Moss). The day chips are `--fill-up` / `--fill-down`. A new token with a plain colour in
   Dark or Light needs a value in the theme that lies on it. Colours drawn by script (donut, heatmap) are in `APP_THEMES` (pb-content.js). Vermilion is near a loss and moss near
-  a gain, so both themes move those two away from it. iOS paints the strip behind the clock in the theme's `theme-color`
-  (measured on Jan's screenshot) and seems to take a new one only when the app is opened again; its clock may stay white, so a light theme's `bar` is a dark colour. `themes.test.mjs` measures it; rules: `docs/superpowers/specs/2026-12-23-colour-themes-design.md`.
+  a gain, so both themes move those two away from it. `themes.test.mjs` measures it; rules: `docs/superpowers/specs/2026-12-23-colour-themes-design.md`.
+- **Shrine also has its own shapes: typeface, corners, no spaced-out capitals, lists as one sheet** (`--r-l` ... `--caps-up` and the block "Shrine's own shapes" in
+  styles.css). A shared rule writes `var(--r-m, 10px)`, never a bare `10px`, and `var(--caps, uppercase)`, or Shrine falls back to the old look there. In Shrine a frame
+  means "press me" and a colour means up, down or careful. Why, with sources: `docs/superpowers/specs/2026-12-23-shrine-shapes-design.md`; `themes.test.mjs`.
+- **iOS 26 paints the strip behind the clock from the PAGE's background, not from `theme-color`, and does not look again when the theme changes.** Others
+  report it does when a layer at the top edge comes or goes, so app.js puts a `.clock-strip` there for 0.4 s. The colours were measured on Jan's screenshots; the fix itself can only be checked on his phone.
+- **Blur only the figure, never a box as wide as the card**: on Jan's iPhone the total had a purple line across it, right along the top edge of such a box.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

@@ -3572,6 +3572,24 @@ function App() {
     // to (defined in index.html; absent in the verify-*.mjs harness shells).
     if (typeof window.applySplashTheme === 'function') window.applySplashTheme(theme);
   }, [theme]);
+  // The strip behind the clock on an installed iPhone app. iOS 26 paints it in the page's own
+  // colour, but does not look at the page again when only the colours change: the strip stayed in
+  // the old theme until the app was opened again (Jan's screenshots, 23 Dec 2026). Others report
+  // that it does look when a layer at the top edge comes or goes. So a new layer in the new colour
+  // is there for a moment, at the change and once more when Settings closes, since Settings covers
+  // the page while you pick.
+  const stripTheme = useRef(theme);
+  const stripStale = useRef(false);
+  useEffect(() => {
+    if (stripTheme.current !== theme) { stripTheme.current = theme; stripStale.current = true; }
+    if (!stripStale.current) return;
+    if (!showSettings) stripStale.current = false;
+    const strip = document.createElement('div');
+    strip.className = 'clock-strip';
+    document.body.appendChild(strip);
+    const timer = setTimeout(() => strip.remove(), 400);
+    return () => { clearTimeout(timer); strip.remove(); };
+  }, [theme, showSettings]);
   // Look up what the app's own lists don't know: any holding, on any market, in one request.
   // Something it can't find is asked again after a week; a request that failed, next launch.
   const sectorAsked = useRef(new Set());

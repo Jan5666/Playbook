@@ -200,14 +200,14 @@ const MARKETS = [
 // under each preview; the two colour themes are named after, and use, the palettes Jan
 // picked (23 Dec 2026). The colours themselves are CSS: styles.css, "Colour themes".
 //   palette  data-palette on <html>; missing for plain Light and Dark
-//   bar      the strip behind the clock on an installed iPhone app, and the browser's own bar.
-//            A light theme's is still dark enough for white text: iOS may keep its clock white
+//   bar      the browser's own bar, where there is one: the page's colour. An installed iPhone
+//            app ignores it; iOS 26 paints the strip behind the clock from the page itself
 //   donut    the Allocation donut in this theme: `ramp` is the one-family scale (stored as
 //            'indigo'), `hues` the distinct one ('spectrum'), `other` the grouped rest
 //   heat     the heatmap's tiles, [near 0%, at 3% and beyond]: this theme's gain and loss;
 //            ink = the text on a pale tile, in a light theme
 const APP_THEMES = [
-  { key: 'light', label: 'Light', mode: 'light', bar: '#F4F4F2',
+  { key: 'light', label: 'Light', mode: 'light', bar: '#fafafa',
     page: '#fafafa', card: '#ffffff', line: '#e4e4e7', text: '#09090b', dim: '#a1a1aa', accent: '#6E6EF0', up: '#059669',
     colors: ['#ffffff', '#e4e4e7', '#2563eb', '#5A5AD0', '#09090b'] },
   { key: 'dark', label: 'Dark', mode: 'dark', bar: '#09090b',
@@ -220,7 +220,7 @@ const APP_THEMES = [
       ramp: ['#F2A36B', '#D85510', '#A63A1B', '#802A19', '#585556', '#A5AAAF'],
       hues: ['#D85510', '#A5AAAF', '#9A3420', '#E8B84A', '#4F8F8A', '#F2A36B', '#7A6A8E', '#C9C2B8', '#B5472F', '#7C90C4', '#A8813A', '#D98C86'] },
     heat: { up: [[33, 58, 48], [30, 146, 106]], down: [[64, 34, 40], [194, 45, 80]] } },
-  { key: 'moss', label: 'Kyoto Moss', mode: 'light', palette: 'moss', bar: '#475838',
+  { key: 'moss', label: 'Kyoto Moss', mode: 'light', palette: 'moss', bar: '#e7e5de',
     page: '#e7e5de', card: '#f8f7f2', line: '#d8d6c7', text: '#05120f', dim: '#5a6151', accent: '#8f904a', up: '#00754a',
     colors: ['#05120F', '#475838', '#8F904A', '#C4C4A9', '#E7E5DE'],
     donut: { name: 'Moss', other: '#9b9d92',

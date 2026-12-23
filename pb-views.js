@@ -2751,7 +2751,7 @@ function DashboardView(_ref6) {
       // Stat cards row
       React.createElement("div", { className: "stat-card total-portfolio-card mb-4" },
         React.createElement("div", { className: "flex justify-between items-center" },
-          React.createElement("div", { className: "stat-label" }, "Total Portfolio Value \xB7 " + displayCurrency),
+          React.createElement("div", { className: "stat-label" }, "Total portfolio value \xB7 " + displayCurrency),
           React.createElement("button", {
             className: "icon-btn",
             onClick: () => PBStore.setSetting('valueHidden', !valueHidden),
@@ -2762,9 +2762,9 @@ function DashboardView(_ref6) {
           unpriced ? React.createElement(PriceWait) : fmtCcy(totalValue, displayCurrency)),
         // Today's move — a clearly-labelled pill so it reads as the day's change
         // and isn't mistaken for the all-time P/L line beneath it.
-        todayPct != null ? React.createElement("div", { className: "dash-today" + (valueHidden ? " val-blur" : "") },
+        todayPct != null ? React.createElement("div", { className: "dash-today" },
           React.createElement("span", { className: "dash-today-label" }, "Today"),
-          React.createElement("span", { className: `dash-today-val ${todayUp ? 'up' : 'down'}` },
+          React.createElement("span", { className: `dash-today-val ${todayUp ? 'up' : 'down'}${valueHidden ? ' val-blur' : ''}` },
             React.createElement("span", { className: "dash-today-arrow" }, todayUp ? '▲' : '▼'),
             fmtCcySigned(todayChange, displayCurrency), " \xB7 ", (todayUp ? '+' : '') + todayPct.toFixed(2) + '%')) : null,
         unpriced ? React.createElement("div", { className: "stat-sub" }, "\u00a0") : React.createElement("div", { className: `stat-sub ${totalPnlPct >= 0 ? 'up' : 'down'}` + (valueHidden ? " val-blur" : "") },
@@ -2775,23 +2775,23 @@ function DashboardView(_ref6) {
           const hasFx = fxGain != null && Math.abs(fxGain) > 0.01;
           const hasContrib = totalContribDisplay > 0;
           return (hasFx || hasContrib) && !unpriced ? React.createElement("div", {
-            className: "portfolio-summary-row" + (valueHidden ? " val-blur" : "")
+            className: "portfolio-summary-row"
           },
             hasFx && React.createElement("div", { className: "portfolio-summary-item" },
               React.createElement("span", { className: "portfolio-summary-label" },
                 "Forex " + (fxGain >= 0 ? "gain" : "loss")),
-              React.createElement("span", { className: `portfolio-summary-val ${fxGain >= 0 ? 'up' : 'down'}` },
+              React.createElement("span", { className: `portfolio-summary-val ${fxGain >= 0 ? 'up' : 'down'}${valueHidden ? ' val-blur' : ''}` },
                 fmtCcySigned(fxGain, displayCurrency))),
             hasContrib && React.createElement("div", { className: "portfolio-summary-item" },
               React.createElement("span", { className: "portfolio-summary-label" }, "Overall profit"),
               broken ? React.createElement("button", { className: "summary-check", onClick: checkRecords }, "Check your records", React.createElement(Icon, { name: "chevron", size: 12 }))
-                : React.createElement("span", { className: `portfolio-summary-val ${overallProfit >= 0 ? 'up' : 'down'}` },
+                : React.createElement("span", { className: `portfolio-summary-val ${overallProfit >= 0 ? 'up' : 'down'}${valueHidden ? ' val-blur' : ''}` },
                     fmtCcySigned(overallProfit, displayCurrency)))
           ) : null;
         })()),
       // Portfolio growth chart
       React.createElement("div", { className: "card mb-4" },
-        React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Portfolio Growth"),
+        React.createElement("div", { className: "eyebrow", style: { marginBottom: 12 } }, "Portfolio growth"),
         React.createElement(PortfolioLineChart, { positions, transactions, contributions: allContribs, sharesOnly: broken, onCheckRecords: checkRecords, displayCurrency, fxRates })),
       // Allocation pie chart
       React.createElement("div", { className: "card mb-4" },

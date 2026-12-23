@@ -50,6 +50,7 @@ for (const t of APP_THEMES) {
   ok(`${t.key}: the preview in Settings shows the real colours`, same([t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]),
     [[t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]]);
 }
+for (const t of APP_THEMES) ok(`${t.key}: the browser's own bar is the colour of the page under it`, same(t.bar, all(t).bg), [t.bar, all(t).bg]);
 for (const t of mine) ok(`${t.key}: opens on its own page colour, with no step in it`, same(own(t).bg, own(t)['pb-bg']));
 ok('the deploy checks for the new launch images', mine.every(t => read('.github/workflows/static.yml').includes(`brand/splash/${t.key}-393x852@3x.png`)));
 ok('a theme this version does not know is Dark', appTheme('sakura').key === 'dark' && appTheme(undefined).key === 'dark' && /if \(!THEME_BAR\[uiTheme\]\) uiTheme = 'dark';/.test(index));
@@ -87,8 +88,6 @@ for (const t of mine) {
   ok(`${t.key}: white on the day chips is at least 4.5:1`, ['fill-up', 'fill-down'].every(k => ratio('#ffffff', c[k]) >= 4.5), ['fill-up', 'fill-down'].map(k => ratio('#ffffff', c[k])));
   // White on vermilion is 4.0. The exact colour was asked for, and Dark's own blue button is 3.7.
   ok(`${t.key}: a filled button reads better than Dark's`, ratio(c['on-accent'], c.blue) >= 4, ratio(c['on-accent'], c.blue));
-  // iOS paints the strip behind the clock in this colour, and its clock may stay white whatever the theme.
-  ok(`${t.key}: a white clock reads on the strip at the top`, ratio('#ffffff', t.bar) >= 4.5, ratio('#ffffff', t.bar));
   ok(`${t.key}: the graph's line stands out from its card`, ratio(c.brand, c['bg-raised']) >= 3, ratio(c.brand, c['bg-raised']));
   // What can be mistaken for a gain or a loss is a line or coloured text. In the light theme the button's moss is
   // neither: it is only ever a fill. Dark enough to read on cream, colours also sit closer together than on black.
@@ -115,5 +114,24 @@ for (const t of mine) {
   ok(`${t.key}: every tile between 0% and 3% can be read too`, faint.length === 0, faint);
 }
 ok('Light keeps its heatmap', heat(3, true).bg === 'rgb(21, 128, 61)' && heat(-.1, true).fg === '#7f1d1d' && heat(1.6, true).fg === '#ffffff');
+
+// ── Shrine's own shapes: its rules are laid over the shared ones, which must keep the values they had ──
+const SHAPES = ['r-l', 'r-m', 'r-s', 'r-xs', 'r-pill', 'r-bar', 'caps', 'track', 'caps-up'];
+ok('only Shrine sets the shapes', APP_THEMES.every(t => t.key === 'shrine' || !SHAPES.some(k => k in all(t))), APP_THEMES.filter(t => SHAPES.some(k => k in all(t))).map(t => t.key));
+const shrine = tokens(':root[data-palette="shrine"]');
+ok('and it sets all of them', SHAPES.every(k => k in shrine), SHAPES.filter(k => !(k in shrine)));
+const bare = [...css.matchAll(/var\(--(r-l|r-m|r-s|r-xs|r-pill|r-bar|caps|track|caps-up)\)/g)].map(m => m[0]);
+const inShrine = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].includes('data-palette="shrine"')).map(m => m[2]).join(' ');
+ok('every shared rule still carries the value it always had, for the themes that set none', bare.every(b => inShrine.includes(b)) && bare.length === [...inShrine.matchAll(/var\(--(r-|caps|track)[\w-]*\)/g)].length, bare);
+ok('Shrine\'s typeface is asked for in the two widths it is used in, up to its heaviest weight', /family=Archivo:wdth,wght@100\.\.125,400\.\.700/.test(index) && /'Archivo'/.test(shrine.sans));
+ok('a colour in Shrine says up, down or careful: no central bank has one', /\[data-palette="shrine"\] \.hot-tag \{ color: var\(--text-muted\)/.test(css));
+
+// ── What an iPhone draws outside the page, or drew wrong inside it ──
+const strip = app.slice(app.indexOf('The strip behind the clock'), app.indexOf('[theme, showSettings]'));
+ok('a change of theme makes iOS look again at the strip behind the clock: a new layer each time, and it goes', /createElement\('div'\)/.test(strip) && /className = 'clock-strip'/.test(strip) && /setTimeout\(\(\) => strip\.remove\(\), 400\)/.test(strip));
+ok('that layer is in the page\'s colour, at the very top, over Settings, and has no blur (iOS skips a blurred one)', /\.clock-strip \{ position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 99; background: var\(--bg\); \}/.test(css));
+ok('hidden values: only the figures on the total are blurred, never the row or its line', /\.portfolio-summary-val\.val-blur/.test(css) && !/\.portfolio-summary-row\.val-blur/.test(css) && /className: "portfolio-summary-row"\s*\}/.test(views) && /className: "dash-today" \}/.test(views));
+ok('and no wider than their own text', /\.total-portfolio-card \.stat-value, \.total-portfolio-card \.stat-sub \{ width: fit-content;/.test(css));
+ok('the stock card\'s nine ranges stay on one row', /\.chart-block \.chart-ranges \{ flex-wrap: nowrap;/.test(css));
 if (bad) { console.log(bad + ' failed'); process.exit(1); }
 console.log('all theme checks passed');
