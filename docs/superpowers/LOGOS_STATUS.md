@@ -1,5 +1,33 @@
 # Instrument logos — status and where to improve next
 
+> **Rev 6, 2026-12-23 — funds by their house, smaller companies, renamed companies.**
+> Jan's report: some stocks and ETFs still had no icon. Marks went from **5,906 to 24,300
+> instruments** (8,072 files, 24 MB of images, loaded one at a time as they are shown).
+>
+> - **A fund shows its house's mark.** `tools/logo-fund-ids.mjs` (generated) files 12,925 funds
+>   under 543 houses; `tools/logo-funds.mjs` (by hand) corrects the board's house where it is wrong
+>   (`FUND_FIX`), names the houses (`HOUSES`, `SA_HOUSES`) and picks the tile (`HOUSE_TILE`).
+> - **A fund in no list goes by its name** (`logoFor(ticker, market, name)`): unit trusts and new
+>   ETFs. The house name must come first, and the name must say it is a fund ("Principal" is also a
+>   listed insurer) or the ticker be a unit-trust id. South African houses are a separate list:
+>   Amplify is one thing here and another in New York.
+> - **Shares:** US companies from $300M (was $10B) or busy enough, the OTC and Cboe boards, and every
+>   preference share or second listing of a covered company.
+> - **Renamed companies** still drew the old logo. `SLUG_NOW` maps that slug to the company's own
+>   site icon (`@domain`), or to nothing. By slug, so it covers every listing at once.
+> - **One art id, one tile.** Instruments that resolve to the same art share a file, and the sharing
+>   rules now apply to shipped keys too (it reports them as RE-POINTED). `--redo KEY,KEY` rebuilds.
+> - **Packed manifest** (`LOGO_PACK`, written by `logo-pack.mjs`, read by `logoIndex`): 8 bytes an
+>   instrument, so pb-content.js grew by 78 KB for four times as many.
+> - **Icons that came out blank:** a badge with its letter cut out is now drawn `asDrawn`.
+> - **Repairs:** 10X funds drew 10x Genomics; FNB's Netflix notes drew NewGold, and so did Absa's
+>   NewFunds; Hashdex drew Teucrium.
+> - **A ticker that changes hands takes its old picture along.** ANSS was Ansys and is now a
+>   Leverage Shares fund, so for one build 82 funds showed Ansys and every check was green.
+>   `logo-funds.test.mjs` now fails on any tile built for other art than the instrument showing it.
+> - **Still letters:** PWMEXI, WGINC, PCWGE and C4A on the JSE; a few dozen US names no source draws.
+>   Unit trusts of Foord, STANLIB, Orbis, BCI, Denker, Oasis: no legible mark found.
+
 > **Rev 5, 2026-12-11 — big US names by size, the rest of the JSE board, add-only.**
 > Jan's report: some stocks still had no icon. Two gaps, both in *what gets looked up*:
 > the US universe was still `data.js` `_US_SECTORS`, so large US-listed companies that no

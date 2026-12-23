@@ -23,10 +23,9 @@ if (!out || !patterns.length) {
 }
 
 // Read the pack through pb-content.js's own logoFor rather than re-parsing the
-// manifest text. A private parser here silently disagreed with the app the
-// moment the manifest gained its compact `1` form: every compact row failed the
-// `{...}` regex, so this page reported "NONE" for thousands of marks that were
-// on disk and rendering fine. The reviewer's whole job is to show what ships.
+// manifest text: a private parser here once disagreed with the app and reported
+// "NONE" for thousands of marks that were rendering fine. The reviewer's whole
+// job is to show what ships.
 const require = createRequire(import.meta.url);
 const { LOGO_MANIFEST, logoFor } = require(join(ROOT, 'pb-content.js'));
 const manifest = {};

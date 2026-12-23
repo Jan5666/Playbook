@@ -2,15 +2,20 @@
 //
 //   node tools/build-logos.mjs [--dry-run] [--only US:AAPL,JSE:CPI] [--no-cache]
 //                              [--from-backup <backup.json>] [--limit N]
-//                              [--add] [--plain-ua]
+//                              [--add [--redo US:TEAM,US:WAT]] [--plain-ua]
 //
-// --add      ADD-ONLY. Builds only the keys that have no tile yet (absent, or a
-//            brand-colour chip) and merges them into the shipped manifest. Every
-//            existing tile keeps its exact file and bytes, nothing is deleted, and
-//            LOGO_CACHE is NOT bumped (no cached URL changes). Use this to fill
-//            gaps; a full rebuild re-decides every mark from today's sources, and
-//            a source that has since gone away (Parqet answers 403 from some
-//            networks) would quietly cost the pack every mark it supplied.
+// --add      Builds only the keys that have no tile yet (absent, or a brand-colour
+//            chip) and merges them into the shipped manifest; every existing tile
+//            keeps its bytes. Use this to fill gaps: a full rebuild re-decides
+//            every mark from today's sources, and a source that has since gone away
+//            (Parqet answers 403 from some networks) would quietly cost the pack
+//            every mark it supplied.
+//            The sharing rules (one house, one mark: HOUSE_TILE, ISSUERS.art,
+//            CANONICAL_ART) and the DENY list are applied to shipped keys too, so a
+//            correction there takes effect. That only re-points a key, or drops it.
+// --redo     With --add: also rebuild these shipped keys, whose tile is wrong. The
+//            reason belongs in logo-sources.mjs, or a full build would undo it.
+//            This rewrites files, so it bumps LOGO_CACHE.
 // --plain-ua Fetch with no browser user-agent.
 //
 // Resolves one logo per MARKET:TICKER through tools/logo-sources.mjs (which
@@ -36,8 +41,11 @@ import {
 } from './png-raster.mjs';
 import { decodeBatch } from './chrome-decode.mjs';
 import {
-  chainFor, CANONICAL_ART, issuerFor, issuerArtFor, domainFor, siteUrl, WELL_KNOWN_ICON_PATHS, LOCKUP_OK,
+  chainFor, artSource, effectiveSlugFor, isDenied, FUND_SLUG, CANONICAL_ART, issuerFor, issuerArtFor, domainFor,
+  siteUrl, WELL_KNOWN_ICON_PATHS, LOCKUP_OK,
 } from './logo-sources.mjs';
+import { HOUSES, SA_HOUSES, HOUSE_TILE } from './logo-funds.mjs';
+import { packManifest } from './logo-pack.mjs';
 import { collectUniverse } from './logo-universe.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,23 +63,18 @@ const BACKUP = opt('--from-backup');
 const ONLY = opt('--only') ? new Set(opt('--only').split(',')) : null;
 const LIMIT = opt('--limit') ? +opt('--limit') : 0;
 const ADD = flag('--add');
+const REDO = new Set((opt('--redo') || '').split(',').filter(Boolean));
+if (REDO.size && !ADD) throw new Error('--redo only means something with --add');
 const PLAIN_UA = flag('--plain-ua');
 
 // ─── 1. Collect the universe ────────────────────────────────────────────────
 // The universe itself lives in logo-universe.mjs so that tv-harvest.mjs resolves
 // exactly the same keys this builder asks for; only the CLI filtering is here.
-// The manifest as shipped, normalised to { f } / { c }. Read through the same
-// dual-mode require the tests use, so the compact `1` form expands exactly as the
-// app expands it.
+// The manifest as shipped, unpacked by the app's own code to { f } / { c }.
 function shippedManifest() {
-  const { LOGO_MANIFEST, logoFor } = createRequire(import.meta.url)(join(ROOT, 'pb-content.js'));
-  const out = {};
-  for (const k of Object.keys(LOGO_MANIFEST)) {
-    const i = k.indexOf(':');
-    out[k] = logoFor(k.slice(i + 1), k.slice(0, i));
-  }
-  return out;
+  return { ...createRequire(import.meta.url)(join(ROOT, 'pb-content.js')).LOGO_MANIFEST };
 }
+const splitKey = (k) => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
 const SHIPPED = ADD ? shippedManifest() : null;
 
 function selectUniverse() {
@@ -79,7 +82,7 @@ function selectUniverse() {
   if (ONLY) out = out.filter(v => ONLY.has(v.key));
   // Add-only: a key that already has a tile is never re-fetched, so it cannot
   // change. A chip is retried — it is a gap with a colour, not a mark.
-  if (ADD) out = out.filter(v => !(SHIPPED[v.key] && SHIPPED[v.key].f));
+  if (ADD) out = out.filter(v => REDO.has(v.key) || !(SHIPPED[v.key] && SHIPPED[v.key].f));
   if (LIMIT) out = out.slice(0, LIMIT);
   return out;
 }
@@ -204,13 +207,15 @@ function inkAspect(img) {
   if (!box) return null;
   return { box, aspect: Math.max(box.w / box.h, box.h / box.w) };
 }
-// `lockupOk` skips ONLY the two shape-of-type checks, for art a person has
-// already accepted (LOCKUP_OK in logo-sources.mjs). Everything else still runs.
+// `lockupOk` skips the checks that judge what the art LOOKS like, for art a person
+// has already accepted (LOCKUP_OK and the hand-picked `@site` icons in
+// logo-sources.mjs). Too small and empty still fail.
 function gateArt(img, lockupOk = false) {
   if (!img) return 'undecodable';
   if (img.w < MIN_EDGE || img.h < MIN_EDGE) return `too small (${img.w}x${img.h})`;
   const st = colourStats(img);
   if (st.coverage < 0.02) return `empty (${st.coverage.toFixed(3)} ink)`;
+  if (lockupOk) return null;
   // A tile whose every opaque pixel is white renders as a blank square.
   if (st.coverage > 0.85 && st.meanLum > 0.95 && st.meanSat < 0.06) return 'all-white art';
   // ...and so does a tile that is one flat colour with no mark on it at all,
@@ -221,7 +226,6 @@ function gateArt(img, lockupOk = false) {
   const ia = inkAspect(img);
   if (!ia) return 'no ink';
   if (ia.box.w < 12 || ia.box.h < 12) return `ink too small (${ia.box.w}x${ia.box.h})`;
-  if (lockupOk) return null;
   if (ia.aspect > MAX_ASPECT) return `wordmark (${ia.aspect.toFixed(1)}:1)`;
   // Measured on the mark itself, i.e. after any white ground is knocked out —
   // on the raw canvas a solid tile always scores 1 and the gate never fires.
@@ -236,7 +240,66 @@ function gateArt(img, lockupOk = false) {
 const universe = selectUniverse();
 console.log(`universe: ${universe.length} keys`);
 
-const jobs = universe.map(u => ({ ...u, chain: chainFor(u.market, u.ticker) }));
+// ─── One picture, one tile ──────────────────────────────────────────────────
+// Listings that resolve to the same art id are the same company or the same fund
+// house: 2 000 iShares funds, or a share with its Frankfurt line and its
+// preference shares. One of them is built; the rest point at its file. If the id
+// already ships a tile, nothing is fetched at all.
+const VENUE_RANK = ['US', 'JSE', 'LSE'];
+const venueRank = (m) => (VENUE_RANK.indexOf(m) + 1 || 9);
+const byVenue = (a, b) => venueRank(a.market) - venueRank(b.market) || (a.key < b.key ? -1 : 1);
+const fileByArt = new Map(); // art id -> file
+if (ADD) {
+  const tally = new Map(); // art id -> Map(file -> times used)
+  // Redoing a key redraws its file for everyone sharing it. ANSS was Ansys until its
+  // ticker went to a Leverage Shares fund, and the whole house took the Ansys tile.
+  const redrawn = new Set([...REDO].map(k => k.replace(':', '-') + '.png'));
+  for (const [k, v] of Object.entries(SHIPPED)) {
+    if (!v.f || REDO.has(k) || redrawn.has(v.f)) continue;
+    const art = effectiveSlugFor(...splitKey(k));
+    if (!art) continue;
+    const t = tally.get(art) || tally.set(art, new Map()).get(art);
+    t.set(v.f, (t.get(v.f) || 0) + 1);
+  }
+  for (const [art, t] of tally) {
+    fileByArt.set(art, [...t].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0]);
+  }
+  for (const [art, key] of Object.entries(HOUSE_TILE)) {
+    if (SHIPPED[key] && SHIPPED[key].f && !REDO.has(key)) fileByArt.set(art, SHIPPED[key].f);
+  }
+}
+const all = universe.map(u => ({ ...u, art: effectiveSlugFor(u.market, u.ticker), fund: !!FUND_SLUG[u.key] }));
+// Houses known only by name (a unit-trust manager lists nothing, so no ticker
+// brings its art in) get a tile of their own under the made-up market HOUSE.
+const houseArts = [...HOUSES, ...SA_HOUSES].map(h => h.art).filter(Boolean);
+{
+  const have = new Set([...fileByArt.keys(), ...all.map(u => u.art)]);
+  for (const art of ONLY || LIMIT ? [] : houseArts) {
+    if (have.has(art)) continue;
+    const ticker = art.replace(/^@/, '').replace(/[^a-z0-9.]+/gi, '-');
+    const file = `HOUSE-${ticker}.png`;
+    if (ADD && !REDO.has(`HOUSE:${ticker}`) && existsSync(join(LOGOS, file))) { fileByArt.set(art, file); continue; }
+    all.push({ market: 'HOUSE', ticker, key: `HOUSE:${ticker}`, art, fund: true });
+  }
+}
+all.sort(byVenue);
+const leadOf = new Map(); // art id -> the job that builds it
+const followers = [];     // everything that takes its tile from fileByArt
+for (const [art, key] of Object.entries(HOUSE_TILE)) {
+  const u = all.find(x => x.key === key);
+  if (u && !fileByArt.has(art)) leadOf.set(art, u);
+}
+const jobs = [];
+for (const u of all) {
+  if (u.art && fileByArt.has(u.art)) { followers.push(u); continue; }
+  if (u.art && !leadOf.has(u.art)) leadOf.set(u.art, u);
+  if (u.art && leadOf.get(u.art) !== u) { followers.push(u); continue; }
+  jobs.push({
+    ...u,
+    chain: u.market === 'HOUSE' ? [artSource(u.art)] : chainFor(u.market, u.ticker, { slugFirst: ADD }),
+  });
+}
+console.log(`to build: ${jobs.length}; sharing a tile: ${followers.length}`);
 
 async function pool(items, n, fn, label) {
   const it = items[Symbol.iterator]();
@@ -305,6 +368,7 @@ function bestOf(list) {
 
 // One resolution round: fetch the given candidates, decode them together, gate
 // each, and hand back the survivors per key.
+const isFund = new Set(jobs.filter(j => j.fund).map(j => j.key));
 async function round(work, label) {
   const flat = [];
   await pool(work, 12, async (w) => {
@@ -316,7 +380,7 @@ async function round(work, label) {
         }
       } else {
         const buf = await getBuffer(c.url);
-        if (buf) flat.push({ key: w.key, via: c.source, url: c.url, buf });
+        if (buf) flat.push({ key: w.key, via: c.source, url: c.url, buf, picked: c.picked });
       }
     }
   }, label);
@@ -325,7 +389,10 @@ async function round(work, label) {
   flat.forEach((c, i) => {
     const img = imgs.get(i);
     if (!img) return;
-    const bad = gateArt(img, LOCKUP_OK[c.key] === c.via);
+    // Every fund house's mark was looked at, and several ARE a short word (UBS, HSBC,
+    // T-REX); the alternative is a monogram on hundreds of funds.
+    c.accepted = LOCKUP_OK[c.key] === c.via || !!c.picked || (isFund.has(c.key) && c.via !== 'parqet');
+    const bad = gateArt(img, c.accepted);
     if (bad) {
       report.push({ key: c.key, status: 'reject', via: c.via, why: bad });
       // Rejected art is still evidence of the brand's colour. Several strong
@@ -368,6 +435,7 @@ const r2 = await round(needMore.map(j => ({
 const manifest = {};
 const writtenBufs = new Map();
 const fileByDigest = new Map();
+let rewroteFile = false; // bytes changed under a name an installed app has cached
 if (!DRY && !existsSync(LOGOS)) mkdirSync(LOGOS, { recursive: true });
 // Add-only: every tile already on disk is a candidate to SHARE, so a new key whose
 // art composes to identical bytes points at the existing file rather than adding
@@ -397,14 +465,21 @@ for (const job of jobs) {
     continue;
   }
   const best = bestOf(usable);
-  const tile = composeTile(best.img, TILE);
+  let tile = composeTile(best.img, TILE);
   // Gate the OUTPUT as well as the input. Art can pass every input check and
   // still compose to a blank chip — Mirvac's icon is a near-white mark on a
   // white ground, so the tile came out uniformly white and shipped as an empty
   // square. Whatever the input looked like, a tile with no internal contrast is
   // not a logo.
-  const ts = colourStats(tile);
-  if (ts.lumRange < 0.08) {
+  let ts = colourStats(tile);
+  // A badge whose glyph is a hole (Fairtree's tree in a disc, Starz's S in a square)
+  // comes out blank, or as a white blob: see `asDrawn` in png-raster.mjs.
+  const blob = tile.inked && colourStats(best.img).coverage > 0.75;
+  if ((ts.lumRange < 0.08 || blob) && !LOCKUP_OK[job.key]) {
+    tile = composeTile(best.img, TILE, { asDrawn: true });
+    ts = colourStats(tile);
+  }
+  if (ts.lumRange < 0.08 && !LOCKUP_OK[job.key]) {
     report.push({ key: job.key, status: 'reject', via: best.via, why: `blank tile (lumRange ${ts.lumRange.toFixed(3)})` });
     rememberBrandColour(job.key, best.img);
     const bc2 = brandColour.get(job.key);
@@ -425,7 +500,14 @@ for (const job of jobs) {
     // this name; an installed PWA serves /logos/ cache-first and would keep the
     // old bytes anyway. A collision means the shipped pack is inconsistent.
     if (ADD && existsSync(join(LOGOS, file))) {
-      throw new Error(`--add: ${file} already exists with different bytes — refusing to overwrite`);
+      const users = Object.keys(SHIPPED).filter(k => SHIPPED[k].f === file && !REDO.has(k));
+      // A redone key whose old tile rightly belongs to someone else (US:GOLD shipped
+      // Barrick's, and so did Barrick) takes a new name and leaves that one alone.
+      if (users.length) file = `${job.market}-${job.ticker}-2.png`;
+      if (users.length ? existsSync(join(LOGOS, file)) : !REDO.has(job.key)) {
+        throw new Error(`--add: ${file} already exists with different bytes — refusing to overwrite`);
+      }
+      if (!users.length) rewroteFile = true;
     }
     fileByDigest.set(digest, file);
     if (!DRY) writeFileSync(join(LOGOS, file), outBuf);
@@ -435,32 +517,37 @@ for (const job of jobs) {
   report.push({ key: job.key, status: 'ok', via: best.via, why: `${best.img.w}x${best.img.h} ${tile.kind}${tile.inked ? '+ink' : ''}`, url: best.url });
 }
 
-// One issuer, one mark: point the aliases at the canonical file. In add-only
-// mode the source is usually a SHIPPED key that this run did not build.
-const artOf = (k) => (manifest[k] && manifest[k].f) || (ADD && SHIPPED[k] && SHIPPED[k].f) || null;
-const aliasTo = (alias, src) => {
-  const f = artOf(src);
-  if (!f) return;
-  const own = manifest[alias] && manifest[alias].f;
-  // Only drop a file nothing else points at — in add-only mode a dedupe may have
-  // pointed this key at a shipped file another key still owns.
-  const stillUsed = own && (Object.entries(manifest).some(([k, v]) => k !== alias && v.f === own)
-    || (ADD && Object.values(SHIPPED).some(v => v && v.f === own)));
-  if (own && own !== f && !stillUsed && !DRY && existsSync(join(LOGOS, own))) unlinkSync(join(LOGOS, own));
-  manifest[alias] = { f };
-};
-// Add-only builds just the gaps, so an alias that already ships a tile is not
-// in this run and must not be re-pointed.
-const inRun = new Set(jobs.map(j => j.key));
-for (const [alias, src] of Object.entries(CANONICAL_ART)) {
-  if (!ADD || inRun.has(alias)) aliasTo(alias, src);
-}
-// The same rule by fund house: every SA fund of an issuer that names an `art`
-// key (Ninety One, Alexander Forbes) carries that key's tile.
 for (const job of jobs) {
-  const src = issuerArtFor(job.market, job.ticker);
-  if (src && src !== job.key) aliasTo(job.key, src);
+  if (job.art && manifest[job.key] && manifest[job.key].f) fileByArt.set(job.art, manifest[job.key].f);
 }
+for (const u of followers) {
+  const f = fileByArt.get(u.art);
+  const lead = leadOf.get(u.art);
+  if (f) manifest[u.key] = { f };
+  else if (lead && manifest[lead.key]) manifest[u.key] = manifest[lead.key]; // its brand colour
+  if (f) report.push({ key: u.key, status: 'shared', via: 'same-art', why: u.art });
+}
+
+// One issuer, one mark. In add-only mode this reaches the shipped keys too, which
+// is how a corrected rule takes effect without rebuilding anything.
+const known = ADD ? { ...SHIPPED, ...manifest } : manifest;
+const repointed = [];
+const pointAt = (key, f) => {
+  if (!f || (known[key] && known[key].f === f)) return;
+  if (known[key] && known[key].f) repointed.push(`${key} ${known[key].f} -> ${f}`);
+  known[key] = manifest[key] = { f };
+};
+const artOf = (k) => (known[k] && known[k].f) || null;
+// Funds: the house's tile, whatever Parqet drew for the single ticker.
+for (const key of Object.keys(known)) {
+  if (FUND_SLUG[key]) pointAt(key, fileByArt.get(FUND_SLUG[key]));
+}
+for (const key of Object.keys(known)) {
+  const src = issuerArtFor(...splitKey(key));
+  if (src && src !== key) pointAt(key, artOf(src));
+}
+for (const [alias, src] of Object.entries(CANONICAL_ART)) pointAt(alias, artOf(src));
+if (repointed.length) console.log(`\nRE-POINTED (${repointed.length})\n  ${repointed.slice(0, 500).join('\n  ')}`);
 
 // ─── Same company, same mark ────────────────────────────────────────────────
 // A key with no art of its own inherits the art of a key that resolved and
@@ -478,9 +565,7 @@ for (const job of jobs) {
   // Add-only builds just the gaps, so the siblings that DID resolve are mostly in
   // the shipped manifest, not in this run. Read them first (sorted, so the file a
   // domain maps to is stable), then this run's.
-  const sources = ADD
-    ? [...Object.keys(SHIPPED).sort().map(k => [k, SHIPPED[k]]), ...jobs.map(j => [j.key, manifest[j.key]])]
-    : jobs.map(j => [j.key, manifest[j.key]]);
+  const sources = Object.keys(known).sort().map(k => [k, known[k]]);
   for (const [key, entry] of sources) {
     if (!entry || !entry.f) continue;
     const i = key.indexOf(':');
@@ -488,8 +573,9 @@ for (const job of jobs) {
     if (d && !fileByDomain.has(d)) fileByDomain.set(d, entry.f);
   }
   let filled = 0;
-  for (const job of jobs) {
+  for (const job of all) {
     if (manifest[job.key] && manifest[job.key].f) continue;
+    if (job.market === 'HOUSE') continue;
     const d = domainFor(job.market, job.ticker);
     const f = d && fileByDomain.get(d);
     if (!f) continue;
@@ -512,36 +598,32 @@ if (!DRY) {
   const s = buf.indexOf(Buffer.from(START));
   const e = buf.indexOf(Buffer.from(END));
   if (s < 0 || e < 0) throw new Error('LOGO_MANIFEST markers not found in pb-content.js');
-  // Compact encoding: an entry whose file is the DEFAULT path for its key is
-  // written as a bare 1 and rebuilt by logoFor(). The manifest is ~78% of
-  // pb-content.js, which the app parses on every cold start, and spelling out
-  // "US-AAPL.png" next to the key "US:AAPL" was pure repetition.
-  const defaultFile = k => `${k.replace(':', '-')}.png`;
-  // Add-only: the shipped entries stand, and this run may only FILL a gap — a
-  // new tile replaces nothing but an absent key or a chip, and a chip is never
-  // swapped for another chip (that would only churn a colour).
-  const merged = ADD ? { ...SHIPPED } : manifest;
-  if (ADD) {
-    for (const [k, v] of Object.entries(manifest)) {
-      const cur = SHIPPED[k];
-      if (cur && cur.f) continue;
-      if (v.f || !cur) merged[k] = v;
-    }
+  // A chip is never swapped for another chip: that would only churn a colour.
+  const merged = {};
+  for (const [k, v] of Object.entries(ADD ? { ...SHIPPED, ...manifest } : manifest)) {
+    if (k.startsWith('HOUSE:')) continue;
+    if (isDenied(k) && !CANONICAL_ART[k]) continue;
+    merged[k] = !v.f && ADD && SHIPPED[k] && !SHIPPED[k].f ? SHIPPED[k] : v;
   }
-  const entries = Object.keys(merged).sort().map((k) => {
-    const v = merged[k];
-    const encoded = (v.f && v.f === defaultFile(k)) ? '1' : JSON.stringify(v);
-    return `  ${JSON.stringify(k)}: ${encoded},`;
-  }).join('\n');
-  const block = Buffer.from(`${START}\nconst LOGO_MANIFEST = {\n${entries}\n};\n`);
+  // The name rule's table (logoFor in pb-content.js): file -> how its funds' names
+  // begin. A house whose tile could not be built is simply left out.
+  const houseRows = (list) => {
+    const byFile = new Map();
+    for (const h of list) {
+      const f = h.art ? fileByArt.get(h.art) : merged[h.like] && merged[h.like].f;
+      if (!f) { console.log(`  no tile for house ${h.art || h.like} (${h.names.join(', ')})`); continue; }
+      (byFile.get(f) || byFile.set(f, []).get(f)).push(...h.names.map(n => n.toLowerCase()));
+    }
+    return [...byFile].map(([f, names]) => [f, names.join('|')]);
+  };
+  const houses = houseRows(HOUSES), saHouses = houseRows(SA_HOUSES);
+  const block = Buffer.from(`${START}\n${packManifest(merged, houses, saHouses)}`);
   writeFileSync(pcPath, Buffer.concat([buf.slice(0, s), block, buf.slice(e)]));
 
-  // Add-only deletes nothing: every shipped entry was carried over verbatim.
-  const keep = new Set(Object.values(merged).map(v => v.f));
-  if (!ADD) {
-    for (const f of readdirSync(LOGOS)) {
-      if (f.endsWith('.png') && !keep.has(f)) unlinkSync(join(LOGOS, f));
-    }
+  // Drop the files nothing shows any more.
+  const keep = new Set([...Object.values(merged).map(v => v.f), ...houses.map(r => r[0]), ...saHouses.map(r => r[0])]);
+  for (const f of readdirSync(LOGOS)) {
+    if (f.endsWith('.png') && !keep.has(f)) unlinkSync(join(LOGOS, f));
   }
 
   // Bump the logo cache. Filenames are stable across rebuilds and sw.js serves
@@ -550,12 +632,11 @@ if (!DRY) {
   // nothing on the owner's phone. This was a documented manual step; a manual
   // step that is invisible when skipped is a step that gets skipped.
   //
-  // NOT in add-only mode: it changes no existing file's bytes and every file it
-  // writes is a new URL, so the cache-first /logos/ cache cannot hold stale art
-  // for any of them — and a bump makes every installed PWA re-download the whole
-  // ~12 MB pack for nothing. (The manifest itself lives in pb-content.js, which
-  // CACHE_NAME covers.)
-  if (!ADD) {
+  // NOT when nothing was rewritten (add-only without --redo): every file is then
+  // a new URL, so the cache-first /logos/ cache cannot hold stale art for any of
+  // them, and a bump makes every installed PWA fetch its logos again for nothing.
+  // (The manifest itself lives in pb-content.js, which CACHE_NAME covers.)
+  if (!ADD || rewroteFile) {
     const swPath = join(ROOT, 'sw.js');
     const sw = readFileSync(swPath, 'utf8');
     const bumped = sw.replace(/(const LOGO_CACHE\s*=\s*'playbook-logos-v)(\d+)(')/,
@@ -570,7 +651,7 @@ if (!DRY) {
 if (!DRY) {
   // Aliases too: a sibling's art landing on a key is a new mark on screen, and
   // it is reviewed the same way.
-  const ok = report.filter(r => r.status === 'ok' || r.status === 'alias');
+  const ok = report.filter(r => (r.status === 'ok' || r.status === 'alias') && manifest[r.key] && manifest[r.key].f);
   const rows = ok.map(r => {
     const [market, ticker] = r.key.split(':');
     return `<figure><img class="big" src="./${manifest[r.key].f}" alt=""><img class="sm" src="./${manifest[r.key].f}" alt="">
@@ -599,8 +680,8 @@ for (const s of ['reject', 'monogram']) {
   for (const r of rows.slice(0, 400)) console.log('  ', r.key.padEnd(16), (r.via || '').padEnd(24), r.why || '');
   if (rows.length > 400) console.log(`   ...${rows.length - 400} more`);
 }
-console.log(`\nOK ${(byStatus.ok || []).length} + ${(byStatus.alias || []).length} alias` +
-  ` = ${(byStatus.ok || []).length + (byStatus.alias || []).length} instruments with a mark`);
+const n = (st) => (byStatus[st] || []).length;
+console.log(`\nOK ${n('ok')} built + ${n('shared')} sharing one + ${n('alias')} alias = ${n('ok') + n('shared') + n('alias')} instruments with a mark`);
 const kinds = {};
 for (const r of byStatus.ok || []) { const k = r.why.split(' ')[1] || '?'; kinds[k] = (kinds[k] || 0) + 1; }
 console.log('  tile kinds:', JSON.stringify(kinds));

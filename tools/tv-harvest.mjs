@@ -1,5 +1,6 @@
 // Harvest the ticker -> logo-slug map from TradingView's public screener and
-// emit tools/logo-tv-ids.mjs.
+// emit tools/logo-tv-ids.mjs (companies and coins, one slug per listing) and
+// tools/logo-fund-ids.mjs (ETFs and closed-end funds, listed by fund house).
 //
 //   node tools/tv-harvest.mjs [--no-cache]
 //
@@ -17,9 +18,12 @@
 // committed; build-logos.mjs reads it and never calls the screener itself.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { collectUniverse } from './logo-universe.mjs';
+import { fundArt } from './logo-funds.mjs';
+import { isGenericSlug } from './logo-sources.mjs';
+import { packKeys, unpackKeys } from './logo-pack.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, '.logo-cache');
@@ -46,54 +50,64 @@ const kindOf = (row) => `${row.d[3]}/${(row.d[4] || [])[0] || ''}`;
 // inventory of what can be held. Bittensor and Scottish Mortgage were both
 // reported as "missing a logo" for the same reason — nothing was wrong with the
 // pipeline, the instruments were simply never in the universe it built.
-const ALL_EQUITY = new Set(['stock/common', 'stock/preferred', 'dr/']);
-// Market cap is the 6th screener column (see scanPage). It is what ranks "the
-// companies people actually hold" on a board as big as the US one.
-const capOf = (row) => +(row.d && row.d[5]) || 0;
-// US: every common share and depositary receipt worth at least this much.
-// data.js's _US_SECTORS map (1412 rows) is a SECTOR map, not a size ranking, and
-// it left out large caps it had no sector row for — Novartis, Shell, HSBC, SAP,
-// Sony, BNY Mellon, Motorola Solutions — so any of them, held or searched,
-// rendered as a monogram. Preferred lines are excluded on purpose: the screener
-// reports the ISSUER's cap against every pref and note, which would let a
-// company's whole cap sweep in a dozen income securities nobody asked for.
-const US_COVER_MIN_CAP = 10e9;
-const US_COVER_KINDS = new Set(['stock/common', 'dr/']);
+const EQUITY = new Set(['stock/common', 'stock/preferred', 'dr/']);
+const COMPANY = new Set(['stock/common', 'dr/']);
+const FUND = new Set(['fund/etf', 'fund/closedend']);
+// Screener columns, by position in the `columns` list scanPage asks for. Market
+// cap and AUM arrive in US dollars; a price is in the listing's own currency, and
+// London's is in pence.
+const capOf = (row) => +row.d[5] || 0;
+const aumOf = (row) => +row.d[6] || 0;
+const tradedOf = (row) => (+row.d[7] || 0) * (+row.d[8] || 0) / (row.d[9] === 'GBX' ? 100 : 1);
+// "Big enough that somebody holds it." Two tests, because neither covers the
+// other: a new listing has no market cap on record, and a family-held company
+// can be worth billions and barely trade.
+//
+// The line was $10B until 2026-12-23, which left out 1 000 of the 1 066 US
+// companies worth $2-10B that data.js does not name. Preferred lines are left out
+// on purpose: the screener reports the ISSUER's cap against each of them. They
+// come in as a second line of a company already covered (see "second lines").
+const listedCompany = (row) => COMPANY.has(kindOf(row)) && (capOf(row) >= 300e6 || tradedOf(row) >= 5e6);
+// Over the counter there is no size to go by (the cap is the foreign parent's),
+// so only what actually changes hands.
+const otcCompany = (row) => COMPANY.has(kindOf(row)) && tradedOf(row) >= 1e6;
+const fundWorthListing = (row) => aumOf(row) >= 25e6 || tradedOf(row) >= 1e6;
+// How the app (and Yahoo) write a code the venue spells its own way.
+const spellUS = (t) => t.replace(/\/(?=P)/, '-').replace(/\./g, '-');   // BRK.B, BAC/PL
+// London pads a two-letter code with a dot: VP. is held as VP.
+const spellLSE = (t) => t.replace(/\.$/, '').replace(/\./g, '-');
+// Euronext marks the ETF segment, or the currency of the line, in the code.
+const spellEuronext = (t) => t.replace(/[-_](ETFP|EUR|USD|XPAR|XAMS)$/, '');
 const VENUES = [
-  // Breadth beyond data.js: the whole large-cap board (see US_COVER_MIN_CAP).
   {
     market: 'US',
     region: 'america',
-    exchanges: ['NASDAQ', 'NYSE', 'AMEX'],
-    cover: r => US_COVER_KINDS.has(kindOf(r)) && capOf(r) >= US_COVER_MIN_CAP,
-    // Yahoo (and so the app) spells a share class with a dash: BRK-B, BF-B.
-    spell: t => t.replace(/\./g, '-'),
+    exchanges: ['NASDAQ', 'NYSE', 'AMEX', 'CBOE'],
+    cover: listedCompany,
+    spell: spellUS,
   },
+  { market: 'US', region: 'america', exchanges: ['OTC'], cover: otcCompany, secondLine: r => tradedOf(r) >= 1e5, spell: spellUS },
   // The whole JSE board: 244 shares, 216 SA ETFs, 3 prefs. It is small enough
   // that covering it completely is cheaper than fielding one gap at a time.
   { market: 'JSE', region: 'rsa', exchanges: ['JSE'], cover: () => true },
   // A South African TFSA may hold collective schemes, not single shares, so the
   // tax-free mirror of the JSE board is its ETFs.
-  { market: 'TFSA', region: 'rsa', exchanges: ['JSE'], cover: r => kindOf(r) === 'fund/etf' },
+  { market: 'TFSA', region: 'rsa', exchanges: ['JSE'], cover: r => kindOf(r) === 'fund/etf', secondLine: () => false },
   // Every UK share, depositary receipt and investment trust. The trusts are the
-  // point: `fund/closedend` is what SMT, FCIT and RIT are, and UK retail
-  // portfolios are full of them.
-  //
-  // The LSE's 4836 `fund/etf` rows are deliberately EXCLUDED. They are mostly
-  // foreign-domiciled UCITS lines carrying just 72 distinct issuer marks between
-  // them, so they would add thousands of manifest rows to a file the app parses
-  // at every cold start in exchange for ~72 tiles. Add 'fund/etf' to the set
-  // below if that ever becomes worth it.
+  // point: `fund/closedend` is what SMT, FCIT and RIT are, UK retail portfolios
+  // are full of them, and each has a mark of its own rather than its manager's.
   {
     market: 'LSE',
     region: 'uk',
     exchanges: ['LSE'],
-    cover: r => ALL_EQUITY.has(kindOf(r)) || kindOf(r) === 'fund/closedend',
+    cover: r => EQUITY.has(kindOf(r)) || kindOf(r) === 'fund/closedend',
+    ownMark: r => kindOf(r) === 'fund/closedend',
+    spell: spellLSE,
   },
-  { market: 'ASX', region: 'australia', exchanges: ['ASX'] },
-  { market: 'FRA', region: 'germany', exchanges: ['XETR'] },
-  { market: 'PAR', region: 'france', exchanges: ['EURONEXT'] },
-  { market: 'AMS', region: 'netherlands', exchanges: ['EURONEXT'] },
+  { market: 'ASX', region: 'australia', exchanges: ['ASX'], cover: listedCompany },
+  { market: 'FRA', region: 'germany', exchanges: ['XETR'], cover: listedCompany },
+  { market: 'PAR', region: 'france', exchanges: ['EURONEXT'], cover: listedCompany, spell: spellEuronext },
+  { market: 'AMS', region: 'netherlands', exchanges: ['EURONEXT'], cover: listedCompany, spell: spellEuronext },
 ];
 
 const PAGE = 2000;
@@ -101,7 +115,8 @@ const PAGE = 2000;
 async function scanPage(region, exchange, from, to) {
   const body = JSON.stringify({
     filter: [{ left: 'exchange', operation: 'equal', right: exchange }],
-    columns: ['name', 'description', 'logoid', 'type', 'typespecs', 'market_cap_basic'],
+    columns: ['name', 'description', 'logoid', 'type', 'typespecs', 'market_cap_basic',
+      'aum', 'average_volume_30d_calc', 'close', 'currency'],
     // A sort is NOT cosmetic here. Without one the screener's row order is not
     // stable between calls, so paging through it returns some rows twice and
     // others never — the first harvest silently missed QQQ, ARKK and GLEN while
@@ -161,7 +176,10 @@ for (const u of universe) {
   wanted.get(u.market).set(norm(VENUE_SYMBOL[u.key] || u.ticker), u.key);
 }
 
-const out = new Map(); // key -> { slug, desc, type }
+const out = new Map(); // key -> { slug, desc }
+const funds = new Map(); // key -> { art, desc }
+const lines = []; // equity rows this policy passed over: candidates for a second line
+const SA = new Set(['JSE', 'TFSA']);
 const venueStats = [];
 // A venue that could not be scanned must stop the run. This file is regenerated
 // WHOLE, so a network failure used to write an empty map over a good one: with
@@ -178,24 +196,51 @@ for (const v of VENUES) {
     try { rows = await scanAll(v.region, ex); } catch (e) { console.error(`  ${v.market} ${ex}: ${e.message}`); failures.push(`${v.market} ${ex}`); continue; }
     seen += rows.length;
     for (const row of rows) {
-      const [name, desc, logoid] = row.d || [];
-      if (!name || !logoid) continue;
-      // A row earns a slug either because data.js names it, or because this
-      // venue's listing policy covers it.
+      const [name, rawDesc, logoid] = row.d || [];
+      if (!name) continue;
+      const desc = String(rawDesc || '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
       const listed = v.spell ? v.spell(String(name).toUpperCase()) : String(name).toUpperCase();
-      const key = want.get(norm(name))
-        || (v.cover && v.cover(row) && /^[A-Z0-9][A-Z0-9.\-]*$/.test(listed)
-          ? `${v.market}:${listed}` : null);
-      if (!key) continue;
+      // The app never stores London's padding dot, so a key must not carry it either.
+      const named = (want.get(norm(name)) || want.get(norm(listed)) || '').replace(/\.$/, '') || null;
+      const key = named || (/^[A-Z0-9][A-Z0-9.\-]*$/.test(listed) ? `${v.market}:${listed}` : null);
       // First exchange to answer wins: the venue list is ordered by how likely
       // the primary listing is to sit there, and a dual-listed line would
       // otherwise flip depending on scan order.
-      if (out.has(key)) continue;
-      out.set(key, { slug: logoid, desc: String(desc || '').replace(/\s+/g, ' ').trim() });
-      hit++;
+      if (!key || out.has(key) || funds.has(key)) continue;
+      // A fund shows its house's mark, so it is filed under the house. South
+      // African funds keep their own map (ISSUERS in logo-sources.mjs).
+      if (FUND.has(kindOf(row)) && !SA.has(v.market) && !(v.ownMark && v.ownMark(row))) {
+        const art = (named || fundWorthListing(row)) && fundArt({ slug: logoid, name: desc });
+        if (art) { funds.set(key, { art, desc }); hit++; }
+        continue;
+      }
+      if (!logoid) continue;
+      // A row earns a slug either because data.js names it, or because this
+      // venue's listing policy covers it.
+      if (named || (v.cover && v.cover(row))) {
+        out.set(key, { slug: logoid, desc });
+        hit++;
+      } else if (EQUITY.has(kindOf(row)) && !isGenericSlug(logoid) && (!v.secondLine || v.secondLine(row))) {
+        lines.push({ key, slug: logoid, desc });
+      }
     }
   }
   venueStats.push({ market: v.market, scanned: seen, matched: hit, universe: want.size });
+}
+
+// ─── Second lines ───────────────────────────────────────────────────────────
+// A company already covered, listed again: its preference shares, its other share
+// class, its Frankfurt or over-the-counter line. The mark is the same file, so
+// each costs one word in the manifest and nothing to fetch.
+{
+  const covered = new Set([...out.values()].map(v => v.slug));
+  let n = 0;
+  for (const l of lines) {
+    if (!covered.has(l.slug) || out.has(l.key) || funds.has(l.key)) continue;
+    out.set(l.key, { slug: l.slug, desc: l.desc });
+    n++;
+  }
+  console.log(`second lines of covered companies: ${n}`);
 }
 
 // ─── Crypto ─────────────────────────────────────────────────────────────────
@@ -230,7 +275,7 @@ for (const v of VENUES) {
 console.table(venueStats);
 if (failures.length) {
   console.error(`\nNOT WRITTEN: ${failures.length} venue(s) failed (${failures.join(', ')}). ` +
-    'tools/logo-tv-ids.mjs is unchanged. (Node\'s fetch ignores HTTPS_PROXY unless ' +
+    'the generated maps are unchanged. (Node\'s fetch ignores HTTPS_PROXY unless ' +
     'NODE_USE_ENV_PROXY=1 is set.)');
   process.exit(1);
 }
@@ -252,15 +297,26 @@ if (failures.length) {
     const m = line.match(/^  ("[^"]+"): ("[^"]+"),(?: \/\/ (.*))?$/);
     if (!m) continue;
     const key = JSON.parse(m[1]);
-    if (out.has(key)) continue;
+    // A key ending in a dot is London's padding, which the app never stores.
+    if (out.has(key) || funds.has(key) || key.endsWith('.')) continue;
     const desc = String(m[3] || '').replace(/ \[no longer listed\]$/, '');
     out.set(key, { slug: JSON.parse(m[2]), desc, carried: true });
     carried++;
   }
+  // The same for funds: one that shrank under the line, or closed, can still be held.
+  const fundPath = join(ROOT, 'tools', 'logo-fund-ids.mjs');
+  const prevFunds = existsSync(fundPath) ? (await import(pathToFileURL(fundPath).href)).FUND_ART : {};
+  for (const [art, packed] of Object.entries(prevFunds)) {
+    for (const key of unpackKeys(packed)) {
+      if (out.has(key) || funds.has(key)) continue;
+      funds.set(key, { art, desc: '' });
+      carried++;
+    }
+  }
   console.log(`carried forward ${carried} rows the screener no longer lists`);
 }
 
-const lines = [...out.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
+const rowsOut = [...out.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
   .map(([k, v]) => {
     const desc = v.desc.replace(/\*\//g, '').slice(0, 46) + (v.carried ? ' [no longer listed]' : '');
     return `  ${JSON.stringify(k)}: ${JSON.stringify(v.slug)},${desc ? ` // ${desc}` : ''}`;
@@ -280,5 +336,35 @@ const header = `// GENERATED by tools/tv-harvest.mjs — do not hand-edit; re-ru
 export const TV_SLUG = {
 `;
 
-writeFileSync(join(ROOT, 'tools', 'logo-tv-ids.mjs'), header + lines.join('\n') + '\n};\n');
+writeFileSync(join(ROOT, 'tools', 'logo-tv-ids.mjs'), header + rowsOut.join('\n') + '\n};\n');
 console.log(`\nwrote tools/logo-tv-ids.mjs — ${out.size} slugs`);
+
+// ─── Funds, by house ────────────────────────────────────────────────────────
+{
+  const byArt = new Map();
+  for (const [key, f] of funds) (byArt.get(f.art) || byArt.set(f.art, []).get(f.art)).push({ key, desc: f.desc });
+  const body = [...byArt.keys()].sort().map((art) => {
+    const rows = byArt.get(art);
+    // How the funds of this house introduce themselves, most common first: enough
+    // to see at a glance that the house is the right one.
+    const lead = new Map();
+    for (const r of rows) {
+      const w = r.desc.split(' ').slice(0, 2).join(' ');
+      if (w) lead.set(w, (lead.get(w) || 0) + 1);
+    }
+    const says = [...lead].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 4).map(([w]) => w).join(' | ');
+    return `  // ${says}\n  ${JSON.stringify(art)}: \`${packKeys(rows.map(r => r.key), rows.length > 60)}\`,`;
+  }).join('\n');
+  writeFileSync(join(ROOT, 'tools', 'logo-fund-ids.mjs'), `// GENERATED by tools/tv-harvest.mjs — do not hand-edit; re-run the harvester.
+// Corrections belong in logo-funds.mjs (FUND_FIX).
+//
+// Fund house -> every ETF and closed-end fund that shows its mark, packed the way
+// logo-pack.mjs writes it: a word ending in ":" sets the market of what follows.
+// The house is a TradingView logo slug, or \`@domain\` for a site's own icon. The
+// comment above each is how its funds' names begin.
+export const FUND_ART = {
+${body}
+};
+`);
+  console.log(`wrote tools/logo-fund-ids.mjs — ${funds.size} funds of ${byArt.size} houses`);
+}

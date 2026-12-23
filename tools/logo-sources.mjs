@@ -1,4 +1,10 @@
 import { TV_SLUG } from './logo-tv-ids.mjs';
+import { FUND_ART } from './logo-fund-ids.mjs';
+import { unpackKeys } from './logo-pack.mjs';
+
+// MARKET:TICKER -> the art id of the house that runs the fund (see logo-funds.mjs).
+export const FUND_SLUG = {};
+for (const [art, packed] of Object.entries(FUND_ART)) for (const k of unpackKeys(packed)) FUND_SLUG[k] = art;
 
 // Per-market logo resolution. The ONE rule this file exists to enforce:
 // outside the US market, a bare ticker is never a lookup key. Bare-ticker
@@ -203,13 +209,15 @@ export const ISSUER_BY_PREFIX = [
   { test: /^STX/, issuer: 'satrix' },
   { test: /^SY[GF]/, issuer: 'sygnia' },          // SYG*, and SYFANG (Itrix FANG.AI)
   { test: /^ETF/, issuer: '1nvest' },
-  { test: /^NF|^NEWUSD$|^NGPL|^GLD$/, issuer: 'newfunds' },
+  // NFETNC/NFETNQ are FNB's notes on Netflix, not NewFunds.
+  { test: /^NF(?!ETN)|^NEWUSD$/, issuer: 'newfunds' },
+  { test: /^NGPL|^GLD$/, issuer: 'newgold' },     // NewGold's own metal funds
   { test: /^COG|^COOPTI/, issuer: 'coronation' },
   { test: /^ASH/, issuer: 'ashburton' },
   { test: /^FNB/, issuer: 'fnb' },
   // CoreShares was absorbed by 10X, so its CS*/CTOP/DIVTRX range and 10X's own
   // funds are one house today and must not render as two different marks.
-  { test: /^CS[PENT]|^CTOP|^DIVTRX|^GLODIV|^GLPROP|^GLOBAL$|^INCOME$|^APACXJ|^WNXT40|^WTOP20/, issuer: 'tenx' },
+  { test: /^CS[PENT]|^CSGOVI|^CSYSB|^CTOP|^DIVTRX|^GLODIV|^GLPROP|^GLOBAL$|^INCOME$|^APACXJ|^WNXT40|^WTOP20/, issuer: 'tenx' },
   // EasyETFs also hosts co-branded actively managed funds whose codes carry no
   // EasyETFs prefix (Benguela, MitonOptimal, Squirrel Away, its own Best Ideas).
   { test: /^AAG|^AAS|^EASY|^CARTBL|^BEST$|^BGFMAI|^MITONC|^SQRL/, issuer: 'easyetfs' },
@@ -224,11 +232,16 @@ export const ISSUERS = {
   satrix: { name: 'Satrix', domain: 'satrix.co.za' },
   sygnia: { name: 'Sygnia', domain: 'sygnia.co.za' },
   '1nvest': { name: '1nvest', domain: '1nvest.co.za' },
-  newfunds: { name: 'NewFunds', domain: 'newfunds.co.za' },
-  coronation: { name: 'Coronation', domain: 'coronation.com' },
+  // Absa's range of share and bond funds. They used to show NewGold's word mark,
+  // which reads as "gold" on a momentum fund.
+  newfunds: { name: 'NewFunds', domain: 'newfunds.co.za', art: 'JSE:ABG' },
+  newgold: { name: 'NewGold', domain: 'newfunds.co.za' },
+  coronation: { name: 'Coronation', domain: 'coronation.com', art: 'JSE:CML' },
   ashburton: { name: 'Ashburton', domain: 'ashburtoninvestments.com' },
   fnb: { name: 'FNB', domain: 'fnb.co.za' },
-  tenx: { name: '10X', domain: '10x.co.za' },
+  // Its funds arrived with four different tiles: 10X's hexagon, a cropped copy of
+  // it, CoreShares' retired logo and 10x Genomics', a US biotech.
+  tenx: { name: '10X', domain: '10x.co.za', art: 'JSE:APACXJ' },
   easyetfs: { name: 'EasyETFs', domain: 'easyequities.co.za' },
   reitway: { name: 'Reitway Global', domain: 'reitwayglobal.com' },
   portfoliometrix: { name: 'PortfolioMetrix', domain: 'portfoliometrix.com' },
@@ -297,19 +310,16 @@ export const DENY = new Set([
   // Parqet answers FNF (Fidelity National Financial) and FETH (Fidelity's Ether
   // fund) with the SAME tile. Two different firms cannot share one mark, and
   // nothing on it says which of them it belongs to.
-  'US:FNF', 'US:FETH',
+  // (FNF has its own slug since, and FETH is filed under Fidelity's funds, so both
+  // now resolve; they are in PARQET_WRONG below for the same reason.)
   // Renamed or merged, and the only art carries the OLD company's name.
-  'US:SKYD',   // Skydance Corp. — both sources draw a "ViacomCBS" wordmark
-  'US:EXE',    // Expand Energy — "Chesapeake Energy" wordmark
-  'US:HZN',    // Bright Horizon Energy — Parqet's HZN tile predates it (Horizon
-               // Therapeutics held the ticker); TradingView's is Black Hills'
+  'US:HAWK',   // HawkEye 360 — its own icon turns into a white blob, the other is thin type
   'JSE:C4A',   // Cables 4 Africa — a "South Ocean" wordmark (JSE:SOH keeps it)
   // LSE lines the screener now lists under a NEW name while its slug still draws
   // the OLD company's name (renames, reverse takeovers), and nothing else has
   // art for them. Found reviewing the 2026-12-11 re-harvest by eye.
   'LSE:SPDE',  // Spode Group — "Portmeirion"
   'LSE:STAR',  // Star Energy — "IGas Energy"
-  'LSE:TKO',   // Trekor Metals — "Taseko"
   'LSE:QHE',   // Quantum Helium — "mosman"
   'LSE:STS',   // STS Global Income & Growth — "Secured Income Fund"
   'LSE:CAS',   // Candessa AI — "insig.ai"
@@ -323,7 +333,96 @@ export const DENY = new Set([
   'LSE:0M8W',  // Agility Capital — "Thunderbird"
   'LSE:0GTU',  // Nyorda — Tradedoubler's "TD"
   'LSE:0G2O',  // Wetteri — Soprano's script mark
+  // Found reviewing the 2026-12-23 sweep by eye. "Listing — the slug it was given":
+  // the listing was renamed, merged or listed under a used ticker, and the slug
+  // still draws the old company. A monogram beats a mark that names someone else.
+  'US:CVSA', // Covista Inc. — adtalem-global-education
+  'US:FDGX', // First Digital Acquisition Corp Ltd. — cslm-digital-asset-acquisition-iii
+  'US:FTH', // Faeth Therapeutics, Inc. — sensei-biotherapeutics
+  'US:GPGI', // GPGI, Inc. — composecure
+  'US:KRSA', // Korsana Biosciences, Inc. — cyclerion-therapeutics
+  'US:MEDS', // DataMeds AI, Inc. — wellgistics-health
+  'US:NXAT', // Nexus Advanced Technologies Inc. — k-wave-media-ltd
+  'US:OBX', // Obsidian Therapeutics, Inc. — galera-therapeutics
+  'US:OIO', // OIO Group — esgl-limited
+  'US:OLOX', // Olenox Industries Inc. — olenox-industries
+  'US:ONT', // Onterris, Inc. — montrose-environmental
+  'US:PARA', // Parabolic Technologies, Inc. — banzai-international
+  'US:PBT', // PBT Land and Minerals, Inc. — permian-basin-royalty-trust
+  'US:PLGO', // Pelagos Insurance Capital Limited — fidelis-insurance-limited
+  'US:PPLI', // People Incorporated — iac-interactivecorp
+  'US:PVLA', // Palvella Therapeutics, Inc. — pieris-pharmaceuticals
+  'US:QXL', // Quantum X Labs Inc. — viewbix
+  'US:SWRD', // Stewards, Inc. — favo-capital
+  'US:TDAY', // USA TODAY Co., Inc. — gannett
+  'US:TLWR', // Talawar Tx Inc. — jatt-ii-acquisition
+  'US:TRON', // Tron Inc. — srm-entertainment
+  'US:TXNM', // TXNM Energy, Inc. — pnm-resources
+  'US:VIVS', // VivoSim Labs Inc — organovo
+  'US:VLOS', // Velos Acquisition I Corp. — m3-brigade-acquisition-v
+  'US:AZR', // Azora Therapeutics, Inc. — blackberry
+  'US:BREUF', // Bridgemarq Real Estate Services, Inc. — brookfield
+  'US:NKLXF', // Paradigm Gold Corporation — zw-data-action-technologies
+  'US:TAAG', // Awareness Group — freedom-holding
+  'US:AMIH', // American International Holdings Corp. — american-international
+  'US:FBASF', // Fibra Uno Administracion SA de CV Series -11- — deutsche-bank-ag
+  'LSE:0MB2', // KME Group — "Intek"
+  'LSE:0R4T', // EPH — "ePrice"
+  'LSE:0QU2', // Zest — "LVenture"
+  'LSE:BUCE', // Buccaneer Energy — "Nostra Terra"
+  'US:KMERF', // Komercni banka, a.s. — societe-generale
+  'PAR:SPEL', // Fonciere Volta — the UBS keys
+  'PAR:SK', // SEB SA — s-e-b
 ]);
+
+// Slugs that draw a name or a logo the company no longer uses -> what to show
+// instead: the icon of its own site, or nothing. By slug rather than by ticker, so
+// it covers the company's preference shares and foreign lines too, including ones
+// a later harvest finds. Each icon was compared by eye on 2026-12-23.
+export const SLUG_NOW = {
+  'viacomcbs': '@skydance.com', // Skydance Corporation, Paramount until 2026
+  'new-york-mortgage-trust': '@adamasreit.com', // Adamas Trust, Inc.
+  'sayona-mining-limited': '@elevra.com', // Elevra Lithium Limited
+  'galapagos': '@lakefrontbio.com', // Lakefront Biotherapeutics
+  'smart-global': '@penguinsolutions.com', // Penguin Solutions Incorporation
+  'aeglea-biotherapeutics': '@spyre.com', // Spyre Therapeutics, Inc
+  'meta-financial-group': '@pathward.com', // Pathward Financial, Inc.
+  'mindmed': '@definiumtx.com', // Definium Therapeutics, Inc.
+  'mednax': '@pediatrix.com', // Pediatrix Medical Group, Inc.
+  'world-fuel-services': '@world-kinect.com', // World Kinect Corporation
+  'viad': '@pursuitcollection.com', // Pursuit Attractions and Hospitality, Inc.
+  'mesa-air-group': '@rjet.com', // Republic Airways Holdings Inc.
+  'digital-world-acquisition-corp': '@tmtgcorp.com', // Trump Media & Technology Group Corp.
+  'harsco': '@enviri.com', // Enviri Corporation
+  'shoe-carnival': '@shoestation.com', // Shoe Station Group, Inc.
+  'cybin': '@heluspharma.com', // Helus Pharma Inc.
+  'myt-netherlands-parent-bv': '@luxexperience.com', // LuxExperience B.V. Sponsored ADR
+  'tiptree': '@tiptreeinc.com', // Tiptree Inc.
+  'cgg': '@viridiengroup.com', // Viridien
+  'orpea': '@emeis.com', // Emeis
+  'ald': '@ayvens.com', // Ayvens
+  'unipol': '@unipol.com', // UNIPOL ASSICURAZIONI SPA
+  'incitec-pivot-limited': '@dynonobel.com', // Dyno Nobel Limited
+  'g-u-d-holdings-limited': '@amotiv.com', // Amotiv Limited
+  'auteco-minerals-ltd': '@fireflymetals.com.au', // FireFly Metals Ltd
+  'patriot-battery-metals': '@pmet.ca', // PMET Resources Inc. Shs Chess Depository Inter
+  'taseko-mines': '@trekormetals.com', // Trekor Metals Limited
+  'chesapeake-energy': '@expandenergy.com', // Expand Energy Corporation
+  'amerco': '@uhaul.com', // U-Haul Holding Company
+  'amerisourcebergen': '@cencora.com', // Cencora, Inc.
+  'a-mark-precious-metals': '@gold.com', // Gold.com, Inc.
+  'eoh-holdings': '@ioco.tech', // iOCO Limited
+  'homechoice-int': '@weaverfintech.com', // Weaver Fintech Ltd.
+  'capital-appreciation': '@capitalappreciation.co.za', // Araxi Limited
+  'lighthouse-properties': '@lighthouse.mt', // Lighthouse Properties Plc
+  'sibanye-stillwater': '@sibanyestillwater.com', // Sibanye Stillwater Limited
+  'gci-liberty-series-c-gci': null, // Liberty Capital Corporation
+  'ammo': null, // Outdoor Holding Company
+  'global-medical-reit-series-a-cumulative-redeemable-preferred-stock': null, // Chiron Real Estate Inc.
+  'faurecia': null, // Forvia SE
+};
+const isRetired = (key) => !TV_SLUG_EXTRA[key] && SLUG_NOW[TV_SLUG[key]] === null;
+export const isDenied = (key) => DENY.has(key) || isRetired(key);
 
 // The legibility gate's false rejects, accepted BY EYE: key -> the one source
 // whose art is let past the wordmark/type-lockup checks. Those checks measure
@@ -344,6 +443,21 @@ export const LOCKUP_OK = {
   'US:PM': 'tradingview',    // crest
   'US:CHD': 'tradingview',   // Arm & Hammer roundel
   'US:MGY': 'tradingview',   // magnolia tree (Parqet's is white-on-white)
+  'US:FWONK': 'tradingview', 'US:FWONA': 'tradingview',  // Liberty Media's seal
+  'US:LLYVA': 'tradingview', 'US:LLYVK': 'tradingview',
+  // Crests, trees, globes and roundels, and a few short names in heavy type
+  // (2026-12-23). PSM's red arrow and Metro Bank's red M were called blank: they
+  // stand out from their ground by hue, not by lightness.
+  'US:AIP': 'tradingview', 'US:CARE': 'tradingview', 'US:CENT': 'tradingview', 'US:FAF': 'tradingview',
+  'US:GMRS': 'tradingview', 'US:ISLMF': 'tradingview', 'US:JBI': 'tradingview', 'US:MEOH': 'tradingview',
+  'US:NNDM': 'tradingview', 'US:NWBO': 'tradingview', 'US:OSBC': 'tradingview', 'US:PDLB': 'tradingview',
+  'US:PGC': 'tradingview', 'US:SBC': 'tradingview', 'US:SFIX': 'tradingview', 'US:SIND': 'tradingview',
+  'US:SPKKY': 'tradingview', 'US:SPWH': 'tradingview', 'US:SWBI': 'tradingview', 'US:TRMK': 'tradingview',
+  'US:TWIN': 'tradingview', 'US:UVV': 'tradingview', 'US:XMAX': 'tradingview', 'LSE:0GWJ': 'tradingview',
+  'LSE:0M7V': 'tradingview', 'LSE:0RAD': 'tradingview', 'LSE:CCP': 'tradingview', 'LSE:FEVR': 'tradingview',
+  'LSE:KETL': 'tradingview', 'LSE:MTRO': 'tradingview', 'LSE:NWBD': 'tradingview', 'LSE:TPV': 'tradingview',
+  'ASX:TWE': 'tradingview', 'FRA:ME9': 'tradingview', 'FRA:PSM': 'tradingview', 'FRA:SDF': 'tradingview',
+  'FRA:WCH': 'tradingview',
 };
 
 // US keys where Parqet's TICKER-keyed tile is wrong, so the curated slug is used
@@ -363,20 +477,37 @@ export const PARQET_WRONG = new Set([
   // Cropped art that clears the input gate, then composes to a blank tile — and
   // because it cleared round 1, the slug never got a turn.
   'US:STE', 'US:ALLY',
+  // 2026-12-23, the shipped US pack compared with the slugs' art side by side.
+  // Another company's mark, because the ticker was used before:
+  'US:TEAM',  // Ormat's, not Atlassian's
+  'US:GOLD',  // Barrick's; the ticker is Gold.com's now
+  'US:BNY',   // a BlackRock trust's; BNY Mellon took the ticker in 2025
+  'US:WAT',   // GlobeImmune's, not Waters'
+  'US:LPTH',  // an unrelated pair of arcs
+  'US:FDMT',  // a white disc
+  'US:FNF', 'US:FETH',  // one Fidelity tile for two unrelated Fidelities
+  // Blank, washed out, or a company name too small to read at 34px:
+  'US:ARWR', 'US:NTRA', 'US:PNW', 'US:GEN', 'US:COR', 'US:CR', 'US:DEI', 'US:HIW', 'US:HAS',
+  'US:FFIV', 'US:MTB', 'US:PPG', 'US:SMG', 'US:HL', 'US:MTD', 'US:NOG', 'US:GTY', 'US:GMED',
+  'US:FE', 'US:BCH', 'US:BBWI', 'US:DEO', 'US:CINF', 'US:TXT', 'US:CQP', 'US:CMS', 'US:AFG',
+  'US:AEP', 'US:AOSL', 'US:LSTR', 'US:PAA', 'US:LII', 'US:GBX', 'US:WPC', 'US:USLM', 'US:NI',
+  'US:ZTO', 'US:BDN', 'US:ARLP', 'US:AIZ', 'US:REG', 'US:EXEL', 'US:TREX', 'US:CX', 'US:UDR',
+  'US:WRB', 'US:WRBY', 'US:FCNCA', 'US:SWKS', 'US:AEE', 'US:PAC', 'US:DXC', 'US:DTE',
+  'US:CHT', 'US:RNR', 'US:E', 'US:POST', 'US:BURL', 'US:SENS', 'US:LASR',
 ]);
 
-// Tickers that must reuse another key's art, so one issuer is never rendered as
-// several different marks. Providers return five different State Street variants
-// across its nine funds — including two pieces of generic clipart (an orange brick
-// square for XLB, a newspaper for XLC) that are not brand marks at all.
-// XLE, XLF and XBI were missing from this list, which is how the generic
-// `sector/*` art reached the pack unnoticed — the other nine were pinned here
-// and so never showed what their slug actually resolved to.
+// New US listings normally take the slug's art first (a vector that was looked at,
+// against a tile Parqet keys by bare ticker). These are the ones where the slug's
+// is the company's former logo, or too dark to see, and Parqet's is right.
+export const PARQET_FIRST = new Set([
+  'US:ALNT', 'US:ATEX', 'US:CHRD', 'US:FLG', 'US:INVX', 'US:LUCK', 'US:NRIX', 'US:TE',
+  'US:WGS', 'US:XPRO', 'US:VNT', 'US:VSEC',
+]);
+
+// Tickers that must reuse another key's art. Funds are NOT listed here: a fund
+// shows its house's tile (HOUSE_TILE in logo-funds.mjs, `art` in ISSUERS above),
+// which is what keeps State Street's range, once five different pictures, as one.
 export const CANONICAL_ART = {
-  'US:DIA': 'US:SPY', 'US:GLD': 'US:SPY', 'US:XLB': 'US:SPY', 'US:XLC': 'US:SPY',
-  'US:XLE': 'US:SPY', 'US:XLF': 'US:SPY', 'US:XBI': 'US:SPY',
-  'US:XLI': 'US:SPY', 'US:XLK': 'US:SPY', 'US:XLP': 'US:SPY', 'US:XLRE': 'US:SPY',
-  'US:XLU': 'US:SPY', 'US:XLV': 'US:SPY', 'US:XLY': 'US:SPY',
   // One company, two listings: these lines have no legible mark of their own
   // (US:ING and US:UL are "type lockup" at both providers; JSE:OEL has no slug),
   // while the home listing ships a good one.
@@ -387,6 +518,15 @@ export const CANONICAL_ART = {
   'US:VOD': 'LSE:VOD',    // Vodafone ADR (Parqet's tile is a blank card)
   // Spun off from Honeywell and trades under its name; no source has art of its own.
   'US:HONA': 'US:HON',
+  // Preference shares and second listings the board shows without a logo.
+  'US:METAM': 'US:META', 'US:MTB-PL': 'US:MTB', 'US:CHTRP': 'US:CHTR', 'US:SMCIP': 'US:SMCI',
+  'US:BMNP': 'US:BMNR', 'US:BFH-PC': 'US:BFH', 'US:DX-PD': 'US:DX',
+  'US:PSA-PT': 'US:PSA', 'US:PSA-PU': 'US:PSA',
+  'ASX:GLC': 'LSE:GLEN', 'ASX:PAF': 'JSE:PAN', 'ASX:EF2': 'US:UUUU',
+  'LSE:AMC': 'LSE:AAF',   // Airtel's mobile-money company
+  'LSE:SERN': 'LSE:SQZ',  // Serica Energy's temporary line
+  // The board has no logo for this one; it is Oribi's, like ORBIGG.
+  'JSE:ORBT30': 'JSE:ORBIGG', 'TFSA:ORBT30': 'JSE:ORBIGG',
 };
 
 // Google's favicon service, keyed by domain. It 404s on an unknown host rather
@@ -422,6 +562,13 @@ export const siteUrl = (domain, path = '/') => `https://www.${domain}${path}`;
 // icon.horse not.
 export const tvUrl = (slug) => `https://s3-symbol-logo.tradingview.com/${slug}--big.svg`;
 
+// An ART ID names one picture: a slug, or `@domain` for the icon of that site,
+// used where the slug's art is out of date and the company's own is not. The
+// domain is typed by hand, so it is as checkable as DOMAIN_BY_KEY.
+export const artSource = (art) => (art[0] === '@'
+  ? { source: 'favicon', key: 'domain', url: faviconUrl(art.slice(1)), domain: art.slice(1), picked: true }
+  : { source: 'tradingview', key: 'slug', url: tvUrl(art) });
+
 // Slug namespaces that are CATEGORY art, not brand art. TradingView answers for
 // the SPDR sector funds with `sector/energy`, `sector/financial` and friends —
 // a generic pictogram for the sector, the same file for every issuer's energy
@@ -448,14 +595,12 @@ export const isGenericSlug = (slug) => GENERIC_SLUG_NS.test(String(slug || ''));
 // a hand-edit there would be erased by the next harvest.
 //
 // Each was confirmed to exist (the CDN 403s on an unknown slug) and to be the
-// right company by eye on the contact sheet. Merged OVER the harvested map, so
-// a future harvest that learns the instrument takes precedence automatically.
+// right company by eye on the contact sheet. These win over the harvested map.
 export const TV_SLUG_EXTRA = {
   'JSE:BAW': 'barloworld-ltd',
   'JSE:MUR': 'murray-and-roberts-hldgs',
   'JSE:INV': 'invicta-holdings',
   'JSE:PSV': 'psv-holdings',
-  'JSE:LHG': 'lighthouse-properties',
   'JSE:ASR': 'assore',
   'JSE:AVL': 'advanced-health',
   'JSE:GPI': 'grand-parade-inv',     // the venue lists Grand Parade as GPL, the app holds GPI
@@ -470,6 +615,32 @@ export const TV_SLUG_EXTRA = {
   'LSE:FXPO': 'ferrexpo',
   'LSE:HSV': 'homeserve',
   'LSE:AVST': 'avast',
+  // The slug belongs to someone else (a former parent, a shell company, a bank with
+  // the same initials), or is a wordmark too thin to read where the company's own
+  // site icon is its symbol. By eye, 2026-12-23. For a renamed company see SLUG_NOW.
+  'JSE:CLS': '@clicks.co.za', 'JSE:PPH': '@pepkor.co.za',
+  'JSE:LHG': '@lighthouse.mt',
+  'JSE:CRG': '@cargocarriers.co.za', 'JSE:RTO': '@rextrueform.com',
+  'US:BATRA': '@bravesholdings.com', 'US:BATRK': '@bravesholdings.com',
+  'US:KDK': '@kodiak.ai', 'US:AGLT': '@agilityrobotics.com', 'US:NWCL': '@newcleo.com',
+  'US:TRLN': '@treeline.bio', 'US:STRZ': '@starz.com', 'US:XIFR': '@xplrinfrastructure.com',
+  'US:GLBE': '@global-e.com', 'US:MORN': '@morningstar.com',
+  // Listed without any logo, or with a former company's.
+  'US:HZN': '@brighthorizonenergy.com', 'US:VYLR': '@vylor.com', 'US:JMKE': '@jerseymikes.com',
+  'US:MBGL': '@mobilityglobal.com', 'US:ECO': '@okeanisecotankers.com', 'US:AVRX': '@averetx.com',
+  'US:BRVE': '@braveheart.bio', 'US:PBLS': '@parabilismed.com', 'US:LYCA': '@lyciatx.com',
+  'US:IOND': '@ionicdigital.com', 'ASX:FDC': '@fdcbuilding.com.au', 'LSE:0ANT': '@anthropic.com',
+  // Funds whose house has no logo on the board.
+  'US:LYR': '@lyricalam.com', 'US:VVPL': '@vulcanvaluepartners.com', 'US:POMG': '@primecap.com',
+  'US:STBF': '@performancetrust.com', 'US:NDAA': '@ndr.com', 'US:HFA': '@newagealpha.com',
+  'US:SEQ': '@sequoiafund.com', 'FRA:LQEU': '@laiqon.com', 'FRA:UQV2': '@union-investment.de',
+  'FRA:C9DY': '@umweltbank.de',
+  'ASX:L1G': '@l1.com.au', 'ASX:3DA': '@amaeroinc.com', 'ASX:BJY': '@barrenjoey.com',
+  'LSE:EVR': '@evraz.com',
+  // JSE funds the board lists without any logo.
+  'JSE:AGOGE': '@allangray.co.za', 'TFSA:AGOGE': '@allangray.co.za',
+  'JSE:AWWHC': '@anchorcapital.co.za', 'TFSA:AWWHC': '@anchorcapital.co.za',
+  'JSE:ADXWWE': '@adviceworx.co.za', 'TFSA:ADXWWE': '@adviceworx.co.za',
 };
 
 export const TV_SLUG_DENY = new Set([
@@ -505,8 +676,9 @@ export const SLUG_NEVER_FOR_SA_FUND = new Set([
 // about what shipped.
 export function effectiveSlugFor(market, ticker) {
   const key = `${market}:${ticker}`;
-  if (DENY.has(key) || TV_SLUG_DENY.has(key)) return null;
-  const slug = TV_SLUG_EXTRA[key] || TV_SLUG[key];
+  if (isDenied(key) || TV_SLUG_DENY.has(key)) return null;
+  const found = TV_SLUG_EXTRA[key] || TV_SLUG[key] || FUND_SLUG[key];
+  const slug = (found && SLUG_NOW[found]) || found;
   if (!slug || isGenericSlug(slug)) return null;
   if (FUND_MARKETS.has(market) && issuerFor(ticker) && SLUG_NEVER_FOR_SA_FUND.has(slug)) return null;
   return slug;
@@ -515,13 +687,17 @@ export function effectiveSlugFor(market, ticker) {
 // Sources marked round 2 are only fetched for keys that round 1 left without
 // good art. That is what keeps an already-accepted mark from being churned:
 // the US pack is Parqet's and stays Parqet's, and TradingView only fills the
-// holes it left (the ETFs the owner reported as missing).
-export function chainFor(market, ticker) {
+// holes it left (the ETFs the owner reported as missing). `slugFirst` turns that
+// round for US keys that have no tile yet: with nothing to churn, the vector that
+// was looked at goes before the ticker-keyed tile that was not.
+export function chainFor(market, ticker, { slugFirst = false } = {}) {
   const out = [];
   const key = `${market}:${ticker}`;
-  if (DENY.has(key)) return out;
+  if (isDenied(key)) return out;
   const slug = effectiveSlugFor(market, ticker);
-  const tv = slug ? { source: 'tradingview', key: 'slug', url: tvUrl(slug) } : null;
+  const tv = slug ? artSource(slug) : null;
+  // A site named by hand is the answer, not one candidate among several.
+  if (slug && slug[0] === '@') return [tv];
   if (market === 'CRYPTO') {
     const id = CRYPTO_ID[String(ticker).replace(/-USD$/i, '').toUpperCase()];
     // Stock APIs are deliberately absent here: FMP's SOL.png is ReneSola.
@@ -542,8 +718,12 @@ export function chainFor(market, ticker) {
     // FMP removed: it is the source of the rejected art (three iShares variants,
     // a bare cropped "i", blank-white QQQ/ARKK). Parqet at size=256 returns
     // high-quality pre-composed brand tiles.
-    out.push({ source: 'parqet', key: 'ticker', url: `https://assets.parqet.com/logos/symbol/${encodeURIComponent(ticker)}?format=png&size=256` });
-    if (tv) out.push({ ...tv, round: 2 });
+    const parqet = { source: 'parqet', key: 'ticker', url: `https://assets.parqet.com/logos/symbol/${encodeURIComponent(ticker)}?format=png&size=256` };
+    if (tv && slugFirst && !PARQET_FIRST.has(key)) out.push(tv, { ...parqet, round: 2 });
+    else {
+      out.push(parqet);
+      if (tv) out.push({ ...tv, round: 2 });
+    }
     return out;
   }
   // Every other market: the curated vector first, then the company's own

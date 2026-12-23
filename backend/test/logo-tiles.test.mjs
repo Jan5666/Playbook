@@ -308,3 +308,21 @@ test('a flat-ground plate is unaffected by the border rule', () => {
   assert.strictEqual(plan.kind, 'plate');
   assert.deepStrictEqual(plan.ground, [240, 243, 250], 'flat plates keep their modal ground');
 });
+
+test('a badge with its glyph cut out keeps the glyph (asDrawn)', () => {
+  // A site icon is often a filled badge with a transparent letter in it. Composed as
+  // usual the ground shows through the hole in the badge's own colour: a blank tile.
+  const badge = (size, hole) => surface(size, size, (x, y) => {
+    const r = size / 2, dx = x - r + 0.5, dy = y - r + 0.5;
+    if (hole ? dx * dx + dy * dy > r * r : false) return [0, 0, 0, 0];
+    if (Math.abs(dx) < size * 0.1 && Math.abs(dy) < size * 0.3) return [0, 0, 0, 0];
+    return [205, 98, 33, 255];
+  });
+  for (const img of [badge(120, true), badge(120, false)]) {
+    assert.ok(colourStats(composeTile(img)).lumRange < 0.08, 'precondition: blank as usually composed');
+    const t = composeTile(img, TILE, { asDrawn: true });
+    assert.strictEqual(colourStats(t).coverage, 1);
+    assert.strictEqual(t.w, TILE);
+    assert.ok(colourStats(t).lumRange > 0.25, 'the glyph has to show');
+  }
+});

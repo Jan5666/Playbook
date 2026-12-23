@@ -336,8 +336,21 @@ export function planTile(img) {
   return { kind: 'symbol', ground: soften(base), ink: null, mark, stats: ms };
 }
 
-export function composeTile(img, size = TILE) {
-  const plan = planTile(img);
+// `asDrawn` is for a site icon that is a BADGE: a filled disc or square with the
+// glyph cut out of it, transparent. The plan loses the glyph both ways — a plate's
+// ground shows through the hole in its own colour, and a dark badge redrawn in white
+// is a white blob. So keep every colour as it is, on a light ground that the hole
+// can show: white under a badge that already fills the canvas (its corners fall
+// outside the app's rounded ones), a pale tint around anything smaller.
+const FULL_BADGE = 0.80;
+export function composeTile(img, size = TILE, { asDrawn = false } = {}) {
+  let plan = planTile(img);
+  if (asDrawn) {
+    const st = plan.stats, box = inkBox(img);
+    plan = st.coverage >= FULL_BADGE
+      ? { kind: 'plate', ground: [255, 255, 255], ink: null, stats: st }
+      : { kind: 'symbol', ground: soften(st.chroma || st.meanColour), ink: null, mark: box ? crop(img, box) : img, stats: st };
+  }
   const canvas = solid(size, plan.ground);
   const art = plan.kind === 'plate' ? img : plan.mark;
   if (!art || !art.w || !art.h) return { ...canvas, kind: plan.kind, ground: plan.ground };
