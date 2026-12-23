@@ -295,11 +295,21 @@
   function lastSessionDay(market, nowMs = Date.now()) {
     const today = marketDayKey(nowMs, market);
     if (today == null) return null;
-    if (regularSessionStartedToday(market, nowMs)) return today;
-    let t = Date.parse(today + 'T12:00:00Z');
+    return regularSessionStartedToday(market, nowMs) ? today : weekdayBefore(today);
+  }
+  function weekdayBefore(day) {
+    let t = Date.parse(day + 'T12:00:00Z');
     if (!isFinite(t)) return null;
     do { t -= 86400000; } while (new Date(t).getUTCDay() === 0 || new Date(t).getUTCDay() === 6);
     return new Date(t).toISOString().slice(0, 10);
+  }
+  // The newest session whose close can be had: it is over, and the delayed feed has caught up.
+  // Coins never close; Yahoo ends their day at midnight UTC.
+  function lastClosedDay(market, nowMs = Date.now()) {
+    const at = nowMs - QUOTE_SETTLE_GRACE_MS;
+    if (market === 'CRYPTO') return new Date(at - 86400000).toISOString().slice(0, 10);
+    const day = lastSessionDay(market, at);
+    return day && marketSession(market, at).phase === 'open' ? weekdayBefore(day) : day;
   }
 
   // Sweep order: what the user is waiting on goes first. The plan's order is
@@ -2404,6 +2414,74 @@
         since: value - left - traded, trades: t };
     });
     return { ...none, points, missing, gone, cash: pools ? saleCashTotal(pools, displayCurrency, rates) : 0 };
+  }
+  // ─── The daily closes the growth chart keeps on the phone ────────────────────
+  // A close that is over doesn't change, so years of them are kept and only the last weeks are
+  // asked for again (pb-data.js, dailySeries). Rules and reasons:
+  // docs/superpowers/specs/2026-12-23-kept-prices-design.md.
+  // An entry: { bars: [{ day, close }], splits, ccy, from: the day it was asked from, at: when it was
+  // last asked for, full: when all of it was, none: Yahoo has no such share }.
+
+  // Is there anything new to ask for? Not until a session has closed since, or while the newest close
+  // is late (Yahoo sends some hours after the bell). One that stopped long ago is not late.
+  const DAILY_REST_MS = 30 * 60 * 1000;
+  function dailyDue(e, market, nowMs = Date.now()) {
+    if (Math.abs(nowMs - e.at) < DAILY_REST_MS) return false;
+    const closed = lastClosedDay(market, nowMs), last = e.bars.length ? e.bars[e.bars.length - 1].day : null;
+    return lastClosedDay(market, e.at) !== closed || (!!last && last < closed && weekdaysBetween(last, closed) < 5);
+  }
+  // The last weeks, asked for again, joined to what is kept: { bars, splits }. Null when they don't fit
+  // together and all of it has to be asked for. Closes are in today's shares, so a split since
+  // changes every one; so would a wrong answer that was kept, which is how one gets put right.
+  function joinDaily(kept, tail) {
+    if (tail.ccy !== kept.ccy || tail.splits.some(s => !kept.splits.some(k => k.day === s.day && k.ratio === s.ratio))) return null;
+    const was = new Map(kept.bars.map(b => [b.day, b.close])), days = new Set(tail.bars.map(b => b.day));
+    const both = tail.bars.filter(b => was.has(b.day)), off = both.filter(b => Math.abs(b.close / was.get(b.day) - 1) > 0.005);
+    if (both.length < 3 || off.length * 2 > both.length) return null;
+    // A day only the kept ones have stays: Yahoo's newest closes come and go.
+    return { bars: kept.bars.filter(b => !days.has(b.day)).concat(tail.bars).sort((a, b) => a.day < b.day ? -1 : 1), splits: kept.splits };
+  }
+  // Packed for storage: about 4 characters a day instead of 35. `days`: the step from one day to the
+  // next, a digit each ('z' = 35 days without a price). `closes`: the change from one close to
+  // the next, in units of its last decimal. Digits are base 36.
+  function packDaily(e) {
+    const { bars, splits, ...rest } = e, out = { ...rest };
+    if (splits.length) out.splits = splits.map(({ day, ratio, status }) => ({ day, ratio, status }));
+    if (!bars.length) return out;
+    // The fewest decimals that give every close back.
+    let dp = 0;
+    while (dp < 12 && bars.some(b => Math.abs(Math.round(b.close * 10 ** dp) / 10 ** dp - b.close) > b.close * 1e-7)) dp++;
+    const no = b => Math.round(Date.parse(b.day) / 86400000);
+    let day = no(bars[0]), n = 0, days = '', closes = '';
+    bars.forEach(b => {
+      let step = no(b) - day;
+      day += step;
+      for (; step >= 35; step -= 35) days += 'z';
+      days += step.toString(36);
+      const c = Math.round(b.close * 10 ** dp);
+      closes += (c < n ? '-' : '+') + Math.abs(c - n).toString(36);
+      n = c;
+    });
+    return { ...out, first: bars[0].day, dp, days, closes };
+  }
+  const _dayNames = new Map();     // the same few hundred days for every share
+  function unpackDaily(p) {
+    if (!p || !(p.at > 0) || typeof p.from !== 'string') return null;
+    const { first, dp, days, closes, ...rest } = p, e = { ...rest, splits: p.splits || [], bars: [] };
+    if (!days) return p.none ? e : null;
+    const steps = String(closes).match(/[+-][0-9a-z]+/g) || [], unit = 10 ** dp;
+    let day = Math.round(Date.parse(first) / 86400000), n = 0, i = 0;
+    if (!(day >= 0) || !(unit > 0) || !Array.isArray(e.splits)) return null;
+    for (const c of days) {
+      const step = parseInt(c, 36);
+      day += step;
+      if (step === 35) continue;
+      n += parseInt(steps[i++], 36);
+      if (!_dayNames.has(day)) _dayNames.set(day, new Date(day * 86400000).toISOString().slice(0, 10));
+      e.bars.push({ day: _dayNames.get(day), close: n / unit });
+    }
+    // Cut short, or not ours: as good as nothing kept.
+    return i === steps.length && e.bars.every(b => b.close > 0) ? e : null;
   }
   // First day of a chart period ('1mo', 'ytd', ...) ending `today`; null = everything.
   function growthCutoff(range, today) {
@@ -5422,6 +5500,7 @@ function analyzeBacktestSeries(series) {
     positionCostCcy,
     valuePositionInCostCcy,
     growthListings, growthSeries, growthCutoff, growthWindow,
+    lastClosedDay, dailyDue, joinDaily, packDaily, unpackDaily,
     resolvePositionUpdates,
     mergeCostBasis,
     mergeTopUp,

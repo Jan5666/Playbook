@@ -34,11 +34,24 @@ const BACKUP_SKIP = new Set([
   'pb.installDismissed.v2',// per-device UI nag state
   'pb.hotStocks.v1',       // trending-stock suggestion cache, refetched
   'pb.splitEvents.v1',     // share-split records per holding, refetched daily
+  'pb.dailyCloses.v1',     // the growth chart's past prices, refetched
   'pb.backup.lastSync.v1'  // sync bookkeeping — excluding it avoids a sync loop
 ]);
 // Installed by useCloudBackup; called (debounced) whenever durable state changes
 // so the cloud copy is kept current. Null when cloud backup is off.
 let _backupNotify = null;
+// The growth chart's past prices are the one big thing kept here, and can be fetched again.
+// When the phone is full they make room: a trade is always saved.
+const DAILY_KEY = 'pb.dailyCloses.v1';
+function putRaw(key, raw) {
+  try {
+    localStorage.setItem(key, raw);
+  } catch (e) {
+    if (key === DAILY_KEY || localStorage.getItem(DAILY_KEY) == null) throw e;
+    localStorage.removeItem(DAILY_KEY);
+    localStorage.setItem(key, raw);
+  }
+}
 const LS = {
   get(key, fallback) {
     try {
@@ -50,7 +63,7 @@ const LS = {
   },
   set(key, val) {
     try {
-      localStorage.setItem(key, JSON.stringify(val));
+      putRaw(key, JSON.stringify(val));
       if (_backupNotify && key.startsWith(BACKUP_PREFIX) && !BACKUP_SKIP.has(key)) _backupNotify();
       return true;
     } catch (e) {
@@ -128,7 +141,7 @@ function applyBackup(payload) {
   let n = 0;
   for (const k in keys) {
     if (!k.startsWith(BACKUP_PREFIX)) continue;
-    try { localStorage.setItem(k, keys[k]); n++; } catch (_e) {}
+    try { putRaw(k, keys[k]); n++; } catch (_e) {}
   }
   return n;
 }
@@ -380,6 +393,14 @@ const buildFetchPlan = PBCore.buildFetchPlan;
 // pb-data.js (client-only network layer). Bound here so app.js call sites are
 // unchanged; the indicator catalog (UI/content config) is injected once.
 PBData.configure({ indicatorCatalog: RIBBON_CATALOG_MAP, displayCurrencies: DISPLAY_CURRENCIES });
+// Where the growth chart's past prices are kept (dailySeries in pb-data.js): written once a load has
+// settled, not under a finger, and at once when the app is put away.
+const dailyWrites = PBStore.createWriteScheduler({ delay: 1500, maxDelay: 10000, write: () => {
+  const save = () => LS.set(DAILY_KEY, PBData.dailyToStore());
+  if (document.hidden) save(); else PBStore.whenCalm(save);
+} });
+PBData.configure({ dailyStore: { read: () => LS.get(DAILY_KEY, null), changed: dailyWrites.schedule } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) dailyWrites.flush(); });
 const fetchQuote = PBData.fetchQuote;
 const fetchQuoteBatch = PBData.fetchQuoteBatch;
 const fetchQuoteBatchLight = PBData.fetchQuoteBatchLight;
@@ -1861,6 +1882,7 @@ function usePriceFeed(order, fetchKey) {
   const runFetch = useCallback(async (cacheBust) => {
     const seq = ++sweepSeqRef.current;
     sweepActiveRef.current = true;
+    PBStore.sweeping(true);
     loadingRef.current = true;
     setLoading(true);
     let released = false;
@@ -1973,6 +1995,7 @@ function usePriceFeed(order, fetchKey) {
       // still owns the flags may clear them -- an older one finishing late must not
       // reopen the gate under a newer sweep's feet.
       if (seq === sweepSeqRef.current) sweepActiveRef.current = false;
+      if (seq === sweepSeqRef.current) PBStore.sweeping(false);
       clearTimeout(watchdog);
       release();
     }

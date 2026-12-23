@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (82)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (83)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -681,6 +681,11 @@ Adding a **new runtime file** additionally requires ALL of:
 - **Growth chart = `PBCore.growthSeries`**: shares held that day x that day's close x that day's exchange rate, plus cash
   from sales. Its "All" profit must equal Overall Return. Share counts come from the transactions, worked back from what
   is held now. Rules: `docs/superpowers/specs/2026-12-22-growth-chart-design.md`; `growth-chart.test.mjs`.
+- **The growth chart's past prices are kept on the phone (`pb.dailyCloses.v1`), and only the last 30 days are asked for again**, once a day,
+  after the price sweep (`PBStore.afterPrices`). Before, every opening fetched years of them: 10 s and 6 MB. The parts: `dailySeries` / `keptDaily`
+  (pb-data.js), `dailyDue` / `joinDaily` / `packDaily` (pb-core.js). Closes are in today's shares, so a split restates every kept one: the
+  overlap must agree, or all of it is asked for again. It is only a cache: `putRaw` (app.js) drops it before a trade fails to save. A test that
+  feeds the chart replaces `PBData.fetchDaily`, not `fetchDailyCloses`. Rules: `docs/superpowers/specs/2026-12-23-kept-prices-design.md`; `kept-prices.test.mjs`.
 - **"Without new deposits" on that chart freezes the portfolio** on the first day shown (`growthSeries({ freeze })`): the
   shares and sale cash held then, priced forward. Later buys AND sells are ignored, by Jan's choice. "Your buys and sells
   since" is counted from the trades, never from deposits, or money not yet spent would read as a trading loss.

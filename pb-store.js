@@ -99,6 +99,26 @@
   }
   const calm = createCalm();
 
+  // Things that can wait until the prices on screen are in, such as the growth chart's newest closes.
+  // sweeping(true) when a price sweep starts, sweeping(false) when it is over. afterPrices(fn) runs fn
+  // once none is running (the one the app opens with counts from the start), after `max` at the latest,
+  // and hands back a way to call it off.
+  function createAfterPrices(opts) {
+    const { max = 30000, setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = id => clearTimeout(id) } = opts || {};
+    let busy = true;
+    const waiting = new Map();
+    const run = fn => { if (!waiting.has(fn)) return; clearT(waiting.get(fn)); waiting.delete(fn); fn(); };
+    return {
+      sweeping(on) { busy = on; if (!on) [...waiting.keys()].forEach(run); },
+      afterPrices(fn) {
+        if (!busy) { fn(); return () => {}; }
+        waiting.set(fn, setT(() => run(fn), max));
+        return () => { clearT(waiting.get(fn)); waiting.delete(fn); };
+      }
+    };
+  }
+  const after = createAfterPrices();
+
   // The single app store. Holds prices (Increment 1) + settings (Increment 2) +
   // non-money portfolio collections (Increment 3a).
   const appStore = createStore({ prices: {}, settings: {}, portfolio: {} });
@@ -190,8 +210,9 @@
   }
 
   const PBStore = {
-    createStore, createWriteScheduler, createCalm,
+    createStore, createWriteScheduler, createCalm, createAfterPrices,
     pause: calm.pause, resume: calm.resume, whenCalm: calm.whenCalm,
+    sweeping: after.sweeping, afterPrices: after.afterPrices,
     getPrices, mergePrices, setPricesMap,
     configureSettings, getSettings, getSetting, setSetting,
     configureCollections, getCollection, setCollection,
