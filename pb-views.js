@@ -1760,6 +1760,18 @@ const switchRow = (on, label, help, onClick) => React.createElement("button", { 
 const linkRow = (label, help, value, onClick) => React.createElement("button", { type: "button", className: "opt-row", onClick },
   optText(label, help), value, React.createElement(window.PBApp.Icon, { name: "chevron", size: 16, className: "opt-chevron" }));
 
+// Which part of a long list to show. `kinds`: what every entry is, a market or one of the two names
+// here. Returns [the one shown, 'all' if the chosen one has gone, the row of buttons].
+const LIST_KINDS = { ee: "Easy Equities", other: "Other" };
+function listFilter(kinds, chosen, onPick) {
+  const names = { ...window.PBApp.MARKET_LABELS, ...LIST_KINDS }, found = new Set(kinds);
+  const keys = Object.keys(names).filter(k => found.has(k)), at = found.has(chosen) ? chosen : 'all';
+  // Frankfurt, Paris and Amsterdam share one label.
+  const label = k => keys.some(x => x !== k && names[x] === names[k]) ? k : names[k];
+  return [at, keys.length < 2 ? null : React.createElement("div", { className: "tx-filter-row", role: "group", "aria-label": "Show" },
+    ['all', ...keys].map(k => React.createElement("button", { key: k, type: "button", className: "tx-filter-btn" + (at === k ? " active" : ""), "aria-pressed": at === k, onClick: () => onPick(k) },
+      k === 'all' ? "All" : label(k))))];
+}
 // A profit or loss, with its percentage after it.
 const moneyRow = (key, label, up, text, pct, hidden) => React.createElement("div", { key, className: "opt-row" }, optText(label),
   React.createElement("span", { className: `opt-value ${up ? 'text-up' : 'text-down'}` + (hidden ? " hsum-blur-inline" : "") }, text),
@@ -2203,11 +2215,19 @@ function Sheet({ title, subtitle, bodyClass, onClose, children }) {
 // Cash from sales and what each sale made (the button under Overall Return). Two things
 // here only the user knows: which buys were paid for with sale money, and what an old
 // sale's shares cost when the app has no record of it.
-function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSetBuySource, onSetSaleCost, onUndo, onClose }) {
+function SalesSheet({ sales: allSales, buys: allBuys, cash, profit, unknown, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo, onClose }) {
   const { Icon, fmtCcy, fmtCcySigned } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
   const blur = hidden ? " hsum-blur-inline" : "";
   const [costs, setCosts] = useState({});
+  const [filter, setFilter] = useState('all');
+  // What still needs an answer comes first. Settled when the sheet opens, so nothing moves on the last answer.
+  const [asksFirst] = useState(allBuys.some(b => !b.answered));
+  // A report says itself what paid for its buys: only the others are a question.
+  const asked = allBuys.filter(b => !(b.answered && b.tx.source === 'ee'));
+  const [at, filterRow] = listFilter([...allSales, ...asked].map(x => x.tx.market), filter, setFilter);
+  const mine = x => at === 'all' || x.tx.market === at, sales = allSales.filter(mine), buys = asked.filter(mine);
+  const inShown = f => sales.reduce((n, x) => n + (convertCcy(f(x), x.ccy, displayCurrency, rates) || 0), 0);
   const setCost = (id, v) => setCosts(c => ({ ...c, [id]: v }));
   const sym = c => CURRENCY_SYMBOLS[c] || c + ' ';
   const day = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -2222,28 +2242,26 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
     }, label)));
   const total = (label, value, cls) => React.createElement("div", { className: "opt-row" },
     optText(label), React.createElement("span", { className: "opt-value " + (cls || "") + blur }, value));
-  return React.createElement(Sheet, { title: "Sales and cash", subtitle: "What you sold and where the money went", bodyClass: "sales-sheet", onClose },
-    React.createElement("div", { className: "opt-list" },
-      total("Cash from sales", fmtCcy(cash, displayCurrency)),
-      unknown < sales.length ? total("Realised profit", fmtCcySigned(profit, displayCurrency), profit >= 0 ? "text-up" : "text-down")
-        : total("Realised profit", "Cost unknown", "muted")),
-    React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
-    buys.length ? React.createElement(React.Fragment, null,
-      React.createElement("div", { className: "sheet-title" }, "Buys after a sale"),
-      React.createElement("p", { className: "sheet-help" }, "Where did the money for these come from? Until you answer, the sale money still counts, so your return can look too high.",
-        buys.some(b => b.tx.market === 'TFSA') ? " This doesn't change your TFSA contribution log." : ""),
-      open.length > 1 ? React.createElement("div", { className: "sales-all" },
-        React.createElement("b", null, "Answer all " + open.length + " at once"),
-        choice(open.map(b => b.tx.id), null)) : null,
-      buys.map(b => React.createElement("div", { key: b.tx.id, className: "sales-row" },
-        React.createElement("div", { className: "sales-row-top" }, head(b.tx),
-          React.createElement("span", { className: "sales-amount" + blur }, sym(b.tx.currency || marketCurrency(b.tx.market)) + PBCore.fmtPrice(b.tx.shares * b.tx.price))),
-        choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null,
+  // The cash is one pot, so it can't be split by market. What was sold and made can.
+  const made = at === 'all' ? profit : inShown(x => x.profit || 0), known = at === 'all' ? unknown < sales.length : sales.some(x => x.profit != null);
+  const asking = buys.length ? React.createElement(React.Fragment, { key: 'b' },
+    React.createElement("div", { className: "sheet-title" }, "Buys after a sale"),
+    React.createElement("p", { className: "sheet-help" }, "Where did the money for these come from? Until you answer, the sale money still counts, so your return can look too high.",
+      buys.some(b => b.tx.market === 'TFSA') ? " This doesn't change your TFSA contribution log." : "",
+      asked.length < allBuys.length ? " Your Easy Equities reports answer it for the buys in them, so those aren\u2019t listed." : ""),
+    open.length > 1 ? React.createElement("div", { className: "sales-all" },
+      React.createElement("b", null, "Answer all " + open.length + " at once"),
+      choice(open.map(b => b.tx.id), null)) : null,
+    buys.map(b => React.createElement("div", { key: b.tx.id, className: "sales-row" },
+      React.createElement("div", { className: "sales-row-top" }, head(b.tx),
+        React.createElement("span", { className: "sales-amount" + blur }, sym(b.tx.currency || marketCurrency(b.tx.market)) + PBCore.fmtPrice(b.tx.shares * b.tx.price))),
+      choice([b.tx.id], b.answered ? b.tx.fromSales > 0 : null)))) : null;
+  const sold = sales.length ? React.createElement(React.Fragment, { key: 's' },
     React.createElement("div", { className: "sheet-title" }, "Sales"),
     sales.map(x => {
       const id = x.tx.id, typed = parseDecimal(costs[id]);
       // A cost can be corrected too: a typo here used to be stuck for good.
-      const asking = x.cost == null || costs[id] != null;
+      const typing = x.cost == null || costs[id] != null;
       return React.createElement("div", { key: x.tx.id, className: "sales-row" },
         React.createElement("div", { className: "sales-row-top" }, head(x.tx),
           x.profit == null ? React.createElement("span", { className: "sales-amount muted" }, "Cost unknown")
@@ -2252,7 +2270,7 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
         React.createElement("div", { className: "sales-meta" },
           React.createElement("span", { className: blur.trim() }, PBCore.fmtQty(x.tx.shares)), " sold at ", sym(x.ccy), PBCore.fmtPrice(x.tx.price),
           x.cost != null ? " \u00b7 average cost " + sym(x.ccy) + PBCore.fmtPrice(x.cost) : ""),
-        asking ? React.createElement("div", { className: "sales-cost" },
+        typing ? React.createElement("div", { className: "sales-cost" },
           React.createElement("div", { className: "input-prefix-wrap" },
             React.createElement("span", { className: "prefix" }, sym(x.ccy)),
             React.createElement("input", { type: "text", inputMode: "decimal", autoComplete: "off", "aria-label": "Average cost for " + x.tx.ticker,
@@ -2261,10 +2279,18 @@ function SalesSheet({ sales, buys, cash, profit, unknown, displayCurrency, onSet
           React.createElement("button", { className: "btn btn-secondary", disabled: !(typed > 0), onClick: () => { onSetSaleCost(id, typed); setCosts(({ [id]: _done, ...rest }) => rest); } }, "Save"),
           React.createElement(AmountHint, { value: costs[id] || '', onUse: v => setCost(id, v) })) : null,
         React.createElement("div", { className: "sales-actions" },
-          asking ? null : React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
+          typing ? null : React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Change the cost for " + x.tx.ticker,
             onClick: () => setCost(id, PBCore.priceInputValue(x.cost)) }, "Change cost"),
           React.createElement("button", { className: "text-btn", type: "button", "aria-label": "Undo the sale of " + x.tx.ticker, onClick: () => onUndo(x.tx) }, "Undo sale")));
-    }));
+    })) : null;
+  return React.createElement(Sheet, { title: "Sales and cash", subtitle: "What you sold and where the money went", bodyClass: "sales-sheet", onClose },
+    filterRow,
+    React.createElement("div", { className: "opt-list" },
+      at === 'all' ? total("Cash from sales", fmtCcy(cash, displayCurrency)) : total("Sold for", fmtCcy(inShown(x => x.tx.shares * x.tx.price), displayCurrency)),
+      known ? total("Realised profit", fmtCcySigned(made, displayCurrency), made >= 0 ? "text-up" : "text-down")
+        : total("Realised profit", sales.length ? "Cost unknown" : "Nothing sold", "muted")),
+    at !== 'all' ? null : React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
+    asksFirst ? [asking, sold] : [sold, asking]);
 }
 // ── Records no report has ──
 // Easy Equities' reports prove themselves; what was typed in, scanned or came from Luno before
@@ -2580,6 +2606,7 @@ function DashboardView(_ref6) {
   const [showContribHistory, setShowContribHistory] = useState(false);
   const [showTxHistory, setShowTxHistory] = useState(false);
   const [txFilter, setTxFilter] = useState('all');
+  const [contribFilter, setContribFilter] = useState('all');
   // App-wide hide-value flag (also read by the donut, Holdings summaries, TFSA
   // totals and the growth chart) — the eye button here is the single toggle.
   const valueHidden = PBStore.useSetting('valueHidden');
@@ -2755,19 +2782,25 @@ function DashboardView(_ref6) {
               currencyGroups.map(g => moneyRow(g.code, g.label, g.pnl >= 0, (g.pnl >= 0 ? '+' : '\u2212') + fmt(Math.abs(g.pnl), g.fmtMarket), g.pnlPct, valueHidden)),
               positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
       showRecords && outside ? React.createElement(RecordsSheet, { book: recordBook, ctx: recordCtx, onApply: onFixRecords, onBackup, onClose: () => setShowRecords(false) }) : null,
-      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
+      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
       moneySheet === 'income' ? React.createElement(IncomeSheet, { income, displayCurrency, onClose: () => setMoneySheet(null) }) : null,
       moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
       // Contribution history modal
-      showContribHistory && React.createElement(Sheet, { title: "Transaction History", subtitle: "All deposits and withdrawals", bodyClass: "cash-sheet", onClose: () => setShowContribHistory(false) },
-        tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
+      showContribHistory && (() => {
+        // One logged for a coin or share bought outside the reports says which (`buyKey`).
+        const kind = c => c.source === 'ee' ? 'ee' : c.buyKey ? c.buyKey.split(':')[0] : 'other';
+        const [at, filterRow] = listFilter(contributions.map(kind), contribFilter, setContribFilter);
+        const shown = at === 'all' ? contributions : contributions.filter(c => kind(c) === at);
+        return React.createElement(Sheet, { title: "Deposits and withdrawals", subtitle: "What you put in and took out", bodyClass: "cash-sheet", onClose: () => setShowContribHistory(false) },
+        filterRow,
+        at === 'all' && tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
           React.createElement("div", { className: "opt-row" },
             optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : tfsa.twice > 0 ? "Added to the total. Any that match a deposit below count once." : "Added to the total below"),
             React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(tfsaInDeposits ? 0 : tfsa.total, 'ZAR'))),
           switchRow(!!tfsaInDeposits, "Already in this list", "Turn on if you logged them here too, even as one bigger deposit", () => PBStore.setSetting('tfsaInDeposits', !tfsaInDeposits))) : null,
         contributions.length === 0
           ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions logged yet.")
-          : contributions.slice().sort((a, b) => b.date.localeCompare(a.date)).map((c, i) =>
+          : shown.slice().sort((a, b) => b.date.localeCompare(a.date)).map((c, i) =>
             React.createElement("div", { key: c.id || i, className: "transaction-row" },
               React.createElement("div", { className: "transaction-info" },
                 React.createElement("div", { className: "transaction-date" }, new Date(c.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })),
@@ -2784,19 +2817,16 @@ function DashboardView(_ref6) {
                 React.createElement(Icon, { name: "x", size: 10 })))),
         React.createElement("div", { className: "transaction-summary" },
           React.createElement("span", null, "Total"),
-          React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(totalContribDisplay, displayCurrency)))),
+          React.createElement("span", { className: "mono" + (valueHidden ? " hsum-blur-inline" : "") },
+            fmtCcy(at === 'all' ? totalContribDisplay : shown.reduce((n, c) => n + contribInDisplay(c, displayCurrency, rates), 0), displayCurrency))));
+      })(),
       // Transaction history modal
       showTxHistory && (() => {
-        const txMarkets = ['all', ...Array.from(new Set(transactions.map(t => t.market)))];
-        const filtered = txFilter === 'all' ? transactions : transactions.filter(t => t.market === txFilter);
+        const [at, filterRow] = listFilter(transactions.map(t => t.market), txFilter, setTxFilter);
+        const filtered = at === 'all' ? transactions : transactions.filter(t => t.market === at);
         const sorted = filtered.slice().sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt));
-        return React.createElement(Sheet, { title: "Transaction History", subtitle: `${sorted.length} transaction${sorted.length === 1 ? '' : 's'}`, onClose: () => setShowTxHistory(false) },
-          React.createElement("div", { className: "tx-filter-row" },
-            txMarkets.map(m => React.createElement("button", {
-              key: m,
-              className: `tx-filter-btn ${txFilter === m ? 'active' : ''}`,
-              onClick: () => setTxFilter(m)
-            }, m === 'all' ? 'All' : m))),
+        return React.createElement(Sheet, { title: "Transaction History", subtitle: `${sorted.length} transaction${sorted.length === 1 ? '' : 's'}`, bodyClass: "cash-sheet", onClose: () => setShowTxHistory(false) },
+          filterRow,
           sorted.length === 0
             ? React.createElement("div", { className: "text-dim text-sm", style: { textAlign: 'center', padding: 20 } }, "No transactions recorded yet.")
             : sorted.map(tx => {

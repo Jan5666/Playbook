@@ -44,8 +44,10 @@ s('other ranges have no previous close', stats([10, 30, 20], 5, '1mo'), { prev: 
 // ── Correcting the cost of a sale ──
 const calls = [];
 const optText = (label, help) => ['opt', label, help];
-const sheet = mount(read('pb-views.js'), 'SalesSheet', { Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
-  window: { PBApp: { Icon: 'Icon', fmtCcy: v => '$' + v, fmtCcySigned: v => '+$' + v } } });
+const views = read('pb-views.js'), PBApp = { Icon: 'Icon', fmtCcy: v => '$' + v, fmtCcySigned: v => '+$' + v, MARKET_LABELS: { US: 'USA', JSE: 'SA', FRA: 'EUR', PAR: 'EUR', CRYPTO: 'Crypto' } };
+const listFilter = new Function('window', 'React', views.slice(views.indexOf('const LIST_KINDS'), views.indexOf('// A profit or loss, with its')) + ';return listFilter;')({ PBApp }, { createElement: el });
+const sheet = mount(views, 'SalesSheet', { listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
+  window: { PBApp } });
 const sale = o => ({ tx: { id: 't1', ticker: 'NVDA', market: 'US', shares: 5, price: 150, date: '2026-05-05' }, ccy: 'USD', cost: null, profit: null, ...o });
 const props = x => ({ sales: [x], buys: [], cash: 750, profit: x.profit || 0, unknown: x.cost == null ? 1 : 0, displayCurrency: 'USD', onSetSaleCost: (...a) => calls.push(a), onUndo: t => undone.push(t.id) });
 const undone = [];
@@ -65,5 +67,31 @@ ok('Change opens the box with the saved cost', input(t) && Number(input(t).props
 input(t).props.onChange({ target: { value: '100' } });
 button(sheet(typo), 'Save').props.onClick();
 ok('both costs reached the store', JSON.stringify(calls) === '[["t1",10],["t1",100]]', calls);
+
+// ── Finding the crypto in it ──
+{
+  const x = (id, market, ticker, more) => ({ tx: { id, ticker, market, shares: 2, price: 100, date: '2026-05-0' + id }, ccy: market === 'JSE' ? 'ZAR' : 'USD', cost: 60, profit: 80, ...more });
+  const b = (id, market, ticker, source) => ({ answered: true, cash: 1, tx: { id, ticker, market, shares: 1, price: 5, date: '2026-06-01', fromSales: 0, ...(source ? { source } : {}) } });
+  const book = { sales: [x('1', 'JSE', 'NPN'), x('2', 'CRYPTO', 'BTC'), x('3', 'CRYPTO', 'ETH', { cost: null, profit: null })], buys: [b('4', 'JSE', 'SBK', 'ee'), b('5', 'CRYPTO', 'XRP')], cash: 750, profit: 90, unknown: 1, displayCurrency: 'USD', rates: {} };
+  const fresh = () => mount(views, 'SalesSheet', { ...{ listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' } }, window: { PBApp } });
+  let open = fresh(), t = open(book);
+  const chips = t => all(t, n => n.type === 'button' && /tx-filter-btn/.test(n.props.className)).map(text);
+  ok('sales can be filtered by the markets that are in them', chips(t).join() === 'All,SA,Crypto', chips(t));
+  ok('a buy the report answers for is not asked about, and it says why', !text(t).includes('SBK') && text(t).includes('XRP') && /reports answer it/.test(text(t)), text(t));
+  ok('nothing left to answer: what was sold comes first; an open question comes before it', text(t).indexOf('Sales  ') < text(t).indexOf('Buys after a sale') && text(t).indexOf('NPN') < text(t).indexOf('XRP')
+    && (q => q.indexOf('XRP') < q.indexOf('NPN'))(text(fresh()({ ...book, buys: [{ ...book.buys[1], answered: false }] }))), text(t));
+  const ask = fresh(); ask({ ...book, buys: [{ ...book.buys[1], answered: false }] });
+  ok('the last answer does not swap the two parts under your finger', (q => q.indexOf('XRP') < q.indexOf('NPN'))(text(ask(book))));
+  button(t, 'Crypto').props.onClick();
+  t = open(book);
+  ok('Crypto shows only coins, with what they sold for and made', !text(t).includes('NPN') && ['BTC', 'ETH', 'XRP'].every(c => text(t).includes(c)) && text(t).includes('$400') && text(t).includes('+$80') && !text(t).includes('$750'), text(t));
+  button(t, 'SA').props.onClick();
+  t = open(book);
+  ok('another currency is converted, and an empty part leaves no heading', text(t).includes('NPN') && !text(t).includes('Buys after a sale') && text(t).includes('$' + 200 / 18), text(t));
+  t = open({ ...book, sales: book.sales.slice(1), buys: [] });
+  ok('the last one of a market gone: back to all, and no filter with one market left', text(t).includes('BTC') && chips(t).length === 0, text(t));
+  const two = listFilter(['FRA', 'PAR', 'ee', 'other'], 'all', () => {})[1].kids.map(text);
+  ok('markets that share a name are told apart', two.join() === 'All,FRA,PAR,Easy Equities,Other', two);
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

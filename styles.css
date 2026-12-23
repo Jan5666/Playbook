@@ -1351,7 +1351,6 @@ button.opt-row:active { opacity: 0.6; }
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
 }
 .growth-stat-label {
   font: var(--t-row-strong);
@@ -1362,7 +1361,8 @@ button.opt-row:active { opacity: 0.6; }
   font: var(--t-note);
   color: var(--text-muted);
 }
-.records-gap + .opt-list, .growth-stat-note, .growth-stat-note + .opt-list { margin-top: 8px; }
+/* Whatever a part is made of, its boxes never touch. */
+.growth-stat > * + * { margin-top: 8px; }
 .growth-stat-note { font: var(--t-note); color: var(--text-muted); }
 .transaction-row {
   display: flex; align-items: center; gap: 10px;
@@ -1384,18 +1384,13 @@ button.opt-row:active { opacity: 0.6; }
   border-top: 1px solid var(--border);
   font-size: 12px; font-weight: 600;
 }
-.tx-filter-row {
-  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;
-}
+.tx-filter-row { display: flex; gap: 12px 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .tx-filter-btn {
-  padding: 5px 12px; font-size: 11px; font-weight: 600; font-family: var(--mono);
-  border-radius: 8px; border: 1px solid var(--border);
-  background: var(--bg-raised); color: var(--text-muted); cursor: pointer;
-  text-transform: uppercase; letter-spacing: 0.04em;
+  position: relative; min-height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  font: var(--t-note-strong); background: var(--bg-elev); color: var(--text-muted);
 }
-.tx-filter-btn.active {
-  background: var(--blue); color: white; border-color: var(--blue);
-}
+.tx-filter-btn::after { content: ''; position: absolute; inset: -6px 0; }
+.tx-filter-btn.active { background: var(--text); color: var(--bg); }
 .tx-type-badge {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 1px 6px; font-size: 9px; font-weight: 700; font-family: var(--mono);

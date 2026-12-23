@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v150`), or installed PWAs serve stale assets offline.
+`playbook-shell-v151`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -694,6 +694,9 @@ Adding a **new runtime file** additionally requires ALL of:
   element's, and its later events are lost once React redraws it. A one-finger test misses that; test two, started on top of a mark, and with
   the fingers lifted one after the other. Marks live in their own `.growth-marks` svg so a move never redraws the lines. `growth-chart.test.mjs` T.
 - **A history Yahoo does not have (`none: true` -> `series.gone`) is not one that didn't load (`missing`).** Only the second gets "Try again".
+- **Boxes in one part of the Growth Tracker get their gap from `.growth-stat > * + *`**, never a rule per pair: the pair nobody thought of
+  ("Check your records" under the list) sat at 0px. A long list of trades or deposits gets `listFilter` (pb-views.js); a report's own buys
+  are left out of "Buys after a sale", since the report already says what paid for them. `growth-ui.test.mjs`, `view-figures.test.mjs`.
 - **A new Dashboard sheet is `Sheet` (pb-views.js), never a hand-built `.modal`**: it holds the swipe-down-to-close and the page lock.
   Three hand-built ones had neither, so on the iPhone the swipe scrolled the page behind. `growth-ui.test.mjs`, `verify-modals.mjs` §8.
 - **Never let iOS draw a date box you care about**: it puts the text at the top edge. `.growth-date` prints the date itself

@@ -41,3 +41,11 @@ separately, count sales already recorded, and ask on each buy after a sale where
 
 All new fields are optional additions to `pb.transactions`; nothing stored changes format.
 The growth chart followed the same day: see 2026-12-22-growth-chart-design.md.
+
+## Finding things in the lists (Jan, 23 Dec 2026)
+"I can't see which transactions relate to the crypto. Can we put in a filter?"
+- Sales and cash, Deposits and withdrawals, and Transaction History have the same filter: the markets that are in the list, and for deposits
+  whether the reports had it, a coin or share it was logged for, or neither. No filter when there is nothing to choose.
+- The cash from sales is one pot and can't be split by market. With a market chosen the sheet shows what was sold for and made there.
+- Buys a report answers for are not in "Buys after a sale". That part comes first only if something in it still needs an answer when the
+  sheet opens.
