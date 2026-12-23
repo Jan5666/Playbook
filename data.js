@@ -445,7 +445,7 @@ window.PB_DATA = {
       {t:'OXY',s:'Energy',i:'Oil & Gas E&P',m:50},
       // Utilities
       {t:'NEE',s:'Utilities',i:'Utilities - Regulated Electric',m:165},
-      {t:'GEV',s:'Utilities',i:'Utilities - Renewable',m:100},
+      {t:'GEV',s:'Industrials',i:'Specialty Industrial Machinery',m:100},
       {t:'SO',s:'Utilities',i:'Utilities - Regulated Electric',m:95},
       {t:'DUK',s:'Utilities',i:'Utilities - Regulated Electric',m:90},
       {t:'AEP',s:'Utilities',i:'Utilities - Regulated Electric',m:50},
@@ -489,7 +489,7 @@ window.PB_DATA = {
       {t:'REGN',s:'Healthcare',i:'Biotechnology',m:90},
       {t:'SNPS',s:'Technology',i:'Software - Infrastructure',m:85},
       {t:'CDNS',s:'Technology',i:'Software - Infrastructure',m:80},
-      {t:'ADP',s:'Technology',i:'Information Technology Services',m:115},
+      {t:'ADP',s:'Industrials',i:'Staffing & Employment Services',m:115},
       {t:'MELI',s:'Consumer Cyclical',i:'Internet Retail',m:100},
       {t:'MAR',s:'Consumer Cyclical',i:'Lodging',m:75},
       {t:'CTAS',s:'Industrials',i:'Specialty Business Services',m:80},
@@ -544,7 +544,7 @@ window.PB_DATA = {
       {t:'GSK',s:'Healthcare',i:'Drug Manufacturers - General',m:75},
       {t:'RIO',s:'Basic Materials',i:'Industrial Metals & Mining',m:115},
       {t:'GLEN',s:'Basic Materials',i:'Industrial Metals & Mining',m:65},
-      {t:'REL',s:'Communication Services',i:'Publishing',m:90},
+      {t:'REL',s:'Industrials',i:'Specialty Business Services',m:90},
       {t:'BATS',s:'Consumer Defensive',i:'Tobacco',m:80},
       {t:'DGE',s:'Consumer Defensive',i:'Beverages - Wineries & Distilleries',m:65},
       {t:'BARC',s:'Financial Services',i:'Banks - Diversified',m:55},
@@ -562,7 +562,7 @@ window.PB_DATA = {
       {t:'BT-A',s:'Communication Services',i:'Telecom Services',m:18},
       {t:'WPP',s:'Communication Services',i:'Advertising Agencies',m:10},
       {t:'HLN',s:'Healthcare',i:'Drug Manufacturers - Specialty',m:18},
-      {t:'BKG',s:'Real Estate',i:'Real Estate Services',m:10},
+      {t:'BKG',s:'Consumer Cyclical',i:'Residential Construction',m:10},
       {t:'NXT',s:'Consumer Cyclical',i:'Apparel Retail',m:14},
       {t:'SVT',s:'Utilities',i:'Utilities - Regulated Water',m:8},
       {t:'UU',s:'Utilities',i:'Utilities - Regulated Water',m:9},
@@ -577,8 +577,8 @@ window.PB_DATA = {
       {t:'LSEG',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:65}
     ]},
     { id:'jse40', label:'JSE Top 40 (SA)', market:'JSE', coverageNote:'37 of the Top 40', constituents: [
-      {t:'NPN',s:'Communication Services',i:'Internet Content & Information',m:600},
-      {t:'PRX',s:'Communication Services',i:'Internet Content & Information',m:500},
+      {t:'NPN',s:'Consumer Cyclical',i:'Internet Retail',m:600},
+      {t:'PRX',s:'Consumer Cyclical',i:'Internet Retail',m:500},
       {t:'BHG',s:'Basic Materials',i:'Industrial Metals & Mining',m:380},
       {t:'AGL',s:'Basic Materials',i:'Industrial Metals & Mining',m:280},
       {t:'GLN',s:'Basic Materials',i:'Industrial Metals & Mining',m:240},
@@ -589,7 +589,7 @@ window.PB_DATA = {
       {t:'CFR',s:'Consumer Cyclical',i:'Luxury Goods',m:1100},
       {t:'MTN',s:'Communication Services',i:'Telecom Services',m:160},
       {t:'VOD',s:'Communication Services',i:'Telecom Services',m:90},
-      {t:'SOL',s:'Energy',i:'Oil & Gas Integrated',m:60},
+      {t:'SOL',s:'Basic Materials',i:'Specialty Chemicals',m:60},
       {t:'GFI',s:'Basic Materials',i:'Gold',m:330},
       {t:'ANG',s:'Basic Materials',i:'Gold',m:260},
       {t:'IMP',s:'Basic Materials',i:'Other Precious Metals',m:90},
@@ -602,18 +602,18 @@ window.PB_DATA = {
       {t:'SLM',s:'Financial Services',i:'Insurance - Life',m:170},
       {t:'OMU',s:'Financial Services',i:'Insurance - Life',m:60},
       {t:'CLS',s:'Consumer Defensive',i:'Grocery Stores',m:35},
-      {t:'BID',s:'Industrials',i:'Specialty Business Services',m:135},
+      {t:'BID',s:'Consumer Defensive',i:'Food Distribution',m:135},
       {t:'APN',s:'Healthcare',i:'Drug Manufacturers - Specialty',m:110},
-      {t:'WHL',s:'Consumer Cyclical',i:'Apparel Retail',m:65},
+      {t:'WHL',s:'Consumer Defensive',i:'Grocery Stores',m:65},
       {t:'MRP',s:'Consumer Cyclical',i:'Apparel Retail',m:50},
       {t:'TBS',s:'Consumer Defensive',i:'Packaged Foods',m:80},
       {t:'PIK',s:'Consumer Defensive',i:'Grocery Stores',m:25},
-      {t:'TRU',s:'Industrials',i:'Specialty Industrial Machinery',m:50},
+      {t:'TRU',s:'Consumer Cyclical',i:'Apparel Retail',m:50},
       {t:'OUT',s:'Financial Services',i:'Insurance - Diversified',m:40},
       {t:'REM',s:'Financial Services',i:'Asset Management',m:90},
       {t:'NRP',s:'Real Estate',i:'REIT - Diversified',m:65},
-      {t:'EXX',s:'Basic Materials',i:'Industrial Metals & Mining',m:55},
-      {t:'HMN',s:'Basic Materials',i:'Other Precious Metals',m:50}
+      {t:'EXX',s:'Energy',i:'Thermal Coal',m:55},
+      {t:'HMN',s:'Real Estate',i:'REIT - Retail',m:50}
     ]},
     { id:'asx50', label:'ASX 50 (Australia)', market:'ASX', coverageNote:'42 largest names ~ 90% of index cap', constituents: [
       {t:'CBA',s:'Financial Services',i:'Banks - Diversified',m:240},
@@ -622,7 +622,7 @@ window.PB_DATA = {
       {t:'NAB',s:'Financial Services',i:'Banks - Diversified',m:120},
       {t:'WBC',s:'Financial Services',i:'Banks - Diversified',m:115},
       {t:'ANZ',s:'Financial Services',i:'Banks - Diversified',m:100},
-      {t:'WES',s:'Consumer Defensive',i:'Discount Stores',m:90},
+      {t:'WES',s:'Consumer Cyclical',i:'Home Improvement Retail',m:90},
       {t:'MQG',s:'Financial Services',i:'Capital Markets',m:80},
       {t:'WOW',s:'Consumer Defensive',i:'Grocery Stores',m:40},
       {t:'GMG',s:'Real Estate',i:'REIT - Industrial',m:65},
@@ -643,10 +643,10 @@ window.PB_DATA = {
       {t:'EVN',s:'Basic Materials',i:'Gold',m:14},
       {t:'S32',s:'Basic Materials',i:'Industrial Metals & Mining',m:18},
       {t:'PME',s:'Healthcare',i:'Health Information Services',m:30},
-      {t:'JHX',s:'Industrials',i:'Building Products & Equipment',m:25},
+      {t:'JHX',s:'Basic Materials',i:'Building Materials',m:25},
       {t:'AMC',s:'Consumer Cyclical',i:'Packaging & Containers',m:25},
       {t:'BXB',s:'Industrials',i:'Rental & Leasing Services',m:30},
-      {t:'CPU',s:'Technology',i:'Information Technology Services',m:20},
+      {t:'CPU',s:'Financial Services',i:'Capital Markets',m:20},
       {t:'SUN',s:'Financial Services',i:'Insurance - Property & Casualty',m:25},
       {t:'IAG',s:'Financial Services',i:'Insurance - Property & Casualty',m:20},
       {t:'ASX',s:'Financial Services',i:'Financial Data & Stock Exchanges',m:14},
@@ -654,7 +654,7 @@ window.PB_DATA = {
       {t:'BJY',s:'Financial Services',i:'Asset Management',m:5},
       {t:'TWE',s:'Consumer Defensive',i:'Beverages - Wineries & Distilleries',m:9},
       {t:'AZJ',s:'Industrials',i:'Railroads',m:8},
-      {t:'APA',s:'Energy',i:'Oil & Gas Midstream',m:13},
+      {t:'APA',s:'Utilities',i:'Utilities - Regulated Gas',m:13},
       {t:'NST',s:'Basic Materials',i:'Gold',m:20},
       {t:'RMD',s:'Healthcare',i:'Medical Devices',m:50},
       {t:'SEK',s:'Communication Services',i:'Internet Content & Information',m:9}
@@ -707,7 +707,7 @@ window.PB_DATA = {
       {t:'AI',s:'Basic Materials',i:'Specialty Chemicals',m:90},
       {t:'AIR',s:'Industrials',i:'Aerospace & Defense',m:140},
       {t:'RMS',s:'Consumer Cyclical',i:'Luxury Goods',m:240},
-      {t:'EL',s:'Consumer Cyclical',i:'Luxury Goods',m:55},
+      {t:'EL',s:'Healthcare',i:'Medical Instruments & Supplies',m:55},
       {t:'SAF',s:'Industrials',i:'Aerospace & Defense',m:100},
       {t:'BN',s:'Consumer Defensive',i:'Packaged Foods',m:45},
       {t:'CS',s:'Financial Services',i:'Insurance - Diversified',m:80},
@@ -715,7 +715,7 @@ window.PB_DATA = {
       {t:'SGO',s:'Industrials',i:'Building Products & Equipment',m:50},
       {t:'LR',s:'Industrials',i:'Specialty Industrial Machinery',m:35},
       {t:'VIV',s:'Communication Services',i:'Entertainment',m:12},
-      {t:'VIE',s:'Utilities',i:'Utilities - Diversified',m:23},
+      {t:'VIE',s:'Industrials',i:'Waste Management',m:23},
       {t:'GLE',s:'Financial Services',i:'Banks - Diversified',m:30},
       {t:'ML',s:'Consumer Cyclical',i:'Auto Parts',m:18},
       {t:'HO',s:'Industrials',i:'Aerospace & Defense',m:50},
@@ -727,17 +727,17 @@ window.PB_DATA = {
       {t:'DG',s:'Industrials',i:'Engineering & Construction',m:25},
       {t:'EN',s:'Industrials',i:'Engineering & Construction',m:18},
       {t:'ALO',s:'Industrials',i:'Specialty Industrial Machinery',m:8},
-      {t:'TEP',s:'Energy',i:'Oil & Gas Equipment',m:5},
+      {t:'TEP',s:'Industrials',i:'Specialty Business Services',m:5},
       {t:'ORA',s:'Communication Services',i:'Telecom Services',m:25},
-      {t:'CA',s:'Consumer Cyclical',i:'Specialty Retail',m:8},
+      {t:'CA',s:'Consumer Defensive',i:'Grocery Stores',m:8},
       {t:'ATO',s:'Technology',i:'Information Technology Services',m:6},
-      {t:'BVI',s:'Healthcare',i:'Medical Devices',m:5},
-      {t:'EDEN',s:'Consumer Cyclical',i:'Travel Services',m:10},
+      {t:'BVI',s:'Industrials',i:'Consulting Services',m:5},
+      {t:'EDEN',s:'Financial Services',i:'Credit Services',m:10},
       {t:'ERF',s:'Healthcare',i:'Medical Devices',m:25}
     ]},
     { id:'aex', label:'AEX (Netherlands)', market:'AMS', coverageNote:'21 large Amsterdam names', constituents: [
       {t:'ASML',s:'Technology',i:'Semiconductors',m:280},
-      {t:'PRX',s:'Communication Services',i:'Internet Content & Information',m:90},
+      {t:'PRX',s:'Consumer Cyclical',i:'Internet Retail',m:90},
       {t:'UNA',s:'Consumer Defensive',i:'Household & Personal Products',m:130},
       {t:'INGA',s:'Financial Services',i:'Banks - Diversified',m:60},
       {t:'HEIA',s:'Consumer Defensive',i:'Beverages - Brewers',m:55},
@@ -756,7 +756,7 @@ window.PB_DATA = {
       {t:'ABN',s:'Financial Services',i:'Banks - Diversified',m:14},
       {t:'EXO',s:'Financial Services',i:'Asset Management',m:25},
       {t:'RAND',s:'Industrials',i:'Staffing & Employment Services',m:8},
-      {t:'REN',s:'Real Estate',i:'REIT - Diversified',m:5}
+      {t:'REN',s:'Industrials',i:'Specialty Business Services',m:5}
     ]}
   ]
 };
@@ -863,20 +863,37 @@ window.PB_DATA.classifySectorByName = function (name) {
   // 4. Real estate.
   if (has(/\b(reit|reits|real[- ]?estate|realty|property fund|property index|propert(y|ies))\b/)) return 'Real Estate';
   // 5. Sector-themed funds AND foreign equities — a GICS keyword in the name.
-  if (has(/\b(bank|banks|banking|insurance|insurer|reinsurance|financial|financials|asset manager|capital markets|brokerage|fintech|payments?)\b/)) return 'Financial Services';
-  if (has(/\b(pharmaceutical|pharma|biotech|biotechnolog|healthcare|health care|medical|medicines?|hospital|life sciences|diagnostics?|therapeutics?|genomics?)\b/)) return 'Healthcare';
-  if (has(/\b(semiconductor|software|technolog|fintech|internet|cloud|cyber|cybersecurity|computing|data|digital|electronics?|hardware|it services|robotics|artificial intelligence)\b/)) return 'Technology';
-  if (has(/\b(telecom|telecommunication|wireless|broadband|media|broadcast|entertainment|publishing|streaming|communication services)\b/)) return 'Communication Services';
+  if (has(/\b(bank|banks|banking|insurance|insurers?|reinsurance|financial|financials|asset manager|capital markets|brokerage|fintech|payments?)\b/)) return 'Financial Services';
+  if (has(/\b(pharmaceuticals?|pharma|biotech\w*|healthcare|health care|medical|medicines?|hospitals?|life sciences|diagnostics?|therapeutics?|genomics?)\b/)) return 'Healthcare';
+  if (has(/\b(semiconductors?|software|info(rmation)? tech\w*|fintech|internet|cloud|cyber|cybersecurity|computing|data|digital|electronics?|hardware|it services|robotics|artificial intelligence)\b/)) return 'Technology';
+  if (has(/\b(telecoms?|telecommunications?|wireless|broadband|media|broadcast|entertainment|publishing|streaming|communication services)\b/)) return 'Communication Services';
   if (has(/\b(oil|gas|petroleum|energy|coal|uranium|drilling|refiner|refining|pipeline|midstream|offshore|exploration & production)\b/)) return 'Energy';
-  if (has(/\b(mining|miner|miners|mines|metals?|steel|copper|aluminium|aluminum|chemicals?|materials|fertili|paper|forest|lithium|platinum group|resources)\b/)) return 'Basic Materials';
-  if (has(/\b(utilit|electric|electricity|power|water|renewable|solar|wind|nuclear)\b/)) return 'Utilities';
-  if (has(/\b(aerospace|defense|defence|industrial|machinery|engineering|construction|transport|logistics|airline|airlines|railway|rail|freight|shipping|capital goods|manufactur)\b/)) return 'Industrials';
-  if (has(/\b(retail|retailer|apparel|clothing|luxury|automobile|automotive|auto|carmaker|restaurant|leisure|gaming|casino|hotel|travel|homebuilder|e[- ]?commerce|consumer discretionary|consumer cyclical)\b/)) return 'Consumer Cyclical';
-  if (has(/\b(food|beverage|brewer|brewing|distiller|tobacco|household|grocery|supermarket|staples|consumer staples|consumer defensive|agricultur)\b/)) return 'Consumer Defensive';
+  if (has(/\b(mining|miner|miners|mines|metals?|steel|copper|aluminium|aluminum|chemicals?|materials|fertili[sz]ers?|paper|forest|lithium|platinum group|resources)\b/)) return 'Basic Materials';
+  if (has(/\b(utilit(y|ies)|electric|electricity|power|water|renewable|solar|wind|nuclear)\b/)) return 'Utilities';
+  if (has(/\b(aerospace|defense|defence|industrials?|machinery|engineering|construction|transport(ation)?|logistics|airlines?|railways?|rail|freight|shipping|capital goods|manufactur\w*)\b/)) return 'Industrials';
+  if (has(/\b(retail|retailers?|apparel|clothing|luxury|automobiles?|automotive|auto|carmakers?|restaurants?|leisure|gaming|casinos?|hotels?|travel|homebuilders?|e[- ]?commerce|consumer discretionary|consumer cyclical)\b/)) return 'Consumer Cyclical';
+  if (has(/\b(foods?|beverages?|brewer(s|y|ies)?|brewing|distillers?|tobacco|household|grocery|supermarkets?|staples|consumer staples|consumer defensive|agricultur\w*)\b/)) return 'Consumer Defensive';
+  // Half of all company names end in "Technologies", so it only counts when nothing else fits.
+  if (has(/\btechnolog\w*/)) return 'Technology';
   // 6. Anything else fund-shaped → the broad fund bucket.
   if (has(/\b(etf|etn|etc|etp|ucits|sicav|index fund|tracker|msci|s&p|sp500|s&p ?500|ftse|nasdaq[- ]?100|stoxx|russell|dividend|equal weight|all[- ]?world|total market|emerging markets?|developed markets?|momentum|quality|value|growth fund|small[- ]?cap|mid[- ]?cap|large[- ]?cap|multi[- ]?asset|balanced fund|portfolio fund)\b/)) return 'ETFs & Funds';
   if (has(/\b(etf|fund|index|trust|portfolio)\b/)) return 'ETFs & Funds';
   return 'Other';
+};
+
+// What a ticker used to be filed under, before a correction. Older versions of the
+// app saved the detected sector as if the user had picked it, so a saved value that
+// equals the old one is not a choice to honour (see savedSectorPick).
+window.PB_DATA._SECTOR_WAS = {};
+// Corrections to the lists below, checked against Yahoo on 2026-12-23. Applied last,
+// so a ticker that is in two lists by mistake still ends up in the right one.
+window.PB_DATA._correctSectors = function (prefix, map, fixes) {
+  for (const sec of Object.keys(fixes)) fixes[sec].split(/\s+/).forEach(t => {
+    if (!t) return;
+    if (map[t] && map[t] !== sec) window.PB_DATA._SECTOR_WAS[prefix + t] = map[t];
+    if (sec) map[t] = sec; else delete map[t];
+  });
+  return map;
 };
 
 // Curated US ticker → canonical sector map. Covers the user's playbook universe
@@ -934,7 +951,19 @@ window.PB_DATA._US_SECTORS = (function () {
   groups['Crypto'] += ' BTC ETHV BTCW DEFI BITS BTF BITI BTOP SATO BLOK BKCH DAPP WGMI BITQ IBLC';
   const out = {};
   for (const sec of Object.keys(groups)) groups[sec].split(/\s+/).forEach(t => { if (t) out[t] = sec; });
-  return out;
+  return window.PB_DATA._correctSectors('US:', out, {
+    'Technology': 'PARA GRAB CIFR CORZ ROP TDY',            // PARA is Parabolic Technologies now; Paramount is PSKY
+    'Communication Services': 'TTD PSKY',
+    'Consumer Cyclical': 'SE DASH GLBE MBLY IBP',
+    'Consumer Defensive': 'DNUT',
+    'Healthcare': 'AVTR',
+    'Financial Services': 'GOLD HASI',                       // GOLD is Gold.com now; Barrick is B
+    'Industrials': 'VRT CPRT CRS ATI WOR NNE',
+    'Basic Materials': 'B EXP USLM AMR HCC METC',            // coal for steel is a material, coal for power is energy
+    'Utilities': 'OKLO',
+    'ETFs & Funds': 'SIX SPYM',                              // SIX was Six Flags (now FUN); SPYM was SPLG
+    '': 'ANSS',                                              // bought by Synopsys; the ticker is a leveraged fund now
+  });
 })();
 
 // Curated international ticker → sector map, keyed "MARKET:TICKER" because the
@@ -1060,7 +1089,24 @@ window.PB_DATA._INTL_SECTORS = (function () {
       if (t && !out[key]) out[key] = sec;
     });
   }
-  return out;
+  // FNB's notes on one foreign share ("..ETNC", and "..ETNQ" without the currency risk) go
+  // with that share: Apple, Alphabet, Tesla, Berkshire, Eli Lilly, Coca-Cola and so on.
+  const notes = { 'Technology': 'AP MS NV AD AV AS BC PA PT', 'Communication Services': 'AL FA NF', 'Consumer Cyclical': 'AM TS BB MC LV FD',
+    'Financial Services': 'BH BR GS JP VS PP', 'Healthcare': 'LL NN', 'Consumer Defensive': 'CO', 'Energy': 'EG' };
+  for (const sec of Object.keys(notes)) notes[sec].split(' ').forEach(t => { out['JSE:' + t + 'ETNC'] = out['JSE:' + t + 'ETNQ'] = sec; });
+  return window.PB_DATA._correctSectors('', out, {
+    'Consumer Cyclical': 'JSE:NPN JSE:PRX AMS:PRX JSE:SUR JSE:MTH JSE:CGR JSE:MTA JSE:NPK ASX:WES',
+    'Basic Materials': 'JSE:SOL JSE:VAL JSE:ART JSE:GML ASX:ALU ASX:JHX FRA:HEI',
+    'Energy': 'JSE:EXX LSE:DCC',
+    'Real Estate': 'JSE:SHC JSE:HMN',
+    'Industrials': 'LSE:PAGE LSE:QQ LSE:HLMA PAR:HO PAR:TEP PAR:BVI AMS:PNL AMS:REN',
+    'Healthcare': 'PAR:EL',
+    'Technology': 'PAR:ATO',
+    'Consumer Defensive': 'PAR:CA',
+    'Financial Services': 'ASX:CPU PAR:EDEN',
+    'Utilities': 'ASX:APA',
+    'ETFs & Funds': 'JSE:STXIND',                            // Naspers, Richemont, MTN, Shoprite: not one sector
+  });
 })();
 
 // Resolve a position to a canonical sector. Layered, most-authoritative-first:
@@ -1098,4 +1144,90 @@ window.PB_DATA.findSector = function (ticker, market, hint) {
   const hedge = window.PB_DATA.HEDGES.find(h => h.ticker === t);
   if (hedge) { const s = N(hedge.role); return { sector: s !== 'Other' ? s : 'ETFs & Funds', industry: hedge.role || 'Fund' }; }
   return { sector: 'Other', industry: 'Other' };
+};
+
+// ── A holding's sectors ────────────────────────────────────────────────────
+// Everything that shows a sector goes through these three, in this order:
+//   savedSplit     what the user chose (pb.sectorWeights.v1). Always wins.
+//   fundSplit      a fund's look-through split, found by its ticker or its name.
+//   resolveSector  the one sector of anything else.
+// docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md
+
+// A tax-free account holds JSE listings, so "TFSA:STX40" and "JSE:STX40" are one
+// instrument and share one choice.
+window.PB_DATA.sectorKeys = function (ticker, market) {
+  const t = String(ticker || '').toUpperCase().trim();
+  const other = market === 'TFSA' ? 'JSE' : market === 'JSE' ? 'TFSA' : null;
+  return other ? [market + ':' + t, other + ':' + t] : [market + ':' + t];
+};
+window.PB_DATA.savedSplit = function (ticker, market, saved) {
+  for (const k of window.PB_DATA.sectorKeys(ticker, market)) {
+    const rows = saved && Array.isArray(saved[k])
+      ? saved[k].map(r => ({ sector: r.sector, weight: parseFloat(r.weight) })).filter(r => r.sector && isFinite(r.weight) && r.weight > 0) : [];
+    if (rows.length) return rows;
+  }
+  return null;
+};
+// Up to v154 a sector picked in the form was saved among the looked-up ones, and so was
+// every sector the form only detected. Both look the same (`industry` repeats `sector`),
+// so one counts as a choice only when it isn't something the app would have said itself.
+window.PB_DATA.savedSectorPick = function (ticker, market, name, cache) {
+  const D = window.PB_DATA;
+  for (const k of D.sectorKeys(ticker, market)) {
+    const e = cache && cache[k];
+    if (!e || e.kind || !e.sector || D.normalizeSector(e.industry) !== D.normalizeSector(e.sector)) continue;
+    const s = D.normalizeSector(e.sector);
+    const own = [D.findSector(ticker, market).sector, D.classifySectorByName(name), ...D.sectorKeys(ticker, market).map(x => D._SECTOR_WAS[x])];
+    if (s !== 'Other' && !own.includes(s)) return s;
+  }
+  return null;
+};
+// -> { sector, industry }. opts: { name, cache, fundamentals, auto }; auto = what the app
+// would say on its own, without a choice saved the old way.
+window.PB_DATA.resolveSector = function (ticker, market, opts) {
+  const D = window.PB_DATA, o = opts || {}, N = D.normalizeSector;
+  const pick = o.auto ? null : D.savedSectorPick(ticker, market, o.name, o.cache);
+  if (pick) return { sector: pick, industry: pick };
+  const known = D.findSector(ticker, market);
+  if (known.sector !== 'Other') return known;
+  const keys = D.sectorKeys(ticker, market);
+  const looked = keys.map(k => o.cache && o.cache[k]).find(e => e && e.sector && N(e.sector) !== 'Other');
+  if (looked) return { sector: N(looked.sector), industry: looked.industry || N(looked.sector) };
+  const f = keys.map(k => o.fundamentals && o.fundamentals[k] && o.fundamentals[k].data).find(x => x && x.sector && N(x.sector) !== 'Other');
+  if (f) return { sector: N(f.sector), industry: f.industry || N(f.sector) };
+  // Last: the name. A fund the lookup found but could not place gets the fund bucket.
+  const entry = keys.map(k => o.cache && o.cache[k]).find(Boolean) || {};
+  const byName = D.classifySectorByName(o.name) !== 'Other' ? D.classifySectorByName(o.name) : D.classifySectorByName(entry.name);
+  if (byName !== 'Other') return { sector: byName, industry: byName };
+  return entry.kind === 'fund' ? { sector: 'ETFs & Funds', industry: 'ETFs & Funds' } : known;
+};
+// -> { id, name, near, asOf, weights: [{ sector, weight }] }, or null when it isn't a fund
+// spread over sectors, or we have no split for it. opts: { name, cache, live }.
+window.PB_DATA.fundSplit = function (ticker, market, opts) {
+  const D = window.PB_DATA, o = opts || {}, C = window.PBContent;
+  if (!ticker || market === 'CRYPTO' || !C || !C.FUND_SPLITS) return null;
+  const known = D.findSector(ticker, market).sector;
+  if (known !== 'Other' && known !== 'ETFs & Funds') return null;
+  const entry = D.sectorKeys(ticker, market).map(k => o.cache && o.cache[k]).find(e => e && e.kind) || {};
+  if (entry.kind === 'stock') return null;
+  const names = [o.name, entry.name].filter(n => n && String(n).toUpperCase() !== String(ticker).toUpperCase());
+  let hit = window.PBCore.matchFundSplit(ticker, market, null, C);
+  for (let i = 0; !hit && i < names.length; i++) hit = window.PBCore.matchFundSplit(ticker, market, names[i], C);
+  const split = hit && C.FUND_SPLITS[hit.id];
+  if (!split) return null;
+  return { id: hit.id, near: hit.near, ...D.splitOf(hit.id, o.live) };
+};
+// One of the splits by its id, with the newer numbers when the app has fetched them.
+window.PB_DATA.splitOf = function (id, live) {
+  const C = window.PBContent, split = C.FUND_SPLITS[id], l = live && live[id];
+  const newer = l && l.asOf > split.asOf && Array.isArray(l.w) && l.w.length === C.SPLIT_SECTORS.length;
+  return { name: split.name, asOf: newer ? l.asOf : split.asOf, weights: window.PBCore.splitRows(newer ? l.w : split.w, C.SPLIT_SECTORS) };
+};
+// The sector of an index member named the way TradingView names it, for PBCore.indexSplit.
+window.PB_DATA.sectorOfTvSymbol = function (symbol) {
+  for (const l of window.PBCore.listingFromTv(symbol)) {
+    const s = window.PB_DATA.findSector(l.ticker, l.market).sector;
+    if (window.PBContent.SPLIT_SECTORS.includes(s)) return s;
+  }
+  return null;
 };

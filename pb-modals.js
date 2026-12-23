@@ -222,68 +222,156 @@ function useSwipeDownToClose(panelRef, onClose, enabled = true) {
     };
   }, [panelRef, enabled]);
 }
-// SectorWeightRows — ETF/fund sector-split editor. Moved verbatim from app.js (Phase 4 inc 31);
-// its only callers (SectorAllocationModal + PositionModal) live in this bucket. Icon via the
-// PBApp bridge; DATA read at render time.
+// The rows of a sector split: a sector and a percentage each. Used by SectorField below.
 function SectorWeightRows({ rows, setRows }) {
   const { Icon } = window.PBApp;
   const DATA = window.PB_DATA; // data.js loads after this bucket - read at render time
   const addRow = () => setRows(rs => [...rs, { sector: '', weight: '' }]);
   const updateRow = (i, patch) => setRows(rs => rs.map((r, idx) => idx === i ? { ...r, ...patch } : r));
   const removeRow = (i) => setRows(rs => rs.filter((_, idx) => idx !== i));
-  const clean = rows.map(r => ({ sector: r.sector, weight: parseFloat(r.weight) })).filter(r => r.sector && isFinite(r.weight) && r.weight > 0);
+  const clean = cleanSectorSplit(rows) || [];
   const sum = clean.reduce((s, r) => s + r.weight, 0);
   return React.createElement(React.Fragment, null,
-    rows.length === 0
-      ? React.createElement("div", { className: "form-help", style: { marginTop: 0, marginBottom: 8 } },
-          "Optional. Split a fund or ETF across the sectors it actually holds, so your allocation chart looks through to its real sector mix instead of a single bucket.")
-      : React.createElement("div", { className: "sector-split-list" },
-          rows.map((r, i) => React.createElement("div", { className: "sector-split-row", key: i },
-            React.createElement("select", {
-              className: "import-field-select sector-split-sector",
-              value: r.sector,
-              onChange: e => updateRow(i, { sector: e.target.value })
-            }, React.createElement("option", { value: "" }, "Select sector…"),
-               (DATA.SECTOR_CANON || []).map(s => React.createElement("option", { key: s, value: s }, s))),
-            React.createElement("div", { className: "input-suffix-wrap sector-split-weight" },
-              React.createElement("input", {
-                type: "number", inputMode: "decimal", min: "0", max: "100", step: "1",
-                placeholder: "0", value: r.weight,
-                onChange: e => updateRow(i, { weight: e.target.value })
-              }),
-              React.createElement("span", { className: "suffix" }, "%")),
-            React.createElement("button", {
-              className: "icon-btn sector-split-del", type: "button", "aria-label": "Remove sector",
-              onClick: () => removeRow(i)
-            }, React.createElement(Icon, { name: "x", size: 14 }))))),
+    React.createElement("div", { className: "sector-split-list" },
+      rows.map((r, i) => React.createElement("div", { className: "sector-split-row", key: i },
+        React.createElement("select", {
+          className: "import-field-select sector-split-sector", "aria-label": "Sector",
+          value: r.sector,
+          onChange: e => updateRow(i, { sector: e.target.value })
+        }, React.createElement("option", { value: "" }, "Select sector\u2026"),
+           (DATA.SECTOR_CANON || []).map(s => React.createElement("option", { key: s, value: s }, s))),
+        React.createElement("div", { className: "input-suffix-wrap sector-split-weight" },
+          React.createElement("input", {
+            type: "number", inputMode: "decimal", min: "0", max: "100", step: "any", "aria-label": "Percentage",
+            placeholder: "0", value: r.weight,
+            onChange: e => updateRow(i, { weight: e.target.value })
+          }),
+          React.createElement("span", { className: "suffix" }, "%")),
+        React.createElement("button", {
+          className: "icon-btn sector-split-del", type: "button", "aria-label": "Remove sector",
+          onClick: () => removeRow(i)
+        }, React.createElement(Icon, { name: "x", size: 14 }))))),
     React.createElement("div", { className: "sector-split-foot" },
       React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick: addRow },
         React.createElement(Icon, { name: "plus", size: 13 }), " Add sector"),
       clean.length ? React.createElement("span", {
         className: "sector-split-sum" + (Math.abs(sum - 100) < 0.1 ? " ok" : "")
       }, "Total ", sum.toFixed(sum % 1 === 0 ? 0 : 1), "%") : null),
-    clean.length && Math.abs(sum - 100) >= 0.1 ? React.createElement("div", { className: "form-help" },
-      "Weights are applied relative to one another, so they needn't add up to exactly 100%.") : null
+    clean.length && Math.abs(sum - 100) >= 0.1 ? React.createElement("div", { className: "sector-note" },
+      "It doesn't have to add up to 100%: each sector counts by its share of the total.") : null
   );
 }
+// Rows as typed -> the rows worth saving, or null when there are none.
+const cleanSectorSplit = rows => {
+  const out = (rows || []).map(r => ({ sector: r.sector, weight: parseFloat(r.weight) })).filter(r => r.sector && isFinite(r.weight) && r.weight > 0);
+  return out.length ? out : null;
+};
+const typedSectorSplit = rows => (rows || []).map(r => ({ sector: r.sector || '', weight: r.weight != null ? String(r.weight) : '' }));
+// What the sector form opens with: the user's own choice, or null for "worked out by the app".
+// A choice saved the old way counts, unless the app now has the fund's real split.
+function savedSectors(ticker, market, name, sectorWeights) {
+  const DATA = window.PB_DATA, cache = PBStore.getCollection('sectorCache');
+  const saved = DATA.savedSplit(ticker, market, sectorWeights);
+  if (saved) return typedSectorSplit(saved);
+  if (DATA.fundSplit(ticker, market, { name, cache })) return null;
+  const pick = DATA.savedSectorPick(ticker, market, name, cache);
+  return pick ? [{ sector: pick, weight: '100' }] : null;
+}
+// What to store: null when it is still what the app says, so it keeps following the fund.
+function sectorsToSave(ticker, market, name, value) {
+  const rows = cleanSectorSplit(value);
+  const auto = rows && window.PB_DATA.fundSplit(ticker, market, { name, cache: PBStore.getCollection('sectorCache'), live: PBStore.getCollection('fundSplits') });
+  return auto && JSON.stringify(auto.weights) === JSON.stringify(rows) ? null : rows;
+}
+const sectorDay = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-// Dedicated "edit just the sector allocation" modal for one instrument, opened
-// from the sector-breakdown popup. Edits the shared pb.sectorWeights map (keyed
-// by MARKET:TICKER) so the change applies to that fund everywhere it's held.
-function SectorAllocationModal({ ticker, market, name, initialWeights, onClose, onSave }) {
+// A holding's sectors, in the position form and in the sheet behind the allocation chart.
+// value: null = the app works it out (and shows what it found); one row = one sector the
+// user chose; more rows = a split the user made.
+function SectorField({ ticker, market, name, value, onChange }) {
+  const { Icon, ocrImageFile } = window.PBApp;
+  const DATA = window.PB_DATA;
+  const cache = PBStore.useCollection('sectorCache'), live = PBStore.useCollection('fundSplits');
+  const [editing, setEditing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState('');
+  const fileRef = useRef(null);
+  const auto = ticker ? DATA.fundSplit(ticker, market, { name, cache, live }) : null;
+  const found = ticker ? DATA.resolveSector(ticker, market, { name, cache, auto: true }).sector : 'Other';
+  const edit = rows => { setEditing(true); onChange(rows); };
+  const useAuto = () => { setEditing(false); setReadNote(''); onChange(null); };
+  const button = (label, onClick, extra) => React.createElement("button", { className: "btn btn-secondary btn-sm", type: "button", onClick, ...extra }, label);
+  const note = text => React.createElement("div", { className: "sector-note" }, text);
+
+  const readScreenshot = async files => {
+    const file = files && files[0];
+    if (!file) return;
+    setReading(true); setReadNote('');
+    try {
+      const { text } = await ocrImageFile(file, () => {});
+      const rows = PBCore.parseSectorText(text);
+      if (rows.length) { onChange(typedSectorSplit(rows)); setReadNote('Read from your screenshot. Check the numbers before you save.'); }
+      else setReadNote("We couldn't find a sector table on that picture. Crop it to the table and try again.");
+    } catch (_e) {
+      setReadNote("We couldn't read that picture. Check your connection and try again.");
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  // The user's own split, or the start of one.
+  if (value && (editing || value.length > 1)) return React.createElement(React.Fragment, null,
+    React.createElement(SectorWeightRows, { rows: value, setRows: fn => onChange(typeof fn === 'function' ? fn(value) : fn) }),
+    React.createElement("div", { className: "sector-tools" },
+      React.createElement("select", {
+        className: "import-field-select", "aria-label": "Copy the sectors of an index", value: "",
+        onChange: e => { if (e.target.value) { onChange(typedSectorSplit(DATA.splitOf(e.target.value, live).weights)); setReadNote(''); } }
+      }, React.createElement("option", { value: "" }, "Copy from an index\u2026"),
+         Object.keys(PBContent.FUND_SPLITS).map(id => React.createElement("option", { key: id, value: id }, PBContent.FUND_SPLITS[id].name))),
+      React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", style: { display: 'none' }, onChange: e => readScreenshot(e.target.files) }),
+      button(reading ? "Reading\u2026" : "Read a screenshot", () => fileRef.current && fileRef.current.click(), { disabled: reading }),
+      auto || found !== 'Other' ? button("Use automatic", useAuto) : null),
+    note(readNote || "Have the fund's fact sheet? Take a screenshot of its sector table and we'll fill this in."));
+
+  // A fund the app knows the split of.
+  if (!value && auto) return React.createElement("div", { className: "sector-auto" },
+    React.createElement("div", { className: "sector-auto-list" },
+      auto.weights.map(w => React.createElement("div", { className: "sector-auto-row", key: w.sector },
+        React.createElement("span", null, w.sector),
+        React.createElement("span", { className: "mono" }, w.weight.toFixed(1) + '%')))),
+    note((auto.near ? "Filled in for you from a close match: " : "Filled in for you. Source: ") + auto.name + ", " + sectorDay(auto.asOf) + "."),
+    React.createElement("div", { className: "sector-tools" }, button("Change", () => edit(typedSectorSplit(auto.weights)))));
+
+  // One sector.
+  const chosen = value ? value[0].sector : (found !== 'Other' ? found : '');
+  const fund = chosen === 'ETFs & Funds';
+  return React.createElement(React.Fragment, null,
+    React.createElement("select", {
+      className: "import-field-select" + (ticker && !chosen ? " bad" : ""), "aria-label": "Sector",
+      value: chosen,
+      onChange: e => onChange(e.target.value && e.target.value !== found ? [{ sector: e.target.value, weight: '100' }] : null)
+    }, React.createElement("option", { value: "" }, "Other (uncategorised)"),
+       (DATA.SECTOR_CANON || []).map(s => React.createElement("option", { key: s, value: s }, s))),
+    note(!ticker ? "Pick a ticker first and this fills itself in."
+      : value ? "Your choice."
+      : !chosen ? "We don't know this one. Choose where it belongs."
+      : fund ? "We don't have this fund's sectors. Add them and the chart will look through it."
+      : "Filled in for you. Change it if you see it differently."),
+    ticker && market !== 'CRYPTO' ? React.createElement("div", { className: "sector-tools" },
+      button(fund ? "Add its sectors" : "Split across sectors", () => edit([{ sector: fund ? '' : chosen, weight: '' }])),
+      value && found !== chosen ? button("Use automatic", useAuto) : null) : null);
+}
+
+// The sectors of one holding, opened from the allocation chart. `saved` is the whole map of
+// the user's choices; onSave gets the rows, or null for automatic.
+function SectorAllocationModal({ ticker, market, name, saved, onClose, onSave }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
-  const [rows, setRows] = useState(() =>
-    Array.isArray(initialWeights) && initialWeights.length
-      ? initialWeights.map(w => ({ sector: w.sector || '', weight: w.weight != null ? String(w.weight) : '' }))
-      : [{ sector: '', weight: '' }]);
+  const [value, setValue] = useState(() => savedSectors(ticker, market, name, saved));
   const panelRef = useRef(null);
   useSwipeDownToClose(panelRef, onClose);
   useBodyScrollLock();
-  const save = () => {
-    const clean = rows.map(r => ({ sector: r.sector, weight: parseFloat(r.weight) })).filter(r => r.sector && isFinite(r.weight) && r.weight > 0);
-    onSave(clean.length ? clean : null);
-    onClose();
-  };
+  const save = () => { onSave(sectorsToSave(ticker, market, name, value)); onClose(); };
   return React.createElement("div", { className: "modal" },
     React.createElement("div", { className: "modal-backdrop", onClick: onClose }),
     React.createElement("div", { className: "modal-panel", ref: panelRef, style: { maxWidth: 480 } },
@@ -291,13 +379,12 @@ function SectorAllocationModal({ ticker, market, name, initialWeights, onClose, 
       React.createElement("div", { className: "modal-header" },
         React.createElement("div", null,
           React.createElement("div", { className: "modal-title" }, "Sector allocation"),
-          React.createElement("div", { className: "modal-subtitle" }, ticker, name && name !== ticker ? " · " + name : "")),
+          React.createElement("div", { className: "modal-subtitle" }, isUnitTrustId(ticker) ? name : ticker + (name && name !== ticker ? " \u00b7 " + name : ""))),
         React.createElement("button", { className: "modal-close", onClick: onClose, "aria-label": "Close" },
           React.createElement(Icon, { name: "x" }))),
       React.createElement("div", { className: "modal-body" },
         React.createElement("div", { className: "form-group" },
-          React.createElement("label", { className: "form-label" }, "Sector breakdown (ETFs & funds)"),
-          React.createElement(SectorWeightRows, { rows: rows, setRows: setRows })),
+          React.createElement(SectorField, { ticker, market, name, value, onChange: setValue })),
         React.createElement("div", { className: "form-actions" },
           React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
           React.createElement("button", { className: "btn btn-primary", onClick: save }, "Save allocation")))));
@@ -3746,22 +3833,12 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
   // forced one the feed couldn't confirm ('unverified'). Both import; only the
   // second is flagged as unconfirmed, because the user vouched for it.
   const isSettled = (r) => r.status === 'ok' || r.status === 'unverified';
-  // The sector this row will be allocated to in the dashboard — the same static
-  // resolution the allocation chart uses (listing map first, then the name), so
-  // what the user sees here is exactly where it'll land.
+  // Where this row will land in the allocation chart, worked out the way the chart does it.
+  // `split` = a fund the app looks through.
   const sectorForRow = (r) => {
-    if (!(isSettled(r) && r.ticker)) return 'Other';
-    const f = DATA.findSector(r.ticker, r.market);
-    if (f.sector !== 'Other') return f.sector;
-    const byName = r.resolvedName ? DATA.classifySectorByName(r.resolvedName) : 'Other';
-    return (byName && byName !== 'Other') ? byName : 'Other';
-  };
-  // The effective sector to commit: an explicit user pick wins, else the detected
-  // one (null only when genuinely unknown, so we never persist "Other").
-  const effectiveSector = (r) => {
-    if (sectorByRow[r.id]) return sectorByRow[r.id];
-    const det = sectorForRow(r);
-    return det !== 'Other' ? det : null;
+    if (!(isSettled(r) && r.ticker)) return { sector: 'Other', split: null };
+    const opts = { name: r.resolvedName, cache: PBStore.getCollection('sectorCache'), auto: true };
+    return { sector: DATA.resolveSector(r.ticker, r.market, opts).sector, split: DATA.fundSplit(r.ticker, r.market, opts) };
   };
   // Importable once the row sits on a listing (feed-confirmed, or hand-forced by
   // the user) with valid qty/cost.
@@ -3818,7 +3895,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
         costBasis: parseDecimal(r.costBasis),
         purchaseDate: r.purchaseDate || null,
         notes: '',
-        sector: effectiveSector(r),
+        sector: sectorByRow[r.id] || null,   // only what the user picked
       })), { fromSales: otherAsk.asks ? fromSales : undefined, tfsaFromSales: tfsaAsk.asks ? tfsaFromSales : undefined });
       onClose();
     } finally {
@@ -3938,9 +4015,9 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
     // for every matched row; when it can't be classified we flag it and the user's
     // pick is learned (persisted) so the allocation chart stops saying "Other".
     const matched = isSettled(r) && !!r.ticker;
-    const detectedSector = matched ? sectorForRow(r) : null;
-    const sectorValue = sectorByRow[r.id] || (detectedSector && detectedSector !== 'Other' ? detectedSector : '');
-    const sectorUnknown = matched && detectedSector === 'Other' && !sectorByRow[r.id];
+    const detected = sectorForRow(r);
+    const sectorValue = sectorByRow[r.id] || (!detected.split && detected.sector !== 'Other' ? detected.sector : '');
+    const sectorUnknown = matched && !detected.split && detected.sector === 'Other' && !sectorByRow[r.id];
     return React.createElement("div", { key: r.id, className: "import-card" + (r.include ? "" : " excluded") + (r.status === 'notfound' ? " is-bad" : "") + (lowConf ? " is-low" : "") + (unverified ? " is-unverified" : "") + (collide ? " is-dup" : "") },
       React.createElement("div", { className: "import-card-top" },
         React.createElement("label", {
@@ -4078,7 +4155,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
           value: sectorValue,
           onChange: e => setSectorByRow(prev => ({ ...prev, [r.id]: e.target.value }))
         },
-          React.createElement("option", { value: "" }, sectorUnknown ? "Choose sector…" : "Other (uncategorised)"),
+          React.createElement("option", { value: "" }, detected.split ? "Automatic: split like the " + detected.split.name : sectorUnknown ? "Choose sector\u2026" : "Other (uncategorised)"),
           (DATA.SECTOR_CANON || []).map(s => React.createElement("option", { key: s, value: s }, s)))
       ) : null
     );
@@ -4871,7 +4948,7 @@ function PositionModal(_ref12) {
     fxRates,
     defaultMarket,
     displayCurrency,
-    initialSectorWeights,
+    sectorWeights,
     transactions,
     contributions,
     onClose,
@@ -4909,28 +4986,16 @@ function PositionModal(_ref12) {
   const [canForce, setCanForce] = useState(false);
   const [formError, setFormError] = useState('');       // why Save did nothing, beside the button
   const [fromSales, setFromSales] = useState(null);     // paid for from an earlier sale?
-  // Sector this holding will be allocated to — auto-detected from the ticker,
-  // overridable, and learned so the allocation chart reflects it.
-  const [sectorOverride, setSectorOverride] = useState(existing?.sector || '');
-  // Optional look-through sector breakdown for ETFs / funds: rows of
-  // { sector, weight } (weight as a % string). When set, the allocation chart
-  // splits this holding across these sectors instead of one bucket.
-  const [sectorRows, setSectorRows] = useState(() =>
-    Array.isArray(initialSectorWeights)
-      ? initialSectorWeights.map(w => ({ sector: w.sector || '', weight: w.weight != null ? String(w.weight) : '' }))
-      : []);
-  const cleanSectorRows = sectorRows
-    .map(r => ({ sector: r.sector, weight: parseFloat(r.weight) }))
-    .filter(r => r.sector && isFinite(r.weight) && r.weight > 0);
+  // Where it lands in the allocation chart: null = worked out by the app, else the user's rows.
+  const nameOf = (t, m) => (existing && existing.ticker === t && existing.name) || resolveTickerName(t, m, PBStore.getPrices()[priceKey(m, t)]);
+  const savedChoice = () => existing ? savedSectors(existing.ticker, existing.market, nameOf(existing.ticker, existing.market), sectorWeights) : null;
+  const [sectors, setSectors] = useState(savedChoice);
   // Holds the pending edit while the user confirms it: { changes, payload,
   // verifiedQuote }. null when no confirmation is in flight.
   const [confirmEdit, setConfirmEdit] = useState(null);
   const panelRef = useRef(null);
   useSwipeDownToClose(panelRef, onClose);
   useBodyScrollLock();
-  const detectedSector = ticker.trim() ? DATA.findSector(ticker.trim().toUpperCase(), market).sector : 'Other';
-  const sectorValue = sectorOverride || (detectedSector !== 'Other' ? detectedSector : '');
-  const sectorUnknown = !!ticker.trim() && detectedSector === 'Other' && !sectorOverride;
   // Trim float noise off a share count so "10" doesn't read back as "10.0000".
   const fmtShares = v => String(parseFloat(Number(v || 0).toFixed(6)));
   // For an edit, list exactly which fields changed (old → new) so the user can
@@ -4947,12 +5012,9 @@ function PositionModal(_ref12) {
     if (Number(payload.costBasis) !== Number(ex.costBasis)) out.push({ label: 'Avg price', from: exCcySym + PBCore.fmtPrice(Number(ex.costBasis || 0)), to: ccy + PBCore.fmtPrice(Number(payload.costBasis)) });
     if ((payload.costCurrency || null) !== (ex.costCurrency || null)) out.push({ label: 'Cost currency', from: positionCostCcy(ex), to: payload.costCurrency || marketCurrency(payload.market) });
     if ((payload.purchaseDate || '') !== (ex.purchaseDate || '')) out.push({ label: 'Purchase date', from: ex.purchaseDate || '—', to: payload.purchaseDate || '—' });
-    if ((payload.sector || '') !== (ex.sector || '')) out.push({ label: 'Sector', from: ex.sector || 'Other', to: payload.sector || 'Other' });
-    const wStr = (ws) => Array.isArray(ws) && ws.length ? ws.map(w => `${w.sector} ${w.weight}%`).join(', ') : '—';
-    const initW = Array.isArray(initialSectorWeights)
-      ? initialSectorWeights.map(w => ({ sector: w.sector, weight: parseFloat(w.weight) })).filter(w => w.sector && isFinite(w.weight) && w.weight > 0)
-      : [];
-    if (wStr(initW) !== wStr(payload.sectorWeights)) out.push({ label: 'Sector split', from: wStr(initW), to: wStr(payload.sectorWeights) });
+    const say = ws => !ws ? 'Automatic' : ws.length === 1 ? ws[0].sector : ws.map(w => `${w.sector} ${w.weight}%`).join(', ');
+    const was = say(cleanSectorSplit(savedChoice()));
+    if (was !== say(payload.sectorWeights)) out.push({ label: 'Sector', from: was, to: say(payload.sectorWeights) });
     if ((payload.notes || '') !== (ex.notes || '')) out.push({ label: 'Notes', from: ex.notes || '—', to: payload.notes || '—' });
     return out;
   };
@@ -5009,8 +5071,7 @@ function PositionModal(_ref12) {
       ticker: (!isEdit || listingChanged) ? PBCore.usClassTicker(ticker.trim().toUpperCase(), market) : ticker.trim().toUpperCase(),
       market, shares: s, costBasis: c, notes,
       purchaseDate: purchaseDate || null,
-      sector: sectorValue || null,
-      sectorWeights: cleanSectorRows.length ? cleanSectorRows : null,
+      sectorWeights: sectorsToSave(ticker.trim().toUpperCase(), market, nameOf(ticker.trim().toUpperCase(), market), sectors),
       // Only persist a cost currency when it genuinely differs from the market's
       // native one (crypto bought in ZAR) — keeps every normal holding untouched.
       costCurrency: (isCrypto && costCcyCode !== marketCurrency(market)) ? costCcyCode : undefined,
@@ -5029,8 +5090,8 @@ function PositionModal(_ref12) {
       // the result, worked out by the same function that saves it.
       const combined = listingChanged
         ? PBCore.applyPositionEdit(positions || [], editId, payload, { fxRates, today: todayISO, historicalFx: null }).merged : null;
-      // The holding already there keeps its own sector, split and purchase date.
-      const kept = ['Sector', 'Sector split', 'Purchase date'];
+      // The holding already there keeps its own sectors and purchase date.
+      const kept = ['Sector', 'Purchase date'];
       setConfirmEdit({ changes: combined ? changes.filter(c => kept.indexOf(c.label) < 0) : changes, payload, verifiedQuote, combined });
       return;
     }
@@ -5095,23 +5156,10 @@ function PositionModal(_ref12) {
     className: "form-group"
   }, React.createElement("label", {
     className: "form-label"
-  }, "Sector"), React.createElement("select", {
-    className: "import-field-select" + (sectorUnknown ? " bad" : ""),
-    value: sectorValue,
-    onChange: e => setSectorOverride(e.target.value)
-  }, React.createElement("option", { value: "" }, "Other (uncategorised)"),
-     (DATA.SECTOR_CANON || []).map(s => React.createElement("option", { key: s, value: s }, s))),
-    React.createElement("div", { className: "form-help" },
-      !ticker.trim() ? "Pick a ticker first — we'll auto-detect the sector."
-        : sectorUnknown ? "Couldn't auto-detect this one — choose where it lands in your allocation chart."
-        : "Where this lands in your allocation chart (auto-detected — change if needed).")
-  ), (!isCrypto && React.createElement("div", {
-    className: "form-group"
-  }, React.createElement("label", {
-    className: "form-label"
-  }, "Sector breakdown (ETFs & funds)"),
-    React.createElement(SectorWeightRows, { rows: sectorRows, setRows: setSectorRows })
-  )), React.createElement("div", {
+  }, "Sector"), React.createElement(SectorField, {
+    ticker: ticker.trim().toUpperCase(), market, value: sectors, onChange: setSectors,
+    name: nameOf(ticker.trim().toUpperCase(), market)
+  })), React.createElement("div", {
     className: "form-group"
   }, React.createElement("label", {
     className: "form-label"
