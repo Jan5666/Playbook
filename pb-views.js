@@ -1014,7 +1014,7 @@ function MarketRotationView(_refMR) {
 // window.PBViews at render time). Registered on window.PBViews.
 function heatColor(pct, isLight, own) {
   if (pct == null || !isFinite(pct)) {
-    return isLight ? { bg: 'rgb(228, 228, 231)', fg: '#52525b' } : { bg: 'rgb(60, 60, 66)', fg: '#a1a1aa' };
+    return isLight ? { bg: 'var(--tm-wait, rgb(228, 228, 231))', fg: '#52525b' } : { bg: 'rgb(60, 60, 66)', fg: '#a1a1aa' };
   }
   const clamped = Math.max(-3, Math.min(3, pct));
   const t = Math.abs(clamped) / 3;
@@ -1024,7 +1024,9 @@ function heatColor(pct, isLight, own) {
     // Dark text on the pale tiles, white once the fill is strong enough.
     lo = clamped >= 0 ? [220, 252, 231] : [254, 226, 226];
     hi = clamped >= 0 ? [21, 128, 61] : [185, 28, 28];
-    fg = t > 0.5 ? '#ffffff' : (clamped >= 0 ? '#14532d' : '#7f1d1d');
+    if (own) [lo, hi] = clamped >= 0 ? own.up : own.down;
+    const ink = own ? own.ink : ['#14532d', '#7f1d1d'];
+    fg = t > (own ? 0.7 : 0.5) ? '#ffffff' : ink[clamped >= 0 ? 0 : 1];
   } else {
     lo = clamped >= 0 ? [38, 73, 56] : [73, 38, 45];
     hi = clamped >= 0 ? [22, 163, 74] : [220, 38, 38];
