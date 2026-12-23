@@ -146,7 +146,7 @@ const cut = (from, to) => views.slice(views.indexOf(from), views.indexOf(to, vie
   const light = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const ratio = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const looks = [['light', true, null], ...PBContent.APP_THEMES.filter(t => t.mode !== 'light').map(t => [t.key, false, t.heat])];
+  const looks = PBContent.APP_THEMES.map(t => [t.key, t.mode === 'light', t.heat]);
   for (const [name, isLight, own] of looks) {
     let worst = [99];
     for (let p = -3; p <= 3; p += 0.05) { const c = heatColor(p, isLight, own), r = ratio(c.rgb, hex(c.fg)); if (r < worst[0]) worst = [r, p]; }

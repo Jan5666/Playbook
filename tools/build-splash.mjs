@@ -40,7 +40,7 @@ const DRY = process.argv.includes('--dry-run');
 
 // Must track --pb-bg in styles.css (the .pb-loader block). splash-boot.test.mjs
 // asserts these two literals still match that stylesheet.
-export const THEMES = { dark: [0x07, 0x07, 0x09], light: [0xF4, 0xF4, 0xF2], shrine: [0x12, 0x10, 0x10], moss: [0x05, 0x12, 0x0F] };
+export const THEMES = { dark: [0x07, 0x07, 0x09], light: [0xF4, 0xF4, 0xF2], shrine: [0x12, 0x10, 0x10], moss: [0xE7, 0xE5, 0xDE] };
 
 // Portrait launch geometry, CSS px + device-pixel-ratio. The manifest locks the
 // app to portrait, so portrait images are the only ones iOS will ask for.

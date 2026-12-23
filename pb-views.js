@@ -1012,7 +1012,7 @@ function MarketRotationView(_refMR) {
 // The sums and the layout are in PBCore ("Heat maps"), the requests in PBData. Here: the colours,
 // the map itself (HeatMap, drawn on a canvas) and the tab around it (HeatmapView).
 function heatColor(pct, isLight, own) {
-  if (pct == null || !isFinite(pct)) return isLight ? { rgb: [228, 228, 231], fg: '#52525b' } : { rgb: [44, 44, 49], fg: '#a1a1aa' };
+  if (pct == null || !isFinite(pct)) return isLight ? { rgb: own ? own.none : [228, 228, 231], fg: '#52525b' } : { rgb: [44, 44, 49], fg: '#a1a1aa' };
   const clamped = Math.max(-3, Math.min(3, pct));
   const t = Math.abs(clamped) / 3;
   let lo, hi, fg;
@@ -1021,7 +1021,8 @@ function heatColor(pct, isLight, own) {
     // Dark text on the pale tiles, white once that is the easier one to read.
     lo = clamped >= 0 ? [220, 252, 231] : [254, 226, 226];
     hi = clamped >= 0 ? [21, 128, 61] : [185, 28, 28];
-    fg = t > (clamped >= 0 ? 0.72 : 0.55) ? '#ffffff' : (clamped >= 0 ? '#14532d' : '#7f1d1d');
+    if (own) [lo, hi] = clamped >= 0 ? own.up : own.down;
+    fg = t > (own ? 0.7 : clamped >= 0 ? 0.72 : 0.55) ? '#ffffff' : (own ? own.ink : ['#14532d', '#7f1d1d'])[clamped >= 0 ? 0 : 1];
   } else {
     lo = clamped >= 0 ? [38, 73, 56] : [73, 38, 45];
     hi = clamped >= 0 ? [22, 163, 74] : [220, 38, 38];
@@ -1191,7 +1192,7 @@ const HeatMap = React.memo(function HeatMap({ id, rows, path, period, height, no
       const art = c.row && PBContent.logoFor(c.row.t, c.row.m, c.row.n);
       const ink = paint(pct);
       // "+N" is drawn half as strong, so on a light page it needs the dark text of a pale tile.
-      if (c.kind === 'rest' && pct && theme.mode === 'light') ink.fg = heatColor(pct > 0 ? 0.1 : -0.1, true).fg;
+      if (c.kind === 'rest' && pct && theme.mode === 'light') ink.fg = heatColor(pct > 0 ? 0.1 : -0.1, true, theme.heat).fg;
       out.set(c.key, { ...c, pct, alpha: 1, ...ink, label: c.row ? c.row.l || c.row.t : c.kind === 'rest' ? '+' + c.rows.length : c.group, file: art && art.f });
     });
     return out;

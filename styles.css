@@ -107,16 +107,18 @@
   --warn: #a84d08;
   --logo-1: #C9CBDB;
   --menu: #ffffff;
+  --seg-on: #ffffff;
 }
 
 /* ── Colour themes ──
-   Both are dark: the page keeps data-theme="dark", so every dark rule in this file still
-   applies, and data-palette lays its own colours over the top. The two attributes together
-   beat every plain dark rule wherever it stands, so all of a theme's colours are here.
+   Shrine is a dark one and Moss a light one: the page keeps data-theme="dark" or "light", so
+   every rule for that in this file still applies, and data-palette lays its own colours over the
+   top. The two attributes together beat every plain rule wherever it stands, so all of a theme's
+   colours are here.
    Names, preview and donut colours: APP_THEMES in pb-content.js.
 
    In both, the accent sits near a colour that already means something (vermilion near a
-   loss, moss near a gain). So the loss is a cool rose beside vermilion, and the gain a blue
+   loss, moss near a gain). So the loss is a cool rose beside vermilion, and the gain a vivid
    jade beside moss. themes.test.mjs measures those distances and every contrast. */
 
 /* Shrine Vermilion: #1C1A1A #802A19 #585556 #D85510 #A5AAAF */
@@ -161,47 +163,53 @@
   --pb-bg: #121010; --pb-word: #f6f3f1;
 }
 
-/* Kyoto Moss: #05120F #475838 #8F904A #C4C4A9 #E7E5DE */
-:root[data-theme="dark"][data-palette="moss"] {
-  --bg: #05120f;
-  --bg-raised: #0d1d18;
-  --bg-elev: #182b24;
-  --text: #e7e5de;
-  --text-muted: #a9ae96;
-  --text-dim: #879383;
-  --border: #1b2e27;
-  --border-strong: #35483a;
-  --blue: #8f904a;
-  --accent: #8f904a;
-  --accent-ink: #bcbf78;
-  --on-accent: #05120f;
-  --accent-2: #c4c4a9;
-  --violet: #c4c4a9;
+/* Kyoto Moss: #05120F #475838 #8F904A #C4C4A9 #E7E5DE. The light one: the picture's cream is
+   the page, its near-black the text, its sage the edges, its deep moss the buttons, and its
+   olive the lines and the logo. Olive is too pale here to be read as text; --link is it, darker. */
+:root[data-theme="light"][data-palette="moss"] {
+  --bg: #e7e5de;
+  --bg-raised: #f8f7f2;
+  --bg-elev: #edebe2;
+  --text: #05120f;
+  --text-muted: #475044;
+  --text-dim: #5a6151;
+  --border: #d8d6c7;
+  --border-strong: #c4c4a9;
+  --shadow-strong: rgba(5,18,15,0.16);
+  --backdrop: rgba(5,18,15,0.42);
+  --blue: #475838;
+  --accent: #475838;
+  --accent-ink: #66651c;
+  --on-accent: #e7e5de;
+  --accent-2: #69703f;
+  --violet: #69703f;
   --brand: #8f904a;
   --brand-dim: #475838;
-  --link: #bcbf78;
-  --emerald: #35c191;
-  --rose: #f2687c;
-  --amber: #efa04e;
-  --warn: #efa04e;
-  --purple: #b3a1ce;
-  --fill-up: #1c7c5b;
-  --fill-down: #bc3f55;
-  --chart-up: #35c191;
-  --chart-down: #f2687c;
-  --chart-rule: #a9ae96;
-  --menu: #13261f;
-  --seg-on: #475838;
-  --logo-1: #475838; --logo-2: #8f904a; --logo-3: #c4c4a9;
-  --load-1: #475838; --load-2: #8f904a; --load-3: #c4c4a9;
-  --load-light: #ffffff;
-  --hero: radial-gradient(130% 150% at 50% -20%, #1f3022 0%, #13251c 46%, #0d1d18 82%);
-
-
-  --rot-1: #74aee6; --rot-2: #b59adb; --rot-3: #e9a04b;
-  --rot-4: #56cbd0; --rot-5: #e39bb8; --rot-6: #bcbd55;
-  --pb-bg: #05120f; --pb-word: #e7e5de;
+  --link: #66651c;
+  --emerald: #00754a;
+  --rose: #b0243f;
+  --amber: #96540a;
+  --warn: #8a4b08;
+  --purple: #6a4a92;
+  --fill-up: #17795a;
+  --fill-down: #bb3850;
+  --chart-up: #00754a;
+  --chart-down: #b0243f;
+  --chart-rule: #8b9079;
+  --menu: #fbfaf6;
+  --seg-on: #ffffff;
+  --logo-1: #c4c4a9; --logo-2: #8f904a; --logo-3: #475838;
+  --load-1: #c4c4a9; --load-2: #8f904a; --load-3: #475838;
+  --load-light: #b9ba84;
+  --hero: radial-gradient(130% 150% at 50% -20%, #dfe0cd 0%, #ecebdf 46%, #f8f7f2 82%);
+  --rot-1: #2c66a6; --rot-2: #6f4fa8; --rot-3: #a45c0c;
+  --rot-4: #14798a; --rot-5: #a13d86; --rot-6: #74751f;
+  --pb-bg: #e7e5de; --pb-word: #05120f;
 }
+/* Olive carries a line, not a tick or a white knob. */
+:root[data-palette] .icon-choice-check, :root[data-palette] .opt-switch.on { background: var(--blue); }
+/* On cream the tab bar's glass turns to a flat grey, so here the open tab is a piece of card. */
+:root[data-palette="moss"] .nav-pill { background: var(--bg-raised); border-color: var(--border-strong); box-shadow: 0 1px 3px var(--shadow-strong); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -1358,7 +1366,6 @@ button.opt-row:active { opacity: 0.6; }
 }
 .seg-toggle.quiet .seg-opt::after { content: ''; position: absolute; inset: -6px 0; }
 .seg-toggle.quiet .seg-opt.active { color: var(--text); background: var(--seg-on, #48484f); }
-:root[data-theme="light"] .seg-toggle.quiet { --seg-on: #fff; }
 
 /* Sales and cash, and the deposits list. The sheet's own gap would come on top of these
    margins, and a flex column would squash a list to nothing. */
