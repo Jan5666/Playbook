@@ -36,8 +36,9 @@ and its olive the graph's line and the logo. Anyone who had picked Moss gets the
 7. The home-screen icon is a separate setting and stays indigo.
 8. **The strip behind the clock is the page's own colour**, and `bar` (`APP_THEMES`, `THEME_BAR` in index.html) is too. It was
    moss green in Moss for a few hours, on the guess that iOS takes it from `theme-color` and keeps its clock white. Jan's
-   next screenshot showed neither is true: see "Fixed on the way" in `2026-12-23-shrine-shapes-design.md`.
-9. Shrine also has shapes of its own, not just colours: same file.
+   next screenshot showed neither is true: see "Fixed on the way" in `2026-12-23-modern-style-design.md`.
+9. The shapes are a choice of their own, Modern or Classic, with any theme: same file. A theme brings the band behind the total
+   for it (`--band`, `--band-up`, `--band-down`) and the colour of the graph's line (`--graph`).
 
 ## Adding another theme
 

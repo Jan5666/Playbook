@@ -153,6 +153,12 @@ try {
   await sleep(300);
   await shot(ws, 'cards');
 
+  // The card is laid out in both styles (Settings -> Appearance -> Style): Modern, which is what
+  // opens when nothing was chosen, and Classic.
+  for (const look of ['modern', 'classic']) {
+  await evals(ws, `document.documentElement.dataset.look = '${look}'; return true;`);
+  await sleep(150);
+  await shot(ws, 'cards-' + look);
   const layout = await evals(ws, `
     const card = document.querySelector('.watchlist-list .pos-card');
     if (!card) return '(no card)';
@@ -203,24 +209,27 @@ try {
       out.bellOnRight = Math.abs(rb(bell).right - rb(foot).right) <= 2;
       out.bellCentredOnReadout = Math.abs(mid(bell) - mid(main)) <= 2;
     }
-    // …while the readout sharing that row with it stays centred on the CARD. That
-    // only holds because of the spacer cell opposite the bell (see --wl-bell); drop
-    // the spacer and this drifts left by half a bell.
+    // …while the readout sharing that row with it stays centred on the CARD in Classic.
+    // That only holds because of the spacer cell opposite the bell (see --wl-bell); drop
+    // the spacer and this drifts left by half a bell. In Modern it starts under the name.
     if (main) {
-      const m = rb(main);
+      const m = rb(main), name = rb(head.querySelector('.tkr'));
       out.footMainCentred = Math.abs((m.left + m.right) / 2 - (cr.left + cr.right) / 2) <= 2;
+      out.footUnderName = !!name && Math.abs(rb(main.firstElementChild).left - name.left) <= 2;
     }
     return JSON.stringify(out);
   `);
-  console.log('  layout:', layout);
+  console.log('  layout, ' + look + ':', layout);
   const L = JSON.parse(layout);
+  ok('mounted in the ' + look + ' style', (await evals(ws, `return document.documentElement.dataset.look;`)) === look);
   ok('price moved into header (top-right)', L.priceInHead === true);
   ok('52W badge moved up into the header', L.badgeInHead === true);
   ok('52W badge sits beside the price, left of the money column',
      L.badgeLeftOfMoney === true && L.badgeBesidePrice === true);
   ok('bell moved down into the card foot', L.bellInFoot === true);
   ok('bell pinned to the right edge of the foot row', L.bellOnRight === true && L.bellCentredOnReadout === true);
-  ok('foot readout still centred on the card', L.footMainCentred === true);
+  if (look === 'classic') ok('foot readout still centred on the card', L.footMainCentred === true);
+  else ok('foot readout starts under the name', L.footUnderName === true);
   ok('the .watch-body row is gone entirely', L.bodyGone === true);
   ok('day move moved into the header, under the price', L.pctInHead === true && L.pctBelowPrice === true);
   ok('price hugs the right of the header', L.priceOnRight === true);
@@ -231,6 +240,7 @@ try {
   // bell's track re-spends some of it in the foot; measured 107px at 440x1100
   // after the change (the bound before it was 130), so 115 is a real bound.
   ok('card lost another row of height (<=115px)', L.cardH > 0 && L.cardH <= 115, L.cardH + 'px');
+  }
 
   ws.close();
   console.log(`\n${failures === 0 ? 'ALL PASSED' : failures + ' FAILED'}`);

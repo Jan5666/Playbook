@@ -3289,6 +3289,7 @@ const DEFAULT_TAB_ORDER = ALL_TAB_KEYS.slice();
 // cloud backup/restore stays byte-compatible. fxRates is intentionally NOT here.
 const SETTINGS_SCHEMA = [
   { name: 'theme',           key: 'pb.theme.v2',           default: 'dark' },
+  { name: 'look',            key: 'pb.look.v1',            default: 'modern' },   // or 'classic'
   { name: 'iconTheme',       key: 'pb.iconTheme.v1',       default: (typeof window !== 'undefined' && window.__pbIconTheme) || 'dark' },
   { name: 'perplexityKey',   key: 'pb.perplexityKey.v1',   default: '' },
   { name: 'pushBackend',     key: 'pb.pushBackend.v1',     default: '' },
@@ -3427,6 +3428,7 @@ function LoadingScreen({ visible }) {
 const NO_ITEMS = Object.freeze([]);
 function App() {
   const theme = PBStore.useSetting('theme');
+  const look = PBStore.useSetting('look');
   // Demo-book flag — shows the header "Preview" pill so a demo can't be
   // mistaken for the real portfolio (usePortfolio does the data swap).
   const previewMode = PBStore.useSetting('previewMode');
@@ -3502,8 +3504,14 @@ function App() {
   useEffect(() => {
     const r = requestAnimationFrame(positionNavPill);
     window.addEventListener('resize', positionNavPill);
-    return () => { cancelAnimationFrame(r); window.removeEventListener('resize', positionNavPill); };
-  }, [positionNavPill]);
+    // The style's typeface may land after this, and its words are wider.
+    const fonts = document.fonts && document.fonts.addEventListener ? document.fonts : null;
+    if (fonts) fonts.addEventListener('loadingdone', positionNavPill);
+    return () => {
+      cancelAnimationFrame(r); window.removeEventListener('resize', positionNavPill);
+      if (fonts) fonts.removeEventListener('loadingdone', positionNavPill);
+    };
+  }, [positionNavPill, look]);
   const [newsByTicker, loadNewsRaw] = useTtlCache(15 * 60 * 1000);
   const [historyByTicker, loadHistoryRaw] = useTtlCache(15 * 60 * 1000);
   const [fundamentalsByTicker, loadFundamentalsRaw] = useTtlCache(6 * 60 * 60 * 1000);
@@ -3572,6 +3580,8 @@ function App() {
     // to (defined in index.html; absent in the verify-*.mjs harness shells).
     if (typeof window.applySplashTheme === 'function') window.applySplashTheme(theme);
   }, [theme]);
+  // Shapes and typeface, apart from the colours: styles.css, "The Modern style".
+  useEffect(() => { document.documentElement.dataset.look = look === 'classic' ? 'classic' : 'modern'; }, [look]);
   // The strip behind the clock on an installed iPhone app. iOS 26 paints it in the page's own
   // colour, but does not look at the page again when only the colours change: the strip stayed in
   // the old theme until the app was opened again (Jan's screenshots, 23 Dec 2026). Others report

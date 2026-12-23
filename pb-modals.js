@@ -1246,11 +1246,36 @@ function ThemePreview({ t }) {
     h("rect", { x: 16, y: 16, width: 26, height: 3, rx: 1.5, fill: t.dim }),
     h("rect", { x: 16, y: 23, width: 44, height: 7, rx: 2, fill: t.text }),
     h("rect", { x: 16, y: 34, width: 22, height: 4, rx: 2, fill: t.up }),
-    h("path", { d: line + " V63 H14 Z", fill: t.accent, opacity: 0.16 }),
-    h("path", { d: line, fill: "none", stroke: t.accent, strokeWidth: 2.2, strokeLinecap: "round" }),
+    h("path", { d: line + " V63 H14 Z", fill: t.graph || t.accent, opacity: 0.16 }),
+    h("path", { d: line, fill: "none", stroke: t.graph || t.accent, strokeWidth: 2.2, strokeLinecap: "round" }),
     h("svg", { x: 8, y: 71, width: 136, height: 17, viewBox: "0 0 136 17" },
       t.colors.map((c, i) => h("rect", { key: c, x: i * 27.2, width: 27.3, height: 17, fill: c })),
       h("rect", { x: 0.5, y: 0.5, width: 135, height: 16, fill: "none", stroke: t.line })));
+}
+// One style, drawn small in the theme in use: the total over a list.
+function LookPreview({ t, look }) {
+  const h = React.createElement, modern = look === 'modern';
+  const row = y => h("g", { key: y },
+    modern ? (y > 50 && h("rect", { x: 8, y: y - 0.5, width: 136, height: 1, fill: t.line }))
+           : h("rect", { x: 8.5, y: y + 0.5, width: 135, height: 15, rx: 5, fill: t.card, stroke: t.line }),
+    h("rect", { x: 14, y: y + 4, width: 8, height: 8, rx: modern ? 1.5 : 3, fill: t.accent }),
+    h("rect", { x: 27, y: y + 6.5, width: 30, height: 3, rx: modern ? 0.5 : 1.5, fill: t.text }),
+    h("rect", { x: 112, y: y + 6.5, width: 26, height: 3, rx: modern ? 0.5 : 1.5, fill: t.up }));
+  return h("svg", { className: "theme-choice-preview", viewBox: "0 0 152 96", "aria-hidden": "true" },
+    h("rect", { width: 152, height: 96, fill: t.page }),
+    modern ? h(React.Fragment, null,
+      h("rect", { width: 152, height: 38, fill: t.band }),
+      h("rect", { x: 9, y: 8, width: 34, height: 3, fill: t.dim }),
+      h("rect", { x: 9, y: 15, width: 58, height: 8, rx: 1, fill: t.text }),
+      h("rect", { x: 9, y: 28, width: 26, height: 3, fill: t.up }),
+      h("rect", { x: 8, y: 46, width: 136, height: 60, rx: 3, fill: t.card, stroke: t.mode === 'light' ? t.line : 'none' }))
+    : h(React.Fragment, null,
+      h("rect", { x: 8.5, y: 6.5, width: 135, height: 35, rx: 7, fill: t.card, stroke: t.line }),
+      h("rect", { x: 59, y: 11, width: 34, height: 3, rx: 1.5, fill: t.dim }),
+      h("rect", { x: 50, y: 18, width: 52, height: 8, rx: 2, fill: t.text }),
+      h("rect", { x: 59, y: 30.5, width: 34, height: 7, rx: 3.5, fill: t.line }),
+      h("rect", { x: 64, y: 32.5, width: 24, height: 3, rx: 1.5, fill: t.up })),
+    (modern ? [46, 62, 78, 94] : [46, 65, 84]).map(row));
 }
 function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                         positions, contributions, onExport, onExportHoldings, onImport, cloudBackup, onDeleteHoldings,
@@ -1268,6 +1293,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
   const priceServer = PBStore.useSetting('priceServer');
   const iconTheme = PBStore.useSetting('iconTheme');
   const theme = appTheme(PBStore.useSetting('theme'));
+  const look = PBStore.useSetting('look') === 'classic' ? 'classic' : 'modern';
   const ownDonut = theme.donut && theme.donut.name;
   const donutPalette = PBStore.useSetting('donutPalette');
   const donutTopN = PBStore.useSetting('donutTopN');
@@ -1568,6 +1594,21 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
               React.createElement(ThemePreview, { t }),
               React.createElement("span", { className: "icon-choice-label" }, t.label),
               t === theme && React.createElement("span", { className: "icon-choice-check" },
+                React.createElement(Icon, { name: "check", size: 13 }))))
+          ),
+          React.createElement("div", { className: "settings-section-title mb-1" }, "Style"),
+          React.createElement("div", { className: "settings-row-desc mb-3" }, "The shapes and the lettering. Goes with any theme."),
+          React.createElement("div", { className: "icon-choice-grid mb-3" },
+            [['modern', 'Modern'], ['classic', 'Classic']].map(([key, label]) => React.createElement("button", {
+                key,
+                type: "button",
+                className: "icon-choice theme-choice" + (key === look ? " active" : ""),
+                onClick: () => PBStore.setSetting('look', key),
+                "aria-pressed": key === look
+              },
+              React.createElement(LookPreview, { t: theme, look: key }),
+              React.createElement("span", { className: "icon-choice-label" }, label),
+              key === look && React.createElement("span", { className: "icon-choice-check" },
                 React.createElement(Icon, { name: "check", size: 13 }))))
           ),
           React.createElement("div", { className: "settings-section-title mb-1" }, "Home-screen icon"),

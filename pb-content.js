@@ -200,6 +200,7 @@ const MARKETS = [
 // under each preview; the two colour themes are named after, and use, the palettes Jan
 // picked (23 Dec 2026). The colours themselves are CSS: styles.css, "Colour themes".
 //   palette  data-palette on <html>; missing for plain Light and Dark
+//   band     what the total lies on in the Modern style; graph: the graph's line, if not the accent
 //   bar      the browser's own bar, where there is one: the page's colour. An installed iPhone
 //            app ignores it; iOS 26 paints the strip behind the clock from the page itself
 //   donut    the Allocation donut in this theme: `ramp` is the one-family scale (stored as
@@ -208,20 +209,20 @@ const MARKETS = [
 //            ink = the text on a pale tile, in a light theme
 const APP_THEMES = [
   { key: 'light', label: 'Light', mode: 'light', bar: '#fafafa',
-    page: '#fafafa', card: '#ffffff', line: '#e4e4e7', text: '#09090b', dim: '#a1a1aa', accent: '#6E6EF0', up: '#059669',
+    page: '#fafafa', card: '#ffffff', band: '#e9e9fa', line: '#e4e4e7', text: '#09090b', dim: '#a1a1aa', accent: '#6E6EF0', up: '#059669',
     colors: ['#ffffff', '#e4e4e7', '#2563eb', '#5A5AD0', '#09090b'] },
   { key: 'dark', label: 'Dark', mode: 'dark', bar: '#09090b',
-    page: '#09090b', card: '#18181b', line: '#27272a', text: '#fafafa', dim: '#71717a', accent: '#6E6EF0', up: '#10b981',
+    page: '#09090b', card: '#18181b', band: '#191932', line: '#27272a', text: '#fafafa', dim: '#71717a', accent: '#6E6EF0', up: '#10b981',
     colors: ['#09090b', '#3f3f46', '#3b82f6', '#6E6EF0', '#fafafa'] },
   { key: 'shrine', label: 'Shrine Vermilion', mode: 'dark', palette: 'shrine', bar: '#121010',
-    page: '#121010', card: '#1c1a1a', line: '#302b2a', text: '#f6f3f1', dim: '#918e8e', accent: '#d85510', up: '#2bb88a',
+    page: '#121010', card: '#1c1a1a', band: '#321812', line: '#302b2a', text: '#f6f3f1', dim: '#918e8e', accent: '#d85510', up: '#2bb88a', graph: '#c06a47',
     colors: ['#1C1A1A', '#802A19', '#585556', '#D85510', '#A5AAAF'],
     donut: { name: 'Vermilion', other: '#3d3736',
       ramp: ['#F2A36B', '#D85510', '#A63A1B', '#802A19', '#585556', '#A5AAAF'],
       hues: ['#D85510', '#A5AAAF', '#9A3420', '#E8B84A', '#4F8F8A', '#F2A36B', '#7A6A8E', '#C9C2B8', '#B5472F', '#7C90C4', '#A8813A', '#D98C86'] },
     heat: { up: [[33, 58, 48], [30, 146, 106]], down: [[64, 34, 40], [194, 45, 80]] } },
   { key: 'moss', label: 'Kyoto Moss', mode: 'light', palette: 'moss', bar: '#e7e5de',
-    page: '#e7e5de', card: '#f8f7f2', line: '#d8d6c7', text: '#05120f', dim: '#5a6151', accent: '#8f904a', up: '#00754a',
+    page: '#e7e5de', card: '#f8f7f2', band: '#d9dbc4', line: '#d8d6c7', text: '#05120f', dim: '#5a6151', accent: '#8f904a', up: '#00754a',
     colors: ['#05120F', '#475838', '#8F904A', '#C4C4A9', '#E7E5DE'],
     donut: { name: 'Moss', other: '#9b9d92',
       ramp: ['#C4C4A9', '#8F904A', '#6B7441', '#475838', '#2F5546', '#5E8C78'],

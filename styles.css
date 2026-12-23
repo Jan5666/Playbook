@@ -19,6 +19,7 @@
      both the dark and light icon. */
   --brand: #6E6EF0;
   --brand-dim: #5A5AD0;
+  --graph: var(--brand);   /* the graph's own line: the accent, unless that is too loud drawn this long */
   /* The logo's three bars, short to tall. */
   --logo-1: #3A3A52; --logo-2: #5A5AD0; --logo-3: #6E6EF0;
   /* What the accent (--blue) is used FOR. A theme whose accent is not blue sets these
@@ -30,8 +31,9 @@
   --fill-up: var(--emerald); --fill-down: var(--rose);
   /* A menu that floats over the page. */
   --menu: #1c1c1f;
-  /* A theme can also have its own shapes. These are all unset here, and each rule carries the
-     value it always had: --r-l / --r-m / --r-s / --r-xs are the corners of a card, a button, a
+  /* The Modern style's band behind the total, and a gain and a loss on it. */
+  --band: #191932; --band-up: #10b981; --band-down: #fb5a75;
+  /* The style's shapes. These are all unset here, and each rule carries the Classic value: --r-l / --r-m / --r-s / --r-xs are the corners of a card, a button, a
      chip and a tag, --r-pill and --r-bar those of a fully round button and of a progress bar;
      --caps, --track and --caps-up turn the small spaced-out capitals into plain words, that much
      larger. */
@@ -114,6 +116,8 @@
   --menu: #ffffff;
   --seg-on: #ffffff;
   --heat-fs-stage: #e7e7ea;   /* what the heatmap's tiles lie on */
+  --band: #e9e9fa; --band-up: #047857; --band-down: #be123c;
+  --edge: var(--border);      /* Modern drops the border around a card; white on near-white needs it */
 }
 
 /* ── Colour themes ──
@@ -144,6 +148,7 @@
   --accent-2: #802a19;
   --violet: #802a19;
   --brand: #d85510;
+  --graph: #c06a47;
   --brand-dim: #802a19;
   --link: #f27d45;
   --emerald: #2bb88a;
@@ -161,78 +166,14 @@
   --logo-1: #585556; --logo-2: #802a19; --logo-3: #d85510;
   --load-1: #585556; --load-2: #802a19; --load-3: #d85510;
   --load-light: #ffffff;
-  --hero: #321812;
+  --hero: radial-gradient(130% 150% at 50% -20%, #3c1b16 0%, #281b19 46%, #1c1a1a 82%);
+  --band: #321812; --band-up: #2bb88a; --band-down: #f45578;
   --heat-fs-stage: #0d0b0b;
   --tm-wait: #1f1c1c; --tm-wait-hi: #2c2726;
   --rot-1: #6fa4e8; --rot-2: #b494d6; --rot-3: #e8b84a;
   --rot-4: #4fc3c9; --rot-5: #e48fb4; --rot-6: #ee7a3c;
   --pb-bg: #121010; --pb-word: #f6f3f1;
 }
-
-/* Shrine's own shapes. The rest of the app is the default look of the day: Inter, a box with
-   round corners around everything, spaced-out capitals over every box, pills inside. Here: one
-   sign-painter's typeface in two widths, near-square corners, plain words, lists that are lists,
-   and vermilion only for what you can press and where you are. Why, and the sources:
-   docs/superpowers/specs/2026-12-23-shrine-shapes-design.md. */
-:root[data-palette="shrine"] {
-  --sans: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
-  --mono: var(--sans);
-  --serif: var(--sans);
-  --r-l: 8px; --r-m: 5px; --r-s: 4px; --r-xs: 3px; --r-pill: 5px; --r-bar: 2px;
-  --caps: none; --track: 0; --caps-up: 1.5px;
-}
-:root[data-palette="shrine"] :is(.brand-title, .pb-word, .section-title, .hot-title, .modal-title, .rot-head-val, .rot-panel-title,
-  .rot-verdict-pill, .growth-tracker-title, .total-portfolio-card .stat-value, .hsum-value, .eyebrow) { font-stretch: 114%; letter-spacing: -0.01em; }
-/* A heading is a heading. */
-:root[data-palette="shrine"] .eyebrow { font-size: 14px; line-height: 20px; font-weight: 650; color: var(--text); }
-/* The total is a flat band of the picture's deep red from edge to edge, not one more card: nothing
-   on this screen matters as much. The margins are main's own padding, taken back. */
-:root[data-palette="shrine"] .total-portfolio-card { text-align: left; border: 0; border-radius: 0; margin: 0 -14px 16px; padding: 16px 16px 14px; }
-:root[data-palette="shrine"] .dashboard-page:first-child > .total-portfolio-card:first-child { margin-top: -20px; }
-@media screen and (max-width: 430px) {
-  :root[data-palette="shrine"] .total-portfolio-card { margin-left: -12px; margin-right: -12px; padding: 14px; }
-  :root[data-palette="shrine"] .dashboard-page:first-child > .total-portfolio-card:first-child { margin-top: -16px; }
-}
-:root[data-palette="shrine"] .total-portfolio-card :is(.stat-value, .stat-sub) { margin-left: 0; }
-:root[data-palette="shrine"] .total-portfolio-card .icon-btn { background: none; border-color: color-mix(in srgb, var(--text) 16%, transparent); }
-:root[data-palette="shrine"] .total-portfolio-card .stat-label { margin-bottom: 0; color: var(--text-muted); }
-:root[data-palette="shrine"] .dash-today { margin: 6px 0 0; padding: 0; background: none; border: 0; }
-:root[data-palette="shrine"] .portfolio-summary-row { margin-top: 14px; padding-top: 12px; border-color: color-mix(in srgb, var(--text) 14%, transparent); }
-:root[data-palette="shrine"] .portfolio-summary-item { align-items: flex-start; }
-/* Lighter than the page is edge enough. */
-:root[data-palette="shrine"] :is(.card, .stat-card, .holdings-summary, .pos-card, :where(.row-list) > .row, .hot-event,
-  .holding-card, .chart-block, .fundamentals-block, .ath-strip, .rot-panel, .rot-verdict-card) { border-color: transparent; }
-:root[data-palette="shrine"] .ath-strip { background: var(--bg-raised); }
-:root[data-palette="shrine"] .header .icon-btn { background: none; border-color: transparent; }
-/* A frame says "press me", so what only tells you something has none; and a colour says up, down
-   or careful, so the name of a central bank has none either. */
-:root[data-palette="shrine"] :is(.ath-badge, .toggle-opt-count, .rot-verdict-pill, .rot-phase-chip) { background: none; border-color: transparent; }
-:root[data-palette="shrine"] .toggle-opt-count { color: var(--text-dim); }
-:root[data-palette="shrine"] .ath-badge { padding: 0 2px; }
-:root[data-palette="shrine"] .ath-badge-label { font-size: 9.5px; line-height: 14px; }
-:root[data-palette="shrine"] :is(.rot-verdict-pill, .rot-phase-chip) { padding-left: 0; padding-right: 0; }
-:root[data-palette="shrine"] .hot-tag { color: var(--text-muted); background: var(--bg-elev); border-color: transparent; }
-:root[data-palette="shrine"] .settings-logo { color: var(--text); background: var(--bg-elev); box-shadow: none; }
-:root[data-palette="shrine"] .settings-nav-ico { background: none !important; color: inherit; box-shadow: none; }
-:root[data-palette="shrine"] .settings-nav-item.active { background: var(--bg-elev); box-shadow: none; }
-:root[data-palette="shrine"] .settings-nav-item.active .settings-nav-ico { color: var(--accent-ink); }
-/* The tape: prices side by side, not a row of little cards. */
-:root[data-palette="shrine"] .ribbon-pill { align-items: flex-start; background: none; border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 2px 10px 2px 12px; }
-:root[data-palette="shrine"] .ribbon-pill-chg { padding: 0; background: none; font-size: 10.5px; }
-/* The open tab is underlined in vermilion. */
-:root[data-palette="shrine"] .nav-pill { top: auto; bottom: 0; height: 2px; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-  background: linear-gradient(var(--brand), var(--brand)) center / calc(100% - 28px) 100% no-repeat; }
-/* A list is one sheet with lines in it. */
-:root[data-palette="shrine"] :is(.row-list, .watchlist-list, .hot-event-list) { gap: 0; }
-:root[data-palette="shrine"] :is(.row-list, .watchlist-list, .hot-event-list) > * { border-radius: 0; }
-:root[data-palette="shrine"] :is(.row-list, .watchlist-list, .hot-event-list) > * + * { border-top: 1px solid var(--border); }
-:root[data-palette="shrine"] :is(.row-list, .watchlist-list, .hot-event-list) > :first-child { border-top-left-radius: var(--r-l); border-top-right-radius: var(--r-l); }
-:root[data-palette="shrine"] :is(.row-list, .watchlist-list, .hot-event-list) > :last-child { border-bottom-left-radius: var(--r-l); border-bottom-right-radius: var(--r-l); }
-:root[data-palette="shrine"] .watchlist-list .swipe-card-inner { border-radius: 0; }
-/* A watched share's market state belongs under its name, with no line of its own. */
-:root[data-palette="shrine"] .watch-ext { grid-template-columns: 1fr var(--wl-bell); margin-top: 0; padding-top: 0; border-top: 0; }
-:root[data-palette="shrine"] .watch-ext-main { grid-column: 1; justify-content: flex-start; padding-left: var(--wl-under, 45px); }
-:root[data-palette="shrine"] .watch-ext .card-alert-bell { grid-column: 2; }
 
 /* Kyoto Moss: #05120F #475838 #8F904A #C4C4A9 #E7E5DE. The light one: the picture's cream is
    the page, its near-black the text, its sage the edges, its deep moss the buttons, and its
@@ -255,6 +196,7 @@
   --accent-2: #69703f;
   --violet: #69703f;
   --brand: #8f904a;
+  --graph: #8f904a;
   --brand-dim: #475838;
   --link: #66651c;
   --emerald: #00754a;
@@ -273,6 +215,7 @@
   --load-1: #c4c4a9; --load-2: #8f904a; --load-3: #475838;
   --load-light: #b9ba84;
   --hero: radial-gradient(130% 150% at 50% -20%, #dfe0cd 0%, #ecebdf 46%, #f8f7f2 82%);
+  --band: #d9dbc4; --band-up: #00653f; --band-down: #a31d37;
   --heat-fs-stage: #d9d7ca;
   --tm-wait: #dedccf; --tm-wait-hi: #edebe0;
   --rot-1: #2c66a6; --rot-2: #6f4fa8; --rot-3: #a45c0c;
@@ -282,7 +225,81 @@
 /* Olive carries a line, not a tick or a white knob. */
 :root[data-palette] .icon-choice-check, :root[data-palette] .opt-switch.on { background: var(--blue); }
 /* On cream the tab bar's glass turns to a flat grey, so here the open tab is a piece of card. */
-:root[data-palette="moss"] .nav-pill { background: var(--bg-raised); border-color: var(--border-strong); box-shadow: 0 1px 3px var(--shadow-strong); }
+:root[data-palette="moss"]:not([data-look="modern"]) .nav-pill { background: var(--bg-raised); border-color: var(--border-strong); box-shadow: 0 1px 3px var(--shadow-strong); }
+
+/* The Modern style ("Style" in Settings; the other is Classic, which is every rule in this file
+   as it stands). It goes with any theme: it sets shapes, and takes its colours from the tokens.
+   Classic is the default look of its day: Inter, a box with round corners around everything,
+   spaced-out capitals over every box, pills inside. Here: one sign-painter's typeface in two
+   widths, near-square corners, plain words, lists that are lists, and the accent only for what
+   you can press and where you are. Why, and the sources:
+   docs/superpowers/specs/2026-12-23-modern-style-design.md. */
+:root[data-look="modern"] {
+  --sans: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: var(--sans);
+  --serif: var(--sans);
+  --r-l: 8px; --r-m: 5px; --r-s: 4px; --r-xs: 3px; --r-pill: 5px; --r-bar: 2px;
+  --caps: none; --track: 0; --caps-up: 1.5px;
+}
+:root[data-look="modern"] :is(.brand-title, .pb-word, .section-title, .hot-title, .modal-title, .rot-head-val, .rot-panel-title,
+  .rot-verdict-pill, .growth-tracker-title, .total-portfolio-card .stat-value, .hsum-value, .eyebrow) { font-stretch: 114%; letter-spacing: -0.01em; }
+/* A heading is a heading. */
+:root[data-look="modern"] .eyebrow { font-size: 14px; line-height: 20px; font-weight: 650; color: var(--text); }
+/* The total is a flat band of colour from edge to edge, not one more card: nothing on this screen
+   matters as much. The margins are main's own padding, taken back. */
+:root[data-look="modern"] .total-portfolio-card { --emerald: var(--band-up); --rose: var(--band-down); --text-dim: var(--text-muted); text-align: left; background: var(--band); border: 0; border-radius: 0; margin: 0 -14px 16px; padding: 16px 16px 14px; }
+:root[data-look="modern"] .dashboard-page:first-child > .total-portfolio-card:first-child { margin-top: -20px; }
+@media screen and (max-width: 430px) {
+  :root[data-look="modern"] .total-portfolio-card { margin-left: -12px; margin-right: -12px; padding: 14px; }
+  :root[data-look="modern"] .dashboard-page:first-child > .total-portfolio-card:first-child { margin-top: -16px; }
+}
+:root[data-look="modern"] .total-portfolio-card :is(.stat-value, .stat-sub) { margin-left: 0; }
+:root[data-look="modern"] .total-portfolio-card .icon-btn { background: none; border-color: color-mix(in srgb, var(--text) 16%, transparent); }
+:root[data-look="modern"] .total-portfolio-card .stat-label { margin-bottom: 0; color: var(--text-muted); }
+:root[data-look="modern"] .dash-today { margin: 6px 0 0; padding: 0; background: none; border: 0; }
+:root[data-look="modern"] .portfolio-summary-row { margin-top: 14px; padding-top: 12px; border-color: color-mix(in srgb, var(--text) 14%, transparent); }
+:root[data-look="modern"] .portfolio-summary-item { align-items: flex-start; }
+/* Lighter than the page is edge enough, except on Light's near-white page (--edge). */
+:root[data-look="modern"] :is(.card, .stat-card, .holdings-summary, .pos-card, :where(.row-list) > .row, .hot-event,
+  .holding-card, .chart-block, .fundamentals-block, .ath-strip, .rot-panel, .rot-verdict-card) { border-color: var(--edge, transparent); }
+:root[data-look="modern"] .ath-strip { background: var(--bg-raised); }
+:root[data-look="modern"] .header .icon-btn { background: none; border-color: transparent; }
+/* A frame says "press me", so what only tells you something has none; and a colour says up, down
+   or careful, so the name of a central bank has none either. */
+:root[data-look="modern"] :is(.ath-badge, .toggle-opt-count, .rot-verdict-pill, .rot-phase-chip) { background: none; border-color: transparent; }
+:root[data-look="modern"] .toggle-opt-count { color: var(--text-dim); }
+:root[data-look="modern"] .ath-badge { padding: 0 2px; }
+:root[data-look="modern"] .ath-badge-label { font-size: 9.5px; line-height: 14px; }
+:root[data-look="modern"] :is(.rot-verdict-pill, .rot-phase-chip) { padding-left: 0; padding-right: 0; }
+:root[data-look="modern"] .hot-tag { color: var(--text-muted); background: var(--bg-elev); border-color: transparent; }
+:root[data-look="modern"] .settings-logo { color: var(--text); background: var(--bg-elev); box-shadow: none; }
+:root[data-look="modern"] .settings-nav-ico { background: none !important; color: inherit; box-shadow: none; }
+:root[data-look="modern"] .settings-nav-item.active { background: color-mix(in srgb, var(--text) 8%, transparent); box-shadow: none; }
+:root[data-look="modern"] .settings-nav-item.active .settings-nav-ico { color: var(--accent-ink); }
+/* The tape: prices side by side, not a row of little cards. */
+:root[data-look="modern"] .ribbon-pill { align-items: flex-start; background: none; border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 2px 10px 2px 12px; }
+:root[data-look="modern"] .ribbon-pill-chg { padding: 0; background: none; font-size: 10.5px; }
+/* The open tab is underlined in the theme's colour. */
+:root[data-look="modern"] .nav-pill { top: auto; bottom: 0; height: 2px; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: linear-gradient(var(--brand), var(--brand)) center / calc(100% - 28px) 100% no-repeat; }
+/* A list is one sheet with lines in it. */
+:root[data-look="modern"] :is(.row-list, .watchlist-list, .hot-event-list) { gap: 0; }
+:root[data-look="modern"] :is(.row-list, .watchlist-list, .hot-event-list) > * { border-radius: 0; border-width: 0 1px; }
+:root[data-look="modern"] .watchlist-list > * { border-width: 0; }
+:root[data-look="modern"] :is(.row-list, .watchlist-list, .hot-event-list) > * + * { border-top: 1px solid var(--border); }
+:root[data-look="modern"] :is(.row-list, .watchlist-list, .hot-event-list) > :first-child { border-top-left-radius: var(--r-l); border-top-right-radius: var(--r-l); }
+:root[data-look="modern"] :is(.row-list, .watchlist-list, .hot-event-list) > :last-child { border-bottom-left-radius: var(--r-l); border-bottom-right-radius: var(--r-l); }
+:root[data-look="modern"] :is(.row-list, .hot-event-list) > :first-child { border-top-width: 1px; }
+:root[data-look="modern"] :is(.row-list, .hot-event-list) > :last-child { border-bottom-width: 1px; }
+/* A watched share's card sits in a frame of its own, for the swipe: the frame has the line, the card the edge. */
+:root[data-look="modern"] .watchlist-list .swipe-card-inner { border-radius: inherit; border-width: 0 1px; }
+:root[data-look="modern"] .watchlist-list > :first-child .swipe-card-inner { border-top-width: 1px; }
+:root[data-look="modern"] .watchlist-list > :last-child .swipe-card-inner { border-bottom-width: 1px; }
+:root[data-look="modern"] .suggestions-head { margin-top: 20px; }
+/* A watched share's market state belongs under its name, with no line of its own. */
+:root[data-look="modern"] .watch-ext { grid-template-columns: 1fr var(--wl-bell); margin-top: 0; padding-top: 0; border-top: 0; }
+:root[data-look="modern"] .watch-ext-main { grid-column: 1; justify-content: flex-start; padding-left: var(--wl-under, 45px); }
+:root[data-look="modern"] .watch-ext .card-alert-bell { grid-column: 2; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -625,7 +642,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 8px; border-radius: var(--r-xs, 5px);
   font-family: var(--mono); font-size: 10px; font-weight: 600;
-  letter-spacing: 0.05em; border: 1px solid;
+  letter-spacing: var(--track, 0.05em); border: 1px solid;
 }
 .pill-buy { color: var(--emerald); background: color-mix(in srgb, var(--emerald) 15%, transparent); border-color: color-mix(in srgb, var(--emerald) 35%, transparent); }
 .pill-hold { color: var(--accent-ink); background: color-mix(in srgb, var(--blue) 15%, transparent); border-color: color-mix(in srgb, var(--blue) 35%, transparent); }
@@ -651,7 +668,7 @@ main.view-slide-left, main.view-slide-right { animation: view-fade 0.26s cubic-b
 .market-badge {
   display: inline-block; padding: 2px 6px; border-radius: var(--r-xs, 4px);
   background: var(--bg-elev); font-family: var(--mono);
-  font-size: 9px; font-weight: 600; letter-spacing: 0.1em;
+  font-size: 9px; font-weight: 600; letter-spacing: var(--track, 0.1em);
   color: var(--text-muted);
 }
 
@@ -1592,7 +1609,7 @@ button.opt-row:active { opacity: 0.6; }
 .tx-type-badge {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 1px 6px; font-size: 9px; font-weight: 700; font-family: var(--mono);
-  border-radius: var(--r-xs, 4px); letter-spacing: 0.05em;
+  border-radius: var(--r-xs, 4px); letter-spacing: var(--track, 0.05em);
 }
 .tx-type-badge.buy { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--accent-ink); }
 .tx-type-badge.sell { background: color-mix(in srgb, var(--rose) 15%, transparent); color: var(--rose); }
@@ -1654,14 +1671,14 @@ button.opt-row:active { opacity: 0.6; }
 .ticker-sug-loading {
   padding: 10px 14px;
   font-size: 11px; color: var(--text-dim);
-  font-family: var(--mono); letter-spacing: 0.08em;
+  font-family: var(--mono); letter-spacing: var(--track, 0.08em);
   border-top: 1px solid var(--border);
   background: var(--bg-raised);
 }
 .ticker-sug-hint {
   padding: 8px 14px;
   font-size: 10px; color: var(--text-dim);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--track, 0.05em);
   border-top: 1px solid var(--border);
   background: var(--bg-raised);
 }
@@ -1726,7 +1743,7 @@ button.opt-row:active { opacity: 0.6; }
 }
 .news-ai-badge {
   display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 700;
-  letter-spacing: 0.1em; padding: 2px 5px; border-radius: var(--r-xs, 4px); margin-right: 6px;
+  letter-spacing: var(--track, 0.1em); padding: 2px 5px; border-radius: var(--r-xs, 4px); margin-right: 6px;
   vertical-align: 1px; color: var(--on-accent);
   background: linear-gradient(135deg, var(--blue), var(--violet, #a855f7));
 }
@@ -2202,7 +2219,7 @@ button.opt-row:active { opacity: 0.6; }
 .chart-range-btn {
   padding: 5px 8px; /* 9 buttons (…6M YTD 1Y…) must fit one row on a 375px phone */
   font-family: var(--mono); font-size: 10px; font-weight: 600;
-  letter-spacing: 0.08em; color: var(--text-dim);
+  letter-spacing: var(--track, 0.08em); color: var(--text-dim);
   background: transparent; border: 1px solid transparent;
   border-radius: var(--r-s, 6px); transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
@@ -2224,7 +2241,7 @@ button.opt-row:active { opacity: 0.6; }
   display: inline-flex; align-items: center; gap: 5px;
   padding: 5px 9px; border-radius: var(--r-s, 6px);
   font-family: var(--mono); font-size: 10px; font-weight: 600;
-  letter-spacing: 0.06em; color: var(--text-dim);
+  letter-spacing: var(--track, 0.06em); color: var(--text-dim);
   background: transparent; border: 1px solid var(--border);
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
@@ -2295,7 +2312,7 @@ button.opt-row:active { opacity: 0.6; }
    by the chart's preserveAspectRatio:none stretching). */
 .chart-open-tag {
   position: absolute; top: 2px; transform: translateX(-50%);
-  font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em;
+  font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: var(--track, 0.08em);
   color: #cbd5e1; background: color-mix(in srgb, #94a3b8 22%, var(--bg));
   border: 1px solid color-mix(in srgb, #94a3b8 40%, transparent);
   border-radius: var(--r-xs, 4px); padding: 1px 5px; pointer-events: none; z-index: 2;
@@ -2551,7 +2568,7 @@ button.opt-row:active { opacity: 0.6; }
 }
 .market-picker-exch {
   font-size: 10px; color: var(--text-dim);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--track, 0.05em);
   line-height: 1.1;
 }
 .market-picker-menu {
@@ -2578,7 +2595,7 @@ button.opt-row:active { opacity: 0.6; }
 .market-picker-opt:last-child { border-bottom: none; }
 .market-picker-opt:hover, .market-picker-opt.active { background: var(--bg-elev); }
 .market-picker-opt .country { font-size: 14px; font-weight: 600; color: var(--text); }
-.market-picker-opt .exch { font-size: 11px; color: var(--text-dim); letter-spacing: 0.04em; }
+.market-picker-opt .exch { font-size: 11px; color: var(--text-dim); letter-spacing: var(--track, 0.04em); }
 
 /* Multiple watchlists — list tabs, management, and per-list filtering */
 .wl-tabbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -2716,7 +2733,7 @@ button.opt-row:active { opacity: 0.6; }
 .watchlist-list + .wl-results { margin-top: 22px; }
 .wl-results-head { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; }
 .wl-results-count {
-  letter-spacing: 0.04em; padding: 1px 6px; border-radius: var(--r-s, 6px);
+  letter-spacing: var(--track, 0.04em); padding: 1px 6px; border-radius: var(--r-s, 6px);
   background: var(--bg-elev); color: var(--text-muted);
 }
 .wl-results-list {
@@ -2899,7 +2916,7 @@ button.opt-row:active { opacity: 0.6; }
 .watch-ext .card-alert-bell .card-alert-count { position: absolute; top: -3px; right: -3px; }
 /* Smaller amber pill here than in detail rows — the card is compact. */
 .watch-ext .ext-label {
-  font-size: 8px; padding: 1px 5px; letter-spacing: 0.1em;
+  font-size: 8px; padding: 1px 5px; letter-spacing: var(--track, 0.1em);
 }
 .watch-ext .ext-price { font-size: 11px; }
 .watch-ext .ext-chg { font-size: 10px; }
@@ -3224,7 +3241,7 @@ button.opt-row:active { opacity: 0.6; }
 }
 .ribbon-catalog-short {
   font-family: var(--mono); font-size: 11px; font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--track, 0.04em);
 }
 .ribbon-catalog-name {
   font-size: 10px; color: var(--text-dim); margin-top: 1px;
@@ -3289,7 +3306,7 @@ button.opt-row:active { opacity: 0.6; }
   padding: 7px 18px; border-radius: var(--r-pill, 999px);
   background: transparent; border: none; cursor: pointer;
   color: var(--text-muted); font-family: var(--mono);
-  font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+  font-size: 12px; font-weight: 600; letter-spacing: var(--track, 0.04em);
   transition: background 0.15s, color 0.15s;
 }
 .heatmap-mode-btn:hover { color: var(--text); }
@@ -3304,7 +3321,7 @@ button.opt-row:active { opacity: 0.6; }
   padding: 6px 10px; border-radius: var(--r-pill, 999px);
   background: var(--bg-raised); border: 1px solid var(--border);
   color: var(--text-muted); cursor: pointer;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+  font-family: var(--mono); font-size: 11px; letter-spacing: var(--track, 0.04em);
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .heatmap-toggle-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--text-dim) 50%, var(--border)); }
@@ -3672,14 +3689,14 @@ button.opt-row:active { opacity: 0.6; }
 }
 .growth-grid { stroke: var(--border); stroke-width: 1; }
 .growth-axis { fill: var(--text-muted); font-size: 10px; font-family: var(--mono); }
-.growth-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.growth-line { fill: none; stroke: var(--graph); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .growth-line-in { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .growth-line-real { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
 .growth-gap { fill: var(--emerald); opacity: 0.18; }
 .growth-gap.loss { fill: var(--rose); opacity: 0.24; }
 .growth-between { fill: var(--text); opacity: 0.08; }
 .growth-handle { fill: var(--text-muted); }
-.growth-dot { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 2; }
+.growth-dot { fill: var(--graph); stroke: var(--bg-raised); stroke-width: 2; }
 .growth-dot.in { fill: var(--text-muted); }
 .growth-cursor { stroke: var(--text-muted); stroke-width: 1; }
 /* Periods: plain text, the chosen one on a soft pill. */
@@ -3719,7 +3736,7 @@ button.opt-row:active { opacity: 0.6; }
 .growth-key-value.text-down { color: var(--rose); }
 .growth-key-name::before {
   content: ''; display: inline-block; width: 12px; margin-right: 4px; vertical-align: middle;
-  border-top: 2px solid var(--brand);
+  border-top: 2px solid var(--graph);
 }
 .growth-key.in .growth-key-name::before { height: 2px; border: 0; background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 8px); }
 .growth-key.real .growth-key-name::before { border-top-color: var(--text-dim); }
@@ -4360,9 +4377,9 @@ button.opt-row:active { opacity: 0.6; }
 .hot-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hot-title { font-family: var(--serif); font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
 .hot-sub { font-size: 12px; color: var(--text-dim); margin-top: 3px; max-width: 30ch; }
-.hot-count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--text-dim); }
+.hot-count { font-family: var(--mono); font-size: 10px; letter-spacing: var(--track, 0.08em); color: var(--text-dim); }
 .hot-empty { font-size: 13px; color: var(--text-dim); padding: 10px 2px; line-height: 1.5; }
-.hot-updated { text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--text-dim); padding-top: 2px; }
+.hot-updated { text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: var(--track, 0.08em); color: var(--text-dim); padding-top: 2px; }
 .linklike { background: none; border: none; color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; padding: 0; text-decoration: underline; }
 
 /* Earnings countdown cards */
@@ -4383,7 +4400,7 @@ button.opt-row:active { opacity: 0.6; }
 .hot-cd.urgent { color: var(--amber); }
 .hot-earn-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .hot-earn-date { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
-.hot-when { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.06em; padding: 2px 5px; border-radius: var(--r-xs, 4px); background: var(--bg-elev); color: var(--text-muted); }
+.hot-when { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: var(--track, 0.06em); padding: 2px 5px; border-radius: var(--r-xs, 4px); background: var(--bg-elev); color: var(--text-muted); }
 .hot-chg { font-family: var(--mono); font-size: 11px; font-weight: 600; margin-left: auto; }
 .hot-chg.up { color: var(--emerald); }
 .hot-chg.down { color: var(--rose); }
@@ -4402,7 +4419,7 @@ button.opt-row:active { opacity: 0.6; }
 .hot-event-body { flex: 1; min-width: 0; }
 .hot-event-title { font-size: 13px; font-weight: 500; line-height: 1.35; }
 .hot-event-detail { font-size: 11px; color: var(--text-dim); margin-top: 2px; line-height: 1.35; }
-.hot-tag { flex-shrink: 0; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 7px; border-radius: var(--r-xs, 5px); border: 1px solid; }
+.hot-tag { flex-shrink: 0; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: var(--track, 0.08em); padding: 3px 7px; border-radius: var(--r-xs, 5px); border: 1px solid; }
 .hot-tag.tag-fed    { color: var(--accent-ink);    background: color-mix(in srgb, var(--blue) 13%, transparent);    border-color: color-mix(in srgb, var(--blue) 32%, transparent); }
 .hot-tag.tag-ecb    { color: var(--purple);  background: color-mix(in srgb, var(--purple) 13%, transparent);  border-color: color-mix(in srgb, var(--purple) 32%, transparent); }
 .hot-tag.tag-boj    { color: var(--rose);    background: color-mix(in srgb, var(--rose) 13%, transparent);    border-color: color-mix(in srgb, var(--rose) 32%, transparent); }
@@ -5321,15 +5338,15 @@ button.opt-row:active { opacity: 0.6; }
 .calc-chart-box svg { display: block; overflow: visible; touch-action: pan-y; cursor: crosshair; }
 .calc-grid { stroke: var(--border); stroke-width: 1; }
 .calc-axis { fill: var(--text-dim); font-size: 10px; font-family: var(--mono); }
-.calc-area { fill: color-mix(in srgb, var(--brand) 14%, transparent); stroke: none; }
-.calc-line-value { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.calc-area { fill: color-mix(in srgb, var(--graph) 14%, transparent); stroke: none; }
+.calc-line-value { fill: none; stroke: var(--graph); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .calc-line-in { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .calc-line-bench { fill: none; stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.9; }
 .calc-cursor { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 2; }
 .calc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
 .calc-key { display: inline-flex; align-items: center; gap: 6px; }
 .calc-key::before { content: ''; width: 12px; height: 0; border-top: 2px solid currentColor; flex: 0 0 auto; }
-.calc-legend .calc-key-value::before, .calc-chart-read .calc-key-value::before { border-top-color: var(--brand); }
+.calc-legend .calc-key-value::before, .calc-chart-read .calc-key-value::before { border-top-color: var(--graph); }
 .calc-legend .calc-key-in::before, .calc-chart-read .calc-key-in::before { border-top: 2px dashed var(--text-dim); }
 .calc-legend .calc-key-bench::before, .calc-chart-read .calc-key-bench::before { border-top: 2px dashed var(--amber); }
 .calc-chart-read .calc-key { color: var(--text); }

@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v168`), or installed PWAs serve stale assets offline.
+`playbook-shell-v169`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -799,9 +799,11 @@ Adding a **new runtime file** additionally requires ALL of:
   as text it is `--accent-ink`, and text on it is `--on-accent` (cream in Moss). The day chips are `--fill-up` / `--fill-down`. A new token with a plain colour in
   Dark or Light needs a value in the theme that lies on it. Colours drawn by script (donut, heatmap) are in `APP_THEMES` (pb-content.js). Vermilion is near a loss and moss near
   a gain, so both themes move those two away from it. `themes.test.mjs` measures it; rules: `docs/superpowers/specs/2026-12-23-colour-themes-design.md`.
-- **Shrine also has its own shapes: typeface, corners, no spaced-out capitals, lists as one sheet** (`--r-l` ... `--caps-up` and the block "Shrine's own shapes" in
-  styles.css). A shared rule writes `var(--r-m, 10px)`, never a bare `10px`, and `var(--caps, uppercase)`, or Shrine falls back to the old look there. In Shrine a frame
-  means "press me" and a colour means up, down or careful. Why, with sources: `docs/superpowers/specs/2026-12-23-shrine-shapes-design.md`; `themes.test.mjs`.
+- **Style is a setting apart from the theme: Modern (the default) or Classic, with any of the four** (`pb.look.v1`, `data-look` on `<html>`, set before the first paint). Classic is
+  every shared rule as it stands; Modern is the block "The Modern style" in styles.css, laid over it, and names no colour of its own. So a shared rule writes `var(--r-m, 10px)`, never a bare
+  `10px`, and `var(--caps, uppercase)` / `var(--track, 0.1em)`, or Modern falls back to the old look there; and look at any new screen in BOTH, in a dark and a light theme. In Modern a frame
+  means "press me" and a colour means up, down or careful. A theme brings `--band` for it. The graph's line is `--graph`, not `--brand`: the full vermilion was too bright that long.
+  Why, with sources: `docs/superpowers/specs/2026-12-23-modern-style-design.md`; `themes.test.mjs`.
 - **iOS 26 paints the strip behind the clock from the PAGE's background, not from `theme-color`, and does not look again when the theme changes.** Others
   report it does when a layer at the top edge comes or goes, so app.js puts a `.clock-strip` there for 0.4 s. The colours were measured on Jan's screenshots; the fix itself can only be checked on his phone.
 - **Blur only the figure, never a box as wide as the card**: on Jan's iPhone the total had a purple line across it, right along the top edge of such a box.

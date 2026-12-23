@@ -1,4 +1,22 @@
-# Shrine Vermilion: its own shapes
+# The Modern style
+
+It began as Shrine Vermilion's own shapes. The same day Jan asked for it everywhere: "I like the new theme style. Can we add an
+option for the new style and the old style, but on the different color schemes?" So the style is a setting of its own.
+
+- **Settings -> Appearance -> Style: Modern or Classic**, with any of the four themes. `pb.look.v1`, `modern` unless he picks
+  `classic`; `data-look` on `<html>`, set by index.html before the first paint (it only reads the key) and by app.js after.
+- **Classic is every shared rule as it stands**, and Modern is laid over it. Classic was compared screen by screen with v167,
+  the version before any of this, in all four themes: the same, but for the chart's row of ranges below and Shrine's graph line.
+- **Modern has no colour of its own.** Each theme brings a `--band` for behind the total, with a gain and a loss that read on it
+  (`--band-up`, `--band-down`): deep indigo in Dark, pale indigo in Light, deep red in Shrine, pale sage in Moss. Light also sets
+  `--edge`: a white card on a near-white page needs its border, so there (and in Moss) cards and lists keep a thin one.
+
+**The graph's line** is `--graph`, apart from the accent. The full vermilion was "a bit too bright" for a line that long, so in
+Shrine it is terracotta, `#C06A47`: the same orange with less colour in it. Five others were drawn next to it on the real graph.
+The darker burnt orange went muddy against the green, clay and sand no longer looked like this theme, and the palette's
+steel grey was the same colour as the dashed line of deposits under it.
+
+## Where it came from
 
 Jan, 23 Dec 2026, about Shrine: "I like it. I think it can improve in some way. Look for a bit of UI design tips on how to
 improve this, and especially look across the internet for articles and videos that indicate how you can make an app or a
@@ -11,7 +29,7 @@ them. No video could be opened. They are opinion pieces, several by people selli
 
 No single thing gives a generated look away; the combination does.
 
-| the habit | in Playbook | in Shrine now |
+| the habit | in Playbook | in Modern |
 |---|---|---|
 | a small, spaced-out line of capitals over every box | on every card and every column | plain words; a heading is a heading, in the text colour |
 | everything in a box with the same thin border and round corners | cards, rows, icons, the price strip | a surface is lighter than the page and has no border; only what can be pressed has a frame |
@@ -19,11 +37,11 @@ No single thing gives a generated look away; the combination does.
 | pills everywhere | tabs, "Today", badges, filters | corners of 8 / 5 / 4 / 3 px, near square |
 | a glow or a gradient as decoration | the total, the Settings tile | flat |
 | everything centred | the total | left, where reading starts |
-| the accent used for everything, and colours that mean nothing | counters, one colour per central bank, one per Settings tab | vermilion = you can press it, or you are here; green, red and gold = up, down, careful |
+| the accent used for everything, and colours that mean nothing | counters, one colour per central bank, one per Settings tab | the accent = you can press it, or you are here; green, red and gold = up, down, careful |
 | the default typeface (Inter), or the new default (a serif on cream) | both | Archivo, one family in two widths: wider for the name, headings and totals |
 
-One bold thing instead of many small ones: the total is a flat band of deep red, the picture's `#802A19` darkened, from edge to
-edge. The heading of the screen is the money, not a card like the others.
+One bold thing instead of many small ones: the total is a flat band from edge to edge, in Shrine the
+picture's `#802A19` darkened. The heading of the screen is the money, not a card like the others.
 
 What was left alone: every size of text for figures (the total stays 28px, Jan's rule), the order of the screens, the green
 and red, the five colours of the picture.
@@ -31,10 +49,9 @@ and red, the five colours of the picture.
 ## How it is built
 
 - The shared rules carry `var(--r-l, 12px)`, `var(--caps, uppercase)` and so on: the value they always had, behind a name only
-  Shrine sets (`--r-l --r-m --r-s --r-xs --r-pill --r-bar --caps --track --caps-up`). Light, Dark and Moss set none of them and
-  were compared screen by screen with the version before: the same, but for the chart's row of ranges below.
-- Everything else is the block "Shrine's own shapes" in styles.css, which has no colour of its own in it, only tokens.
-- To give another theme these shapes, set the same names in its block. Jan has only asked for them in Shrine.
+  Modern sets (`--r-l --r-m --r-s --r-xs --r-pill --r-bar --caps --track --caps-up`).
+- Everything else is the block "The Modern style" in styles.css, which has no colour of its own in it, only tokens.
+- The bar under the open tab is measured again when the style changes and when its typeface lands: its words are wider.
 
 ## Fixed on the way, in every theme
 

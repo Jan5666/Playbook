@@ -26,6 +26,7 @@ const under = t => t.mode === 'light' ? light : base; // the plain theme it lies
 const own = t => tokens(`:root[data-theme="${t.mode}"][data-palette="${t.palette}"]`);
 const all = t => t.palette ? { ...under(t), ...own(t) } : under(t);
 const mine = APP_THEMES.filter(t => t.palette);
+const graph = c => c.graph === 'var(--brand)' ? c.brand : c.graph, line = t => t.graph || t.accent;
 
 // ── The pictures the two themes came from ──
 const PICTURES = { shrine: ['#1C1A1A', '#802A19', '#585556', '#D85510', '#A5AAAF'], moss: ['#05120F', '#475838', '#8F904A', '#C4C4A9', '#E7E5DE'] };
@@ -47,8 +48,8 @@ for (const t of APP_THEMES) {
   const c = all(t), rgb = '#' + (SPLASH[t.key] || []).map(v => v.toString(16).padStart(2, '0')).join('');
   ok(`${t.key}: the launch image is the colour the loader opens in`, same(rgb, c['pb-bg']), [rgb, c['pb-bg']]);
   ok(`${t.key}: every launch image is there`, DEVICES.every(d => existsSync(at('brand/splash/' + fileFor(t.key, d)))));
-  ok(`${t.key}: the preview in Settings shows the real colours`, same([t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]),
-    [[t.page, t.card, t.line, t.text, t.accent, t.up], [c.bg, c['bg-raised'], c.border, c.text, c.brand, c.emerald]]);
+  ok(`${t.key}: the preview in Settings shows the real colours`, same([t.page, t.card, t.band, t.line, t.text, t.accent, t.up, line(t)], [c.bg, c['bg-raised'], c.band, c.border, c.text, c.brand, c.emerald, graph(c)]),
+    [[t.page, t.card, t.band, t.line, t.text, t.accent, t.up, line(t)], [c.bg, c['bg-raised'], c.band, c.border, c.text, c.brand, c.emerald, graph(c)]]);
 }
 for (const t of APP_THEMES) ok(`${t.key}: the browser's own bar is the colour of the page under it`, same(t.bar, all(t).bg), [t.bar, all(t).bg]);
 for (const t of mine) ok(`${t.key}: opens on its own page colour, with no step in it`, same(own(t).bg, own(t)['pb-bg']));
@@ -88,12 +89,16 @@ for (const t of mine) {
   ok(`${t.key}: white on the day chips is at least 4.5:1`, ['fill-up', 'fill-down'].every(k => ratio('#ffffff', c[k]) >= 4.5), ['fill-up', 'fill-down'].map(k => ratio('#ffffff', c[k])));
   // White on vermilion is 4.0. The exact colour was asked for, and Dark's own blue button is 3.7.
   ok(`${t.key}: a filled button reads better than Dark's`, ratio(c['on-accent'], c.blue) >= 4, ratio(c['on-accent'], c.blue));
-  ok(`${t.key}: the graph's line stands out from its card`, ratio(c.brand, c['bg-raised']) >= 3, ratio(c.brand, c['bg-raised']));
+  ok(`${t.key}: the graph's line stands out from its card`, ratio(c.graph, c['bg-raised']) >= 3, ratio(c.graph, c['bg-raised']));
   // What can be mistaken for a gain or a loss is a line or coloured text. In the light theme the button's moss is
   // neither: it is only ever a fill. Dark enough to read on cream, colours also sit closer together than on black.
-  const near = [['brand', 'rose'], ['brand', 'emerald'], ['brand', 'amber'], ['accent-ink', 'rose'], ['accent-ink', 'emerald'], ['rose', 'emerald'], ['rose', 'amber']].map(([x, y]) => [x + '/' + y, +apart(c[x], c[y]).toFixed(1)]);
+  const near = [['brand', 'rose'], ['brand', 'emerald'], ['brand', 'amber'], ['graph', 'rose'], ['graph', 'emerald'], ['graph', 'amber'], ['accent-ink', 'rose'], ['accent-ink', 'emerald'], ['rose', 'emerald'], ['rose', 'amber']].map(([x, y]) => [x + '/' + y, +apart(c[x], c[y]).toFixed(1)]);
   ok(`${t.key}: the accent is not mistaken for a gain, a loss or a warning`, near.every(([, d]) => d >= (t.mode === 'light' ? 9 : 11)), near);
 }
+
+// Jan, 23 Dec 2026: the full vermilion was too bright drawn as a line this long.
+const chroma = h => 100 * Math.hypot(...lab(h).slice(1));
+ok('the graph\'s line has a colour of its own, and in Shrine a calmer one than the accent', ['.growth-line', '.growth-dot', '.calc-line-value'].every(s => (css.match(new RegExp('(?:^|\\n)\\' + s + ' \\{([^}]*)\\}')) || ['', ''])[1].includes('var(--graph)')) && !/stopColor: "var\(--brand\)"/.test(views) && chroma(own(appTheme('shrine')).graph) < 0.75 * chroma(own(appTheme('shrine')).brand), [chroma(own(appTheme('shrine')).graph), chroma(own(appTheme('shrine')).brand)]);
 
 // ── The donut and the heatmap, drawn by script ──
 const donut = views.slice(views.indexOf('function _donutHexToRgb('), views.indexOf('const DONUT_OTHER_COLOR'));
@@ -115,16 +120,29 @@ for (const t of mine) {
 }
 ok('Light keeps its heatmap', heat(3, true).bg === 'rgb(21, 128, 61)' && heat(-.1, true).fg === '#7f1d1d' && heat(1.6, true).fg === '#ffffff');
 
-// ── Shrine's own shapes: its rules are laid over the shared ones, which must keep the values they had ──
+// ── The style: Modern or Classic, with any theme ──
+// Classic is every shared rule as it always was; Modern is laid over it, and takes its colours from the theme.
 const SHAPES = ['r-l', 'r-m', 'r-s', 'r-xs', 'r-pill', 'r-bar', 'caps', 'track', 'caps-up'];
-ok('only Shrine sets the shapes', APP_THEMES.every(t => t.key === 'shrine' || !SHAPES.some(k => k in all(t))), APP_THEMES.filter(t => SHAPES.some(k => k in all(t))).map(t => t.key));
-const shrine = tokens(':root[data-palette="shrine"]');
-ok('and it sets all of them', SHAPES.every(k => k in shrine), SHAPES.filter(k => !(k in shrine)));
-const bare = [...css.matchAll(/var\(--(r-l|r-m|r-s|r-xs|r-pill|r-bar|caps|track|caps-up)\)/g)].map(m => m[0]);
-const inShrine = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].includes('data-palette="shrine"')).map(m => m[2]).join(' ');
-ok('every shared rule still carries the value it always had, for the themes that set none', bare.every(b => inShrine.includes(b)) && bare.length === [...inShrine.matchAll(/var\(--(r-|caps|track)[\w-]*\)/g)].length, bare);
-ok('Shrine\'s typeface is asked for in the two widths it is used in, up to its heaviest weight', /family=Archivo:wdth,wght@100\.\.125,400\.\.700/.test(index) && /'Archivo'/.test(shrine.sans));
-ok('a colour in Shrine says up, down or careful: no central bank has one', /\[data-palette="shrine"\] \.hot-tag \{ color: var\(--text-muted\)/.test(css));
+const modern = tokens(':root[data-look="modern"]');
+ok('only Modern sets the shapes, and it sets all of them', SHAPES.every(k => k in modern) && APP_THEMES.every(t => !SHAPES.some(k => k in all(t))), SHAPES.filter(k => !(k in modern)));
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)], inModern = rules.filter(m => m[1].includes('data-look="modern"') && !m[1].includes(':not('));
+const bare = rules.filter(m => !m[1].includes('data-look="modern"')).flatMap(m => [...m[2].matchAll(/var\(--(r-l|r-m|r-s|r-xs|r-pill|r-bar|caps|track|caps-up)\)/g)].map(() => m[1].trim()));
+ok('every shared rule still carries the value it always had, which is Classic', bare.length === 0, bare);
+ok('spaced-out letters go with the style too', !/letter-spacing: 0\.(0[4-9]|[1-9])\d*em/.test(css), css.match(/letter-spacing: 0\.(0[4-9]|[1-9])\d*em/));
+const mixed = [...inModern.map(m => m[2]).join(' ').matchAll(/#[0-9a-f]{3,8}\b|rgba?\(/gi)].map(m => m[0]);
+ok('Modern names no colour of its own, so it fits every theme', inModern.length > 30 && mixed.length === 0 && inModern.every(m => !m[1].includes('data-palette')), mixed);
+ok('and no theme brings shapes: the two choices are apart', !rules.some(m => /data-palette="shrine"/.test(m[1]) && !/data-theme="dark"/.test(m[1])));
+ok('its typeface is asked for in the two widths it is used in, up to its heaviest weight', /family=Archivo:wdth,wght@100\.\.125,400\.\.700/.test(index) && /'Archivo'/.test(modern.sans));
+ok('a colour in it says up, down or careful: no central bank has one', /\[data-look="modern"\] \.hot-tag \{ color: var\(--text-muted\)/.test(css));
+for (const t of APP_THEMES) {
+  const c = all(t), low = ['text', 'text-muted', 'band-up', 'band-down'].map(k => [k, +ratio(c[k], c.band).toFixed(2)]).filter(([, r]) => r < 4.5);
+  ok(`${t.key}: everything on the band behind the total is at least 4.5:1`, low.length === 0, low);
+  ok(`${t.key}: the band can be told from the page and the cards`, apart(c.band, c.bg) >= 3 && apart(c.band, c['bg-raised']) >= 3, [apart(c.band, c.bg), apart(c.band, c['bg-raised'])]);
+}
+// Set before the first paint, like the theme, or every opening starts in the wrong shapes.
+ok('Modern unless Classic was picked, in the app and before the first paint', /name: 'look', +key: 'pb\.look\.v1', +default: 'modern'/.test(app) && /dataset\.look = look === 'classic' \? 'classic' : 'modern';/.test(app) && /getItem\('pb\.look\.v1'\)/.test(index) && /dataset\.look = look === 'classic' \? 'classic' : 'modern';/.test(index) && !/setItem\('pb\.look/.test(index));
+ok('both are offered in Settings', /\[\['modern', 'Modern'\], \['classic', 'Classic'\]\]/.test(modals) && /setSetting\('look', key\)/.test(modals));
+ok('the bar under the open tab is measured again when the words change width', /\[positionNavPill, look\]/.test(app) && /addEventListener\('loadingdone', positionNavPill\)/.test(app));
 
 // ── What an iPhone draws outside the page, or drew wrong inside it ──
 const strip = app.slice(app.indexOf('The strip behind the clock'), app.indexOf('[theme, showSettings]'));

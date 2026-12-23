@@ -138,6 +138,10 @@
     document.documentElement.dataset.theme = LIGHT_THEMES[uiTheme] ? 'light' : 'dark';
     if (uiTheme !== 'light' && uiTheme !== 'dark') document.documentElement.dataset.palette = uiTheme;
     applySplashTheme(uiTheme);
+    // The style goes with any theme: Modern unless Classic was picked (styles.css, "The Modern style").
+    var look = 'modern';
+    try { var l = localStorage.getItem('pb.look.v1'); if (l) look = JSON.parse(l); } catch (e) {}
+    document.documentElement.dataset.look = look === 'classic' ? 'classic' : 'modern';
   })();
 </script>
 
