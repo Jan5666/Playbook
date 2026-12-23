@@ -53,7 +53,42 @@ const TX = [
   ok('per market, most first, and what share of the trading they were', c.byMarket[0].market === 'TFSA' && near(m('JSE').total, 5.4) && near(m('JSE').onTrades / m('JSE').traded * 100, 0.54) && near(m('US').own, 0.85) && near(m('US').traded, 100), c.byMarket);
   ok('a buy whose costs aren\'t known doesn\'t water that down', m('JSE').traded === 1000);
   ok('kinds and markets both come to the total', near(c.byType.reduce((n, x) => n + x.total, 0), c.total) && near(c.byMarket.reduce((n, x) => n + x.total, 0), c.total) && near(c.total, 5.4 + 7 + 13.6 + 30), c.total);
+  ok('per market, by kind too', near(m('TFSA').types.deposit, 20) && near(m('US').types.fx, 10) && !m('JSE').types.deposit, c.byMarket);
+  ok('VAT of no trade is on the currency exchange', near(costSummary([], [{ kind: 'cost', type: 'fx', market: 'US', currency: 'USD', date: '2025-04-02', amount: 1 }, { kind: 'cost', type: 'vat', market: 'US', currency: 'USD', date: '2025-04-02', amount: 0.15 }], 'USD', rates).byType[0].total, 1.15));
   ok('nothing known: nothing', costSummary([TX[2]], [], 'ZAR', rates).total === 0 && costSummary(undefined, undefined, 'ZAR', rates).byType.length === 0);
+}
+
+console.log('Card deposits');
+const card = (market, date, amount) => ({ kind: 'cost', type: 'deposit', market, currency: 'ZAR', date, amount });
+const paidIn = (date, amount, x = {}) => ({ source: 'ee', currency: 'ZAR', date, amount, ...x });
+{
+  const tf = [{ source: 'ee', date: '2026-01-02', amount: 1000, fee: 20, note: 'Deposit, after a R20.00 fee' }, { source: 'ee', date: '2026-02-02', amount: 500, note: 'Deposit, after a R10.00 fee' }, { source: 'ee', date: '2026-02-02', amount: 700, note: 'From your ZAR account', inDeposits: true }];
+  const l = PBCore.cardDeposits([card('TFSA', '2026-01-02', 20), card('TFSA', '2026-02-02', 10), card('JSE', '2026-03-02', 40), card('JSE', '2026-04-02', 6), card('JSE', '2026-05-02', 9), LINES[8]], tf,
+    [paidIn('2026-03-02', 2040), paidIn('2026-03-02', 5000), paidIn('2026-04-02', 300), paidIn('2026-05-02', 200), paidIn('2026-05-02', 100), paidIn('2026-04-02', 306, { source: undefined })]);
+  ok('every one, newest first, and only those', l.map(x => x.fee).join() === '9,6,40,10,20', l);
+  ok('what the card paid: the fee is on top in the TFSA, also from the note of an older import', l[4].paid === 1020 && l[3].paid === 510, l);
+  ok('...the only deposit of the day, or the one the fee is 2% of', l[1].paid === 300 && l[2].paid === 2040, l);
+  ok('...and not said when it can\'t be told', l[0].paid === null, l);
+  const t = PBCore.tfsaContributions(tf, [], []);
+  ok('the fee counts as money put in, once, and never for money from the ZAR account', near(t.total, 1530) && near(t.fees, 30) && t.entries.length === 2 && tf[0].amount === 1000, t);
+  ok('a fee someone typed in a note of their own is not one', PBCore.tfsaContributions([{ source: 'manual', date: '2026-01-02', amount: 1000, note: 'Deposit, after a R20.00 fee' }], [], []).total === 1000);
+  const twice = PBCore.tfsaContributions(tf.slice(0, 1), [{ currency: 'ZAR', amount: 1020, date: '2026-01-03' }], []);
+  ok('typed in as a normal deposit too, with the fee: counted once', twice.total === 0 && near(twice.twice, 1020), twice);
+}
+
+console.log('Fees read off a screenshot');
+{
+  const tx = (id, market, x) => ({ id, type: 'buy', ticker: 'ALM', market, shares: 10, price: 100, date: '2026-06-01', costs: { broker: 2.5, tax: 2.5, vat: 1 }, ...x });
+  const held = market => [{ id: 'p', ticker: 'ALM', market, shares: 10, costBasis: 100 }];
+  ok('a buy took its price and its fees; a report\'s, or a coin\'s, only its price', PBCore.buyCost(tx('a', 'JSE')) === 1006 && PBCore.buyCost(tx('a', 'JSE', { source: 'ee', ref: 'r' })) === 1000 && PBCore.buyCost(tx('a', 'CRYPTO')) === 1000 && PBCore.buyCost(tx('a', 'JSE', { costs: undefined })) === 1000);
+  const need = c => PBCore.unfunded({ positions: held('JSE'), transactions: [tx('a', 'JSE')], contributions: c, rates, displayCurrency: 'ZAR', today: '2026-06-02' });
+  ok('with no deposit logged, both are missing; the R1,006 that paid for it covers it', near(need([]).total, 1006) && need([{ amount: 1006, currency: 'ZAR', date: '2026-06-01' }]).total === 0, need([]));
+  const [paid] = PBCore.tagBuys([tx('b', 'JSE', { date: '2026-06-03' })], [{ id: 's', type: 'sell', ticker: 'EPS', market: 'JSE', shares: 1, price: 5000, date: '2026-06-01' }], [], rates, () => true);
+  ok('paid from a sale: the fees came out of that money as well', near(paid.fromSales, 1006), paid);
+  const dep = [{ id: 'd', source: 'purchase', ticker: 'ALM', date: '2026-06-01', amount: 1006, buyId: 't' }], book = { positions: held('TFSA'), transactions: [tx('t', 'TFSA', { boughtInto: { id: 'p', shares: 0 } })], tfsaDeposits: dep };
+  const undone = PBCore.undoBuy({ ...book, rates }, 't');
+  ok('undone in the TFSA, the whole deposit goes with it', undone.ok && undone.tfsaDeposits.length === 0 && undone.transactions.length === 0, undone);
+  ok('it shows under Transaction costs', near(costSummary(book.transactions, [], 'ZAR', rates).total, 6));
 }
 
 console.log('The sheets');
@@ -75,9 +110,10 @@ const views = read('pb-views.js'), app = read('app.js');
   const income = draw(false, 'IncomeSheet', { income: incomeSummary(many, 'ZAR', rates), displayCurrency: 'ZAR', onClose() {} }), i = text(income);
   ok('dividends: total, scrip, tax, markets, shares', /Paid in cash/.test(i) && /Dividend tax held back/.test(i) && /Paid in shares/.test(i) && /No price for 1 of them/.test(i) && /By market/.test(i) && /By share/.test(i) && /Interest on cash/.test(i), i);
   ok('ten shares first, the rest behind a tap', /Show all 15/.test(i) && !/X0 Limited/.test(i));
-  const costs = draw(false, 'CostsSheet', { costs: costSummary(TX, LINES, 'ZAR', rates), displayCurrency: 'ZAR', fromReports: true, onClose() {} }), c = text(costs);
-  ok('costs: every kind has a name, and every market is there', !/undefined|Other/.test(c) && /Currency exchange/.test(c) && /Instant deposit fees/.test(c) && /Crypto/.test(c) && /0\.54% of ZAR 1000\.00 traded/.test(c), c);
-  ok('every kind the import makes has a name', ['broker', 'tax', 'levy', 'vat', 'fx', 'deposit', 'account'].every(k => new RegExp('\\b' + k + ': "').test(src)));
+  const costs = draw(false, 'CostsSheet', { costs: costSummary(TX, LINES, 'ZAR', rates), cards: PBCore.cardDeposits(LINES, [], []), displayCurrency: 'ZAR', fromReports: true, onClose() {} }), c = text(costs);
+  ok('costs: every kind has a name, and every market is there', !/undefined|Other fees/.test(c) && /Currency exchange/.test(c) && /Crypto/.test(c) && /0\.54% of ZAR 1000\.00 traded/.test(c), c);
+  ok('what card deposits cost stands apart, with its own total, and each can be seen', /Paying in by cardZAR 20\.00TFSAZAR 20\.00.*See each deposit/.test(c) && /Buying and sellingZAR 26\.00/.test(c) && /OtherZAR 10\.00/.test(c), c);
+  ok('every kind the import makes has a name', ['broker', 'tax', 'levy', 'vat', 'fx', 'deposit', 'account', 'other'].every(k => new RegExp('\\b' + k + ': "').test(src)));
   const shown = n => { const blurred = new Set(all(n).filter(x => /hsum-blur-inline/.test(x.props.className || '')).flatMap(x => x.kids)); return all(n).flatMap(x => (x.kids || []).filter(k => typeof k === 'string' && /(ZAR|USD) \d/.test(k) && !blurred.has(k))); };
   ok('"Hide values" covers every amount', [['IncomeSheet', { income: incomeSummary(many, 'ZAR', rates) }], ['CostsSheet', { costs: costSummary(TX, LINES, 'ZAR', rates), fromReports: true }]].every(([n, p]) => shown(draw(true, n, { ...p, displayCurrency: 'ZAR' })).length === 0) && shown(income).length > 20);
 }
@@ -87,6 +123,8 @@ console.log('Wiring');
   ok('the records are a stored list, so they are in every backup', /name: 'moneyLines',\s+key: 'pb\.moneyLines\.v1'/.test(app) && !/BACKUP_SKIP[\s\S]{0,900}pb\.moneyLines/.test(app));
   ok('the import saves them, and preview never shows the real ones', /setCollection\('moneyLines', b\.moneyLines\)/.test(app) && /moneyLines: inPreview \? EMPTY_DEMO\.moneyLines : moneyLines/.test(app));
   ok('undoing shares that came instead of a dividend takes the dividend out too', /!tx\.price\) PBStore\.setCollection\('moneyLines'/.test(app));
+  ok('a scanned buy keeps its fees, and a TFSA one logs them as put in', /\.\.\.\(r\.costs \? \{ costs: r\.costs \} : \{\}\)/.test(app) && /splitBuy\(PBCore\.buyCost\(t\), t\.fromSales\)/.test(app) && /costs: r\.costs && r\.market !== 'CRYPTO'/.test(read('pb-modals.js')));
+  ok('a screenshot goes to the market picked in the import, not only the tab it was opened on', /parseEasyEquitiesScreenshot\(text, chosenMarket,/.test(read('pb-modals.js')));
   ok('they stay out of every return', !/moneyLines/.test(views.slice(views.indexOf('const overallReturn ='), views.indexOf('const overallReturn =') + 200)));
 }
 console.log(failures ? `\n${failures} FAILED` : '\nall dividend and cost checks passed');

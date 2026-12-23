@@ -27,8 +27,10 @@ function mount(src, name, extra) {
 
 // ── 1D High / Low ──
 const modals = read('pb-modals.js');
-const chart = mount(modals, 'PriceChart', { fmtUnitPrice: v => 'R' + v.toFixed(2), CURRENCY_SYMBOLS: { ZAR: 'R' }, CHART_RANGES: [{ key: '1d', label: '1D' }, { key: '1mo', label: '1M' }],
-  window: { PBApp: { fmt: v => v.toFixed(2), fmtNum: v => v.toFixed(2), fmtCcy: v => 'R' + v.toFixed(2), fmtIndicator: (c, v) => String(v), Icon: 'Icon' } } });
+const plotKit = new Function(modals.slice(modals.indexOf('const CHART_BOX'), modals.indexOf('// The line and what is behind it.')) + ';return { CHART_BOX, priceChartPlot };')();
+let touch = null;                       // what the chart does with fingers; it is 300 px wide here
+const chart = mount(modals, 'PriceChart', { ...plotKit, PriceLines: 'PriceLines', useRef: () => ({ current: { getBoundingClientRect: () => ({ left: 0, width: 300 }) } }), fmtUnitPrice: v => 'R' + v.toFixed(2), CURRENCY_SYMBOLS: { ZAR: 'R' }, CHART_RANGES: [{ key: '1d', label: '1D' }, { key: '1mo', label: '1M' }],
+  window: { PBViews: { useGraphTouch: (ref, ready, on) => { touch = on; } }, PBApp: { fmt: v => v.toFixed(2), fmtNum: v => v.toFixed(2), fmtCcy: v => 'R' + v.toFixed(2), fmtIndicator: (c, v) => String(v), Icon: 'Icon' } } });
 const stats = (prices, prevClose, range = '1d') => {
   const points = prices.map((p, k) => ({ t: Date.UTC(2026, 11, 22, 8, k * 5), p, session: 'regular' }));
   const tree = chart({ history: { data: { points } }, range, currency: 'ZAR', quote: { price: prices.at(-1), prevClose }, onRangeChange() {} });
@@ -40,6 +42,37 @@ const s = (n, got, want) => ok(n, JSON.stringify(got) === JSON.stringify(want), 
 s('a day spent below yesterday: High is today\'s high', stats([707.55, 710.14, 697.44, 707.1], 712.94), { prev: 712.94, high: 710.14, low: 697.44 });
 s('a day spent above yesterday: Low is today\'s low', stats([37.65, 38.08, 37.63, 38.02], 37.23), { prev: 37.23, high: 38.08, low: 37.63 });
 s('other ranges have no previous close', stats([10, 30, 20], 5, '1mo'), { prev: null, high: 30, low: 10 });
+
+// ── Fingers on the stock card's chart ──
+{
+  const day = k => Date.UTC(2026, 10, 2 + k, 12);
+  const show = (prices, range = '1mo') => { const p = { history: { data: { points: prices.map((p, k) => ({ t: day(k), p })) } }, range, currency: 'USD', onRangeChange() {} };
+    return () => { const t = chart(p); return { t, dots: all(t, n => n.type === 'circle').map(n => [parseFloat(n.props.cx) * 3, n.props.cy]), tip: all(t, n => /chart-tooltip( |$)/.test(n.props.className || ''))[0],
+      plot: all(t, n => n.type === 'PriceLines')[0].props.plot }; }; };
+  let draw = show([100, 110, 120, 110, 100]);          // a price every 74 px
+  draw(); touch.hold([100]); let v = draw();
+  ok('between two prices the dot is on the line, under the finger', v.dots.length === 1 && Math.abs(v.dots[0][0] - 100) < 0.01 && Math.abs(v.dots[0][1] - (6 + 168 * (1 - (99 / 74.5 + 0) / 2))) < 0.6, v.dots);
+  ok('the figures are of the nearest price', /\$110\.00/.test(text(v.tip)) && /\+10\.00%/.test(text(v.tip)), text(v.tip));
+  const steps = []; let was = null;
+  for (let x = 20; x < 280; x += 4) { touch.hold([x]); const at = draw().dots[0][0]; if (was != null) steps.push(at - was); was = at; }
+  ok('it slides with the finger instead of jumping from price to price', steps.every(d => Math.abs(d - 4) < 0.01), steps);
+  touch.hold([-40]); const l = draw(); touch.hold([400]); const r = draw();
+  ok('past either end it stays on the line', l.dots[0][0] === 1 && Math.abs(r.dots[0][0] - 299) < 0.01, [l.dots, r.dots]);
+  touch.hold([225, 75]); v = draw();
+  ok('two fingers, either way round: the move between them', v.dots.length === 2 && v.dots[0][0] < v.dots[1][0] && /\+0\.00%/.test(text(v.tip)), [v.dots, text(v.tip)]);
+  touch.hold([2, 150]); ok('and the figures are of real prices', /\+20\.00%/.test(text(draw().tip)), text(draw().tip));
+  touch.hold([150, 151]); v = draw(); ok('both on one price: that price', v.dots.length === 1 && /\$120\.00/.test(text(v.tip)), text(v.tip));
+  touch.drop('pair'); v = draw(); ok('lifted: gone', !v.dots.length && !v.tip);
+  // A line that runs along the middle.
+  draw = show([200, 151, 149, 152, 148, 151, 149, 152, 148, 151, 100]); draw(); touch.drop();
+  const ends = []; for (let x = 45; x < 260; x += 5) { touch.hold([x]); ends.push(draw().tip.props.style.top); }
+  ok('the readout does not flip up and down along the middle', new Set(ends).size === 1, ends);
+  touch.hold([2]); const high = draw().tip.props.style; touch.hold([298]); const lowEnd = draw().tip.props.style;
+  ok('but never covers the dot', high.bottom === 0 && lowEnd.top === 0, [high, lowEnd]); touch.drop();
+  ok('one touch for both graphs, taken by the box and not by the drawing in it', /useGraphTouch\(plotRef, ready,/.test(modals) && /PBViews\.useGraphTouch = useGraphTouch/.test(read('pb-views.js')) && !/addEventListener\('touch/.test(fn(modals, 'PriceChart'))
+    && /\.chart-wrap \{[^}]*touch-action: pan-y/.test(read('styles.css')) && /\.chart-svg \{[^}]*pointer-events: none/.test(read('styles.css')) && /\.chart-marks, \.growth-marks \{[^}]*pointer-events: none/.test(read('styles.css')));
+  ok('the line is drawn once, not for every move', /const PriceLines = React\.memo\(/.test(modals) && /const plot = useMemo\(\(\) => ready \? priceChartPlot/.test(modals));
+}
 
 // ── Correcting the cost of a sale ──
 const calls = [];

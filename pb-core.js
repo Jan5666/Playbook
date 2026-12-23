@@ -1031,12 +1031,19 @@
     return cash >= 1 && amount > 0 && cash >= amount * 0.02;
   }
   // Split one buy between that cash and new money: { fromSales, deposit }.
+  // `amount` is what the buy took out of the account: buyCost.
   function splitBuy(amount, saleCash) {
     if (!(amount > 0) || !isFinite(amount)) return { fromSales: 0, deposit: 0 };
     const fromSales = Math.min(amount, saleCash > 0 ? saleCash : 0);
     const deposit = amount - fromSales;
     return { fromSales, deposit: deposit < 0.005 ? 0 : deposit };
   }
+  // The fees printed on a scanned confirmation were paid on top of the price. A report has its own
+  // record of the money, and a coin's fee is taken in coins.
+  function feesOnTop(t) {
+    return !t || !t.costs || isReport(t) || t.market === 'CRYPTO' ? 0 : Object.values(t.costs).reduce((n, v) => n + (v > 0 ? v : 0), 0);
+  }
+  function buyCost(t) { return t.shares * t.price + feesOnTop(t); }
   // Record the answer on new buys, oldest first so each uses what is left. `answer(tx)`:
   // true = cash from a sale, false = new money, undefined = not asked (left as it is).
   function tagBuys(buys, held, contributions, rates, answer) {
@@ -1045,7 +1052,7 @@
       const a = t.type === 'buy' ? answer(t) : undefined;
       if (a == null) return;
       out[i] = withoutSource(t);
-      out[i] = a ? payFromSales(out[i], out[i].shares * out[i].price, [...(held || []), ...out], contributions, rates)
+      out[i] = a ? payFromSales(out[i], buyCost(out[i]), [...(held || []), ...out], contributions, rates)
         : { ...out[i], fromSales: 0 };
     });
     return out;
@@ -1181,16 +1188,17 @@
     for (const m of String(tx.notes || '').matchAll(/\bfee (\d*\.?\d+) ([A-Z0-9]+)/g)) n += m[2] === tx.ticker ? m[1] * tx.price : m[2] === txCcy(tx) ? +m[1] : 0;
     return n > 0 ? { broker: n } : null;
   }
-  // { total, byType: [{ type, total }], byMarket: [{ market, currency, total, own, traded, onTrades }], to }.
+  // { total, byType: [{ type, total }], byMarket: [{ market, currency, total, own, traded, onTrades, types }], to }.
+  // `types` = that market's total per kind.
   // `traded` = what was bought and sold in the trades whose costs are known, `onTrades` = their costs, own currency.
   function costSummary(transactions, lines, ccy, rates) {
     const types = {}, markets = new Map(), days = [];
     let total = 0;
     const add = (market, currency, type, n) => {
       const v = inCcy(n, currency, ccy, rates);
-      if (!markets.has(market)) markets.set(market, { market, currency, total: 0, own: 0, traded: 0, onTrades: 0 });
+      if (!markets.has(market)) markets.set(market, { market, currency, total: 0, own: 0, traded: 0, onTrades: 0, types: {} });
       const a = markets.get(market);
-      total += v; types[type] = (types[type] || 0) + v; a.total += v; a.own += inCcy(n, currency, a.currency, rates);
+      total += v; types[type] = (types[type] || 0) + v; a.types[type] = (a.types[type] || 0) + v; a.total += v; a.own += inCcy(n, currency, a.currency, rates);
       return a;
     };
     (transactions || []).forEach(t => {
@@ -1202,8 +1210,21 @@
       a.onTrades += inCcy(sum, txCcy(t), a.currency, rates); a.traded += inCcy(t.shares * t.price, txCcy(t), a.currency, rates);
       days.push(txDay(t));
     });
-    (lines || []).filter(m => m && m.kind === 'cost').forEach(m => { add(m.market, m.currency, m.type || 'account', m.amount); days.push(m.date); });
+    // VAT of no trade is VAT on moving money to another currency (imports before 23 Dec 2026 kept it apart).
+    (lines || []).filter(m => m && m.kind === 'cost').forEach(m => { add(m.market, m.currency, m.type === 'vat' ? 'fx' : m.type || 'account', m.amount); days.push(m.date); });
     return { total, byType: Object.keys(types).map(type => ({ type, total: types[type] })).filter(x => Math.abs(x.total) >= 0.005).sort(biggest), byMarket: [...markets.values()].sort(biggest), to: lastDay(days) };
+  }
+
+  // The fee on every deposit made by card, newest first: [{ date, market, currency, fee, paid }]. `paid` =
+  // what the card paid, or null when several deposits came in that day and it can't tell which.
+  function cardDeposits(lines, tfsaDeposits, contributions) {
+    return (lines || []).filter(m => m && m.kind === 'cost' && m.type === 'deposit' && m.amount > 0).map(m => {
+      const own = m.market === 'TFSA' ? (tfsaDeposits || []).filter(d => d && d.date === m.date && cardFee(d) > 0).map(d => Number(d.amount) + cardFee(d))
+        : (contributions || []).filter(c => c && c.source === 'ee' && c.date === m.date && c.currency === m.currency && c.amount > 0).map(c => c.amount);
+      const two = own.filter(n => Math.abs(n / 51 - m.amount) < 0.02);   // 2% on top, the rate since 2025
+      const paid = m.market === 'TFSA' ? own.reduce((n, x) => n + x, 0) : own.length === 1 ? own[0] : two.length === 1 ? two[0] : 0;
+      return { date: m.date, market: m.market, currency: m.currency, fee: m.amount, paid: paid > 0 ? paid : null };
+    }).sort((a, b) => b.date.localeCompare(a.date) || b.fee - a.fee);
   }
 
   // ─── Undoing a sale ──────────────────────────────────────────────────────────
@@ -1321,7 +1342,7 @@
       // An answer given afterwards never shortened the log, so only add what is missing.
       const day = txDay(t), here = x => x.ticker === t.ticker;
       const logged = [...(tfsaDeposits || []), ...deposits].filter(d => d && d.source === 'purchase' && here(d) && d.date === day).reduce((n, d) => n + (Number(d.amount) || 0), 0);
-      const due = txs.filter(x => x && x.type === 'buy' && x.market === 'TFSA' && here(x) && txDay(x) === day).reduce((n, x) => n + splitBuy(x.shares * x.price, x.fromSales).deposit, 0);
+      const due = txs.filter(x => x && x.type === 'buy' && x.market === 'TFSA' && here(x) && txDay(x) === day).reduce((n, x) => n + splitBuy(buyCost(x), x.fromSales).deposit, 0);
       const amount = Math.round(Math.min(t.fromSales - (now.fromSales || 0), due - logged) * 100) / 100;
       if (amount > 0) deposits.push({ id: uid(), amount, date: day, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id });
     }
@@ -1347,7 +1368,7 @@
   function buyDeposits(tx, tfsaDeposits) {
     if (tx.market !== 'TFSA') return [];
     const all = (tfsaDeposits || []).filter(d => d && d.source === 'purchase'), mine = all.filter(d => d.buyId === tx.id);
-    const paid = tx.shares * tx.price, near = (a, b) => Math.abs(a - b) < 0.01;
+    const paid = buyCost(tx), near = (a, b) => Math.abs(a - b) < 0.01;
     const due = splitBuy(paid, tx.fromSales).deposit - mine.reduce((n, d) => n + Number(d.amount), 0);
     const old = due > 0.005 || !mine.length ? all.find(d => !d.buyId && d.ticker === tx.ticker && d.date === txDay(tx) && (near(d.amount, due) || (!mine.length && near(d.amount, paid)))) : null;
     return old ? [...mine, old] : mine;
@@ -1517,12 +1538,19 @@
   // ─── Do the records add up? ──────────────────────────────────────────────────
   // Rules and reasons: docs/superpowers/specs/2026-12-22-records-add-up-design.md.
 
+  // What the card fee on a TFSA deposit was. The log keeps what reached the account, because that is
+  // what counts for the yearly limit. Imports before 23 Dec 2026 only wrote the fee in the note.
+  function cardFee(d) {
+    if (!d || d.source !== 'ee' || d.inDeposits) return 0;
+    return d.fee > 0 ? d.fee : Number((/^Deposit, after a R(\d+(?:\.\d+)?) fee$/.exec(d.note || '') || [])[1]) || 0;
+  }
   // The TFSA log as deposits Overall Return can take off (it counts the TFSA shares, so it
-  // has to count the money too): { entries, total, twice } in rand. `twice` = left out
-  // because the same amount is in the normal deposits within three days.
+  // has to count the money too): { entries, total, fees, twice } in rand. A card fee was paid as
+  // well, so it is in the total (`fees` = how much), like it is for the other accounts. `twice` =
+  // left out because the same amount is in the normal deposits within three days.
   function tfsaContributions(tfsaDeposits, contributions, transactions) {
     // Moved in from the Easy Equities ZAR account: that money is in the normal deposits already.
-    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date && !d.inDeposits).map(d => ({ d, amount: Number(d.amount) }));
+    const list = (tfsaDeposits || []).filter(d => d && Number(d.amount) > 0 && d.date && !d.inDeposits).map(d => ({ d, amount: Number(d.amount) + cardFee(d) }));
     // A buy logged in full and later said to be paid from a sale put in only the rest.
     const groups = new Map();
     list.forEach(x => {
@@ -1534,7 +1562,7 @@
       const { ticker, date } = group[0].d;
       const buys = (transactions || []).filter(t => t && t.type === 'buy' && t.market === 'TFSA' && t.ticker === ticker && txDay(t) === date);
       if (!buys.some(t => t.fromSales > 0)) return;
-      const due = buys.reduce((n, t) => n + splitBuy(t.shares * t.price, t.fromSales).deposit, 0);
+      const due = buys.reduce((n, t) => n + splitBuy(buyCost(t), t.fromSales).deposit, 0);
       const logged = group.reduce((n, x) => n + x.amount, 0);
       if (due < logged) group.forEach(x => { x.amount *= due / logged; });
     });
@@ -1542,15 +1570,15 @@
     // One from a statement went into the ZAR account; it cannot be this deposit.
     const free = (contributions || []).filter(c => c && c.source !== 'ee' && !c.buyKey && c.market !== 'CRYPTO' && c.currency === 'ZAR' && c.amount > 0 && c.date);
     const entries = [];
-    let total = 0, twice = 0;
+    let total = 0, twice = 0, fees = 0;
     list.forEach(({ d, amount }) => {
-      const i = free.findIndex(c => Math.abs(c.amount - Number(d.amount)) < 0.01 && Math.abs(day(c.date) - day(d.date)) <= 3);
+      const i = free.findIndex(c => [Number(d.amount), Number(d.amount) + cardFee(d)].some(n => Math.abs(c.amount - n) < 0.01) && Math.abs(day(c.date) - day(d.date)) <= 3);
       if (i >= 0) { free.splice(i, 1); twice += amount; return; }
       if (!(amount > 0.005)) return;
-      total += amount;
+      total += amount; fees += cardFee(d);
       entries.push({ id: 'tfsa:' + d.id, amount, currency: 'ZAR', date: d.date, note: d.note || '', fxRateAtContrib: null, tfsa: true });
     });
-    return { entries, total, twice };
+    return { entries, total, fees, twice };
   }
 
   // Overall Return cannot be more than what the shares made (unrealised + realised). When it
@@ -1714,7 +1742,8 @@
       const mixed = buys.some(x => txCcy(x.t) !== ccy) || sells.some(t => txCcy(t) !== ccy), fits = !mixed && within(0.01), near = mixed && within(0.25);
       mine.forEach(({ day, shares: n, logged, t }) => {
         const amount = fits ? (t ? t.shares * t.price : n * each) : due * (near ? logged / sum : n / shares), currency = fits && t ? txCcy(t) : ccy;
-        out.push({ day, amount, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
+        const fees = t ? convertCcy(feesOnTop(t), txCcy(t), currency, rates) || 0 : 0;
+        out.push({ day, amount: amount + fees, currency, locked: p && positionCostCcy(p) === currency ? p.fxRateAtCost : null, key: l.key, ticker: l.ticker, buyId: t ? t.id : null, shares: n });
       });
     });
     return out;
@@ -1725,7 +1754,7 @@
     return transactions.map(t => {
       if (!t || t.type !== 'buy' || isReport(t) || t.market === 'TFSA') return t;
       const x = real.get(t.id), amount = x ? convertCcy(x.amount, x.currency, txCcy(t), rates) || 0 : 0;
-      return Math.abs(amount - t.shares * t.price) <= amount * 1e-9 ? t : { ...t, price: amount / t.shares };
+      return Math.abs(amount - buyCost(t)) <= amount * 1e-9 ? t : { ...t, price: amount / t.shares };
     });
   }
   // Money spent outside the reports that no deposit or sale on record explains, compared the
@@ -5361,7 +5390,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, dollarSales, restoreReportBuys, settleSaleCash, withDayRate, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, relogDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, cardDeposits, averageCost, tfsaContributions, buyCost, recordGap, dollarSales, restoreReportBuys, settleSaleCash, withDayRate, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, relogDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

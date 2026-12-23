@@ -7,6 +7,11 @@
   const cleanAmountInput = PBCore.cleanAmountInput; // PBCore global (typed amounts keep their commas)
   // "Read as 1,500 / Use 1.500 instead" under an amount box. Lives in pb-views (loaded first).
   const amountHint = (value, onUse) => React.createElement(window.PBViews.AmountHint, { value, onUse });
+  // What a wait looks like (pb-views.js): waiting(say, 'lg'?) in a page, busyLabel(text) in a button,
+  // busyMark(label) in a button too narrow for words.
+  const waiting = (say, size) => window.PBViews.waiting(say, size);
+  const busyLabel = text => window.PBViews.busyLabel(text);
+  const busyMark = label => React.createElement(window.PBViews.LoadMark, { label });
   const CURRENCY_SYMBOLS = PBContent.CURRENCY_SYMBOLS; // PBContent global (loaded before this script)
   const priceKey = PBCore.priceKey; // PBCore global
   const marketCurrency = PBCore.marketCurrency; // PBCore global
@@ -457,7 +462,7 @@ function SectorDetailModal({ sectorName, rows, exchangeLabel, onClose, onOpenDet
           }, t.pct == null ? '—' : (t.pct >= 0 ? '+' : '') + t.pct.toFixed(1) + '%')
         )))
     : (trendLoading
-        ? React.createElement("div", { className: "sector-trend-loading" }, "Loading sector trend…")
+        ? React.createElement("div", { className: "sector-trend-loading" }, waiting('trend'))
         : React.createElement("div", { className: "sector-trend-loading" },
             trend && trend.unsupported ? "No trend proxy for this sector." : "Sector trend unavailable right now."));
 
@@ -741,8 +746,8 @@ function ContributionImportModal({ onClose, onImport }) {
       onDragLeave: () => setDragOver(false),
       onDrop: e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }
     },
-      React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 24, className: parsing ? "spin" : "" }),
-      React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading…" : "Drop a CSV or Excel file, or tap to browse"),
+      parsing ? waiting('file', 'lg') : React.createElement(Icon, { name: "download", size: 24 }),
+      parsing ? null : React.createElement("div", { className: "import-drop-title" }, "Drop a CSV or Excel file, or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "Columns in any order: date · amount · type · currency · note"),
       React.createElement("input", {
         ref: fileRef, type: "file", accept: ".csv,.tsv,.txt,.xlsx,.xls", style: { display: 'none' },
@@ -756,7 +761,7 @@ function ContributionImportModal({ onClose, onImport }) {
     parseError ? React.createElement("div", { className: "verify-error", style: { marginTop: 10 } }, parseError) : null,
     React.createElement("div", { className: "form-actions", style: { marginTop: 4 } },
       React.createElement("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
-      React.createElement("button", { className: "btn btn-primary", onClick: handlePaste, disabled: parsing || !pasteText.trim() }, parsing ? "Reading…" : "Review")));
+      React.createElement("button", { className: "btn btn-primary", onClick: handlePaste, disabled: parsing || !pasteText.trim() }, parsing ? busyLabel("Reading…") : "Review")));
 
   const reviewStage = React.createElement(React.Fragment, null,
     React.createElement("div", { className: "cfi-summary" },
@@ -1867,7 +1872,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
               : on ? { cls: 'ok', label: 'Connected' }
               : viaPush ? { cls: 'ok', label: 'Via push server' }
               : { cls: 'warn', label: 'Public proxies' };
-            const body = checking ? 'Checking the Worker and fetching a test quote…'
+            const body = checking ? waiting('Checking the Worker and fetching a test quote…')
               : failed ? 'Not saved. Check the URL, and that the Worker is deployed and up to date (backend/README.md: cd backend && npx wrangler deploy).'
               : on ? 'Prices load through your own Worker, straight from Yahoo. The free public proxies are only a fallback.'
               : viaPush ? 'Prices load through your push server (the same Worker). Paste a URL here only to use a different one.'
@@ -1896,7 +1901,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                   className: "btn btn-primary btn-xs", type: "button",
                   disabled: checking || (on && psDraft.trim().replace(/\/+$/, '') === priceServer && !failed),
                   onClick: connectPriceServer
-                }, checking ? "…" : "Connect")),
+                }, checking ? busyMark("Checking") : "Connect")),
               on && React.createElement("div", { className: "pk-actions" },
                 React.createElement("button", {
                   className: "btn btn-ghost btn-xs", type: "button", onClick: clearPriceServer
@@ -1949,7 +1954,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             const body = pushStatus === 'connected'
               ? 'Connected. Your alerts are checked on the server every minute during market hours and pushed instantly — even with Playbook fully closed, on iPhone and Android.'
               : pushStatus === 'connecting'
-              ? 'Connecting to your push server…'
+              ? waiting('Connecting to your push server…')
               : pushStatus === 'unsupported'
               ? "Push isn't available in this browser. On iPhone, install to the Home Screen and reopen from the icon (iOS 16.4+)."
               : pushStatus === 'error'
@@ -1978,7 +1983,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
                       className: "btn btn-primary btn-xs", type: "button",
                       disabled: pushStatus === 'connecting',
                       onClick: () => onConnectPush(pushDraft)
-                    }, pushStatus === 'connecting' ? "…" : "Connect")),
+                    }, pushStatus === 'connecting' ? busyMark("Connecting") : "Connect")),
               pushStatus === 'connected' && React.createElement("div", { className: "pk-actions" },
                 React.createElement("button", {
                   className: "btn btn-ghost btn-xs", type: "button", onClick: onTestPush
@@ -2039,7 +2044,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             ),
             React.createElement("div", { className: "pk-actions mt-2" },
               React.createElement("button", { className: "btn btn-ghost btn-xs", onClick: cb.pushNow, disabled: cb.status === 'syncing' },
-                React.createElement(Icon, { name: "refresh", size: 13 }), cb.status === 'syncing' ? " Syncing…" : " Sync now"))
+                cb.status === 'syncing' ? busyLabel("Syncing…") : React.createElement(React.Fragment, null, React.createElement(Icon, { name: "refresh", size: 13 }), " Sync now")))
           ),
 
           // Restore-from-cloud — works on a fresh device too (enter the code).
@@ -2058,7 +2063,7 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
             React.createElement("button", {
               className: "btn btn-primary btn-xs", disabled: restoreBusy || !cb.base || normalizeCode(restoreCode).length < 8,
               onClick: doRestore
-            }, restoreBusy ? "…" : "Restore")
+            }, restoreBusy ? busyMark("Restoring") : "Restore")
           ),
           restoreErr && React.createElement("div", { className: "settings-row-desc", style: { color: 'var(--negative, #f87171)', marginTop: 6 } }, restoreErr),
 
@@ -2118,114 +2123,10 @@ function SettingsModal({ fxRates, onRefreshFx, feedHealth,
 // --- Detail-card sub-component subtree (Phase 4 inc-16, moved from app.js) ---
 // PriceChart / EarningsBadge / FundamentalsBlock / WatchlistControl / HoldingNotesControl /
 // IndicatorValueBlock / IndicatorAbout + private helpers. Consumed by DetailModal below.
-function PriceChart(_refChart) {
-  const { fmtIndicator } = window.PBApp;
-  let { history, loading, range, onRangeChange, currency, quote, indicator, rangeKeys, onRetry } = _refChart;
-  const [hover, setHover] = useState(null);
-  const [sel, setSel] = useState(null);
-  const svgRef = useRef(null);
-  const geomRef = useRef({ len: 0, W: 600, PL: 2, PR: 2, chartW: 596 });
-  const sym = ({ ZAR: 'R', GBP: '\u00a3', AUD: 'A$', EUR: '\u20ac' })[currency] || '$';
-  // Axis/scrub value formatter: indicators print in their own unit (e.g.
-  // "4.45%", "$18.05T", "20"); ordinary prices keep the currency symbol.
-  const vfmt = indicator ? (v => fmtIndicator(indicator, v)) : (v => sym + PBCore.fmtPrice(v));
-  const allRanges = [
-    { key: '1d', label: '1D' },
-    { key: '5d', label: '1W' },
-    { key: '1mo', label: '1M' },
-    { key: '3mo', label: '3M' },
-    { key: '6mo', label: '6M' },
-    { key: 'ytd', label: 'YTD' },
-    { key: '1y', label: '1Y' },
-    { key: '5y', label: '5Y' },
-    { key: 'max', label: 'Max' }
-  ];
-  // Indicators with sparse (monthly/weekly) data restrict the range bar to the
-  // windows that actually have enough points to chart.
-  const ranges = (rangeKeys && rangeKeys.length)
-    ? allRanges.filter(r => rangeKeys.includes(r.key))
-    : allRanges;
-  const rangeBar = React.createElement("div", { className: "chart-ranges" },
-    ranges.map(r => React.createElement("button", {
-      key: r.key,
-      className: `chart-range-btn ${range === r.key ? 'active' : ''}`,
-      onClick: () => onRangeChange(r.key)
-    }, r.label))
-  );
-  const rawPoints = history && history.data && history.data.points ? history.data.points : null;
-  const ready = !!(rawPoints && rawPoints.length >= 2);
-  // Touch interaction (iOS-Stocks style): one finger scrubs a single point; two
-  // fingers select a range and read out the % move + time span between them.
-  // Native non-passive listeners let us preventDefault so the gesture stays
-  // smooth and never scrolls the sheet; rAF-coalesced so rapid moves don't thrash.
-  useEffect(() => {
-    if (!ready) return;
-    const el = svgRef.current;
-    if (!el) return;
-    let raf = 0, pendingV = null;
-    const flush = () => {
-      raf = 0;
-      const p = pendingV; pendingV = null;
-      if (!p) return;
-      if (p.k === 'sel') { setSel({ a: p.a, b: p.b }); setHover(null); }
-      else if (p.k === 'hover') { setHover({ idx: p.idx }); setSel(null); }
-      else { setHover(null); setSel(null); }
-    };
-    const schedule = v => { pendingV = v; if (!raf) raf = requestAnimationFrame(flush); };
-    const idxFromX = clientX => {
-      const g = geomRef.current;
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || g.len < 2) return 0;
-      const x = (clientX - rect.left) / rect.width * g.W;
-      const cx = Math.max(g.PL, Math.min(g.W - g.PR, x));
-      const idx = Math.round((cx - g.PL) / g.chartW * (g.len - 1));
-      return Math.max(0, Math.min(g.len - 1, idx));
-    };
-    const read = e => {
-      const t = e.touches;
-      if (!t || t.length === 0) { schedule({ k: 'clear' }); return; }
-      if (t.length >= 2) schedule({ k: 'sel', a: idxFromX(t[0].clientX), b: idxFromX(t[1].clientX) });
-      else schedule({ k: 'hover', idx: idxFromX(t[0].clientX) });
-    };
-    const onStart = e => { read(e); e.preventDefault(); };
-    const onMoveT = e => { read(e); e.preventDefault(); };
-    const onEnd = e => { read(e); };
-    el.addEventListener('touchstart', onStart, { passive: false });
-    el.addEventListener('touchmove', onMoveT, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMoveT);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
-    };
-  }, [ready]);
-  // Clear any active scrub/selection when the range changes so stale indices
-  // never point past the freshly-loaded series.
-  useEffect(() => { setHover(null); setSel(null); }, [range]);
-  if (!ready) {
-    const dataMissing = history && history.data === null && !loading;
-    if (dataMissing) {
-      // Both fetch sweeps came back empty (a flaky-proxy moment). Offer a one-tap
-      // retry so the user isn't stuck toggling ranges to force a refetch.
-      return React.createElement("div", { className: "chart-block" }, rangeBar,
-        React.createElement("div", { className: "chart-empty chart-empty-fail" },
-          React.createElement("span", null, 'Chart data unavailable'),
-          onRetry ? React.createElement("button", {
-            className: "chart-retry-btn", onClick: onRetry
-          }, "Retry") : null));
-    }
-    // Shimmer skeleton while the series loads \u2014 reads as a premium fintech app
-    // instead of a bare "Loading\u2026" string.
-    return React.createElement("div", { className: "chart-block" }, rangeBar,
-      React.createElement("div", { className: "chart-skeleton" },
-        React.createElement("div", { className: "chart-skeleton-line" }),
-        React.createElement("div", { className: "chart-skeleton-shimmer" })
-      )
-    );
-  }
+// The price chart is drawn 600 wide and stretched to fit; its height is in real pixels.
+const CHART_BOX = { W: 600, H: 180, PL: 2, PR: 2, PT: 6, PB: 6 };
+// Where everything on the price chart goes.
+function priceChartPlot(rawPoints, quote, range) {
   const is1d = range === '1d';
   // For the intraday view, the daily % must agree with the header (which is
   // measured from the previous close, not the first intraday bar). We draw a
@@ -2250,8 +2151,7 @@ function PriceChart(_refChart) {
       points = [...rawPoints, { t: Date.now(), p: liveP, session: liveSession }];
     }
   }
-  const W = 600, H = 180;
-  const PL = 2, PR = 2, PT = 6, PB = 6;
+  const { W, H, PL, PR, PT, PB } = CHART_BOX;
   const prs = points.map(p => p.p);
   let min = Math.min(...prs);
   let max = Math.max(...prs);
@@ -2293,7 +2193,6 @@ function PriceChart(_refChart) {
   const postX = hasPost ? xFor(postIdx) : null;
   const hasPreBars = hasExtHours && points.some(p => p.session === 'pre');
   const hasPostBars = hasExtHours && points.some(p => p.session === 'post');
-  const extColor = '#94a3b8';
   const first = points[0].p;
   const last = points[points.length - 1].p;
   // Daily move is anchored to prev close / live quote so it matches the header.
@@ -2302,49 +2201,146 @@ function PriceChart(_refChart) {
     : (first > 0 ? (last - first) / first * 100 : 0));
   const up = retPct >= 0;
   const color = up ? '#10b981' : '#f43f5e';
+  // The spot on the line at `x`, between two prices if need be, and the price nearest to it.
+  const at = x => {
+    const f = Math.max(0, Math.min(1, (x - PL) / chartW)) * (points.length - 1), lo = Math.min(points.length - 2, Math.floor(f));
+    return { i: Math.round(f), x: xFor(f), y: yFor(points[lo].p + (points[lo + 1].p - points[lo].p) * (f - lo)) };
+  };
+  return { points, baseline, is1d, low, high, yFor, at, d, areaD, chartH, hasExtHours, hasRegular, allExt, hasPre, hasPost,
+    preSegD, regSegD, postSegD, openX, postX, hasPreBars, hasPostBars, first, retPct, up, color };
+}
+// The line and what is behind it. It stays put while a finger moves over it, so it is drawn once.
+const PriceLines = React.memo(function PriceLines({ plot }) {
+  const { W, H, PL, PR, PT, PB } = CHART_BOX;
+  const { baseline, yFor, d, areaD, chartH, hasExtHours, allExt, hasPre, hasPost, preSegD, regSegD, postSegD, openX, postX, up, color } = plot;
+  const extColor = '#94a3b8';
   const gradId = `grad-${up ? 'up' : 'down'}`;
-  // Latest geometry for the native touch handlers (they read this ref so the
-  // listeners can stay attached across range/data changes).
-  geomRef.current = { len: points.length, W, PL, PR, chartW };
+  return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", className: "chart-svg" },
+      React.createElement("defs", null,
+        React.createElement("linearGradient", { id: gradId, x1: "0", y1: "0", x2: "0", y2: "1" },
+          React.createElement("stop", { offset: "0%", stopColor: color, stopOpacity: 0.3 }),
+          React.createElement("stop", { offset: "100%", stopColor: color, stopOpacity: 0 })
+        )
+      ),
+      React.createElement("path", { d: areaD, fill: `url(#${gradId})` }),
+      hasPre && React.createElement("rect", {
+        x: PL, y: PT, width: Math.max(0, openX - PL), height: chartH,
+        fill: extColor, fillOpacity: 0.09
+      }),
+      hasPost && React.createElement("rect", {
+        x: postX, y: PT, width: Math.max(0, (W - PR) - postX), height: chartH,
+        fill: extColor, fillOpacity: 0.07
+      }),
+      baseline != null && React.createElement("line", {
+        x1: PL, y1: yFor(baseline), x2: W - PR, y2: yFor(baseline),
+        stroke: "#a1a1aa", strokeWidth: 0.5, strokeDasharray: "3,3", strokeOpacity: 0.6,
+        vectorEffect: "non-scaling-stroke"
+      }),
+      hasPre && React.createElement("line", {
+        x1: openX, y1: PT, x2: openX, y2: H - PB,
+        stroke: extColor, strokeWidth: 1, strokeDasharray: "2,2", strokeOpacity: 0.9,
+        vectorEffect: "non-scaling-stroke"
+      }),
+      // Extended-hours portions: dashed + translucent. Regular session: solid.
+      hasExtHours
+        ? React.createElement(React.Fragment, null,
+            allExt && React.createElement("path", { d, fill: "none", stroke: extColor, strokeWidth: 1.5, strokeDasharray: "3,2.5", strokeOpacity: 0.9, vectorEffect: "non-scaling-stroke" }),
+            preSegD && React.createElement("path", { d: preSegD, fill: "none", stroke: extColor, strokeWidth: 1.4, strokeDasharray: "3,2.5", strokeOpacity: 0.85, vectorEffect: "non-scaling-stroke" }),
+            postSegD && React.createElement("path", { d: postSegD, fill: "none", stroke: extColor, strokeWidth: 1.4, strokeDasharray: "3,2.5", strokeOpacity: 0.85, vectorEffect: "non-scaling-stroke" }),
+            regSegD && React.createElement("path", { d: regSegD, fill: "none", stroke: color, strokeWidth: 1.6, vectorEffect: "non-scaling-stroke" })
+          )
+        : React.createElement("path", { d, fill: "none", stroke: color, strokeWidth: 1.5, vectorEffect: "non-scaling-stroke" })
+  );
+});
+function PriceChart(_refChart) {
+  const { fmtIndicator } = window.PBApp;
+  const { useGraphTouch } = window.PBViews;
+  let { history, loading, range, onRangeChange, currency, quote, indicator, rangeKeys, onRetry } = _refChart;
+  // Under a finger, or a mouse: { xs, low }. xs: where on the chart, one place or the two being
+  // compared. low: the readout sits at the bottom.
+  const [held, setHeld] = useState(null);
+  const plotRef = useRef(null);
+  const sym = ({ ZAR: 'R', GBP: '\u00a3', AUD: 'A$', EUR: '\u20ac' })[currency] || '$';
+  // Axis/scrub value formatter: indicators print in their own unit (e.g.
+  // "4.45%", "$18.05T", "20"); ordinary prices keep the currency symbol.
+  const vfmt = indicator ? (v => fmtIndicator(indicator, v)) : (v => sym + PBCore.fmtPrice(v));
+  const allRanges = [
+    { key: '1d', label: '1D' },
+    { key: '5d', label: '1W' },
+    { key: '1mo', label: '1M' },
+    { key: '3mo', label: '3M' },
+    { key: '6mo', label: '6M' },
+    { key: 'ytd', label: 'YTD' },
+    { key: '1y', label: '1Y' },
+    { key: '5y', label: '5Y' },
+    { key: 'max', label: 'Max' }
+  ];
+  // Indicators with sparse (monthly/weekly) data restrict the range bar to the
+  // windows that actually have enough points to chart.
+  const ranges = (rangeKeys && rangeKeys.length)
+    ? allRanges.filter(r => rangeKeys.includes(r.key))
+    : allRanges;
+  const rangeBar = React.createElement("div", { className: "chart-ranges" },
+    ranges.map(r => React.createElement("button", {
+      key: r.key,
+      className: `chart-range-btn ${range === r.key ? 'active' : ''}`,
+      onClick: () => onRangeChange(r.key)
+    }, r.label))
+  );
+  const rawPoints = history && history.data && history.data.points ? history.data.points : null;
+  const ready = !!(rawPoints && rawPoints.length >= 2);
+  const plot = useMemo(() => ready ? priceChartPlot(rawPoints, quote, range) : null, [ready, rawPoints, quote, range]);
+  // px: how far the fingers are from the chart's left edge.
+  const holdAt = px => {
+    const wide = plotRef.current.getBoundingClientRect().width || 1;
+    const xs = px.map(x => x / wide * CHART_BOX.W).sort((a, b) => a - b), top = Math.min(...xs.map(x => plot.at(x).y));
+    // The readout moves to the other end only once the line gets to it. Going by the middle of the
+    // chart, it flipped up and down all the way along a line that runs there.
+    setHeld(prev => ({ xs, low: top < 66 || (top <= 114 && (prev ? prev.low : top < 90)) }));
+  };
+  // The same touch as the growth graph: one finger reads a price, two compare, up and down scrolls the card.
+  useGraphTouch(plotRef, ready, { grab: () => false, hold: holdAt, drop: () => setHeld(null) });
+  // Nothing stays marked when the period changes.
+  useEffect(() => { setHeld(null); }, [range]);
+  if (!ready) {
+    const dataMissing = history && history.data === null && !loading;
+    if (dataMissing) {
+      // Both fetch sweeps came back empty (a flaky-proxy moment). Offer a one-tap
+      // retry so the user isn't stuck toggling ranges to force a refetch.
+      return React.createElement("div", { className: "chart-block" }, rangeBar,
+        React.createElement("div", { className: "chart-empty chart-empty-fail" },
+          React.createElement("span", null, 'Chart data unavailable'),
+          onRetry ? React.createElement("button", {
+            className: "chart-retry-btn", onClick: onRetry
+          }, "Retry") : null));
+    }
+    return React.createElement("div", { className: "chart-block" }, rangeBar,
+      React.createElement("div", { className: "chart-skeleton" },
+        React.createElement("div", { className: "chart-skeleton-line" }), waiting('chart', 'lg')
+      )
+    );
+  }
+  const { W, H, PT, PB } = CHART_BOX;
+  const { points, baseline, is1d, low, high, hasExtHours, hasRegular, hasPre, openX, hasPreBars, hasPostBars, first, retPct, up, color } = plot;
   // What a single-point scrub measures its % move "from": the prev-close baseline
   // on the intraday chart (so it matches the header), else the first point shown.
   const refP = (is1d && baseline != null) ? baseline : first;
   const refLabel = (is1d && baseline != null) ? 'from prev close' : 'from start';
-  // Desktop: hovering scrubs a single point (no press needed). Touch (1- and
-  // 2-finger) is handled by the native listeners set up above.
-  const onMouseMove = e => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width * W;
-    if (x < PL || x > W - PR) { setHover(null); return; }
-    const idx = Math.max(0, Math.min(points.length - 1, Math.round((x - PL) / chartW * (points.length - 1))));
-    setSel(null);
-    setHover({ idx });
-  };
   const label = ranges.find(r => r.key === range)?.label || range;
-  // Single-point scrub geometry.
-  const hoverIdx = hover ? Math.max(0, Math.min(points.length - 1, hover.idx)) : null;
+  // The marks slide along the line with the fingers; the figures are of the prices nearest to them.
+  const marks = held ? held.xs.map(plot.at) : [], pc = x => x / W * 100 + '%';
+  const [lo, hi] = [marks[0], marks[marks.length - 1]].map(m => m && m.i);
+  // Two fingers: the % move and the time between them, once they are on two different prices.
+  const selData = marks.length === 2 && hi > lo ? { pct: points[lo].p > 0 ? (points[hi].p - points[lo].p) / points[lo].p * 100 : 0,
+    up: points[hi].p >= points[lo].p, tLo: points[lo].t, tHi: points[hi].t } : null;
+  if (marks.length === 2 && !selData) marks.pop();
+  const hoverIdx = held && !selData ? lo : null;
   const hoverP = hoverIdx != null ? points[hoverIdx].p : 0;
-  const hoverX = hoverIdx != null ? xFor(hoverIdx) : 0;
-  const hoverY = hoverIdx != null ? yFor(hoverP) : 0;
   const hoverChg = (hoverIdx != null && refP > 0) ? (hoverP - refP) / refP * 100 : 0;
-  // Two-finger range selection: % move and elapsed time between the two held
-  // points. Only active once they resolve to distinct points.
-  let selData = null;
-  if (sel) {
-    const len = points.length;
-    const a = Math.max(0, Math.min(len - 1, sel.a));
-    const b = Math.max(0, Math.min(len - 1, sel.b));
-    const lo = Math.min(a, b), hi = Math.max(a, b);
-    if (hi > lo) {
-      const pLo = points[lo].p, pHi = points[hi].p;
-      const pct = pLo > 0 ? (pHi - pLo) / pLo * 100 : 0;
-      selData = {
-        pct, up: pct >= 0,
-        xLo: xFor(lo), xHi: xFor(hi), yLo: yFor(pLo), yHi: yFor(pHi),
-        tLo: points[lo].t, tHi: points[hi].t
-      };
-    }
-  }
+  // The readout slides along with the marks without going past the chart's edges: its own left edge
+  // is on them at the far left, its right edge at the far right.
+  const fx = marks.length ? marks.reduce((n, m) => n + m.x, 0) / marks.length / W : 0;
+  const readoutAt = { left: `${fx * 100}%`, transform: `translateX(${-fx * 100}%)`, ...(held && held.low ? { top: 'auto', bottom: 0 } : { top: 0, bottom: 'auto' }) };
   const selColor = selData && selData.up ? '#10b981' : '#f43f5e';
   const fmtSpan = (t0, t1) => {
     const d0 = new Date(t0), d1 = new Date(t1);
@@ -2366,80 +2362,21 @@ function PriceChart(_refChart) {
   };
   return React.createElement("div", { className: "chart-block" },
     rangeBar,
-    React.createElement("div", { className: "chart-wrap" },
-      React.createElement("svg", {
-        ref: svgRef,
-        viewBox: `0 0 ${W} ${H}`,
-        preserveAspectRatio: "none",
-        className: "chart-svg",
-        onMouseMove: onMouseMove,
-        onMouseLeave: () => setHover(null)
-      },
-        React.createElement("defs", null,
-          React.createElement("linearGradient", { id: gradId, x1: "0", y1: "0", x2: "0", y2: "1" },
-            React.createElement("stop", { offset: "0%", stopColor: color, stopOpacity: 0.3 }),
-            React.createElement("stop", { offset: "100%", stopColor: color, stopOpacity: 0 })
-          )
-        ),
-        React.createElement("path", { d: areaD, fill: `url(#${gradId})` }),
-        hasPre && React.createElement("rect", {
-          x: PL, y: PT, width: Math.max(0, openX - PL), height: chartH,
-          fill: extColor, fillOpacity: 0.09
-        }),
-        hasPost && React.createElement("rect", {
-          x: postX, y: PT, width: Math.max(0, (W - PR) - postX), height: chartH,
-          fill: extColor, fillOpacity: 0.07
-        }),
-        baseline != null && React.createElement("line", {
-          x1: PL, y1: yFor(baseline), x2: W - PR, y2: yFor(baseline),
-          stroke: "#a1a1aa", strokeWidth: 0.5, strokeDasharray: "3,3", strokeOpacity: 0.6,
-          vectorEffect: "non-scaling-stroke"
-        }),
-        hasPre && React.createElement("line", {
-          x1: openX, y1: PT, x2: openX, y2: H - PB,
-          stroke: extColor, strokeWidth: 1, strokeDasharray: "2,2", strokeOpacity: 0.9,
-          vectorEffect: "non-scaling-stroke"
-        }),
-        // Extended-hours portions: dashed + translucent. Regular session: solid.
-        hasExtHours
-          ? React.createElement(React.Fragment, null,
-              allExt && React.createElement("path", { d, fill: "none", stroke: extColor, strokeWidth: 1.5, strokeDasharray: "3,2.5", strokeOpacity: 0.9, vectorEffect: "non-scaling-stroke" }),
-              preSegD && React.createElement("path", { d: preSegD, fill: "none", stroke: extColor, strokeWidth: 1.4, strokeDasharray: "3,2.5", strokeOpacity: 0.85, vectorEffect: "non-scaling-stroke" }),
-              postSegD && React.createElement("path", { d: postSegD, fill: "none", stroke: extColor, strokeWidth: 1.4, strokeDasharray: "3,2.5", strokeOpacity: 0.85, vectorEffect: "non-scaling-stroke" }),
-              regSegD && React.createElement("path", { d: regSegD, fill: "none", stroke: color, strokeWidth: 1.6, vectorEffect: "non-scaling-stroke" })
-            )
-          : React.createElement("path", { d, fill: "none", stroke: color, strokeWidth: 1.5, vectorEffect: "non-scaling-stroke" }),
-        selData && React.createElement("g", null,
-          React.createElement("rect", { x: selData.xLo, y: PT, width: Math.max(0, selData.xHi - selData.xLo), height: chartH, fill: selColor, fillOpacity: 0.12 }),
-          React.createElement("line", { x1: selData.xLo, y1: PT, x2: selData.xLo, y2: H - PB, stroke: "#cbd5e1", strokeWidth: 0.6, strokeDasharray: "2,2", strokeOpacity: 0.9, vectorEffect: "non-scaling-stroke" }),
-          React.createElement("line", { x1: selData.xHi, y1: PT, x2: selData.xHi, y2: H - PB, stroke: "#cbd5e1", strokeWidth: 0.6, strokeDasharray: "2,2", strokeOpacity: 0.9, vectorEffect: "non-scaling-stroke" }),
-          React.createElement("circle", { cx: selData.xLo, cy: selData.yLo, r: 3.6, fill: selColor, style: { stroke: 'var(--bg)' }, strokeWidth: 1.2 }),
-          React.createElement("circle", { cx: selData.xHi, cy: selData.yHi, r: 3.6, fill: selColor, style: { stroke: 'var(--bg)' }, strokeWidth: 1.2 })
-        ),
-        !selData && hoverIdx != null && React.createElement("g", null,
-          React.createElement("line", { x1: hoverX, y1: PT, x2: hoverX, y2: H - PB, stroke: "#a1a1aa", strokeWidth: 1, strokeDasharray: "3,2", strokeOpacity: 0.9, vectorEffect: "non-scaling-stroke" }),
-          React.createElement("circle", { cx: hoverX, cy: hoverY, r: 5, fill: color, fillOpacity: 0.18, style: { stroke: 'none' } }),
-          React.createElement("circle", { cx: hoverX, cy: hoverY, r: 3.5, fill: color, style: { stroke: 'var(--bg)' }, strokeWidth: 1.2 })
-        )
+    // The box takes the touches, never the drawing in it (see the growth graph).
+    React.createElement("div", { className: "chart-wrap", ref: plotRef,
+      onPointerMove: e => { if (e.pointerType === 'mouse') holdAt([e.clientX - e.currentTarget.getBoundingClientRect().left]); },
+      onPointerLeave: e => { if (e.pointerType === 'mouse') setHeld(null); }
+    },
+      React.createElement(PriceLines, { plot }),
+      // The marks are a drawing of their own on top, so moving them never redraws the line. Across in
+      // percent, down in pixels: that keeps the dots round.
+      React.createElement("svg", { className: "chart-marks", width: "100%", height: H, "aria-hidden": true },
+        selData && React.createElement("rect", { x: pc(marks[0].x), y: PT, width: pc(marks[1].x - marks[0].x), height: plot.chartH, fill: selColor, fillOpacity: 0.12 }),
+        marks.map((m, n) => React.createElement("g", { key: n },
+          React.createElement("line", { x1: pc(m.x), y1: PT, x2: pc(m.x), y2: H - PB, stroke: "#a1a1aa", strokeWidth: 1, strokeDasharray: "3,2", strokeOpacity: 0.9 }),
+          React.createElement("circle", { cx: pc(m.x), cy: m.y, r: 5, fill: selData ? selColor : color, style: { stroke: 'var(--bg-raised)' }, strokeWidth: 2 })))
       ),
-      !selData && hoverIdx != null && React.createElement("div", {
-        className: "chart-tooltip",
-        // Anchor the readout at the scrub point, but slide it dynamically so it
-        // never spills past the chart edges: translateX goes 0% → -100% as the
-        // point moves left → right (−50% / centred in the middle). This keeps the
-        // whole price/date box on-screen no matter where you touch. Vertically we
-        // flip it to the opposite half from the dot (drop to the bottom when the
-        // point sits high, sit at the top when it's low) so it never covers the
-        // very point it's describing.
-        style: (() => {
-          const fx = hoverX / W;
-          const dropToBottom = hoverY < H / 2;
-          return {
-            left: `${fx * 100}%`, transform: `translateX(${-fx * 100}%)`,
-            ...(dropToBottom ? { top: 'auto', bottom: 0 } : { top: 0, bottom: 'auto' })
-          };
-        })()
-      },
+      hoverIdx != null && React.createElement("div", { className: "chart-tooltip", style: readoutAt },
         React.createElement("div", { className: "mono" }, vfmt(hoverP)),
         React.createElement("div", { className: "chart-tooltip-date" }, (() => {
           const d = new Date(points[hoverIdx].t);
@@ -2456,18 +2393,7 @@ function PriceChart(_refChart) {
           (hoverChg >= 0 ? '+' : '') + hoverChg.toFixed(2) + '% ',
           React.createElement("span", { className: "chart-tooltip-ref" }, refLabel))
       ),
-      selData && React.createElement("div", {
-        className: "chart-tooltip chart-sel-readout",
-        style: (() => {
-          const fx = (selData.xLo + selData.xHi) / 2 / W;
-          // Flip below the points when either marker sits in the top half.
-          const dropToBottom = Math.min(selData.yLo, selData.yHi) < H / 2;
-          return {
-            left: `${fx * 100}%`, transform: `translateX(${-fx * 100}%)`,
-            ...(dropToBottom ? { top: 'auto', bottom: 0 } : { top: 0, bottom: 'auto' })
-          };
-        })()
-      },
+      selData && React.createElement("div", { className: "chart-tooltip chart-sel-readout", style: readoutAt },
         React.createElement("div", { className: `chart-sel-pct mono ${selData.up ? 'text-up' : 'text-down'}` },
           (selData.up ? '+' : '') + selData.pct.toFixed(2) + '%'),
         React.createElement("div", { className: "chart-tooltip-date" }, fmtSpan(selData.tLo, selData.tHi))
@@ -2476,7 +2402,7 @@ function PriceChart(_refChart) {
       // finger is down (single-point hover or two-finger selection) the price/date
       // popup is what the user is reading, so the "OPEN" label is suppressed rather
       // than left to paint over the top of it.
-      hasPre && hoverIdx == null && !selData && React.createElement("div", {
+      hasPre && !held && React.createElement("div", {
         className: "chart-open-tag",
         style: { left: `${(openX / W) * 100}%` }
       }, "OPEN")
@@ -2741,9 +2667,9 @@ function FundamentalsBlock(_refFB) {
   return React.createElement("div", { className: "fundamentals-block" },
     React.createElement("div", { className: "eyebrow", style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
       React.createElement("span", null, "Key stats & ratios"),
-      ai && React.createElement("span", { className: "news-ai-badge" }, "AI"),
-      loading && React.createElement("span", { className: "text-xs" }, "Loading\u2026")
+      ai && React.createElement("span", { className: "news-ai-badge" }, "AI")
     ),
+    loading && waiting('stats'),
     sectorRow,
     headline.length > 0 && React.createElement("div", { className: "fundamentals-grid headline" },
       headline.map((s, i) => React.createElement("div", { key: 'h' + i, className: "fund-cell" },
@@ -2899,7 +2825,7 @@ function IndicatorValueBlock(_refIVB) {
   const { fmtIndicator } = window.PBApp;
   let { indicator, quote } = _refIVB;
   if (!quote) return React.createElement("div", { className: "price-block-wrap" },
-    React.createElement("span", { className: "price price-xl mono text-dim" }, "—"));
+    React.createElement("span", { className: "mono text-dim price-wait xl" }, React.createElement(window.PBViews.PriceWait)));
   const up = quote.change >= 0;
   const flat = !quote.change;
   const hasAsOf = !!quote.asOf;
@@ -3292,9 +3218,7 @@ function DetailModal(_ref10) {
     !isIndicator && React.createElement("div", null, React.createElement("div", {
       className: "eyebrow",
       style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }
-    }, React.createElement("span", null, "News"), news?.loading && React.createElement("span", {
-      className: "text-xs"
-    }, "Loading…")), news && news.data && news.data.length > 0 ? React.createElement("div", null, news.data.map((n, i) => React.createElement("a", {
+    }, React.createElement("span", null, "News"), news?.loading && news.data ? busyMark("Fetching headlines") : null), news && news.data && news.data.length > 0 ? React.createElement("div", null, news.data.map((n, i) => React.createElement("a", {
       key: i,
       href: /^https?:\/\//i.test(n.link || '') ? n.link : undefined, // only http(s): feed/AI-supplied text must never become a javascript: link
       target: "_blank", rel: "noopener",
@@ -3309,7 +3233,7 @@ function DetailModal(_ref10) {
           React.createElement("span", null, timeAgo(n.pubDate))),
         React.createElement(Icon, { name: "external", size: 11 }))))) : React.createElement("div", {
       className: "text-sm text-dim"
-    }, news?.loading ? 'Fetching headlines…' : 'No recent headlines found. Yahoo Finance RSS may be rate-limited — try again later.')))));
+    }, news?.loading ? waiting('news') : 'No recent headlines found. Yahoo Finance RSS may be rate-limited — try again later.')))));
 }
 // AlertsModal (moved from app.js, Phase 4 inc 18) — price-trigger + triggered-history sheet.
 // Pure display/delegate: removes/clears alerts and requests notification permission through
@@ -3556,6 +3480,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
     shares: h.shares != null ? String(h.shares) : '',
     costBasis: h.costBasis != null ? String(h.costBasis) : '',
     purchaseDate: h.purchaseDate || '',
+    costs: h.costs || null,     // fees read off the screenshot, by kind
     status: null,               // null | 'resolving' | 'ok' | 'notfound'
     currentPrice: null,
     include: true,
@@ -3623,9 +3548,10 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
         const luno = PBImport.parseLunoScreenshot(text, { lines, marks });
         if (luno) { lunoScans.push(luno); continue; }
         // Each holding's market comes from the screenshot's own EXCHANGE field,
-        // falling back to the market the user started from (defaultMarket). The
+        // falling back to the market picked above (it starts as the tab the import was opened
+        // on). A TFSA buy reads as a JSE one, so that pick is what puts it in the TFSA. The
         // dedicated title-bar read (headerText) gives the cleanest full name.
-        all.push(...parseEasyEquitiesScreenshot(text, defaultMarket, { headerText }));
+        all.push(...parseEasyEquitiesScreenshot(text, chosenMarket, { headerText }));
       }
       if (lunoScans.length) {
         if (all.length) {
@@ -3875,7 +3801,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
   const cashQuestion = (list, market) => {
     if (!list.length) return { asks: false };
     const ccy = marketCurrency(list[0].market);
-    const amount = list.reduce((n, r) => n + (convertCcy(parseDecimal(r.shares) * parseDecimal(r.costBasis), marketCurrency(r.market), ccy, rates) || 0), 0);
+    const amount = list.reduce((n, r) => n + (convertCcy(PBCore.buyCost({ shares: parseDecimal(r.shares), price: parseDecimal(r.costBasis), market: r.market, costs: r.costs }), marketCurrency(r.market), ccy, rates) || 0), 0);
     const cash = PBCore.saleCashFor({ transactions, contributions, rates, market, ccy, day: list.map(r => r.purchaseDate || todayISO).sort().pop() });
     return { ccy, amount, cash, asks: PBCore.saleCashAsks(cash, amount) };
   };
@@ -3894,6 +3820,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
         shares: parseDecimal(r.shares),
         costBasis: parseDecimal(r.costBasis),
         purchaseDate: r.purchaseDate || null,
+        costs: r.costs && r.market !== 'CRYPTO' ? r.costs : undefined,
         notes: '',
         sector: sectorByRow[r.id] || null,   // only what the user picked
       })), { fromSales: otherAsk.asks ? fromSales : undefined, tfsaFromSales: tfsaAsk.asks ? tfsaFromSales : undefined });
@@ -3931,8 +3858,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       },
         ocrBusy
           ? React.createElement(React.Fragment, null,
-              React.createElement(Icon, { name: "refresh", size: 22, className: "spin" }),
-              React.createElement("div", { className: "ee-scan-status" }, ocrStep || "Reading…"),
+              waiting(ocrStep || "Reading…", 'lg'),
               React.createElement("div", { className: "ee-scan-bar" },
                 React.createElement("div", { className: "ee-scan-bar-fill", style: { width: Math.round(ocrProgress * 100) + "%" } })),
               React.createElement("div", { className: "ee-scan-hint" }, "First scan downloads the on-device reader — a few seconds."))
@@ -3958,8 +3884,8 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       onDrop: e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); },
       onClick: () => fileRef.current?.click()
     },
-      React.createElement(Icon, { name: parsing ? "refresh" : "download", size: 26, className: parsing ? "spin" : "" }),
-      React.createElement("div", { className: "import-drop-title" }, parsing ? "Reading your file…" : "Drop a file or tap to browse"),
+      parsing ? waiting('file', 'lg') : React.createElement(Icon, { name: "download", size: 26 }),
+      parsing ? null : React.createElement("div", { className: "import-drop-title" }, "Drop a file or tap to browse"),
       React.createElement("div", { className: "import-drop-sub" }, "CSV · Excel (.xlsx) · PDF · Markdown · plain text"),
       React.createElement("div", { className: "import-drop-sub" }, "Easy Equities reports bring in your full history. Choose all your files together, trading statements and transaction histories. Where they overlap, nothing counts twice."),
       React.createElement("input", {
@@ -4143,6 +4069,9 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       amt != null ? React.createElement("div", { className: "import-amount-line" },
         React.createElement("span", null, "Holding amount"),
         React.createElement("span", { className: "mono" }, fmt(amt, r.market))) : null,
+      amt != null && r.costs && r.market !== 'CRYPTO' ? React.createElement("div", { className: "import-amount-line" },
+        React.createElement("span", null, "Fees on the screenshot"),
+        React.createElement("span", { className: "mono" }, fmt(Object.values(r.costs).reduce((n, v) => n + v, 0), r.market))) : null,
       matched ? React.createElement("div", { className: "import-qty-field import-sector-field" + (sectorUnknown ? " is-unknown" : "") },
         React.createElement("span", { className: "import-qty-label" },
           "Sector",
@@ -4166,7 +4095,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       React.createElement("span", null, validRows.length, " of ", rows.length, " ready"),
       notFoundCount > 0 ? React.createElement("span", { className: "text-down text-xs" }, notFoundCount, " unmatched") : null,
       unverifiedCount > 0 ? React.createElement("span", { className: "text-warn text-xs" }, unverifiedCount, " unverified") : null,
-      resolving ? React.createElement("span", { className: "text-dim text-xs" }, "Matching…") : React.createElement("button", {
+      resolving ? waiting("Matching…") : React.createElement("button", {
         className: "btn btn-ghost btn-xs", onClick: () => resolveRows(rows.filter(r => r.include))
       }, React.createElement(Icon, { name: "refresh", size: 12 }), " Re-match all")
     ),
@@ -4198,7 +4127,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       React.createElement("button", {
         className: "btn btn-primary", onClick: doImport,
         disabled: validRows.length === 0 || importing || resolving || needsCashAnswer
-      }, importing ? "Importing…" : resolving ? "Matching…" : "Import " + validRows.length + " holding" + (validRows.length !== 1 ? "s" : ""))
+      }, importing ? busyLabel("Importing…") : resolving ? busyLabel("Matching…") : "Import " + validRows.length + " holding" + (validRows.length !== 1 ? "s" : ""))
     )
   );
 
@@ -4404,7 +4333,7 @@ function CryptoTradesReview({ scan, positions, transactions, contributions, fxRa
       React.createElement("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
       React.createElement("button", {
         className: "btn btn-primary", onClick: apply, disabled: blocked || !ready.length || applying
-      }, applying ? "Applying…" : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
+      }, applying ? busyLabel("Applying…") : "Apply " + ready.length + " trade" + (ready.length !== 1 ? "s" : ""))));
 }
 // A transaction history doesn't say which account it is. Where its lines don't give it away, ask.
 function StatementAccounts({ statements, onBack, onDone }) {
@@ -4653,7 +4582,7 @@ function StatementReview({ statements, positions, transactions, contributions, t
     h("div", { className: "form-actions ees-actions" },
       h("button", { className: "btn btn-secondary", onClick: onBack, disabled: applying }, "Back"),
       h("button", { className: "btn btn-primary", onClick: apply, disabled: !plan || stuck.length > 0 || applying || !plan.added.trades || !records.ready },
-        applying ? "Importing\u2026" : matching || daily == null ? "Checking\u2026" : "Import")));
+        applying ? busyLabel("Importing\u2026") : matching || daily == null ? busyLabel("Checking\u2026") : "Import")));
 }
 // A price of one unit, in a currency code (PBCore.fmtPrice keeps small coins legible;
 // fmt/fmtCcy stay for sums of money).
@@ -5262,7 +5191,7 @@ function PositionModal(_ref12) {
     className: "btn btn-primary",
     onClick: () => submit(),
     disabled: verifying
-  }, verifying ? 'Verifying…' : isEdit ? 'Save changes' : 'Add position'))))),
+  }, verifying ? busyLabel('Verifying…') : isEdit ? 'Save changes' : 'Add position'))))),
     confirmEdit ? ReactDOM.createPortal(
       React.createElement("div", { className: "import-confirm import-confirm-elevated" },
         React.createElement("div", { className: "import-confirm-card", style: { maxWidth: 400 } },
