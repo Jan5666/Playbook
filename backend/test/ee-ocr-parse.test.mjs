@@ -618,5 +618,30 @@ is('no debit to confirm a whole number: figures blank', `12 Nov 2026\nBought Nas
 const misread = parse(`13 Nov 2026\nBought MTN Group 2.5000 @ 15,000.00 -R375.00\n12 Nov 2026\nBought Naspers Limited 1.2308 © 64,999.00\n-R800.00`, 'JSE');
 check('"@" misread on one card: that buy is still listed', misread.length === 2 && misread[0].shares === 2.5 && misread[1].query === 'Naspers Limited' && misread[1].shares === null, JSON.stringify(misread));
 
+// ── The fees printed on a screenshot stay with the buy (`costs`), out of its price ──
+console.log('\nFees');
+const same = (a, b) => !!a && Object.keys({ ...a, ...b }).every(k => approx(a[k], b[k], 0.0001));
+const show = h => JSON.stringify(h && h.costs);
+check('a confirmation: every kind, and the price stays without them', same(ea.costs, { broker: 2.00, levy: 0.80, tax: 2.00, vat: 0.49 }) && approx(ea.costBasis, 28.80, 0.005), show(ea));
+check('lines that could not be read are what is left of the total', same(ej.costs, { broker: 2.00, tax: 2.00, other: 1.29 }) && same(eh.costs, { broker: 0.09, tax: 0.09, other: 0.06 }), show(ej) + show(eh));
+const note = f => (parse(f(EMAIL_AFRIMAT), 'JSE')[0] || {}).costs;
+check('no readable total: the lines', same(note(t => t.replace('TOTAL TRANSACTION COST 5.29\n', '').replace('TOTAL COST 805.29', '')), ea.costs));
+check('...or the total cost less the value', same(note(t => t.replace('TOTAL TRANSACTION COST 5.29', 'TOTAL TRANSACTION COST')), ea.costs));
+check('a total OCR misread loses to the one the lines come to', same(note(t => t.replace('TOTAL TRANSACTION COST 5.29', 'TOTAL TRANSACTION COST 8.25')), ea.costs));
+const high = (label, n) => note(t => t.replace(label + ' ' + n, label + ' ' + n.replace('.', '')));
+check('a lost decimal point: the total puts the broker\'s part right', same(high('COMMISSION', '2.00'), ea.costs), JSON.stringify(high('COMMISSION', '2.00')));
+check('...and on another line it is the total, not told apart', same(high('TAX AND ADMINISTRATION', '2.00'), { other: 5.29 }), JSON.stringify(high('TAX AND ADMINISTRATION', '2.00')));
+check('a discount comes off the broker\'s part', same(note(t => t.replace('TOTAL TRANSACTION COST 5.29', 'TOTAL TRANSACTION COST 4.29').replace('TOTAL COST 805.29', 'TOTAL COST 804.29')), { ...ea.costs, broker: 1.00 }));
+check('nothing that makes sense for the trade: none', note(t => t.replace(/^(BROKER|SETTLEMENT AND|INVESTOR|SECURITIES|VALUE-ADDED|TOTAL TRANS|TOTAL COST).*$/gm, '')) === undefined);
+check('a holding page shows no fees, so it gets none', SHOTS.every(x => !(parse(x.text, 'JSE')[0] || {}).costs));
+check('the list: a fee goes to the trade of that day it fits, never to another', same(nl[0].costs, { broker: 2.00, tax: 2.00 }) && nl.slice(1).every(h => !h.costs), nl.map(show).join());
+const FEES = t => `24 Nov 2026\nBroker Commission R${t[0]}\n24 Nov 2026\nSettlement and administration R${t[1]}\n24 Nov 2026\nValue Added Tax R${t[2]}\n`;
+const two = parse(`${FEES(['5.00', '1.60', '0.99'])}24 Nov 2026\nBought Alpha Limited -R2,000.00\n20.0000 @ 10,000.00\n${FEES(['1.00', '0.32', '0.20'])}24 Nov 2026\nBought Beta Limited -R400.00\n4.0000 @ 10,000.00`, 'JSE');
+check('two buys on one day: each its own', two.length === 2 && same(two[0].costs, { broker: 5, levy: 1.6, vat: 0.99 }) && same(two[1].costs, { broker: 1, levy: 0.32, vat: 0.2 }), two.map(show).join());
+const sold = parse(`24 Nov 2026\nBroker Commission R5.00\n24 Nov 2026\nSold Alpha Limited R2,000.00\n20.0000 @ 10,000.00\n24 Nov 2026\nBought Beta Limited -R400.00\n4.0000 @ 10,000.00`, 'JSE');
+check('a sale\'s fee does not land on a buy', sold.length === 1 && !sold[0].costs, sold.map(show).join());
+check('a confirmation that names the TFSA goes there, whichever tab it was opened on', (parse(EMAIL_AFRIMAT.replace('EasyEquities ZAR', 'EasyEquities TFSA'), 'JSE')[0] || {}).marketHint === 'TFSA' && ea.marketHint === 'JSE');
+check('a note and its row in the list: the note\'s fees, once', same(dedupe([...parse(HIST_AFRIMAT, 'JSE'), ...parse(EMAIL_AFRIMAT, 'JSE')])[0].costs, ea.costs));
+
 console.log(`\n${failures === 0 ? 'ALL PASSED' : failures + ' CHECK(S) FAILED'}`);
 process.exit(failures === 0 ? 0 : 1);

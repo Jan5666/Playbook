@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v154`), or installed PWAs serve stale assets offline.
+`playbook-shell-v155`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -751,7 +751,13 @@ Adding a **new runtime file** additionally requires ALL of:
   showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a
   day and is only the fallback. Yahoo names the pound `GBP=X` one minute and `USDGBP=X` the next. `forex-gain.test.mjs`.
 - **A coin trade without `currency` may be in rand.** `settleCoinCurrency` tells by the coin's price that day; new ones always store it.
-- **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data.
+- **A card fee on a TFSA deposit is money put in, but not towards the yearly limit.** The log keeps the net amount (`amount`, with `fee`); only
+  `PBCore.tfsaContributions` adds the fee, so read any return through it and any limit from the log. `cardFee` finds it in the note of older imports.
+- **A scanned confirmation's fees are `costs` on the buy, never in its price** (`_eeNoteCosts`, `_eeFeeRows`). What such a buy took out of the
+  account is `PBCore.buyCost(t)`: use that, not shares x price, wherever a deposit or sale money pays for a buy. For a report's buy and a coin
+  it is just the price. `ee-ocr-parse.test.mjs`, `dividends-costs.test.mjs`.
+- **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data. That goes for the text of a
+  screenshot too: account number and name included.
 - **Index lists and the macro calendar go stale by themselves.** `BUILTIN_MACRO` (pb-content.js) needs the
   next year's dates each autumn; `content.test.mjs` goes red when under 45 days are left. Tickers in
   `HEATMAPS` get renamed or delisted: a frozen price (last trade weeks ago) is the same fault as a blank

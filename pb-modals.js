@@ -3469,6 +3469,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
     shares: h.shares != null ? String(h.shares) : '',
     costBasis: h.costBasis != null ? String(h.costBasis) : '',
     purchaseDate: h.purchaseDate || '',
+    costs: h.costs || null,     // fees read off the screenshot, by kind
     status: null,               // null | 'resolving' | 'ok' | 'notfound'
     currentPrice: null,
     include: true,
@@ -3536,9 +3537,10 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
         const luno = PBImport.parseLunoScreenshot(text, { lines, marks });
         if (luno) { lunoScans.push(luno); continue; }
         // Each holding's market comes from the screenshot's own EXCHANGE field,
-        // falling back to the market the user started from (defaultMarket). The
+        // falling back to the market picked above (it starts as the tab the import was opened
+        // on). A TFSA buy reads as a JSE one, so that pick is what puts it in the TFSA. The
         // dedicated title-bar read (headerText) gives the cleanest full name.
-        all.push(...parseEasyEquitiesScreenshot(text, defaultMarket, { headerText }));
+        all.push(...parseEasyEquitiesScreenshot(text, chosenMarket, { headerText }));
       }
       if (lunoScans.length) {
         if (all.length) {
@@ -3798,7 +3800,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
   const cashQuestion = (list, market) => {
     if (!list.length) return { asks: false };
     const ccy = marketCurrency(list[0].market);
-    const amount = list.reduce((n, r) => n + (convertCcy(parseDecimal(r.shares) * parseDecimal(r.costBasis), marketCurrency(r.market), ccy, rates) || 0), 0);
+    const amount = list.reduce((n, r) => n + (convertCcy(PBCore.buyCost({ shares: parseDecimal(r.shares), price: parseDecimal(r.costBasis), market: r.market, costs: r.costs }), marketCurrency(r.market), ccy, rates) || 0), 0);
     const cash = PBCore.saleCashFor({ transactions, contributions, rates, market, ccy, day: list.map(r => r.purchaseDate || todayISO).sort().pop() });
     return { ccy, amount, cash, asks: PBCore.saleCashAsks(cash, amount) };
   };
@@ -3817,6 +3819,7 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
         shares: parseDecimal(r.shares),
         costBasis: parseDecimal(r.costBasis),
         purchaseDate: r.purchaseDate || null,
+        costs: r.costs && r.market !== 'CRYPTO' ? r.costs : undefined,
         notes: '',
         sector: effectiveSector(r),
       })), { fromSales: otherAsk.asks ? fromSales : undefined, tfsaFromSales: tfsaAsk.asks ? tfsaFromSales : undefined });
@@ -4066,6 +4069,9 @@ function ImportModal({ onClose, onImport, onImportCrypto, onImportStatements, on
       amt != null ? React.createElement("div", { className: "import-amount-line" },
         React.createElement("span", null, "Holding amount"),
         React.createElement("span", { className: "mono" }, fmt(amt, r.market))) : null,
+      amt != null && r.costs && r.market !== 'CRYPTO' ? React.createElement("div", { className: "import-amount-line" },
+        React.createElement("span", null, "Fees on the screenshot"),
+        React.createElement("span", { className: "mono" }, fmt(Object.values(r.costs).reduce((n, v) => n + v, 0), r.market))) : null,
       matched ? React.createElement("div", { className: "import-qty-field import-sector-field" + (sectorUnknown ? " is-unknown" : "") },
         React.createElement("span", { className: "import-qty-label" },
           "Sector",

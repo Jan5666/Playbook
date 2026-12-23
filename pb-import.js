@@ -897,10 +897,32 @@ function eeEmailName(lines) {
   }
   return best;
 }
+const _eeCents = n => Math.round(n * 100) / 100;
+const _eeCostSum = c => Object.values(c || {}).reduce((n, v) => n + v, 0);
+// The fees printed on a confirmation, by kind like a report's (`costs` on a trade), or null. The lines have to
+// come to the printed total: what a misread or unknown line leaves open is `other`. A discount comes off the
+// broker's part. Nothing is made up: no total that makes sense for the trade means no fees.
+function _eeNoteCosts(lines, value) {
+  if (!(value > 0)) return null;
+  // Only a number on the line itself: the next line's belongs to another fee.
+  const at = re => { const l = lines.find(x => re.test(x)), n = l ? eeNumFromLine(l.replace(re, ' ')) : null; return n > 0 ? n : 0; };
+  const costs = { broker: at(/broker\s*commission/i), levy: _eeCents(at(/settlement\s*(?:and|&)\s*admin\w*/i) + at(/investor\s*protection\s*levy/i)),
+    tax: at(/securities\s*transfer\s*tax/i), vat: at(/value[\s-]*added\s*tax/i) };
+  const all = at(/^(?!.*transaction).*total\s*cost/i), fine = n => n > 0 && n <= Math.max(1, value * 0.1);
+  const sum = _eeCents(_eeCostSum(costs)), totals = [at(/total\s*transaction\s*cost/i), _eeCents(all - value)].filter(fine);
+  if (!totals.length) totals.push(fine(sum) && sum <= value * 0.03 ? sum : 0);
+  const total = totals.find(n => Math.abs(n - sum) <= 0.02) || totals[0], open = _eeCents(total - sum);
+  if (!(total > 0)) return null;
+  if (open > 0.02) costs.other = open;
+  else if (open < -0.02) { if (costs.broker < -open) return { other: total }; costs.broker = _eeCents(costs.broker + open); }
+  Object.keys(costs).forEach(k => { if (!(costs[k] > 0)) delete costs[k]; });
+  return costs;
+}
 // Parse one emailed broker note into a holding. The split "SHARES | FSRs" cell
 // reads poorly, so the share count comes from trade value ÷ trade price (e.g.
 // 800.00 / 28.80 = 27.7778). Cost basis is the trade price — the per-share price
-// excluding fees, matching the "Avg Purchase Price" the app imports elsewhere.
+// excluding fees, matching the "Avg Purchase Price" the app imports elsewhere; the
+// fees are kept beside it, for "Transaction costs".
 function parseEEEmailScreenshot(lines, market) {
   const tradePrice = eeFieldValue(lines, /trade\s*price/i);
   let value = eeFieldValue(lines, /trade\s*value/i);
@@ -914,11 +936,12 @@ function parseEEEmailScreenshot(lines, market) {
   const name = eeEmailName(lines);
   const date = eeFindDate(lines, /submission\s*date/i) || eeFirstDate(lines, /settlement/i);
   if (!name && shares == null && cost == null) return null;
+  const costs = _eeNoteCosts(lines, value);
   return {
     query: name || '', nameHint: name || '', tickerHint: null, marketHint: market,
     shares: (shares != null && isFinite(shares) && shares > 0) ? shares : null,
     costBasis: (cost != null && isFinite(cost) && cost > 0) ? cost : null,
-    purchaseDate: date || '',
+    purchaseDate: date || '', ...(costs ? { costs } : {}),
   };
 }
 // Transaction history — one row per buy. Two layouts share the "Bought <name>
@@ -939,8 +962,8 @@ function parseEEEmailScreenshot(lines, market) {
 // A screenshot of the redesigned list holds many cards. It is cut into cards at
 // each date, and each card at each Bought/Sold, so every buy gets its own date
 // and its own cash amount. Only buys are imported (a "Sold" row would reduce a
-// holding, which the add-to-position flow doesn't model); sells, deposits and
-// the separate fee rows have no "Bought" and are skipped.
+// holding, which the add-to-position flow doesn't model); sells and deposits have
+// no "Bought" and are skipped. A trade's fees are separate rows: see _eeFeeRows.
 
 // A cash amount always carries its currency sign ("-R800.00", "R1,375.13",
 // "-$300.00"); the "@" price never does. OCR drops or mangles the minus
@@ -1035,6 +1058,18 @@ function _eeHistoryRow(seg, ymd, resolveMarket) {
     purchaseDate: ymd || '',
   };
 }
+// The list shows a trade's fees as cards of their own, without saying whose they are. Each is a fixed part
+// of the trade, so it goes to the one of that day it fits. One that fits none (its trade is off the screen, or
+// was a sale) is left out: nothing is guessed, and a report has them all.
+const EE_FEE_CARDS = [[/broker\s*commission/i, 'broker', [0.0025]], [/securities\s*transfer\s*tax/i, 'tax', [0.0025]],
+  [/settlement\s*(?:and|&)\s*admin/i, 'levy', [0.0008, 0.0031]], [/value[\s-]*added\s*tax/i, 'vat', [0.0005, 0.00085]]];
+function _eeFeeRows(fees, trades) {
+  fees.forEach(f => {
+    const off = t => Math.min(...f.rates.map(r => Math.abs(f.amount - t.value * r) - 0.006)) / f.amount;
+    const own = trades.filter(t => t.ymd === f.ymd && t.value > 0 && !(t.row.costs || {})[f.type] && off(t) <= 0.15).sort((a, b) => off(a) - off(b))[0];
+    if (own) own.row.costs = { ...own.row.costs, [f.type]: f.amount };
+  });
+}
 // resolveMarket(currencySign) -> market code: a rand amount means the ZAR
 // account, which trades the JSE.
 function parseEEHistoryScreenshot(lines, resolveMarket) {
@@ -1045,18 +1080,27 @@ function parseEEHistoryScreenshot(lines, resolveMarket) {
   // whose date scrolled off the top) is a card with no date.
   const cards = [{ ymd: '', s: text.slice(0, dates.length ? dates[0].at : text.length) }];
   dates.forEach((d, i) => cards.push({ ymd: d.ymd, s: text.slice(d.end, i + 1 < dates.length ? dates[i + 1].at : text.length) }));
-  const out = [];
+  const out = [], trades = [], fees = [];
+  const cashIn = s => { EE_CASH_RE.lastIndex = 0; const m = EE_CASH_RE.exec(s); return m ? parseDecimal(m[4]) : 0; };
   for (const card of cards) {
     const verbs = [...card.s.matchAll(/\b(bought|sold)\b/gi)];
+    const fee = !verbs.length && EE_FEE_CARDS.find(([re]) => re.test(card.s)), paid = fee ? cashIn(card.s) : 0;
+    if (paid > 0) fees.push({ ymd: card.ymd, type: fee[1], rates: fee[2], amount: paid });
     verbs.forEach((v, k) => {
-      if (v[1].toLowerCase() !== 'bought') return;
+      if (v[1].toLowerCase() !== 'bought') {
+        trades.push({ ymd: card.ymd, row: {}, value: cashIn(card.s.slice(v.index, k + 1 < verbs.length ? verbs[k + 1].index : card.s.length)) });
+        return;
+      }
       // The first transaction also owns the card's text above it — the amount
       // can sit on the date line when the comment is a single line.
       const seg = card.s.slice(k === 0 ? 0 : v.index, k + 1 < verbs.length ? verbs[k + 1].index : card.s.length);
       const row = _eeHistoryRow(seg, card.ymd, resolveMarket);
-      if (row) out.push(row);
+      if (!row) return;
+      out.push(row);
+      trades.push({ ymd: card.ymd, row, value: row.shares * row.costBasis });
     });
   }
+  _eeFeeRows(fees, trades);
   return out;
 }
 // Two views of the *same* trade — an emailed broker note and its transaction-
@@ -1096,6 +1140,7 @@ function dedupeEeHoldings(list) {
     if (hit.shares == null && row.shares != null) hit.shares = row.shares;
     if (!hit.purchaseDate && row.purchaseDate) hit.purchaseDate = row.purchaseDate;
     if (!hit.tickerHint && row.tickerHint) hit.tickerHint = row.tickerHint;
+    if (_eeCostSum(row.costs) > _eeCostSum(hit.costs)) hit.costs = row.costs;   // the note has them all, a list only what is in view
     if ((row.query || '').length > (hit.query || '').length) { hit.query = row.query; hit.nameHint = row.nameHint || row.query; }
   }
   return out;
@@ -1126,7 +1171,7 @@ function parseEasyEquitiesScreenshot(text, defaultMarket, opts) {
     history = parseEEHistoryScreenshot(lines, resolve).map(h => ({ ...h, eeShot: shot }));
     if (history.some(h => h.shares != null)) return history;
   }
-  const market = eeResolveMarket(eeDetectMarket(lines, defaultMarket), defaultMarket);
+  const market = lines.some(l => /^acc(?:ount|\b).*\b(?:tfsa|tax[\s-]*free)\b/i.test(l)) ? 'TFSA' : eeResolveMarket(eeDetectMarket(lines, defaultMarket), defaultMarket);
   // The broker note is checked before the holding page: the note's own
   // "SHARES … FSRs" line would otherwise be mistaken for one.
   if (isEEEmailScreenshot(text)) {
@@ -2247,6 +2292,8 @@ function buildEeBook(statements, pools, { same, had } = {}) {
       const own = a.part.get(i);
       let type = _eesCostType(l.kind);
       if (own) { own.costs = own.costs || {}; own.costs[type] = (own.costs[type] || 0) - l.amount; continue; }
+      // VAT goes with what it was on. For a currency transfer it is listed before or after the fee.
+      if (/^VAT$/i.test(l.kind) && st.ledger.some((x, j) => Math.abs(j - i) <= 3 && x.day === l.day && _eesCostType(x.kind) === 'fx')) type = 'fx';
       if (type === 'vat') for (let j = i - 1; j >= 0 && type === 'vat' && st.ledger[j].day === l.day; j--) if (_eesIsCost(st.ledger[j].kind)) type = _eesCostType(st.ledger[j].kind);
       note(a, l, 'cost', { type }, { amount: -l.amount });
     }
@@ -2663,7 +2710,7 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
       return !gone.has(d.id);
     });
     tfsaDeposits = [...keep, ...book.tfsa.map(x => ({ id: uid(), amount: x.amount, date: x.day, source: 'ee',
-      note: x.moved ? 'From your ZAR account' : x.fee > 0 ? 'Deposit, after a R' + x.fee.toFixed(2) + ' fee' : 'Deposit', ...(x.moved ? { inDeposits: true } : {}) }))]
+      note: x.moved ? 'From your ZAR account' : x.fee > 0 ? 'Deposit, after a R' + x.fee.toFixed(2) + ' fee' : 'Deposit', ...(x.moved ? { inDeposits: true } : x.fee > 0 ? { fee: x.fee } : {}) }))]
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   }
   const spans = Object.fromEntries(Object.keys(span).map(m => [m, { from: span[m].from, to: span[m].to }]));
