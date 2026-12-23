@@ -1259,6 +1259,7 @@ button.opt-row:active { opacity: 0.6; }
 .income-sheet .opt-pct, .costs-sheet .opt-pct { color: var(--text-muted); }
 .opt-row.is-total .opt-label { font: var(--t-row-strong); }
 .sheet-title { font: var(--t-title); margin-top: 24px; }
+.costs-title { display: flex; justify-content: space-between; gap: 12px; }
 .sheet-help { font: var(--t-note); color: var(--text-muted); margin-top: 8px; }
 .sheet-title + .sheet-help { margin-top: 4px; }
 .sales-all { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--border); font: var(--t-row); }

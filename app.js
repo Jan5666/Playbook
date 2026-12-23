@@ -2631,10 +2631,11 @@ function usePortfolio(fxRates) {
     const newTx = tagNewBuys(prepared.map(r => ({
       id: uid(), type: 'buy', ticker: r.ticker.toUpperCase(), market: r.market,
       shares: r.shares, price: r.costBasis, notes: r.notes || '', boughtInto: r.boughtInto,
+      ...(r.costs ? { costs: r.costs } : {}),   // the fees printed on the screenshot
       date: r.purchaseDate || today, createdAt: new Date().toISOString()
     })), t => opts && (t.market === 'TFSA' ? opts.tfsaFromSales : opts.fromSales));
     const tfsaBuys = newTx.filter(t => t.market === 'TFSA')
-      .map(t => ({ t, deposit: PBCore.splitBuy(t.shares * t.price, t.fromSales).deposit })).filter(x => x.deposit > 0)
+      .map(t => ({ t, deposit: PBCore.splitBuy(PBCore.buyCost(t), t.fromSales).deposit })).filter(x => x.deposit > 0)
       .map(({ t, deposit }) => ({ id: uid(), amount: deposit, date: t.date, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id }));
     setTransactions(prev => [...prev, ...newTx]);
     if (tfsaBuys.length) setTfsaDeposits(prev => [...prev, ...tfsaBuys]);

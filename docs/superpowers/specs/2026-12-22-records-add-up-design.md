@@ -132,3 +132,18 @@ the profit did not, by the same amount: money from a sale was still counted afte
     not: the graph works back from what is held now through every buy, so the real buy counted for nothing until the day of the wrong entry. The
     count has to prove it: the buys logged before the holding was added are exactly the shares there are too many of. Not in the TFSA, nor
     beside a report's trades, a split, an older sale, or when that buy took sale money. What was logged for it goes to the buys that are left.
+
+## Fees (Jan, 23 Dec 2026)
+
+"Also take that out, and make sure that I can clearly distinguish what my fees are."
+
+43. **The card fee on a TFSA deposit counts as money put in**, like it already did for the other accounts: the deposit was logged after the fee, so
+    the profit was too high by it. The TFSA log and the yearly limit stay on what reached the account.
+44. **Transaction costs has three parts, each with its own total**: buying and selling, paying in by card (per account, and each deposit with
+    what the card paid when that is certain), and the rest. VAT on a currency transfer is part of that transfer, not of trading.
+45. **The "Transaction history" report has every fee the detailed statement has.** Compared trade by trade over the months both cover: no difference.
+46. **A screenshot's fees are kept, on the buy, out of its price.** A confirmation lists them, and they have to come to its printed total; what can't
+    be told apart is "Other fees". The history list shows them as cards of their own, given to the trade of that day they are the right part
+    of, or left out. A holding page has none. Later the report replaces the buy, fees and all, so nothing is counted twice.
+47. **Such a buy needs its price and its fees paid for** (`buyCost`): in the TFSA log, in "no deposit logged", and out of a sale's money.
+48. A screenshot goes to the market picked in the import. It used to go by the tab the import was opened on, so a TFSA buy could land in SA.

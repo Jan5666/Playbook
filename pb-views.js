@@ -2456,7 +2456,8 @@ function RecordsSheet({ book, ctx, onApply, onBackup, onClose }) {
 }
 // The two sheets behind "Dividends and costs". What came in and what went out is in the overall return
 // already, through the shares it bought or didn't buy, so these only show it.
-const COST_LABELS = { broker: "Broker fees", vat: "VAT", levy: "Settlement and levies", tax: "Tax on buying shares", fx: "Currency exchange", deposit: "Instant deposit fees", account: "Account fees" };
+const COST_LABELS = { broker: "Broker fees", vat: "VAT on those fees", levy: "Settlement and levies", tax: "Tax on buying shares", fx: "Currency exchange", deposit: "Card deposits", account: "Account fees", other: "Other fees" };
+const COST_HELP = { fx: "Moving money to or from another currency, VAT included", account: "Cash management, live prices and other charges", other: "Couldn't be told apart on a screenshot" };
 const reportDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 function IncomeSheet({ income, displayCurrency, onClose }) {
   const { fmtCcy, MARKET_LABELS } = window.PBApp;
@@ -2490,19 +2491,32 @@ function IncomeSheet({ income, displayCurrency, onClose }) {
         income.interest > 0.005 ? row('interest', "Interest on cash", null, M(income.interest)) : null,
         income.other > 0.005 ? row('other', "From another Easy Equities account", "Such as rewards", M(income.other)) : null)) : null);
 }
-function CostsSheet({ costs, displayCurrency, fromReports, onClose }) {
+function CostsSheet({ costs, cards, displayCurrency, fromReports, onClose }) {
   const { fmtCcy, MARKET_LABELS } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
+  const [each, setEach] = useState(false);
   const M = (n, ccy) => React.createElement("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, ccy || displayCurrency));
   const row = (key, label, help, value, pct) => React.createElement("div", { key, className: "opt-row" }, optText(label, help),
     React.createElement("span", { className: "opt-value" }, value), pct == null ? null : React.createElement("span", { className: "opt-pct" }, Math.round(pct) + '%'));
   const share = n => costs.total > 0 ? n / costs.total * 100 : null;
-  return React.createElement(Sheet, { title: "Transaction costs", subtitle: fromReports ? "From your imports, up to " + reportDay(costs.to) : "From your Luno imports", bodyClass: "costs-sheet", onClose },
+  // What it cost to trade, to pay money in, and the rest, each with its own total.
+  const deposits = cards || [], apart = ['deposit', 'fx', 'account'];
+  const of = f => costs.byType.filter(x => f(x.type));
+  const group = (title, list, rows) => list.length ? React.createElement(React.Fragment, { key: title },
+    React.createElement("div", { className: "sheet-title costs-title" }, React.createElement("span", null, title), M(list.reduce((n, x) => n + x.total, 0))),
+    React.createElement("div", { className: "opt-list" }, rows || list.map(x => row(x.type, COST_LABELS[x.type] || "Other fees", COST_HELP[x.type] || null, M(x.total), share(x.total))))) : null;
+  return React.createElement(Sheet, { title: "Transaction costs", subtitle: "From your imports, up to " + reportDay(costs.to), bodyClass: "costs-sheet", onClose },
     React.createElement("div", { className: "opt-list" },
-      costs.byType.map(x => row(x.type, COST_LABELS[x.type] || "Other", x.type === 'account' ? "Cash management, live prices and other charges" : null, M(x.total), share(x.total))),
       React.createElement("div", { className: "opt-row is-total" }, optText("Total"), React.createElement("span", { className: "opt-value" }, M(costs.total)))),
-    React.createElement("p", { className: "sheet-help" }, fromReports ? "Already taken off your overall return. The profit on each holding and each sale leaves them out."
-      : "Easy Equities costs show here once you import its reports."),
+    group("Buying and selling", of(t => !apart.includes(t))),
+    group("Paying in by card", of(t => t === 'deposit'), React.createElement(React.Fragment, null,
+      costs.byMarket.filter(m => m.types.deposit > 0).map(m => row('in' + m.market, MARKET_LABELS[m.market] || m.market, null, M(m.types.deposit), share(m.types.deposit))),
+      !deposits.length ? null : linkRow(each ? "Hide the deposits" : "See each deposit", each ? null : "Easy Equities calls it an instant deposit fee", null, () => setEach(!each)),
+      each ? deposits.map((d, i) => row('card' + i, reportDay(d.date), React.createElement(React.Fragment, null, MARKET_LABELS[d.market] || d.market,
+        d.paid ? React.createElement(React.Fragment, null, ", on ", M(d.paid, d.currency)) : null), M(d.fee, d.currency))) : null)),
+    group("Other", of(t => t === 'fx' || t === 'account')),
+    React.createElement("p", { className: "sheet-help" }, fromReports ? "All of it is already taken off your overall return. The profit on each holding and each sale leaves it out."
+      : "Easy Equities fees show here once you import its reports, or scan a trade confirmation."),
     React.createElement("div", { className: "sheet-title" }, "By market"),
     React.createElement("div", { className: "opt-list" }, costs.byMarket.map(m => row(m.market, MARKET_LABELS[m.market] || m.market,
       m.traded > 0 ? React.createElement(React.Fragment, null, "Buying and selling cost ", (m.onTrades / m.traded * 100).toFixed(2), "% of ", M(m.traded, m.currency), " traded") : null, M(m.total), share(m.total)))));
@@ -2703,6 +2717,7 @@ function DashboardView(_ref6) {
   const [moneySheet, setMoneySheet] = useState(null);   // 'income' | 'costs'
   const income = useMemo(() => PBCore.incomeSummary(moneyLines, displayCurrency, rates), [moneyLines, displayCurrency, rates]);
   const costs = useMemo(() => PBCore.costSummary(transactions, moneyLines, displayCurrency, rates), [transactions, moneyLines, displayCurrency, rates]);
+  const cardFees = useMemo(() => PBCore.cardDeposits(moneyLines, tfsaDeposits, contributions), [moneyLines, tfsaDeposits, contributions]);
   const overallReturn = totalValue + salesInfo.cash - totalContribDisplay;
   const overallReturnPct = totalContribDisplay > 0 ? (overallReturn / totalContribDisplay * 100) : 0;
   // Spent more than the deposits and sales on record can explain: the profit is made up of
@@ -2855,7 +2870,7 @@ function DashboardView(_ref6) {
       showRecords && outside ? React.createElement(RecordsSheet, { book: recordBook, ctx: recordCtx, onApply: onFixRecords, onBackup, onClose: () => setShowRecords(false) }) : null,
       showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onWithdraw: market => { setShowSales(false); setContribModalOpen({ out: true, market }); }, onClose: () => setShowSales(false) }) : null,
       moneySheet === 'income' ? React.createElement(IncomeSheet, { income, displayCurrency, onClose: () => setMoneySheet(null) }) : null,
-      moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
+      moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, cards: cardFees, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
       // Contribution history modal
       showContribHistory && (() => {
         // One logged for a coin or share bought outside the reports says which (`buyKey`).
@@ -2867,7 +2882,9 @@ function DashboardView(_ref6) {
         React.createElement("div", { className: "opt-list" }, linkRow("Log a withdrawal", "Money you took out, such as to your bank", null, () => { setShowContribHistory(false); setContribModalOpen({ out: true, market: at }); })),
         at === 'all' && tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
           React.createElement("div", { className: "opt-row" },
-            optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : tfsa.twice > 0 ? "Added to the total. Any that match a deposit below count once." : "Added to the total below"),
+            optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : React.createElement(React.Fragment, null, "Added to the total below",
+              tfsa.fees > 0 ? React.createElement(React.Fragment, null, ", with ", React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcy(tfsa.fees, 'ZAR')), " in card fees") : null,
+              tfsa.twice > 0 ? ". Any that match a deposit below count once." : null)),
             React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(tfsaInDeposits ? 0 : tfsa.total, 'ZAR'))),
           switchRow(!!tfsaInDeposits, "Already in this list", "Turn on if you logged them here too, even as one bigger deposit", () => PBStore.setSetting('tfsaInDeposits', !tfsaInDeposits))) : null,
         contributions.length === 0
