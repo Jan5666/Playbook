@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (76)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (77)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v154`), or installed PWAs serve stale assets offline.
+`playbook-shell-v155`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -693,6 +693,14 @@ Adding a **new runtime file** additionally requires ALL of:
   events (the browser starts scrolling halfway and cancels both fingers), and never on the svg: a finger that lands on a line or dot is that
   element's, and its later events are lost once React redraws it. A one-finger test misses that; test two, started on top of a mark, and with
   the fingers lifted one after the other. Marks live in their own `.growth-marks` svg so a move never redraws the lines. `growth-chart.test.mjs` T.
+- **The stock card's chart (`PriceChart`) uses the same `useGraphTouch`**, on `.chart-wrap`. Its line (`PriceLines`, from `priceChartPlot`) is drawn
+  once; the marks are their own `.chart-marks` svg, across in percent and down in pixels, or the stretched 600-wide drawing squashes the dots.
+  Its readout changes ends only when the line reaches it (`held.low`): decided by the chart's middle, it flipped all along a line that ran there.
+  `view-figures.test.mjs`.
+- **The strip along the top is `useRibbonMotion` (app.js), and left alone it is ONE endless `element.animate()`, never a script moving it each frame.**
+  Prices landing keep the page busy, and a scripted strip stood still each time (measured on the screen: 0 px in 700 ms, now 18). A finger takes it
+  over where it is, then it glides back to its own pace and the browser has it again. Test it with every touch move reported from the first pixel, as
+  iOS does: desktop Chrome holds back the first 15 px. `ribbon-motion.test.mjs`.
 - **A history Yahoo does not have (`none: true` -> `series.gone`) is not one that didn't load (`missing`).** Only the second gets "Try again".
 - **Boxes in one part of the Growth Tracker get their gap from `.growth-stat > * + *`**, never a rule per pair: the pair nobody thought of
   ("Check your records" under the list) sat at 0px. A long list of trades or deposits gets `listFilter` (pb-views.js); a report's own buys
