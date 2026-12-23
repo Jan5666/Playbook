@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v152`), or installed PWAs serve stale assets offline.
+`playbook-shell-v153`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -737,6 +737,13 @@ Adding a **new runtime file** additionally requires ALL of:
 - **A logged deposit (`buyKey`/`buyId`) belongs to ONE buy**: undo and "take it out" remove it with that buy. Never spread missing money over
   "the newest buys". `unfunded` pays each buy from its own first; anything that changes a buy's need goes through `relogDeposits`.
   Compared with the old rule on 16,000 random books: same totals. `records-gap.test.mjs` E18-E22, P1-P6.
+- **A withdrawal must say what it took the moment it is logged** (`settleCash` in app.js -> `settleSaleCash`), and again when its day's rate
+  arrives (`withDayRate`). Left open it guessed a pot in alphabetical order, took pounds the reports spend a month later, and that money
+  was counted twice until the next launch. Marked crypto, it is coin money first. `records-gap.test.mjs` W.
+- **Only a report may change what paid for a report's buys.** Undoing a typed-in sale lowered them (`unspendSale`), and nothing flagged it:
+  uninvested cash in the accounts hid the gap. An import always writes `fromSales` on a priced buy, so one without it means that happened
+  (`restoreReportBuys`). A gap check with slack in it cannot prove a book is right; replaying the reports next to it can.
+- **Coins bought in rand are sold in rand.** The old sell form booked dollars, whose rand value then moved every day (`dollarSales`).
 - **Forex gain = `PBCore.forexGain`**: cost at today's rate less cost at the rate on each buy's day, only for shares paid for in another
   currency than the one shown. The old one measured against the dollar whatever was shown: in rand it left out every US share and
   showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a

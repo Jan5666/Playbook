@@ -2337,6 +2337,10 @@ function RecordRows({ records, displayCurrency }) {
   const keep = r => h(React.Fragment, { key: r.key }, switchRow(choice.drop.indexOf(r.key) < 0, r.ticker + " \u00b7 " + r.market, about(r), () => setChoice({ ...choice, drop: flip(choice.drop, r.key) })));
   const short = new Set(base.missing.entries.map(e => e.key));
   const others = base.rows.filter(r => !r.stray && short.has(r.key));
+  // The buttons say what the switches say. One entry has no switch: after "No, take them out" a tap on
+  // the row put it back, with the button still on No.
+  const gone = base.strays.filter(r => choice.drop.indexOf(r.key) >= 0).length;
+  const answer = choice.kept == null ? null : gone === base.strays.length ? false : gone === 0 ? true : null;
   const undecided = r => r.market === 'CRYPTO' && r.trades.some(t => !t.currency && t.price > 0);
   const seg = [[true, "Yes, keep them"], [false, "No, take them out"]];
   const left = ready ? review.missing : null;
@@ -2345,11 +2349,13 @@ function RecordRows({ records, displayCurrency }) {
     base.strays.length ? h(React.Fragment, null,
       h("div", { className: "sheet-title" }, "Not in your Easy Equities reports"),
       h("div", { className: "sheet-help" }, `Playbook had ${base.strays.length === 1 ? 'this' : 'these ' + base.strays.length} before the import, and no report shows ${base.strays.length === 1 ? 'it' : 'them'}. Did you buy ${base.strays.length === 1 ? 'it' : 'them'} with another broker?${base.strays.some(r => r.twin && r.twin.held) ? ' One added under the wrong market counts twice, so take it out.' : ''}`),
-      h("div", { className: "seg-toggle ees-seg" }, seg.map(([v, label]) => h("button", { key: label, type: "button", className: "seg-opt" + (choice.kept === v ? " active" : ""), "aria-pressed": choice.kept === v,
+      h("div", { className: "seg-toggle ees-seg" }, seg.map(([v, label]) => h("button", { key: label, type: "button", className: "seg-opt" + (answer === v ? " active" : ""), "aria-pressed": answer === v,
         onClick: () => setChoice({ ...choice, kept: v, drop: [...choice.drop.filter(k => !base.strays.some(r => r.key === k)), ...(v ? [] : base.strays.map(r => r.key))] }) }, label))),
-      h("div", { className: "opt-list ees-list" }, choice.kept == null
-        ? big(base.strays).map(r => h("div", { key: r.key, className: "opt-row" }, optText(r.ticker + " \u00b7 " + r.market, about(r))))
-        : big(base.strays).map(keep))) : null,
+      h("div", { className: "opt-list ees-list" }, choice.kept == null || base.strays.length === 1
+        ? big(base.strays).map(r => h("div", { key: r.key, className: "opt-row" }, optText(r.ticker + " \u00b7 " + r.market, about(r)),
+            choice.kept == null ? null : h("span", { className: "opt-value" + (gone ? " ees-warn" : "") }, gone ? "Taken out" : "Kept")))
+        : big(base.strays).map(keep)),
+      choice.kept != null && gone > 0 ? h("div", { className: "sheet-help" }, gone === 1 ? "Its buys, its sales and the deposit logged for it go too." : "Their buys, their sales and the deposits logged for them go too.") : null) : null,
     others.length ? h(React.Fragment, null,
       h("div", { className: "sheet-title" }, "Outside Easy Equities"),
       h("div", { className: "sheet-help" }, "Bought elsewhere, such as Luno, with no deposit in Playbook to pay for it. Turn off anything that isn\u2019t yours."),

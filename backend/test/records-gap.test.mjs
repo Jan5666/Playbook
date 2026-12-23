@@ -353,6 +353,79 @@ console.log('H. Paid from a sale that is not there any more');
   ok('H12 ...with some of their sales gone, no profit out of nowhere, and once is enough', wrong === 0 && twice === 0, [wrong, twice, hit]);
 }
 
+console.log('W. Money taken out, and sales taken back');
+{
+  // Two report sales. The pounds of the September one pay for the dollar buy in October; a coin is sold in between and that
+  // money goes to the bank. All of it adds up: nothing is left over.
+  const ee = { source: 'ee', ref: '1' }, at = { USD: 1, ZAR: 18, GBP: 0.8, EUR: 0.9 }, ctx = { rates: at, displayCurrency: 'ZAR', today: '2026-12-22', uid: () => 'w' + (++n) };
+  const own = (t, amount) => dep(amount, t.date, 'ZAR', { buyKey: 'CRYPTO:' + t.ticker, buyId: t.id, atCost: true, fxRateAtContrib: 18 });
+  const coin = tx('buy', 'SOL', 'CRYPTO', 2, 1500, '2026-03-02', { currency: 'ZAR', fromSales: 0 });
+  const report = [tx('buy', 'A', 'US', 10, 20, '2026-01-05', { ...ee, fromSales: 0 }), tx('sell', 'A', 'US', 5, 30, '2026-07-01', { ...ee, costBasis: 20 }), tx('buy', 'B', 'US', 3, 50, '2026-07-01', { ...ee, fromSales: 150, costs: { broker: 0.4 } }),
+    tx('buy', 'C', 'LSE', 4, 50, '2026-02-02', { ...ee, fromSales: 0 }), tx('sell', 'C', 'LSE', 4, 60, '2026-09-10', { ...ee, costBasis: 50 }), tx('buy', 'D', 'US', 6, 50, '2026-10-05', { ...ee, fromSales: 300, saleCashUsed: { GBP: 240 } })];
+  const sold = tx('sell', 'SOL', 'CRYPTO', 1, 3600, '2026-09-15', { currency: 'ZAR', costBasis: 1500, soldFrom: { id: 'x' } });
+  const out = x => dep(-3600, '2026-09-15', 'ZAR', { fxRateAtContrib: 18, market: 'CRYPTO', ...x });
+  const book = (sale, taken) => ({ positions: [pos('A', 'US', 5, 20), pos('B', 'US', 3, 50), pos('D', 'US', 6, 50), pos('SOL', 'CRYPTO', 1, 1500, { costCurrency: 'ZAR' })], tfsaDeposits: [], moneyLines: [],
+    transactions: [...report, coin, sale], contributions: [dep(200 * 18, '2026-01-04', 'ZAR', { source: 'ee', fxRateAtContrib: 18 }), dep(200 * 22.5, '2026-02-01', 'ZAR', { source: 'ee', fxRateAtContrib: 18 }), own(coin, 3000), ...(taken ? [taken] : [])] });
+  const cash = (b, r = at) => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, r), 'ZAR', r);
+  const settle = b => ({ ...b, ...PBCore.settleSaleCash(b.transactions, b.contributions, at) });
+  // The coin was sold in dollars here, so an unsettled withdrawal looks at the pounds first (they come before dollars).
+  const usd = { ...sold, currency: 'USD', price: 200 }, plain = book(usd, out({ market: undefined })), done = settle(plain);
+  ok('W1 a withdrawal that took the pounds a report spends later leaves money that isn\'t there', cash(plain) > 3000, cash(plain));
+  ok('W2 ...settled, it took what the coin brought in', near(cash(settle(plain)), 0) && near(settle(plain).contributions.at(-1).saleCashUsed.USD, 200), settle(plain).contributions.at(-1));
+  ok('W3 ...the reports\' own buys are not touched, and once is enough', done.transactions === plain.transactions && settle(done).contributions === done.contributions);
+  ok('W4 logged as crypto it is coin money from the start', near(cash(book(usd, out())), 0) && near(cash(book(sold, out())), 0), [cash(book(usd, out())), cash(book(sold, out()))]);
+  const late = settle(book(usd, out({ market: undefined, fxRateAtContrib: null }))).contributions.at(-1), rated = PBCore.withDayRate(late, 16);
+  ok('W5 what it took is worked out again when the rate of its day is known; a report\'s own answer stays', !!late.saleCashUsed && !rated.saleCashUsed && rated.fxRateAtContrib === 16 && PBCore.withDayRate({ ...late, source: 'ee' }, 16).saleCashUsed === late.saleCashUsed);
+  const app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
+  ok('W6 the app does this when it is logged, and when its rate comes in, not at the next launch', /if \(amt < 0\) settleCash\(\);/.test(app) && /PBCore\.withDayRate\(x, rate\)[\s\S]{0,260}settleCash\(\);/.test(app));
+
+  // A sale typed in for a share that was never there, taken back.
+  const typed = [tx('buy', 'E', 'AMS', 2, 40, '2026-06-20', { fromSales: 0 }), tx('sell', 'E', 'AMS', 2, 90, '2026-06-20', { costBasis: 40 })];
+  const base = book(sold, out()), undo = (b, id) => { const r = PBCore.undoSale({ ...b, rates: at, uid: ctx.uid, nowIso: '2026-12-22T08:00:00Z' }, id); return { ...b, positions: r.positions, transactions: r.transactions }; };
+  const back = undo({ ...base, transactions: [...base.transactions, ...typed] }, typed[1].id);
+  ok('W7 undoing a typed-in sale changes no buy of the reports', report.every(t => back.transactions.includes(t)));
+  const less = undo({ ...base, transactions: report, contributions: base.contributions.slice(0, 2) }, report[1].id).transactions.find(t => t.ticker === 'B');
+  ok('W8 undoing a sale of a report does: that money is gone', !(less.fromSales > 0), less);
+  // As an older version left it: B lowered, and one of a few cents with nothing left of its answer.
+  const small = tx('buy', 'F', 'US', 1, 9, '2026-07-01', { ...ee }), bare = report.map(t => t.ticker === 'B' ? { ...t, fromSales: 1.24 } : t);
+  const hurt = { ...base, transactions: [...bare, small, coin, sold] }, healed = PBCore.repairLoggedDeposits(hurt, ctx), b = healed.transactions.find(t => t.ticker === 'B');
+  ok('W9 a book it was done to gets the buy back, once', cash(hurt) > 2600 && b.fromSales === 150 && near(cash(healed), 0) && healed.transactions.find(t => t.ticker === 'F').fromSales === 0 && PBCore.repairLoggedDeposits(healed, ctx) === healed, [cash(hurt), b, cash(healed)]);
+  ok('W10 a book it was not done to is the same list', PBCore.restoreReportBuys(base.transactions, base.contributions) === base.transactions && PBCore.repairLoggedDeposits(base, ctx) === base);
+  const part = report.map(t => t.ticker === 'B' ? { ...t, fromSales: 100 } : t);
+  ok('W11 part sale money and part new is an answer too: left alone when nothing was undone', PBCore.restoreReportBuys([...part, coin, sold], base.contributions).find(t => t.ticker === 'B').fromSales === 100);
+
+  // Coins with a cost no buy on record explains: that part has no buy to go by.
+  const more = { ...base, positions: base.positions.map(p => p.market === 'CRYPTO' ? { ...p, shares: 2 } : p) }, bit = dep(400, '2026-03-02', 'ZAR', { buyKey: 'CRYPTO:SOL', atCost: true, fxRateAtContrib: 18 });
+  const logged = b => b.contributions.filter(c => c.buyKey).reduce((n, c) => n + c.amount, 0), rest = dep(1100, '2026-03-02', 'ZAR', { buyKey: 'CRYPTO:SOL', atCost: true, fxRateAtContrib: 18 });
+  const twice = { ...more, contributions: [...more.contributions, rest, bit, { ...bit, id: 'again' }] }, once = PBCore.repairLoggedDeposits(twice, ctx), right = { ...more, contributions: [...more.contributions, rest, bit] };
+  ok('W12 a deposit logged twice for such a part is counted once again', near(logged(twice), 4900) && near(logged(once), 4500) && PBCore.repairLoggedDeposits(once, ctx) === once, logged(once));
+  ok('W13 ...and one logged in two parts is left alone', PBCore.repairLoggedDeposits(right, ctx) === right, logged(right));
+
+  // The old form booked every coin sale in dollars. Luno paid out rand.
+  const fx = { ZAR: [{ day: '2026-09-14', close: 16 }] }, old = { ...usd, soldFrom: undefined, costBasis: undefined }, turn = (l, f = fx) => PBCore.settleCoinCurrency(l, base.positions, base.contributions, at, {}, f);
+  const rand = turn([coin, old]).find(t => t.type === 'sell');
+  ok('W14 a coin only ever bought in rand, sold "in dollars": the rand of that day', rand.currency === 'ZAR' && rand.price === 3200 && PBCore.dollarSales([coin, rand], ['ZAR']).size === 0, rand);
+  ok('W15 not one logged since, one also bought in dollars, or without that day\'s rate', [[[coin, { ...old, soldFrom: { id: 'x' } }]], [[coin, { ...coin, id: 'us', currency: 'USD', price: 90 }, old]], [[coin, old], { ZAR: [] }]].every(a => turn(...a) === a[0]));
+
+  // Any book: sales typed in and taken back again in any order leave the reports as they were, and no money from nowhere.
+  let seed = 5, touched = 0, free = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, day = i => new Date(Date.UTC(2026, 0, 6 + i)).toISOString().slice(0, 10);
+  for (let k = 0; k < 300; k++) {
+    const T = report.slice(), C = base.contributions.filter(c => c.source === 'ee'), P = base.positions.filter(p => p.market !== 'CRYPTO'), fake = [];
+    for (let i = 0; i < 3; i++) { const d = day(Math.floor(rnd() * 330)), px = 20 + rnd() * 200, m = ['AMS', 'JSE', 'US'][Math.floor(rnd() * 3)], s = tx('sell', 'Z' + i, m, 2, px * 1.5, d, { costBasis: px }); T.push(tx('buy', 'Z' + i, m, 2, px, d, { fromSales: 0 }), s); fake.push(s.id); }
+    if (rnd() < 0.7) C.push(dep(-(500 + rnd() * 4000), day(150 + Math.floor(rnd() * 180)), 'ZAR', { fxRateAtContrib: 18 }));
+    let q = { ...base, positions: P, transactions: T, contributions: C };
+    fake.sort(() => rnd() - 0.5).forEach(id => { q = undo(q, id); });
+    q = settle(q);
+    if (!report.every(t => q.transactions.includes(t))) touched++;
+    if (cash(q) > 0.01) free++;
+  }
+  ok('W16 300 random books with sales typed in and undone', touched === 0 && free === 0, [touched, free]);
+
+  // After "No, take them out" the only row was a switch, and a tap on it quietly put the share back.
+  const views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1');
+  ok('W17 one entry has no switch, and the buttons say what the switches say', /choice\.kept == null \|\| base\.strays\.length === 1\s+\? big\(base\.strays\)/.test(views) && /"aria-pressed": answer === v/.test(views) && /gone \? "Taken out" : "Kept"/.test(views));
+}
+
 console.log('D. On screen');
 {
   const views = readFileSync(new URL('../../pb-views.js', import.meta.url), 'latin1'), app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');

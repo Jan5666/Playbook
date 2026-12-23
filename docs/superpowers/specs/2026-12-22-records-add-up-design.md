@@ -108,3 +108,23 @@ profit nobody made. The check missed it because no report covers Amsterdam, and 
 34. **Withdrawals.** "Log a withdrawal" is in Sales and cash and in Deposits and withdrawals; it used to be only a switch inside "Log deposit".
     The form says what the cash from sales is, and warns above it: money that was never put in or made by a sale on record reads as profit.
     "Crypto" on it (`market: 'CRYPTO'`) puts it under that filter, and no import or TFSA deposit is matched with it.
+
+## Sale money that was already spent (Jan, 23 Dec 2026)
+
+"Check if this looks correct against the transaction logs." The shares, their cost, the dividends and the costs did; "Cash from sales" and
+the profit did not, by the same amount: money from a sale was still counted after it had been taken out. Four things were behind it.
+
+35. **A withdrawal is settled when it is logged**, not at the next launch. It says how much it took of which sale money, after everything the
+    reports show being spent (rule 26). It is worked out again when the rate of its day is known.
+36. **"Crypto" on a withdrawal means coin sales first**, whatever currency they were booked in.
+37. **Undoing a sale changes a report's buys only if the sale was that report's.** A book it was done to is told by a report buy without
+    `fromSales`, which no import leaves behind, and gets its sale money back once (`restoreReportBuys`): only money the reports never
+    spend, and a partly paid buy only when the whole of it is there. Without that sign nothing is touched, since part sale money and part
+    new money is a normal answer. Importing the reports again also puts it right.
+38. **A deposit logged for a cost no buy explains is held against that cost** (`reassignDeposits`), so one logged twice is taken back. How it
+    came to be logged twice, less than a second apart, was not found: random taps did not repeat it.
+39. **A coin only ever bought in one currency was sold in it.** The old form knew only dollars; such a sale is turned into that day's rand once.
+40. **"No, take them out" means it.** A single entry has no switch any more (a tap on it put the share back while the button still said No), says
+    "Taken out", and with several the buttons follow the switches.
+41. Checked on the real records (not in this repo): opening the app once, opening it again, and importing the same reports again all give the
+    same holdings, trades, deposits and profit.

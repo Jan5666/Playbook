@@ -2493,7 +2493,8 @@ function usePortfolio(fxRates) {
     setTransactions(prev => PBCore.fillCoinCurrency(prev, PBStore.getCollection('positions'), PBStore.getCollection('contributions'), fxRates.rates));
     // A coin sold out before that has no holding left to tell by, so those go by what the coin
     // cost that day. Asked for once; a trade it settles says its currency from then on.
-    const open = (PBStore.getCollection('transactions') || []).filter(t => t && t.market === 'CRYPTO' && !t.currency && t.price > 0 && (t.type === 'buy' || t.type === 'sell') && t.date);
+    const log = PBStore.getCollection('transactions') || [], inDollars = PBCore.dollarSales(log, ['ZAR']);
+    const open = log.filter(t => inDollars.has(t) || (t && t.market === 'CRYPTO' && !t.currency && t.price > 0 && (t.type === 'buy' || t.type === 'sell') && t.date));
     if (!open.length) { repairDeposits(); return; }
     const from = PBCore.localDateKey(Date.parse(open.reduce((d, t) => t.date < d ? t.date : d, '9999') + 'T12:00:00') - 10 * 864e5);
     const coins = [...new Set(open.map(t => t.ticker))], closes = {};
@@ -2792,6 +2793,14 @@ function usePortfolio(fxRates) {
     setTfsaDeposits(b.tfsaDeposits);
     PBStore.setCollection('moneyLines', b.moneyLines);
   };
+  // Money taken out can't be what a report shows being spent on shares, so what a withdrawal took is
+  // settled as soon as it is logged and its rate is known. It used to wait for the next launch, and
+  // until then the same money was counted twice.
+  const settleCash = () => {
+    const now = readBook(), book = PBCore.repairLoggedDeposits(now, recordContext());
+    const { transactions, contributions } = PBCore.settleSaleCash(book.transactions, book.contributions, fxRates?.rates || null);
+    if (book !== now || transactions !== book.transactions || contributions !== book.contributions) saveBook({ ...book, transactions, contributions });
+  };
   // The same answers for a book that was imported before the review asked them (RecordsSheet).
   const fixRecords = choice => {
     const now = readBook(), n = b => b.transactions.length;
@@ -2858,7 +2867,8 @@ function usePortfolio(fxRates) {
       fetchHistoricalFx(c.date, c.currency).then(rate => {
         if (!(rate > 0)) return;
         setContributions(prev => prev.map(x => (x.date === c.date && x.currency === c.currency
-          && !(x.usdLanded > 0) && !(x.fxRateAtContrib > 0)) ? { ...x, fxRateAtContrib: rate, fxBase: 'USD' } : x));
+          && !(x.usdLanded > 0) && !(x.fxRateAtContrib > 0)) ? PBCore.withDayRate(x, rate) : x));
+        if (readBook().contributions.some(x => x.amount < 0 && x.source !== 'ee' && x.date === c.date && x.currency === c.currency)) settleCash();
       }).catch(() => {});
     });
   }, [contributions, inPreview]);
@@ -2881,6 +2891,7 @@ function usePortfolio(fxRates) {
       fxRateAtContrib: rateAtContrib, fxBase: 'USD',
       ...(hasLanded ? { usdLanded: landed } : {}), ...(market === 'CRYPTO' ? { market } : {})
     }]);
+    if (amt < 0) settleCash();
     return { ok: true, code: 'contribution-logged', out: amt < 0 };
   };
   const removeContribution = id => {
@@ -2901,6 +2912,7 @@ function usePortfolio(fxRates) {
     })).filter(e => isFinite(e.amount) && e.amount !== 0 && e.date);
     if (mapped.length === 0) return 0;
     setContributions(prev => [...prev, ...mapped]);
+    if (mapped.some(e => e.amount < 0)) settleCash();
     return { ok: true, code: 'contributions-imported', count: mapped.length };
   };
   // ── TFSA deposit log CRUD ──
