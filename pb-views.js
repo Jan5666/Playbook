@@ -2215,7 +2215,7 @@ function Sheet({ title, subtitle, bodyClass, onClose, children }) {
 // Cash from sales and what each sale made (the button under Overall Return). Two things
 // here only the user knows: which buys were paid for with sale money, and what an old
 // sale's shares cost when the app has no record of it.
-function SalesSheet({ sales: allSales, buys: allBuys, cash, profit, unknown, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo, onClose }) {
+function SalesSheet({ sales: allSales, buys: allBuys, cash, profit, unknown, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo, onWithdraw, onClose }) {
   const { Icon, fmtCcy, fmtCcySigned } = window.PBApp;
   const hidden = PBStore.useSetting('valueHidden');
   const blur = hidden ? " hsum-blur-inline" : "";
@@ -2288,8 +2288,9 @@ function SalesSheet({ sales: allSales, buys: allBuys, cash, profit, unknown, dis
     React.createElement("div", { className: "opt-list" },
       at === 'all' ? total("Cash from sales", fmtCcy(cash, displayCurrency)) : total("Sold for", fmtCcy(inShown(x => x.tx.shares * x.tx.price), displayCurrency)),
       known ? total("Realised profit", fmtCcySigned(made, displayCurrency), made >= 0 ? "text-up" : "text-down")
-        : total("Realised profit", sales.length ? "Cost unknown" : "Nothing sold", "muted")),
-    at !== 'all' ? null : React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out. Took some out? Log it as a withdrawal."),
+        : total("Realised profit", sales.length ? "Cost unknown" : "Nothing sold", "muted"),
+      cash > 0.005 ? linkRow("Log a withdrawal", "If you took money from a sale out, such as to your bank", null, () => onWithdraw(at)) : null),
+    at !== 'all' ? null : React.createElement("p", { className: "sheet-help" }, "Cash from sales counts in your overall return until you buy with it or take it out."),
     asksFirst ? [asking, sold] : [sold, asking]);
 }
 // ── Records no report has ──
@@ -2327,7 +2328,7 @@ function RecordRows({ records, displayCurrency }) {
     if (sells.length) bits.push(h(React.Fragment, null, bits.length ? "sold for " : "Sold for ", M(all(sells), ccy(sells[0])), last ? (sells.length > 1 ? ", the last on " : " on ") + day(last) : ""));
     if (sells.length && sum(sells, t => t.shares) > sum(buys, t => t.shares) * 1.0001 + 1e-6) bits.push("no buy on record");
     return h(React.Fragment, null, bits.map((b, i) => h(React.Fragment, { key: i }, i ? " \u00b7 " : null, b)),
-      r.twin ? h("span", { className: "ees-warn" }, `Same trades as ${r.twin.ticker} in your ${r.twin.market} report`) : null);
+      r.twin ? h("span", { className: "ees-warn" }, `Same ${r.twin.held ? 'shares and price' : 'trades'} as ${r.twin.ticker} in your ${r.twin.market} report`) : null);
   };
   const flip = (list, k) => list.indexOf(k) < 0 ? [...list, k] : list.filter(x => x !== k);
   const size = r => r.trades.reduce((n, t) => Math.max(n, convertCcy(t.shares * t.price, t.currency || marketCurrency(t.market), 'USD', records.rates) || 0), 0);
@@ -2343,7 +2344,7 @@ function RecordRows({ records, displayCurrency }) {
   return h(React.Fragment, null,
     base.strays.length ? h(React.Fragment, null,
       h("div", { className: "sheet-title" }, "Not in your Easy Equities reports"),
-      h("div", { className: "sheet-help" }, `Playbook had ${base.strays.length === 1 ? 'this' : 'these ' + base.strays.length} before the import, and no report shows ${base.strays.length === 1 ? 'it' : 'them'}. Did you buy ${base.strays.length === 1 ? 'it' : 'them'} with another broker?`),
+      h("div", { className: "sheet-help" }, `Playbook had ${base.strays.length === 1 ? 'this' : 'these ' + base.strays.length} before the import, and no report shows ${base.strays.length === 1 ? 'it' : 'them'}. Did you buy ${base.strays.length === 1 ? 'it' : 'them'} with another broker?${base.strays.some(r => r.twin && r.twin.held) ? ' One added under the wrong market counts twice, so take it out.' : ''}`),
       h("div", { className: "seg-toggle ees-seg" }, seg.map(([v, label]) => h("button", { key: label, type: "button", className: "seg-opt" + (choice.kept === v ? " active" : ""), "aria-pressed": choice.kept === v,
         onClick: () => setChoice({ ...choice, kept: v, drop: [...choice.drop.filter(k => !base.strays.some(r => r.key === k)), ...(v ? [] : base.strays.map(r => r.key))] }) }, label))),
       h("div", { className: "opt-list ees-list" }, choice.kept == null
@@ -2372,22 +2373,28 @@ function RecordsSheet({ book, ctx, onApply, onBackup, onClose }) {
   const [saved, setSaved] = useState(false);
   const M = n => h("span", { className: hidden ? "hsum-blur-inline" : "" }, fmtCcy(n, displayCurrency));
   const cash = b => PBCore.saleCashTotal(PBCore.saleCashPools(b.transactions, b.contributions, rates), displayCurrency, rates);
+  // A repeat of a report's own share: kept is an answer too.
+  const repeats = base.strays.filter(r => r.twin);
+  const made = b => PBCore.saleProfits(b.transactions, b.positions, rates).reduce((n, x) => n + (PBCore.convertCcy(x.profit || 0, x.ccy, displayCurrency, rates) || 0), 0);
+  const signed = n => h("span", { className: hidden ? "hsum-blur-inline" : "" }, window.PBApp.fmtCcySigned(n, displayCurrency));
+  const wasMade = made(base.book), nowMade = made(review.book);
   const was = cash(base.book), now = cash(review.book), open = ready && !choice.fund ? review.missing.total : 0;
   const row = (label, help, value) => h("div", { className: "opt-row" }, optText(label, help), h("span", { className: "opt-value" }, value));
   return h(Sheet, { title: "Check your records", subtitle: "What you put in against what you spent", bodyClass: "ees records-sheet", onClose },
     h("div", { className: "opt-list ees-list" },
       base.reports ? row("Easy Equities reports", "Deposits and sales against buys", base.reports.level === 'ok' ? h("span", { className: "ees-ok" }, "Adds up") : h(React.Fragment, null, M(base.reports.gap), " missing")) : null,
-      row("Everything else", "Older entries, Luno and what you typed in", base.missing.total > 0 ? h(React.Fragment, null, M(base.missing.total), " missing") : h("span", { className: "ees-ok" }, "Adds up"))),
+      row("Everything else", "Older entries, Luno and what you typed in", base.missing.total > 0 ? h(React.Fragment, null, M(base.missing.total), " missing") : repeats.length ? h("span", { className: "ees-warn" }, repeats.length + " to check") : h("span", { className: "ees-ok" }, "Adds up"))),
     h(RecordRows, { records, displayCurrency }),
     ready ? h(React.Fragment, null,
       h("div", { className: "sheet-title" }, "After this"),
       h("div", { className: "opt-list ees-list" },
         Math.abs(was - now) > 0.5 ? row("Cash from sales", null, h(React.Fragment, null, M(was), " \u2192 ", M(now))) : null,
+        Math.abs(wasMade - nowMade) > 0.5 ? row("Realised profit", null, h(React.Fragment, null, signed(wasMade), " \u2192 ", signed(nowMade))) : null,
         row("Your records", null, open > 0 ? h("span", { className: "ees-warn" }, M(open), " missing") : h("span", { className: "ees-ok" }, "Add up")))) : null,
     onBackup ? h("div", { className: "opt-list ees-list" }, linkRow(saved ? "Backup saved" : "Save a backup first", "If this goes wrong, restore it in Settings", null, () => { onBackup(); setSaved(true); })) : null,
     h("div", { className: "form-actions ees-actions" },
       h("button", { className: "btn btn-secondary", onClick: onClose }, "Cancel"),
-      h("button", { className: "btn btn-primary", disabled: !ready || (!choice.drop.length && !choice.rand.length && !(choice.fund && review.missing.total > 0)),
+      h("button", { className: "btn btn-primary", disabled: !ready || (!choice.drop.length && !choice.rand.length && !repeats.length && !(choice.fund && review.missing.total > 0)),
         onClick: () => { onApply(choice); onClose(); } }, "Fix my records")));
 }
 // The two sheets behind "Dividends and costs". What came in and what went out is in the overall return
@@ -2652,6 +2659,8 @@ function DashboardView(_ref6) {
   // Under half a percent of the money is not worth a word.
   const unexplained = outside && outside.missing.total > (totalValue + salesInfo.cash) * 0.005 ? outside.missing.total : 0;
   const broken = totalContribDisplay > 0 && ((!!gap && gap.level === 'bad') || unexplained > (totalValue + salesInfo.cash) * 0.1);
+  // A share the reports have, added again under another market.
+  const repeats = outside ? outside.strays.filter(r => r.twin) : [];
   const fxGain = useForexGain({ positions, transactions, displayCurrency, rates });
   const [showRecords, setShowRecords] = useState(false);
   const tracked = totalContribDisplay > 0 && (positions.length > 0 || salesInfo.cash > 0);
@@ -2739,7 +2748,7 @@ function DashboardView(_ref6) {
                     ? React.createElement("div", { className: "records-gap-text" }, gapAmount(unexplained), " of buys and old sales has no deposit behind it, so it would show as profit.",
                         outside.reports && outside.reports.level === 'ok' ? " Your Easy Equities reports do add up. This comes from records they don\u2019t have." : "")
                     : React.createElement("div", { className: "records-gap-text" }, gapAmount(gap.gap), " of your buys has no deposit or sale behind it, so it would show as profit."))),
-              unexplained > 0 ? linkRow("See which ones and fix it", outside.strays.length ? (outside.strays.length === 1 ? "1 share isn\u2019t" : outside.strays.length + " shares aren\u2019t") + " in your reports" : null, null, () => setShowRecords(true)) : null,
+              unexplained > 0 || repeats.length ? linkRow("See which ones and fix it", outside.strays.length ? (outside.strays.length === 1 ? "1 share isn\u2019t" : outside.strays.length + " shares aren\u2019t") + " in your reports" : null, null, () => setShowRecords(true)) : null,
               gap.open ? linkRow(gap.open === 1 ? "Say how you paid for 1 buy" : `Say how you paid for ${gap.open} buys`,
                 "With new money, or cash from a sale?", null, () => setShowSales(true)) : null,
               !(unexplained > 0) && gap.deposits > gap.gap * 0.02 ? linkRow("Log missing deposits",
@@ -2756,7 +2765,10 @@ function DashboardView(_ref6) {
                 salesInfo.open && !broken ? React.createElement("span", { className: "sales-check" }, salesInfo.open + (salesInfo.open === 1 ? " buy to check" : " buys to check")) : null,
                 React.createElement("span", { className: "opt-value" + (valueHidden ? " hsum-blur-inline" : "") }, fmtCcy(salesInfo.cash, displayCurrency)),
                 () => setShowSales(true)) : null) : null,
-            !broken && unexplained > 0 ? React.createElement("div", { className: "opt-list" }, linkRow("Check your records", ["About ", React.createElement(React.Fragment, { key: 'm' }, gapAmount(unexplained)), " isn\u2019t explained, so your return may be that much too high"], null, () => setShowRecords(true)))
+            !broken && (unexplained > 0 || repeats.length) ? React.createElement("div", { className: "opt-list" }, linkRow("Check your records", unexplained > 0
+              ? ["About ", React.createElement(React.Fragment, { key: 'm' }, gapAmount(unexplained)), " isn\u2019t explained, so your return may be that much too high"]
+              : repeats.length === 1 ? `${repeats[0].ticker} \u00b7 ${repeats[0].market} looks like ${repeats[0].twin.ticker} in your ${repeats[0].twin.market} report, so it may count twice`
+              : `${repeats.length} shares look like ones in your reports, so they may count twice`, null, () => setShowRecords(true)))
             : !broken && gap && gap.level === 'note' && totalContribDisplay > 0 ? React.createElement("div", { className: "growth-stat-note" },
               "About ", gapAmount(gap.gap), " of what you bought isn't explained by deposits or sales, so your return may be that much too high. Dividends you bought shares with are fine.") : null),
           salesInfo.sales.length > 0 && React.createElement("div", { className: "growth-stat" },
@@ -2782,17 +2794,18 @@ function DashboardView(_ref6) {
               currencyGroups.map(g => moneyRow(g.code, g.label, g.pnl >= 0, (g.pnl >= 0 ? '+' : '\u2212') + fmt(Math.abs(g.pnl), g.fmtMarket), g.pnlPct, valueHidden)),
               positions.length > 0 || transactions.length > 0 ? linkRow("Transaction history", null, null, () => setShowTxHistory(true)) : null)))),
       showRecords && outside ? React.createElement(RecordsSheet, { book: recordBook, ctx: recordCtx, onApply: onFixRecords, onBackup, onClose: () => setShowRecords(false) }) : null,
-      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onClose: () => setShowSales(false) }) : null,
+      showSales ? React.createElement(SalesSheet, { ...salesInfo, displayCurrency, rates, onSetBuySource, onSetSaleCost, onUndo: confirmUndo, onWithdraw: market => { setShowSales(false); setContribModalOpen({ out: true, market }); }, onClose: () => setShowSales(false) }) : null,
       moneySheet === 'income' ? React.createElement(IncomeSheet, { income, displayCurrency, onClose: () => setMoneySheet(null) }) : null,
       moneySheet === 'costs' ? React.createElement(CostsSheet, { costs, displayCurrency, fromReports: (moneyLines || []).length > 0, onClose: () => setMoneySheet(null) }) : null,
       // Contribution history modal
       showContribHistory && (() => {
         // One logged for a coin or share bought outside the reports says which (`buyKey`).
-        const kind = c => c.source === 'ee' ? 'ee' : c.buyKey ? c.buyKey.split(':')[0] : 'other';
+        const kind = c => c.source === 'ee' ? 'ee' : c.buyKey ? c.buyKey.split(':')[0] : c.market || 'other';
         const [at, filterRow] = listFilter(contributions.map(kind), contribFilter, setContribFilter);
         const shown = at === 'all' ? contributions : contributions.filter(c => kind(c) === at);
         return React.createElement(Sheet, { title: "Deposits and withdrawals", subtitle: "What you put in and took out", bodyClass: "cash-sheet", onClose: () => setShowContribHistory(false) },
         filterRow,
+        React.createElement("div", { className: "opt-list" }, linkRow("Log a withdrawal", "Money you took out, such as to your bank", null, () => { setShowContribHistory(false); setContribModalOpen({ out: true, market: at }); })),
         at === 'all' && tfsa.total + tfsa.twice > 0 ? React.createElement("div", { className: "opt-list" },
           React.createElement("div", { className: "opt-row" },
             optText("From your TFSA log", tfsaInDeposits ? "Not added to the total below" : tfsa.twice > 0 ? "Added to the total. Any that match a deposit below count once." : "Added to the total below"),
@@ -2867,9 +2880,17 @@ function DashboardView(_ref6) {
       })(),
       // Contribution modal
       contribModalOpen ? React.createElement(ContributionModal, {
+        startAs: contribModalOpen.out ? 'withdraw' : 'deposit', startMarket: contribModalOpen.market, startCurrency: displayCurrency,
+        cashHint: (n, ccy) => {
+          const M = v => React.createElement("span", { className: valueHidden ? "hsum-blur-inline" : "" }, fmtCcy(v, displayCurrency));
+          const over = (convertCcy(n || 0, ccy, displayCurrency, rates) || 0) - salesInfo.cash;
+          return over > Math.max(1, salesInfo.cash * 0.01)
+            ? React.createElement("div", { className: "form-hint warn" }, "That\u2019s ", M(over), " more than Playbook has from sales. Fine if you never invested that part. If you did, a sale is missing, and this would show as profit.")
+            : salesInfo.cash > 0.005 ? React.createElement("div", { className: "form-hint" }, "Playbook has ", M(salesInfo.cash), " of cash from sales.") : null;
+        },
         onClose: () => setContribModalOpen(false),
         onOpenImport: onImportContributions ? () => setContribImportOpen(true) : null,
-        onSave: (amount, currency, date, note, usdLanded) => { onAddContribution(amount, currency, date, note, usdLanded); setContribModalOpen(false); }
+        onSave: (...entry) => { onAddContribution(...entry); setContribModalOpen(false); }
       }) : null,
       // Deposit / withdrawal bulk import
       contribImportOpen ? React.createElement(ContributionImportModal, {

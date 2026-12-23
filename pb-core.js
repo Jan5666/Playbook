@@ -1536,7 +1536,7 @@
     });
     const day = s => Date.parse(s + 'T00:00:00Z') / 864e5;
     // One from a statement went into the ZAR account; it cannot be this deposit.
-    const free = (contributions || []).filter(c => c && c.source !== 'ee' && !c.buyKey && c.currency === 'ZAR' && c.amount > 0 && c.date);
+    const free = (contributions || []).filter(c => c && c.source !== 'ee' && !c.buyKey && c.market !== 'CRYPTO' && c.currency === 'ZAR' && c.amount > 0 && c.date);
     const entries = [];
     let total = 0, twice = 0;
     list.forEach(({ d, amount }) => {
@@ -1620,21 +1620,45 @@
     const r = n >= mine.length / 2 && reported.find(t => recKey(t) === k);
     return r ? { market: r.market, ticker: r.ticker } : null;
   }
+  // What each report listing stood at after each of its trades: [{ market, ticker, was: [[shares, average cost]] }].
+  function reportHoldings(reported) {
+    const by = new Map(), order = t => t.type === 'buy' ? 0 : 1;
+    reported.filter(t => (t.type === 'buy' || t.type === 'sell') && t.shares > 0).sort((a, b) => txDay(a).localeCompare(txDay(b)) || order(a) - order(b)).forEach(t => {
+      const k = recKey(t), h = by.get(k) || { market: t.market, ticker: t.ticker, shares: 0, cost: 0, was: [] };
+      by.set(k, h);
+      const left = t.type === 'buy' ? h.shares + t.shares : Math.max(0, h.shares - tookOff(t));
+      h.cost = t.type === 'buy' ? h.cost + t.shares * t.price : h.shares > 0 ? h.cost * left / h.shares : 0;
+      h.shares = left;
+      if (left > 1e-6) h.was.push([left, h.cost / left]);
+    });
+    return [...by.values()];
+  }
+  // The report's holding this one repeats under another market: the same ticker, count and cost, the cost as a
+  // bare number. Added under the wrong exchange, a dollar cost reads as euros, and selling it again to get rid of
+  // it books a profit nobody made. A coin and a share can have the same ticker, so never a coin.
+  function sameHoldingAs(r, rows, holdings) {
+    if (r.market === 'CRYPTO') return null;
+    const mine = [...rows.map(p => [p.shares, p.costBasis]), ...r.trades.map(t => t.type === 'buy' ? [t.shares, t.price] : [tookOff(t), t.costBasis])].filter(([n, c]) => n > 0 && c > 0);
+    const near = (a, b, slack) => Math.abs(a - b) <= b * slack;
+    const h = holdings.find(x => x.ticker === r.ticker && x.market !== r.market && x.was.some(([n, c]) => mine.some(([m, d]) => near(m, n, 0.005) && near(d, c, 0.01))));
+    return h ? { market: h.market, ticker: h.ticker, held: true } : null;
+  }
   // Every listing no report has: [{ key, market, ticker, name, held, trades, first, last, stray, later, twin }].
-  // `stray`: in a market the reports cover, so it is another broker's or an old entry. `later`:
+  // `stray`: in a market the reports cover, or a repeat of what they have (`twin`), so it is another
+  // broker's or an old entry. `ownShares` on it: the user said it is no repeat. `later`:
   // a stray that only starts after the reports end, so they can't be expected to have it.
   function outsideReports({ positions, transactions, moneyLines, spans }) {
     const cover = spans || reportSpans(transactions, moneyLines), reported = (transactions || []).filter(isReport);
     const has = new Set(reported.map(recKey)), rows = new Map();
     const at = x => {
       const key = recKey(x);
-      if (!rows.has(key)) rows.set(key, { key, market: x.market, ticker: x.ticker, name: '', held: 0, trades: [], days: [] });
+      if (!rows.has(key)) rows.set(key, { key, market: x.market, ticker: x.ticker, name: '', held: 0, trades: [], days: [], lots: [] });
       return rows.get(key);
     };
     (positions || []).forEach(p => {
       if (!p || !(p.shares > 0) || has.has(recKey(p))) return;
       const r = at(p);
-      r.held += p.shares; r.name = r.name || p.name || '';
+      r.held += p.shares; r.name = r.name || p.name || ''; r.lots.push(p);
       r.days.push(p.purchaseDate || String(p.addedAt || '').slice(0, 10));
     });
     (transactions || []).forEach(t => {
@@ -1642,9 +1666,11 @@
       const r = at(t);
       r.trades.push(t); r.days.push(txDay(t));
     });
-    return [...rows.values()].map(({ days, ...r }) => {
+    const holdings = reportHoldings(reported);
+    return [...rows.values()].map(({ days, lots, ...r }) => {
       const d = days.filter(Boolean).sort(), s = cover[r.market];
-      return { ...r, first: d[0] || '', last: d[d.length - 1] || '', stray: !!s, later: !!s && d.length > 0 && d[0] > s.to, twin: s ? sameTradesAs(r.trades, reported) : null };
+      const twin = [...lots, ...r.trades].some(x => x.ownShares) ? null : (s && sameTradesAs(r.trades, reported)) || sameHoldingAs(r, lots, holdings);
+      return { ...r, first: d[0] || '', last: d[d.length - 1] || '', stray: !!s || !!twin, later: !!s && d.length > 0 && d[0] > s.to, twin };
     });
   }
   // What the shares outside the reports really cost, one entry per buy: [{ day, amount, currency,
@@ -1699,11 +1725,13 @@
     });
   }
   // Money spent outside the reports that no deposit or sale on record explains, compared the
-  // simple way: what was bought against what was put in. Deposits pay for the oldest buys first.
+  // simple way: what was bought against what was put in. A deposit logged for a buy (`buyId`) pays
+  // for that one; what is left pays for the oldest buys first.
   // { spent, total, entries: [{ day, amount, currency, key, ticker, buyId }] }, spent and total in
   // the display currency. Shares with no buy on record (held, or sold later) count at what they
   // cost, or at what they sold for when that is not known: no profit is claimed on them.
-  function unfunded({ positions, transactions, contributions, rates, displayCurrency, today }) {
+  // `scraps`: also what is too small to ask about. `last`: buys (ids) that get what is left only after the others.
+  function unfunded({ positions, transactions, contributions, rates, displayCurrency, today, scraps, last }) {
     const ccyOut = displayCurrency;
     const val = (v, ccy, locked) => ccy === ccyOut ? v
       : (locked > 1e-6 ? convertCcy(v / locked, 'USD', ccyOut, rates) : convertCcy(v, ccy, ccyOut, rates)) || 0;
@@ -1712,7 +1740,8 @@
       const t = byId.get(x.buyId), used = t && t.fromSales > 0 ? convertCcy(t.fromSales, txCcy(t), x.currency, rates) || 0 : 0;
       return { ...x, amount: splitBuy(x.amount, used).deposit };
     }).filter(x => x.amount > 0);
-    needs.sort((a, b) => a.day.localeCompare(b.day));
+    const late = x => last && last.includes(x.buyId) ? 1 : 0;
+    needs.sort((a, b) => late(a) - late(b) || a.day.localeCompare(b.day));
     // Money taken out again paid for nothing, unless it came from a sale.
     const mine = c => !!c && !c.tfsa && c.source !== 'ee', pools = {};
     let have = (contributions || []).reduce((n, c) => mine(c) && isFinite(c.amount) ? n + val(c.amount, c.currency, c.fxRateAtContrib) : n, 0);
@@ -1720,18 +1749,84 @@
       const own = applyCashEvent(pools, e, rates), c = e.c;
       if (e.o === 2 && mine(c)) have += val(c.saleCashUsed ? saleCashTotal(c.saleCashUsed, c.currency, rates) : -c.amount - own, c.currency, c.fxRateAtContrib);
     });
+    const drawn = Math.max(0, -have);      // taken out beyond everything put in
     have = Math.max(0, have);
     let spent = 0, total = 0;
-    const entries = [];
-    needs.forEach(({ locked, ...x }) => {
-      const v = val(x.amount, x.currency, locked), short = Math.max(0, v - have);
-      spent += v; have = Math.max(0, have - v);
-      if (!(short > v * 1e-6)) return;
+    const entries = [], own = new Map();
+    // Compared in the buy's own currency: its deposit is worth what the buy cost, whatever rates did since.
+    (contributions || []).forEach(c => { if (mine(c) && c.buyId && c.amount > 0) own.set(c.buyId, (own.get(c.buyId) || 0) + (convertCcy(c.amount, c.currency, 'USD', rates) || 0)); });
+    const owed = needs.map(({ locked, ...x }) => {
+      const v = val(x.amount, x.currency, locked), usd = convertCcy(x.amount, x.currency, 'USD', rates) || 0;
+      const paid = Math.min(have, v, usd > 0 ? v * (own.get(x.buyId) || 0) / usd : 0);
+      have -= paid;
+      return { x, v, left: v - paid };
+    });
+    owed.forEach(({ x, v, left }) => {
+      const short = Math.max(0, left - have);
+      spent += v; have = Math.max(0, have - left);
+      const amount = Math.round(x.amount * short / v * 100) / 100;
+      if (!(short > v * 1e-6) || !(amount > 0)) return;
       total += short;
-      entries.push({ ...x, amount: Math.round(x.amount * short / v * 100) / 100 });
+      entries.push({ ...x, amount });
     });
     // Fees, rounding and exchange rates leave scraps: those are not a missing deposit.
-    return total > spent * 0.005 ? { spent, total, entries } : { spent, total: 0, entries: [] };
+    return total > spent * 0.005 || (scraps && total > 0) ? { spent, total, entries, drawn } : { spent, total: 0, entries: [], drawn };
+  }
+  const isLogged = c => !!c && !!c.buyKey && c.source !== 'ee';
+  const loggedFor = (e, uid) => ({ id: typeof uid === 'function' ? uid() : Math.random().toString(36).slice(2, 11), amount: e.amount, currency: e.currency, date: e.day, note: 'Paid for ' + e.ticker,
+    fxRateAtContrib: null, fxBase: 'USD', buyKey: e.key, atCost: true, ...(e.buyId ? { buyId: e.buyId } : {}) });
+  const byDate = (a, b) => String(a.date).localeCompare(String(b.date));
+  // The part of `entries` that comes to `usd` dollars, in their order.
+  function upTo(entries, usd, rates) {
+    let left = usd;
+    return entries.map(e => {
+      const v = convertCcy(e.amount, e.currency, 'USD', rates) || 0, take = Math.min(v, Math.max(0, left));
+      left -= take;
+      return take >= v * 0.999 ? e : { ...e, amount: Math.round(e.amount * take / v * 100) / 100 };
+    }).filter(e => e.amount > 0);
+  }
+  // "New money or cash from a sale?" was answered for the buys in `ids`, which made `book` out of `before`: what was
+  // logged for them is redone to fit. No more and no less is left unexplained than there was. The same book back
+  // when nothing was ever logged.
+  function relogDeposits(before, book, ids, ctx) {
+    const list = book.contributions || [];
+    if (!ctx.rates || !list.some(isLogged)) return book;
+    const look = (b, last) => unfunded({ ...b, ...ctx, scraps: true, last });
+    let rest = list.filter(c => !(isLogged(c) && ids.includes(c.buyId)));
+    const left = look({ ...book, contributions: rest }, ids), due = left.entries.filter(e => ids.includes(e.buyId)), was = look(before);
+    // More taken out than ever put in, without it: then it can't be told what this buy still needs.
+    if ((rest.length === list.length && !due.length) || left.drawn > was.drawn + 0.01) return book;
+    const add = l => { rest = [...rest, ...l.map(e => loggedFor(e, ctx.uid))].sort(byDate); };
+    add(due);
+    // What was logged for these paid for another buy too.
+    const now = look({ ...book, contributions: rest }), more = now.total - was.total;
+    if (more > 1) add(upTo(now.entries, convertCcy(more, ctx.displayCurrency, 'USD', ctx.rates), ctx.rates));
+    return { ...book, contributions: rest };
+  }
+  // A buy with more logged for it than it cost: until 23 Dec 2026 what was missing went to the newest
+  // buys, whichever they were, so undoing one of those took off too much. The extra goes to the
+  // buys that are short. The total stays the same, unless no buy needs it any more.
+  function reassignDeposits(book, ctx) {
+    const list = book.contributions || [], { rates } = ctx, usd = (n, ccy) => convertCcy(n, ccy, 'USD', rates) || 0;
+    if (!rates || !list.some(c => isLogged(c) && c.buyId)) return book;
+    const buys = new Map((book.transactions || []).filter(t => t && t.type === 'buy').map(t => [t.id, t]));
+    const due = outsideBuys({ ...book, rates, today: ctx.today }).filter(x => buys.has(x.buyId)).map(x => {
+      const t = buys.get(x.buyId);
+      return [t.id, usd(splitBuy(x.amount, t.fromSales > 0 ? convertCcy(t.fromSales, txCcy(t), x.currency, rates) || 0 : 0).deposit, x.currency)];
+    });
+    const tooMuch = l => due.reduce((out, [id, v]) => {
+      const own = l.filter(c => isLogged(c) && c.buyId === id);
+      return own.reduce((n, c) => n + usd(c.amount, c.currency), 0) > v * 1.05 + 0.1 ? [...out, ...own] : out;
+    }, []);
+    const over = new Set(tooMuch(list));
+    if (!over.size) return book;
+    const rest = list.filter(c => !over.has(c));
+    const moved = upTo(unfunded({ ...book, contributions: rest, ...ctx, scraps: true }).entries, [...over].reduce((n, c) => n + usd(c.amount, c.currency), 0), rates);
+    const next = { ...book, contributions: [...rest, ...moved.map(e => loggedFor(e, ctx.uid))].sort(byDate) };
+    // Money taken out again can leave a buy short that has its deposit, and then there is nowhere to move
+    // it to. Never leave more unexplained than before either.
+    const short = b => unfunded({ ...b, ...ctx, scraps: true }).total;
+    return tooMuch(next.contributions).length || short(next) > short(book) + 1 ? book : next;
   }
   // A coin trade said to be in `ccy`, that was read as dollars until now.
   function coinTradeIn(t, ccy, rates) {
@@ -1802,7 +1897,8 @@
     return { transactions: swap(list), contributions: swap(dep) };
   }
   // Everything about the records no report has, and the book as it would be after `choice`:
-  // { drop: [keys] taken out, trades and all; rand: [coins] whose prices were typed in rand;
+  // { drop: [keys] taken out, trades and all; kept: true for the rest, so a repeat isn't asked
+  // about again; rand: [coins] whose prices were typed in rand;
   // fund: true logs a deposit for each buy that has none }. Pure. `ctx`: { rates,
   // displayCurrency, spans, tfsaInDeposits, today, uid }.
   // Returns { rows, strays, missing, reports, gap, book }: `missing` is what is still not
@@ -1818,12 +1914,17 @@
     rows.forEach(r => { r.paid = paid.get(r.key) || null; });       // what it really cost
     const drop = new Set((c.drop || []).filter(k => rows.some(r => r.key === k))), rand = new Set(c.rand || []);
     const out = x => drop.has(recKey(x));
-    const positions = drop.size ? (book.positions || []).filter(p => !p || !out(p)) : book.positions || [];
+    let positions = drop.size ? (book.positions || []).filter(p => !p || !out(p)) : book.positions || [];
     let transactions = book.transactions || [], contributions = book.contributions || [], tfsaDeposits = book.tfsaDeposits || [];
     if (drop.size) {
       transactions = transactions.filter(t => !t || !out(t));
       contributions = contributions.filter(x => !x || !x.buyKey || !drop.has(x.buyKey));
       tfsaDeposits = tfsaDeposits.filter(d => !d || d.source !== 'purchase' || !drop.has(priceKey('TFSA', d.ticker)));
+    }
+    const mineToo = new Set(c.kept ? rows.filter(r => r.twin && !drop.has(r.key)).map(r => r.key) : []);
+    if (mineToo.size) {
+      const mark = x => x && mineToo.has(recKey(x)) ? { ...x, ownShares: true } : x;
+      positions = positions.map(mark); transactions = transactions.map(mark);
     }
     if (rand.size) transactions = transactions.map(t => t && t.market === 'CRYPTO' && !t.currency && rand.has(recKey(t)) && t.price > 0 ? coinTradeIn(t, 'ZAR', rates) : t);
     ({ transactions, contributions } = settleSaleCash(transactions, contributions, rates));
@@ -1840,9 +1941,7 @@
     }
     let missing = unfunded({ positions, transactions, contributions, rates, displayCurrency, today });
     if (c.fund && missing.entries.length) {
-      const mk = typeof uid === 'function' ? uid : () => Math.random().toString(36).slice(2, 11);
-      contributions = [...contributions, ...missing.entries.map(e => ({ id: mk(), amount: e.amount, currency: e.currency, date: e.day, note: 'Paid for ' + e.ticker,
-        fxRateAtContrib: null, fxBase: 'USD', buyKey: e.key, atCost: true, ...(e.buyId ? { buyId: e.buyId } : {}) }))].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      contributions = [...contributions, ...missing.entries.map(e => loggedFor(e, uid))].sort(byDate);
       missing = { ...missing, total: 0, entries: [], funded: missing.total };
     }
     const after = { ...book, positions, transactions, contributions, tfsaDeposits };
@@ -1862,15 +1961,15 @@
   // is not touched. Someone who asked for that also gets the deposit for a buy whose sale money
   // turns out to be spent already (settleSaleCash). The same book back when there is nothing to do.
   function repairLoggedDeposits(book, ctx) {
-    const logged = c => !!c && !!c.buyKey && c.source !== 'ee', wrong = c => logged(c) && !c.atCost;
-    if (!ctx.rates || !(book.contributions || []).some(logged)) return book;
+    const wrong = c => isLogged(c) && !c.atCost;
+    if (!ctx.rates || !(book.contributions || []).some(isLogged)) return book;
     const settled = settleSaleCash(book.transactions, book.contributions, ctx.rates);
-    if (!book.contributions.some(wrong) && settled.transactions === book.transactions && settled.contributions === book.contributions) return book;
+    if (!book.contributions.some(wrong) && settled.transactions === book.transactions && settled.contributions === book.contributions) return reassignDeposits(book, ctx);
     const transactions = book.transactions || [];
     const cost = pricedBuys(transactions, outsideBuys({ positions: book.positions, transactions, rates: ctx.rates, today: ctx.today }), ctx.rates);
     // A buy at a wrong price also took more sale money than it cost: that is worked out again.
     const clean = transactions.map((t, i) => t && t.type === 'buy' && t.fromSales > cost[i].shares * cost[i].price + 0.01 ? withoutSource(t) : t);
-    return reviewRecords({ ...book, transactions: clean, contributions: book.contributions.filter(c => !wrong(c)) }, { fund: true }, ctx).book;
+    return reassignDeposits(reviewRecords({ ...book, transactions: clean, contributions: book.contributions.filter(c => !wrong(c)) }, { fund: true }, ctx).book, ctx);
   }
 
   // ─── Portfolio growth chart ──────────────────────────────────────────────────
@@ -4997,7 +5096,7 @@ function analyzeBacktestSeries(series) {
     fmtPrice,
     priceInputValue,
     fmtQty,
-    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
+    saleCashPools, saleCashTotal, saleCashFor, saleCashAsks, tagBuys, buysAfterSales, fillCoinCurrency, saleProfits, incomeSummary, costSummary, averageCost, tfsaContributions, recordGap, reportSpans, outsideReports, unfunded, settleCoinCurrency, reviewRecords, repairLoggedDeposits, relogDeposits, forexGain, ratesOnDays, parseLiveRates, soldRecord, withSaleCost, undoSale, boughtRecord, undoBuy,
     splitBuy,
     parseSplitEvents,
     pendingSplit,

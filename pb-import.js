@@ -2633,7 +2633,7 @@ function planEeImport({ book, listings, current, daily, rates, splits, holdings,
   const kept = cur.contributions.filter(c => {
     // buyKey: logged for a buy no report had (PBCore.reviewRecords). Once a report has that buy, it has the money too.
     if (c && c.buyKey) return !(mine.has(c.buyKey) && (!c.buyId || old.some(t => t.id === c.buyId)));
-    if (!c || !book.deposits.length) return true;
+    if (!c || !book.deposits.length || c.market === 'CRYPTO') return true;   // logged as crypto money, so never this broker's
     if (!(c.date >= start && c.date <= last)) return true;
     if (c.source === 'ee' && accounts.has(c.account)) return c.date === ends[c.account] && !book.deposits.some(d => d.account === c.account && d.day === c.date && Math.abs(d.amount - c.amount) < 0.01);
     const hit = fresh.find(f => !f.was && f.d.currency === c.currency && near(c, f.d, f.d.amount));

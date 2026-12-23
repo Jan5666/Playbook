@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v151`), or installed PWAs serve stale assets offline.
+`playbook-shell-v152`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -732,6 +732,11 @@ Adding a **new runtime file** additionally requires ALL of:
   `PBCore.outsideBuys` (the holding's cost + the sales' cost, which is what Unrealised and Realised profit go by). `atCost` on a logged
   deposit = made that way; `repairLoggedDeposits` redoes older ones at startup. Test money code on a log that is WRONG
   (x100, x0.01, the total as the price, x18, a deleted holding), never only on clean books. `records-gap.test.mjs` G.
+- **A share added under the wrong market is a repeat, and its money can add up perfectly** (a dollar cost read as euros, then sold to get rid
+  of it: profit from nowhere). `outsideReports` finds it by ticker, count and cost (`twin.held`); `ownShares` = the user said it is their own.
+- **A logged deposit (`buyKey`/`buyId`) belongs to ONE buy**: undo and "take it out" remove it with that buy. Never spread missing money over
+  "the newest buys". `unfunded` pays each buy from its own first; anything that changes a buy's need goes through `relogDeposits`.
+  Compared with the old rule on 16,000 random books: same totals. `records-gap.test.mjs` E18-E22, P1-P6.
 - **Forex gain = `PBCore.forexGain`**: cost at today's rate less cost at the rate on each buy's day, only for shares paid for in another
   currency than the one shown. The old one measured against the dollar whatever was shown: in rand it left out every US share and
   showed a loss on every rand one. Live rates are Yahoo's, every 5 minutes (`PBData.fetchLiveRates`); open.er-api.com changes once a

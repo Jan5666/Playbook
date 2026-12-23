@@ -170,6 +170,20 @@ console.log('E. Records no report has');
   ok('E16 without reports nothing is a stray', look({}, { ...book, transactions: book.transactions.map(({ ref, source, ...t }) => t) }).strays.length === 0);
   const paid = look({ drop: ['JSE:OLD'] }, { ...book, transactions: [...report.transactions, old[0], { ...btc, date: '2026-07-01', fromSales: 5000 }] });
   ok('E17 a buy that was paid for with a sale now taken out needs money again', near(paid.missing.total, 5000) && paid.book.transactions.find(t => t.id === btc.id).fromSales === 0, paid.missing);
+  // Added under the wrong exchange at the cost the broker shows, then sold the same day to get rid of it.
+  const wrong = (shares, cost, market = 'AMS') => ({ ...report, transactions: [...report.transactions, tx('buy', 'A', market, shares, cost, '2026-06-20', { fromSales: 0 }), tx('sell', 'A', market, shares, 250, '2026-06-20', { costBasis: cost })],
+    contributions: [...report.contributions, dep(shares * cost, '2026-06-20', 'EUR', { buyKey: market + ':A', atCost: true })] });
+  const ghost = look({}, wrong(99.8, 100.4));
+  ok('E18 a repeat in a market no report covers is found by its count and cost, though the money adds up', ghost.missing.total === 0 && ghost.strays.length === 1
+    && JSON.stringify(ghost.strays[0].twin) === '{"market":"JSE","ticker":"A","held":true}', ghost.strays);
+  const gone = look({ kept: false, drop: ['AMS:A'], fund: true }, wrong(99.8, 100.4));
+  ok('E19 taken out, it leaves exactly the reports: no sale cash, profit or deposit of its own', JSON.stringify(gone.book.transactions) === JSON.stringify(report.transactions) && JSON.stringify(gone.book.contributions) === JSON.stringify(report.contributions), gone.book);
+  const mine = look({ kept: true, drop: [], fund: true }, wrong(99.8, 100.4));
+  ok('E20 kept, it is not asked about again, and nothing else changed', look({}, mine.book).strays.length === 0
+    && JSON.stringify(mine.book.transactions.map(({ ownShares, ...t }) => t)) === JSON.stringify(wrong(99.8, 100.4).transactions.map((t, i) => ({ ...t, id: mine.book.transactions[i].id }))), mine.book.transactions);
+  ok('E21 another count or another cost is somebody\'s own share, and a coin is never a repeat', !look({}, wrong(90, 100)).strays.length && !look({}, wrong(100, 120)).strays.length && !look({}, wrong(100, 100, 'CRYPTO')).strays.length);
+  ok('E22 one still held is found too, by what the report held before a later sale', look({}, { ...report, positions: [...report.positions, pos('A', 'FRA', 100, 100)] }).strays.length === 1
+    && look({}, { ...report, positions: [...report.positions, pos('A', 'FRA', 80, 100)] }).strays.length === 1);
 }
 
 console.log('F. Coins priced in rand and read as dollars');
@@ -289,6 +303,25 @@ console.log('H. Paid from a sale that is not there any more');
   ok('H8 money put in and taken out again paid for nothing', near(PBCore.reviewRecords(out, {}, ctx).missing.total, 2500));
   const twin = plus([held('ETH', 2500)], [coin('ETH', 2500, '2026-05-10')], [dep(2500, '2026-05-10', 'ZAR', { buyKey: 'CRYPTO:ETH', atCost: true })]);
   ok('H9 a deposit logged for a coin is never taken for a TFSA deposit of the same size', near(PBCore.tfsaContributions([td(2500, '2026-05-10')], twin.contributions, twin.transactions).total, 2500));
+  // Three coins, the oldest with no deposit. Until 23 Dec 2026 the missing money was logged for the newest one.
+  const three = [coin('AA', 2000, '2026-05-10', { fromSales: 0 }), coin('BB', 1000, '2026-05-11', { fromSales: 0 }), coin('CC', 1500, '2026-05-12', { fromSales: 0 })];
+  const own = (t, amount) => dep(amount, t.date, 'ZAR', { buyKey: 'CRYPTO:' + t.ticker, buyId: t.id, atCost: true }), coins = [held('AA', 2000), held('BB', 1000), held('CC', 1500)];
+  const per = b => three.map(t => b.contributions.filter(c => c.buyId === t.id).reduce((n, c) => n + c.amount, 0)).join();
+  const some = plus(coins, three, [own(three[1], 1000), own(three[2], 1500)]);
+  ok('P1 a logged deposit pays for its own buy, so what is missing is the one without', JSON.stringify(PBCore.reviewRecords(some, {}, ctx).missing.entries.map(e => [e.ticker, e.amount])) === '[["AA",2000]]' && per(fund(some).book) === '2000,1000,1500', PBCore.reviewRecords(some, {}, ctx).missing);
+  const mixed = plus(coins, three, [own(three[1], 1000), own(three[1], 500), own(three[2], 1500), own(three[2], 1500)]);
+  const sorted = PBCore.repairLoggedDeposits(mixed, ctx);
+  ok('P2 those logged for the wrong buy move to the right one when the app opens, once, and the total stays', per(sorted) === '2000,1000,1500' && near(off(mixed), 0) && near(off(sorted), 0) && PBCore.repairLoggedDeposits(sorted, ctx) === sorted, per(sorted));
+  // "New money or cash from a sale?", answered after the deposit was logged.
+  const sold = tx('sell', 'DD', 'CRYPTO', 1, 1200, '2026-05-09', { currency: 'ZAR', costBasis: 1000 }), dd = coin('DD', 1000, '2026-03-01', { fromSales: 0 });
+  const had = { ...sorted, transactions: [...sorted.transactions, dd, sold], contributions: [...sorted.contributions, own(dd, 1000)] };
+  const say = (b, n) => { const next = { ...b, transactions: b.transactions.map(t => t.id === three[1].id ? { ...t, fromSales: n } : t) }; return PBCore.relogDeposits(b, next, [three[1].id], ctx); };
+  const fromSale = say(had, 1000), again = say(fromSale, 0);
+  ok('P3 from a sale: its deposit goes, or it was paid for twice; new money again: it is back', near(off(had), 0) && per(fromSale) === '2000,0,1500' && near(off(fromSale), 0) && per(again) === '2000,1000,1500' && near(off(again), 0), [per(fromSale), per(again), off(fromSale)]);
+  const never = { ...had, contributions: had.contributions.filter(c => !c.buyKey) };
+  ok('P4 a book where nothing was ever logged is left alone', PBCore.relogDeposits(never, never, [three[1].id], ctx) === never);
+  ok('P5 the app does this when the question is answered', /PBCore\.relogDeposits\(before, now, ids, recordContext\(\)\)/.test(readFileSync(new URL('../../app.js', import.meta.url), 'utf8')));
+  ok('P6 money logged as crypto is never taken for a TFSA deposit of the same size', near(PBCore.tfsaContributions([td(2500, '2026-05-10')], [dep(2500, '2026-05-10', 'ZAR', { market: 'CRYPTO' })], []).total, 2500));
   const mix = plus([{ ...held('ETH', 3600), fxRateAtCost: 18 }], [tx('buy', 'ETH', 'CRYPTO', 3.6, 1000 / 20, '2026-05-10', { currency: 'USD', fromSales: 0 })]);
   ok('H10 bought in dollars, held at a rand cost: the deposit is that cost, exactly', near(off(fund(mix).book), 0) && fund(mix).book.contributions.some(c => c.buyKey && c.currency === 'ZAR' && c.amount === 3600), fund(mix).book.contributions);
 

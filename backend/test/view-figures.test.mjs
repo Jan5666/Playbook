@@ -46,7 +46,7 @@ const calls = [];
 const optText = (label, help) => ['opt', label, help];
 const views = read('pb-views.js'), PBApp = { Icon: 'Icon', fmtCcy: v => '$' + v, fmtCcySigned: v => '+$' + v, MARKET_LABELS: { US: 'USA', JSE: 'SA', FRA: 'EUR', PAR: 'EUR', CRYPTO: 'Crypto' } };
 const listFilter = new Function('window', 'React', views.slice(views.indexOf('const LIST_KINDS'), views.indexOf('// A profit or loss, with its')) + ';return listFilter;')({ PBApp }, { createElement: el });
-const sheet = mount(views, 'SalesSheet', { listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
+const sheet = mount(views, 'SalesSheet', { listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', linkRow: (label, help, value, onClick) => el('button', { onClick }, label), optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$' },
   window: { PBApp } });
 const sale = o => ({ tx: { id: 't1', ticker: 'NVDA', market: 'US', shares: 5, price: 150, date: '2026-05-05' }, ccy: 'USD', cost: null, profit: null, ...o });
 const props = x => ({ sales: [x], buys: [], cash: 750, profit: x.profit || 0, unknown: x.cost == null ? 1 : 0, displayCurrency: 'USD', onSetSaleCost: (...a) => calls.push(a), onUndo: t => undone.push(t.id) });
@@ -73,7 +73,7 @@ ok('both costs reached the store', JSON.stringify(calls) === '[["t1",10],["t1",1
   const x = (id, market, ticker, more) => ({ tx: { id, ticker, market, shares: 2, price: 100, date: '2026-05-0' + id }, ccy: market === 'JSE' ? 'ZAR' : 'USD', cost: 60, profit: 80, ...more });
   const b = (id, market, ticker, source) => ({ answered: true, cash: 1, tx: { id, ticker, market, shares: 1, price: 5, date: '2026-06-01', fromSales: 0, ...(source ? { source } : {}) } });
   const book = { sales: [x('1', 'JSE', 'NPN'), x('2', 'CRYPTO', 'BTC'), x('3', 'CRYPTO', 'ETH', { cost: null, profit: null })], buys: [b('4', 'JSE', 'SBK', 'ee'), b('5', 'CRYPTO', 'XRP')], cash: 750, profit: 90, unknown: 1, displayCurrency: 'USD', rates: {} };
-  const fresh = () => mount(views, 'SalesSheet', { ...{ listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' } }, window: { PBApp } });
+  const fresh = () => mount(views, 'SalesSheet', { ...{ listFilter, convertCcy: (v, from, to) => from === to ? v : v / 18, marketCurrency: m => m === 'JSE' ? 'ZAR' : 'USD', Sheet: 'Sheet', linkRow: (label, help, value, onClick) => el('button', { onClick }, label), optText, AmountHint: 'AmountHint', PBStore: { useSetting: () => false }, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' } }, window: { PBApp } });
   let open = fresh(), t = open(book);
   const chips = t => all(t, n => n.type === 'button' && /tx-filter-btn/.test(n.props.className)).map(text);
   ok('sales can be filtered by the markets that are in them', chips(t).join() === 'All,SA,Crypto', chips(t));
@@ -92,6 +92,24 @@ ok('both costs reached the store', JSON.stringify(calls) === '[["t1",10],["t1",1
   ok('the last one of a market gone: back to all, and no filter with one market left', text(t).includes('BTC') && chips(t).length === 0, text(t));
   const two = listFilter(['FRA', 'PAR', 'ee', 'other'], 'all', () => {})[1].kids.map(text);
   ok('markets that share a name are told apart', two.join() === 'All,FRA,PAR,Easy Equities,Other', two);
+}
+
+// ── Logging a withdrawal ──
+{
+  const saved = [];
+  const form = mount(modals, 'ContributionModal', { useSwipeDownToClose() {}, amountHint: () => null, CURRENCY_SYMBOLS: { USD: '$', ZAR: 'R' }, window: { PBApp: { Icon: 'Icon', useBodyScrollLock() {} } } });
+  const props = { startAs: 'withdraw', startMarket: 'CRYPTO', startCurrency: 'ZAR', cashHint: (n, ccy) => el('hint', null, ccy + ' ' + n), onSave: (...a) => saved.push(a), onClose() {} };
+  let t = form(props);
+  const pick = t => all(t, n => n.type === 'select').map(n => n.props.value).join();
+  ok('opened for a withdrawal of crypto money, in the currency on screen', text(t).includes('Log withdrawal') && pick(t) === 'CRYPTO,ZAR', pick(t));
+  all(t, n => n.type === 'input')[0].props.onChange({ target: { value: '5000' } });
+  t = form(props);
+  ok('it is held against the cash from sales as you type', text(t).includes('ZAR 5000'), text(t));
+  button(t, 'Add withdrawal').props.onClick();
+  ok('saved as money out, marked as crypto', saved[0][0] === -5000 && saved[0][1] === 'ZAR' && saved[0][5] === 'CRYPTO', saved);
+  const plain = mount(modals, 'ContributionModal', { useSwipeDownToClose() {}, amountHint: () => null, CURRENCY_SYMBOLS: { USD: '$' }, window: { PBApp: { Icon: 'Icon', useBodyScrollLock() {} } } });
+  t = plain({ onSave() {}, onClose() {} });
+  ok('without any of that it is still the deposit form in dollars', text(t).includes('Log deposit') && pick(t) === ',USD', pick(t));
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

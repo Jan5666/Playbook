@@ -4065,6 +4065,8 @@ button.opt-row:active { opacity: 0.6; }
 }
 .flow-toggle-btn.active.deposit { background: color-mix(in srgb, var(--emerald) 16%, var(--bg-raised)); color: var(--emerald); border-color: color-mix(in srgb, var(--emerald) 40%, var(--border)); }
 .flow-toggle-btn.active.withdraw { background: color-mix(in srgb, var(--rose) 16%, var(--bg-raised)); color: var(--rose); border-color: color-mix(in srgb, var(--rose) 40%, var(--border)); }
+.form-hint { margin-top: 8px; font: var(--t-note); color: var(--text-muted); }
+.form-hint.warn { color: var(--warn); }
 .contrib-import-link {
   display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: center;
   margin-bottom: 14px; padding: 9px; border-radius: 10px; border: 1px dashed var(--border);

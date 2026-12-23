@@ -445,11 +445,12 @@ function SectorDetailModal({ sectorName, rows, exchangeLabel, onClose, onOpenDet
 // Log a single deposit / withdrawal (moved from app.js, Phase 4 inc 13). Display-only:
 // deposit/withdraw toggle, currency, amount, optional locked USD-landed rate; delegates
 // the money math to the parent via onSave.
-function ContributionModal({ onClose, onSave, onOpenImport }) {
+function ContributionModal({ onClose, onSave, onOpenImport, startAs, startMarket, startCurrency, cashHint }) {
   const { Icon, useBodyScrollLock } = window.PBApp;
-  const [flow, setFlow] = useState('deposit'); // 'deposit' | 'withdraw'
+  const [flow, setFlow] = useState(startAs || 'deposit'); // 'deposit' | 'withdraw'
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(CURRENCY_SYMBOLS[startCurrency] ? startCurrency : 'USD');
+  const [crypto, setCrypto] = useState(startMarket === 'CRYPTO');
   const [usdLanded, setUsdLanded] = useState('');
   const [date, setDate] = useState(PBCore.localDateKey());
   const [note, setNote] = useState('');
@@ -459,13 +460,13 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
   const isWithdraw = flow === 'withdraw';
   // The "USD landed" field only makes sense for a non-USD deposit funding a USD
   // account (e.g. ZAR → USD). Hidden otherwise.
-  const showLanded = !isWithdraw && currency !== 'USD';
+  const showLanded = !isWithdraw && !crypto && currency !== 'USD';
   const submit = () => {
     const a = parseDecimal(amount);
     if (!isFinite(a) || a <= 0) return;
     // Withdrawals are stored as negative cash flows so the contribution history
     // and overall-return maths net them out automatically.
-    onSave(isWithdraw ? -a : a, currency, date, note, showLanded && usdLanded ? parseDecimal(usdLanded) : '');
+    onSave(isWithdraw ? -a : a, currency, date, note, showLanded && usdLanded ? parseDecimal(usdLanded) : '', crypto ? 'CRYPTO' : null);
   };
   const ccy = CURRENCY_SYMBOLS[currency] || '$';   // GBP/EUR/AUD deposits used to show "$"
   return React.createElement("div", { className: "modal" },
@@ -497,6 +498,12 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
           onClick: () => { onClose(); onOpenImport(); }
         }, React.createElement(Icon, { name: "download", size: 12 }), "Import deposits & withdrawals from a file or list") : null,
         React.createElement("div", { className: "form-group" },
+          React.createElement("label", { className: "form-label" }, isWithdraw ? "Taken out of" : "Put into"),
+          React.createElement("select", { value: crypto ? 'CRYPTO' : '', onChange: e => setCrypto(e.target.value === 'CRYPTO') },
+            React.createElement("option", { value: "" }, "Shares"),
+            React.createElement("option", { value: "CRYPTO" }, "Crypto, such as Luno"))
+        ),
+        React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Currency"),
           React.createElement("select", { value: currency, onChange: e => setCurrency(e.target.value) },
             React.createElement("option", { value: "USD" }, "USD ($)"),
@@ -519,7 +526,8 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
               onKeyDown: e => { if (e.key === 'Enter') submit(); }
             })
           ),
-          amountHint(amount, setAmount)
+          amountHint(amount, setAmount),
+          isWithdraw && cashHint ? cashHint(parseDecimal(amount), currency) : null
         ),
         showLanded ? React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "USD landed in account"),
@@ -544,7 +552,7 @@ function ContributionModal({ onClose, onSave, onOpenImport }) {
         React.createElement("div", { className: "form-group" },
           React.createElement("label", { className: "form-label" }, "Note (optional)"),
           React.createElement("input", {
-            type: "text", placeholder: "e.g. Monthly DCA, bonus deposit",
+            type: "text", placeholder: isWithdraw ? "e.g. Luno to my bank" : "e.g. Monthly DCA, bonus deposit",
             value: note, onChange: e => setNote(e.target.value), maxLength: 100
           })
         ),

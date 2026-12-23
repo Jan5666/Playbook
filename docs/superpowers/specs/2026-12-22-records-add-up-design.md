@@ -42,7 +42,8 @@ the reports were checked, never the reports together with what was in the app al
 11. **Not in the reports** (`outsideReports`): every share, held or sold, that no report trade has. In a market the reports cover it
     is a `stray`. One first bought after the reports end is not (`later`).
 12. A stray whose trades repeat a report's (same side, four days, half a percent of the shares) names that share (`twin`).
-13. **Missing money** (`unfunded`): what was bought outside the reports less what was put in outside them, oldest first. A buy paid from
+13. **Missing money** (`unfunded`): what was bought outside the reports less what was put in outside them. A deposit logged for a buy
+    pays for that buy, the rest for the oldest first. A buy paid from
     a sale needs only the rest. The TFSA is left out: a buy there logs its own deposit. Under 2% is rounding.
 14. **Shares sold with no buy on record** need money too: what they cost, or, not known, what they sold for. So no profit is claimed on them.
     `recordGap` still gives such a sale the benefit of the doubt (rule 5), which is why it alone did not explain this.
@@ -90,3 +91,20 @@ the reports had already spent. The buy kept its mark, so its money came from now
 28. Sums under half a percent are let go (it was 2%, which hid a fault of this size).
 29. Checked by importing the reports one after the other with coins bought in between, against importing all at once:
     the same shares, trades, deposits, dividends and costs, and no money from nowhere.
+
+## A share that was never there (Jan, 23 Dec 2026)
+
+"Was there a profit on a sale on a euro holding? I never had a euro holding." A US share had been added under Amsterdam with the
+count and dollar cost the broker showed, read as euros, and sold the same day at the Amsterdam price to get rid of it. That booked a
+profit nobody made. The check missed it because no report covers Amsterdam, and because its money added up.
+
+30. **The same ticker, count (half a percent) and cost (one percent, as a bare number) as a report's holding at any time, under another
+    market, is a repeat** (`sameHoldingAs`, a `twin` with `held`). In any market except crypto, where tickers are other things.
+31. It is asked about even when the money adds up, in the import review and on the Dashboard. "Keep" is remembered on the entry
+    (`ownShares`), so it is asked once.
+32. **A deposit logged for a buy stays with that buy.** What was missing used to be logged for the newest buys, whichever they were: the
+    total was right, but undoing one of those took off too much. `reassignDeposits` moves older ones once, at startup, total unchanged.
+33. Answering "New money or cash from a sale?" redoes the deposit logged for that buy (`relogDeposits`), or it was paid for twice.
+34. **Withdrawals.** "Log a withdrawal" is in Sales and cash and in Deposits and withdrawals; it used to be only a switch inside "Log deposit".
+    The form says what the cash from sales is, and warns above it: money that was never put in or made by a sale on record reads as profit.
+    "Crypto" on it (`market: 'CRYPTO'`) puts it under that filter, and no import or TFSA deposit is matched with it.

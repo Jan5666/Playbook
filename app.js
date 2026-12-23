@@ -2673,12 +2673,14 @@ function usePortfolio(fxRates) {
   };
   // Answer "where did the money come from?" for buys already recorded.
   const setBuySource = (ids, fromSales) => {
-    const all = PBStore.getCollection('transactions') || [];
+    const before = readBook(), all = before.transactions || [];
     const picked = all.filter(t => ids.includes(t.id) && t.type === 'buy');
     if (!picked.length) return { ok: false, code: 'transaction-gone' };
     const rest = all.filter(t => !picked.includes(t));
     const done = new Map(PBCore.tagBuys(picked, rest, PBStore.getCollection('contributions') || [], fxRates?.rates || null, () => fromSales).map(t => [t.id, t]));
     setTransactions(prev => prev.map(t => done.get(t.id) || t));
+    const now = readBook(), fit = PBCore.relogDeposits(before, now, ids, recordContext());   // the deposit logged for it
+    if (fit !== now) setContributions(fit.contributions);
     return { ok: true, code: 'buy-source-saved', count: picked.length };
   };
   // What was paid per share, for an old sale the app has no cost for.
@@ -2860,7 +2862,7 @@ function usePortfolio(fxRates) {
       }).catch(() => {});
     });
   }, [contributions, inPreview]);
-  const addContribution = (amount, currency, date, note, usdLanded) => {
+  const addContribution = (amount, currency, date, note, usdLanded, market) => {
     const amt = parseFloat(amount);
     const landed = parseFloat(usdLanded);
     // If the user recorded how much USD actually arrived (e.g. R18 000 sent →
@@ -2877,9 +2879,9 @@ function usePortfolio(fxRates) {
     setContributions(prev => [...prev, {
       id: uid(), amount: amt, currency, date, note: note || '',
       fxRateAtContrib: rateAtContrib, fxBase: 'USD',
-      ...(hasLanded ? { usdLanded: landed } : {})
+      ...(hasLanded ? { usdLanded: landed } : {}), ...(market === 'CRYPTO' ? { market } : {})
     }]);
-    return { ok: true, code: 'contribution-logged' };
+    return { ok: true, code: 'contribution-logged', out: amt < 0 };
   };
   const removeContribution = id => {
     setContributions(prev => prev.filter(c => c.id !== id));
@@ -3113,7 +3115,7 @@ function describeOutcome(o) {
     case 'split-stale':            return 'That holding has changed. Nothing was adjusted';
     case 'holdings-deleted':       return d.count === 1 ? 'Holding deleted' : `${d.count} holdings deleted`;
     // contributions
-    case 'contribution-logged':    return 'Contribution logged';
+    case 'contribution-logged':    return d.out ? 'Withdrawal logged' : 'Deposit logged';
     case 'contribution-removed':   return 'Contribution removed';
     case 'contributions-imported': return `Imported ${d.count} ${d.count === 1 ? 'entry' : 'entries'}`;
     // TFSA deposits
