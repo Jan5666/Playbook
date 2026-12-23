@@ -18,7 +18,7 @@ npx serve .                       # or: python -m http.server
 
 # Unit tests — zero-framework Node scripts, run individually (cwd doesn't matter):
 node backend/test/money-math.test.mjs
-for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (80)
+for f in backend/test/*.test.mjs; do node "$f" || break; done   # full suite (81)
 
 # MONEY GATE — must be green on ANY change touching money/import code:
 #   money-math, cost-basis, import-matching, ee-ocr-parse, fx-providers, holdings-export, sale-cash, money-records, ee-statement, records-gap, forex-gain
@@ -100,7 +100,7 @@ node --check app.js
 ## The wiring checklist (miss one and the live site breaks)
 
 Any change to shipped files → **bump `CACHE_NAME` in sw.js** (currently
-`playbook-shell-v164`), or installed PWAs serve stale assets offline.
+`playbook-shell-v165`), or installed PWAs serve stale assets offline.
 (`LOGO_CACHE` is separate and `node tools/build-logos.mjs` bumps it itself — logo
 filenames are stable across rebuilds and `/logos/` is served cache-first, so a
 rebuilt pack would otherwise never reach an installed PWA.)
@@ -213,8 +213,9 @@ Adding a **new runtime file** additionally requires ALL of:
   `HoldingRow`'s `viewCcy` converts from the row's OWN currency, never from the market's. `holdings-flip.test.mjs`.
 - The live Worker runs an older bundle until Jan redeploys (GAPS.md #3) — don't
   chase "server fired a weird alert" bugs in repo code first.
-- Git history was **rewritten 2026-06-28** (secret purge) — pre-rewrite SHAs in old
-  notes may not resolve.
+- Git history was **rewritten 2026-06-28** (secret purge) and again **2026-12-23** (personal details: every commit
+  got a new SHA), so SHAs in old notes do not resolve. **Never push or merge anything from a clone made before then**: it
+  brings the old history back. `git merge` refusing with "unrelated histories" is that; clone again and re-apply the change.
 - `pb.iconTheme.v1` is also written by inline script in `index.html` (before React
   loads) — it has two writers, mind both when touching icon theming.
 - Yahoo pence/cents: JSE quotes arrive in cents (`ZAc`/`ZAX`), LSE in pence
@@ -788,7 +789,8 @@ Adding a **new runtime file** additionally requires ALL of:
   `node tools/build-fund-splits.mjs --write` renews the worked-out ones, `--check` every ticker. No South African index or the ASX 200 that way: Rio or BHP
   would count at their whole size. Rules: `docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md`; `fund-sectors.test.mjs`.
 - **Never commit a real statement, or a table of names taken from one.** The repo is public. Invent test data. That goes for the text of a
-  screenshot too: account number and name included.
+  screenshot too: account number, name, and the trades themselves. `no-private-data.test.mjs` looks for the usual kinds. Commit as
+  `noreply@anthropic.com` or a `users.noreply.github.com` address, never with a personal email.
 - **A logo is looked up with the NAME too: `logoFor(ticker, market, name)`** (`LogoMark` takes `name`). It is how a unit trust or a brand-new ETF gets
   its fund house's mark, so a new screen must pass it. The list is packed (`LOGO_PACK` in pb-content.js, written by `tools/build-logos.mjs`): never
   edit it by hand. A coin can be stored under Yahoo's numbered code (`TAO22974`): give it a line in `CANONICAL_ART`. Look at every new picture yourself: a wrong company's logo passes most checks. `logo-funds.test.mjs`, LOGOS_STATUS.md Rev 6.
