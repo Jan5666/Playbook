@@ -255,6 +255,143 @@ const ROTATION_SECTOR_SHORT = {
   'Utilities': 'Utilities',
 };
 
+// ─── What a fund is made of, by sector ───────────────────────────────────────
+// So an ETF lands in the sectors it really holds, without anyone typing them in.
+// `w` is in the order of SPLIT_SECTORS below, in % (cash left out). Rules and
+// sources: docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md.
+//   tv + rows   the index's own member list on TradingView, and how many members it
+//               has. The app works these out again about once a month (PBData.fetchIndexSplit),
+//               so the numbers here are only the starting point. `node tools/build-fund-splits.mjs`
+//               prints fresh ones.
+//   (no tv)     copied from the fund's or index's own fact sheet, dated `asOf`.
+const SPLIT_SECTORS = ['Technology', 'Communication Services', 'Consumer Cyclical', 'Consumer Defensive', 'Healthcare',
+  'Financial Services', 'Industrials', 'Energy', 'Basic Materials', 'Real Estate', 'Utilities'];
+const FUND_SPLITS = {
+  // <<< INDEX_SPLITS_START
+  sp500:     { name: 'S&P 500', asOf: '2026-12-23', tv: 'SP;SPX', rows: 503, w: [34.4, 10.2, 10.3, 5, 10.1, 12.6, 8.2, 3.5, 1.7, 1.9, 2.1] },
+  ndx:       { name: 'Nasdaq 100', asOf: '2026-12-23', tv: 'NASDAQ;NDX', rows: 101, w: [60, 15.5, 14.1, 4, 2.9, 0.1, 1.9, 0.2, 0.6, 0, 0.7] },
+  dow:       { name: 'Dow Jones Industrial Average', asOf: '2026-12-23', tv: 'DJ;DJI', rows: 30, byPrice: true, w: [17.9, 5, 11, 4.7, 14.3, 26.8, 13.7, 2.5, 4.1, 0, 0] },
+  r1000:     { name: 'Russell 1000', asOf: '2026-12-23', tv: 'TVC;RUI', rows: 1001, w: [34.7, 9.7, 9.9, 4.8, 10.1, 12.6, 8.8, 3.5, 1.9, 2.1, 2] },
+  r3000:     { name: 'Russell 3000 (all US shares)', asOf: '2026-12-23', tv: 'TVC;RUA', rows: 2501, w: [33.9, 9.5, 9.9, 4.7, 10.5, 12.7, 9.1, 3.5, 2, 2.2, 2.1] },
+  r2000:     { name: 'Russell 2000', asOf: '2026-12-23', tv: 'TVC;RUT', rows: 1894, w: [13.5, 2.4, 9.7, 1.9, 21.6, 17.4, 15, 5.2, 3.9, 6.8, 2.6] },
+  world:     { name: 'MSCI World', asOf: '2026-12-23', tv: 'STOXX;SXW1E', rows: 1800, w: [28.9, 8, 9.4, 5.4, 10, 15.8, 10.9, 3.9, 3.4, 1.8, 2.5] },
+  worldxna:  { name: 'Developed markets outside North America', asOf: '2026-12-23', tv: 'STOXX;SXW0E', rows: 1200, w: [9.7, 3.4, 8.5, 7.6, 11.2, 23.8, 19.1, 3.8, 6.8, 2.2, 3.9] },
+  europe:    { name: 'STOXX Europe 600', asOf: '2026-12-23', tv: 'TVC;SXXP', rows: 600, w: [8.1, 2.7, 6.9, 8.7, 14, 24, 19.2, 5.1, 5.4, 1.1, 4.9] },
+  euro50:    { name: 'Euro Stoxx 50', asOf: '2026-12-23', tv: 'TVC;SX5E', rows: 50, w: [17.7, 2.8, 9.8, 5.4, 6.1, 25.2, 18.6, 4.7, 3.5, 0, 6.1] },
+  uk100:     { name: 'FTSE 100', asOf: '2026-12-23', tv: 'TVC;UKX', rows: 100, w: [0.5, 2.7, 4.6, 14.3, 13.3, 23.2, 15.5, 12.2, 7.6, 1.3, 4.9] },
+  dax:       { name: 'DAX', asOf: '2026-12-23', tv: 'XETR;DAX', rows: 40, w: [13.7, 7.2, 7.8, 1.9, 9.3, 21.1, 29.3, 0, 4.1, 0.8, 4.7] },
+  cac40:     { name: 'CAC 40', asOf: '2026-12-23', tv: 'EURONEXT;PX1', rows: 40, w: [3.3, 3.1, 12.9, 8.8, 8.7, 13.8, 30.2, 8.8, 7.3, 0.6, 2.6] },
+  worldxus:  { name: 'World shares outside the US', asOf: '2026-12-23', w: [19.1, 4.1, 8.2, 6.1, 8.8, 22.6, 15.3, 3.7, 6.5, 2, 3.3] },
+  // INDEX_SPLITS_END >>>
+  mag7:      { name: 'Magnificent Seven',            asOf: '2026-12-23', w: [42.8, 28.6, 28.6, 0, 0, 0, 0, 0, 0, 0, 0] },
+  sp400:     { name: 'S&P MidCap 400',               asOf: '2026-07-31', w: [13.7, 1.6, 10.4, 3.3, 10.2, 15.6, 24.8, 4.9, 5.5, 7.0, 3.0] },
+  sp600:     { name: 'S&P SmallCap 600',             asOf: '2026-12-21', w: [12.54, 3.8, 13.18, 4.0, 10.78, 16.63, 18.48, 5.79, 4.58, 7.24, 2.02] },
+  sp500eq:   { name: 'S&P 500 Equal Weight',         asOf: '2026-11-30', w: [13.65, 3.76, 9.84, 6.99, 13.12, 15.09, 16.79, 3.83, 4.72, 5.95, 6.26] },
+  usgrowth:  { name: 'US large growth shares',       asOf: '2026-04-28', w: [59.9, 14.8, 10.0, 1.3, 4.3, 4.0, 4.2, 0.3, 0.4, 0.9, 0] },
+  usvalue:   { name: 'US large value shares',        asOf: '2026-04-28', w: [12.8, 3.0, 3.8, 8.7, 16.8, 22.7, 14.0, 8.2, 3.2, 2.5, 4.2] },
+  schd:      { name: 'Dow Jones US Dividend 100',    asOf: '2026-12-21', w: [11.6, 6.8, 6.7, 20.4, 18.9, 8.5, 12.3, 14.6, 0, 0, 0.1] },
+  vig:       { name: 'S&P US Dividend Growers',      asOf: '2026-05-28', w: [26.9, 0, 3.7, 9.2, 18.7, 20.8, 11.2, 3.6, 3.2, 0, 2.7] },
+  vym:       { name: 'FTSE High Dividend Yield',     asOf: '2026-02-27', w: [16.5, 3.3, 5.8, 8.3, 14.1, 21.1, 12.1, 10.2, 3.7, 0, 5.1] },
+  acwi:      { name: 'MSCI ACWI (whole world)',      asOf: '2026-10-31', w: [30.92, 6.87, 8.40, 4.90, 9.16, 18.22, 9.97, 4.24, 3.22, 1.49, 2.26] },
+  em:        { name: 'MSCI Emerging Markets',        asOf: '2026-10-31', w: [40.12, 5.72, 7.63, 2.83, 3.46, 19.96, 6.96, 3.45, 5.90, 1.49, 1.97] },
+  emasia:    { name: 'MSCI Emerging Markets Asia',   asOf: '2026-06-30', w: [53.96, 6.00, 7.78, 1.91, 2.67, 13.56, 6.99, 2.12, 3.20, 0.59, 1.23] },
+  china:     { name: 'MSCI China',                   asOf: '2026-09-30', w: [11.49, 17.94, 22.56, 2.81, 6.38, 20.98, 5.38, 3.59, 5.46, 1.54, 1.89] },
+  india:     { name: 'MSCI India',                   asOf: '2026-11-30', w: [7.19, 5.27, 12.8, 5.04, 7.14, 31.75, 10.07, 7.71, 7.83, 1.5, 3.69] },
+  japan:     { name: 'MSCI Japan',                   asOf: '2026-08-31', w: [17.64, 6.67, 15.17, 3.71, 5.42, 19.21, 24.58, 0.95, 3.89, 1.77, 0.99] },
+  asx200:    { name: 'S&P/ASX 200',                  asOf: '2026-12-23', w: [2.5, 4.2, 6.5, 3.8, 7.6, 29.4, 8.5, 4.7, 25.3, 5.8, 1.7] },   // approximate, see the tool
+  infra:     { name: 'Satrix Global Infrastructure', asOf: '2025-07-31', w: [0, 1.70, 0, 0, 0, 0, 20.18, 14.92, 0, 5.62, 53.72] },
+  // South Africa. The fact sheets call Naspers and Prosus "Technology"; here they are
+  // Consumer Cyclical, the same as when the shares are held directly, so that part of
+  // each table is in Consumer Cyclical. Retailers and Richemont are in there too.
+  jse40:     { name: 'JSE Top 40',                   asOf: '2026-10-31', w: [0, 6.72, 13.86, 9.07, 0.89, 32.91, 1.19, 0, 33.33, 2.04, 0] },
+  jsecap:    { name: 'JSE Capped All Share',         asOf: '2026-10-31', w: [0, 6.05, 14.35, 9.70, 1.25, 30.62, 2.22, 0.76, 29.93, 5.12, 0] },
+  jseindi:   { name: 'JSE Industrial 25',            asOf: '2026-10-31', w: [0, 18.92, 44.23, 28.28, 4.07, 0, 4.50, 0, 0, 0, 0] },
+  jsedivi:   { name: 'JSE Dividend Plus',            asOf: '2026-10-31', w: [0, 3.00, 14.45, 12.35, 2.98, 40.71, 2.45, 4.16, 19.89, 0, 0] },
+  jserafi:   { name: 'JSE RAFI 40',                  asOf: '2026-10-31', w: [0, 5.55, 9.49, 11.41, 0.77, 20.96, 3.28, 1.29, 45.76, 1.49, 0] },
+  jsesharia: { name: 'JSE Shariah Top 40',           asOf: '2026-02-28', w: [0, 11.85, 1.19, 1.91, 0, 0, 3.09, 0, 79.71, 2.25, 0] },
+  jsequal:   { name: 'Satrix Quality South Africa',  asOf: '2025-11-30', w: [0, 6.62, 18.09, 11.58, 0, 29.45, 0, 0, 33.75, 0, 0] },
+  jselowvol: { name: 'Satrix Low Volatility',        asOf: '2025-11-30', w: [0, 2.43, 9.86, 21.92, 5.50, 31.99, 2.99, 0.69, 23.91, 0, 0] },
+  jsemom:    { name: 'Satrix Momentum',              asOf: '2025-12-31', w: [0, 8.56, 15.05, 7.45, 0.65, 32.13, 0, 0, 35.63, 0, 0] },
+};
+// Which funds follow which of those. A "~" means the fund follows something slightly
+// different (another provider's version of the same market); the app says so.
+const FUND_TICKERS = {
+  US: {
+    sp500: 'SPY VOO IVV SPLG SPYM ~QUAL ~OEF ~MGC ~ESGU ~SPHQ', ndx: 'QQQ QQQM ~ONEQ ~JEPQ ~QYLD', dow: 'DIA', mag7: 'MAGS',
+    r1000: 'IWB VONE ~SCHX ~VV ~SPTM ~SCHK', r3000: 'IWV VTHR ~VTI ~ITOT ~SCHB ~DFUS ~DFAC ~AVUS', r2000: 'IWM VTWO ~SCHA',
+    sp400: 'IJH SPMD MDY IVOO ~VO ~SCHM ~IWR', sp600: 'IJR SPSM VIOO ~VB', sp500eq: 'RSP',
+    usgrowth: 'VUG ~SCHG ~IWF ~VONG ~SPYG ~IVW ~MGK ~IWY ~VOOG', usvalue: 'VTV ~IWD ~VONV ~SPYV ~IVE ~MGV ~SCHV ~VOOV',
+    schd: 'SCHD', vig: 'VIG', vym: 'VYM', world: 'URTH', acwi: 'ACWI ~VT ~SPGM', worldxna: '~VEA ~EFA ~IEFA ~SCHF ~SPDW ~IDEV ~DFAI ~AVDE',
+    worldxus: '~VXUS ~VEU ~ACWX ~IXUS ~CWI ~DFAX', em: 'EEM ~VWO ~IEMG ~SCHE ~SPEM ~DFAE ~AVEM', emasia: 'EEMA', china: 'MCHI ~GXC', india: 'INDA ~FLIN ~EPI ~INDY',
+    japan: 'EWJ ~BBJP ~DXJ ~FLJP', europe: '~VGK ~IEUR ~BBEU ~IEV', euro50: 'FEZ ~EZU ~HEDJ', uk100: '~EWU', dax: '~EWG', asx200: '~EWA', jse40: '~EZA'
+  },
+  JSE: {
+    sp500: 'STX500 CSP500 SYG500 ETF500 FNB500 ~SYGUS', ndx: 'STXNDQ', world: 'STXWDM SYGWD ETFWLD FNBWDM MWETNC MWETNQ ~ETFSRI ~STXESG ~SYGESG ~FNBEQF ~SRETNC', acwi: 'STXACW ~GLOBAL',
+    em: 'STXEMG FNBEMG ~STXEME', emasia: 'ETFEMA', india: 'STXNDA', china: 'STXCHN', japan: 'SYGJP STXJPN JAETNC', uk100: 'SYGUK', euro50: 'SYGEU EXETNC', europe: 'STXEUR', infra: 'STXIFR',
+    jse40: 'STX40 SYGT40 ETFT40 FNBT40 ~CTOP50 ~ORBT30', jsecap: 'STXCAP ~STXSWX ~ETFSWX', jseindi: 'STXIND', jsedivi: 'STXDIV',
+    jserafi: 'STXRAF', jsesharia: 'STXSHA', jsequal: 'STXQUA', jselowvol: 'STXLVL', jsemom: 'STXMMT'
+  },
+  LSE: {
+    sp500: 'VUSA VUAG VUAA CSPX CSP1 IUSA IGUS SPX5 SPY5 SPXP HSPX XSPX', ndx: 'EQQQ EQGB CNDX CNX1', world: 'IWDA SWDA SWRD XDWD HMWO IWRD ~LGGG ~VEVE ~VHVG',
+    acwi: 'SSAC ISAC ACWI ~VWRL ~VWRP ~VWRA ~FWRG', em: 'IEEM ~EMIM ~EIMI ~VFEM ~VFEG', uk100: 'ISF VUKE VUKG CUKX HUKX', europe: 'MEUD', euro50: 'EUE'
+  },
+  ASX: { asx200: 'STW IOZ ~A200 ~VAS', sp500: 'IVV', ndx: 'NDQ', world: '~VGS ~BGBL', em: '~VGE IEM', r3000: '~VTS', worldxus: '~VEU' },
+  FRA: { sp500: 'SXR8 VUSA VUAA IUSA SPY5', ndx: 'SXRV EQQQ', world: 'EUNL XDWD IQQW', acwi: 'IUSQ SPYY ~VWCE ~VGWL', em: '~IS3N IQQE', dax: 'EXS1 DBXD', europe: 'EXSA', euro50: 'EXW1' },
+  PAR: { sp500: 'ESE 500 PE500', world: 'CW8 EWLD', ndx: 'PUST UST PANX', cac40: 'CAC C40 E40' },
+  AMS: { sp500: 'VUSA CSPX VUAA IUSA', world: 'IWDA', acwi: '~VWRL ~VWCE ISAC', em: '~EMIM IEMA' }
+};
+// The same by name, for a fund that isn't listed above. First match wins, and a name
+// that says it is only part of an index ("S&P 500 Info Tech"), or bets on its
+// direction, matches none.
+const FUND_NAME_SKIP = /\b(info(rmation)?|tech(nology)?|health|financials?|banks?|energy|consumer|communications?|industrials?|materials?|utilit(y|ies)|real estate|property|bonds?|treasury|income|yield|dividends?|aristocrats?|premium|covered|buffer|low vol\w*|min(imum)? vol\w*|momentum|quality|shariah|islamic|vix|volatility|futures?|short|inverse|bear|bull|ultra\w*|leveraged?|[2-5]x|x[2-5]|catholic|ai|dogs|pure|high beta|balanced|target|active(ly)?|ametf|coronation|select|opportunit\w*|flexible)\b/i;
+const FUND_NAME_NEAR = /\b(esg|sri|screened|climate|paris|sustainab\w*|responsible|low carbon)\b/i;
+// [ must match, must also match (or null), split id (null = no split) ]
+const FUND_NAME_RULES = [
+  [/equal[- ]?weight/i, /s&p ?500|s and p 500/i, 'sp500eq'],
+  [/equal[- ]?weight/i, null, null],
+  [/russell ?1000|s&p ?500|s and p 500/i, /\bgrowth\b/i, '~usgrowth'],
+  [/russell ?1000|s&p ?500|s and p 500/i, /\bvalue\b/i, '~usvalue'],
+  [/\b(growth|value)\b/i, null, null],
+  [/s&p ?(mid[- ]?cap )?400/i, null, 'sp400'],
+  [/s&p ?(small[- ]?cap )?600/i, null, 'sp600'],
+  [/russell ?2000/i, null, 'r2000'],
+  [/\b(small|mid)([- ]?caps?)?\b/i, null, null],
+  [/s&p ?500|s and p 500/i, /\bex\b|excluding/i, null],
+  [/s&p ?500|s and p 500/i, null, 'sp500'],
+  [/nasdaq[- ]?100/i, null, 'ndx'],
+  [/dow jones industrial/i, null, 'dow'],
+  [/russell ?1000/i, null, 'r1000'],
+  [/russell ?3000/i, null, 'r3000'],
+  [/total (us |u\.s\. )?(stock )?market/i, null, '~r3000'],
+  [/magnificent (7|seven)/i, null, 'mag7'],
+  [/\bworld|acwi|all[- ]?country|international/i, /\bex[- ]?(us|usa|u\.s\.)|total international/i, '~worldxus'],
+  [/\beafe\b/i, null, '~worldxna'],
+  [/\bworld|acwi/i, /\bex\b|excluding/i, null],
+  [/\bmsci acwi\b|all[- ]?country world/i, null, 'acwi'],
+  [/ftse all[- ]?world|total world|global all[- ]?cap/i, null, '~acwi'],
+  [/\bmsci world\b/i, null, 'world'],
+  [/developed world|\bworld (equity )?index|global 1200/i, null, '~world'],
+  [/\b(em|emerging markets?) asia/i, null, 'emasia'],
+  [/\b(em|emerging markets?)\b/i, /\b(ex|latin|europe|africa|50|debt)\b/i, null],
+  [/msci (em|emerging markets?)\b/i, null, 'em'],
+  [/emerging markets?/i, null, '~em'],
+  [/msci india|nifty ?50/i, null, 'india'],
+  [/msci china(?! a\b)/i, null, 'china'],
+  [/msci japan|topix/i, null, 'japan'],
+  [/euro ?stoxx ?50/i, null, 'euro50'],
+  [/stoxx (europe )?600/i, null, 'europe'],
+  [/msci europe|ftse (developed )?europe/i, null, '~europe'],
+  [/ftse ?100\b/i, null, 'uk100'],
+  [/\bdax\b/i, null, 'dax'],
+  [/\bcac ?40\b/i, null, 'cac40'],
+  [/asx ?200/i, null, 'asx200'],
+  [/\btop ?40\b|satrix 40\b/i, null, 'jse40'],
+  [/capped (all share|alsi|swix)/i, null, 'jsecap'],
+  [/\bswix\b|jse all share/i, null, '~jsecap'],
+  [/\bindi ?25\b/i, null, 'jseindi'],
+  [/rafi ?40/i, null, 'jserafi'],
+];
+
 // Instrument logo pack. GENERATED — do not hand-edit; run `node tools/build-logos.mjs`.
 // Keys are `MARKET:TICKER`. Three entry shapes, read by logoFor() below:
 //   1                 the common case — art lives at the DEFAULT path for this
@@ -6246,5 +6383,6 @@ function logoFor(ticker, market) {
   return entry;
 }
 
-return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, LOGO_MANIFEST, logoFor };
+return { RIBBON_CATALOG, RIBBON_CATALOG_MAP, INDICATOR_INFO, BUILTIN_MACRO, SECTOR_ETF, SECTOR_TREND_WINDOWS, SECTOR_FWD_PE, MARKETS, DISPLAY_CURRENCIES, CURRENCY_SYMBOLS, ROTATION_COPY, ROTATION_GLOSSARY, ROTATION_SECTOR_SHORT, LOGO_MANIFEST, logoFor,
+  SPLIT_SECTORS, FUND_SPLITS, FUND_TICKERS, FUND_NAME_SKIP, FUND_NAME_NEAR, FUND_NAME_RULES };
 });

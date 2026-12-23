@@ -3625,6 +3625,180 @@ function parseMarketCap(json, symbols) {
   }
   return null;
 }
+// ─── Sectors: looked up for a share, looked through for a fund ───────────────
+// docs/superpowers/specs/2026-12-23-fund-sector-splits-design.md. All pure: the tables
+// live in PBContent (FUND_*), the ticker lists in data.js, the requests in pb-data.
+//
+// TradingView's screener says what an instrument is. Its industries are finer than the
+// app's sectors, so each maps to one; measured against Yahoo on 1,373 shares, 89% agree
+// (95% by company size), so Yahoo's own answer is still asked for first.
+const TV_INDUSTRY = (() => {
+  const out = {};
+  const add = (sector, list) => list.split('|').forEach(i => { out[i] = sector; });
+  add('Technology', 'Computer Communications|Computer Peripherals|Computer Processing Hardware|Data Processing Services|Electronic Components|Electronic Equipment/Instruments|Electronics Distributors|Information Technology Services|Office Equipment/Supplies|Packaged Software|Semiconductors|Specialty Telecommunications|Telecommunications Equipment');
+  add('Communication Services', 'Advertising/Marketing Services|Broadcasting|Cable/Satellite TV|Internet Software/Services|Major Telecommunications|Media Conglomerates|Movies/Entertainment|Publishing: Books/Magazines|Publishing: Newspapers|Wireless Telecommunications');
+  add('Consumer Cyclical', 'Apparel/Footwear|Apparel/Footwear Retail|Auto Parts: OEM|Automotive Aftermarket|Casinos/Gaming|Catalog/Specialty Distribution|Department Stores|Electronics/Appliance Stores|Electronics/Appliances|Home Furnishings|Home Improvement Chains|Homebuilding|Hotels/Resorts/Cruise lines|Internet Retail|Motor Vehicles|Other Consumer Services|Other Consumer Specialties|Recreational Products|Restaurants|Specialty Stores|Textiles');
+  add('Consumer Defensive', 'Agricultural Commodities/Milling|Beverages: Alcoholic|Beverages: Non-Alcoholic|Consumer Sundries|Discount Stores|Food Distributors|Food Retail|Food: Major Diversified|Food: Meat/Fish/Dairy|Food: Specialty/Candy|Household/Personal Care|Tobacco');
+  add('Healthcare', 'Biotechnology|Drugstore Chains|Hospital/Nursing Management|Managed Health Care|Medical Distributors|Medical Specialties|Medical/Nursing Services|Pharmaceuticals: Generic|Pharmaceuticals: Major|Pharmaceuticals: Other|Services to the Health Industry');
+  add('Financial Services', 'Finance/Rental/Leasing|Financial Conglomerates|Financial Publishing/Services|Insurance Brokers/Services|Investment Banks/Brokers|Investment Managers|Life/Health Insurance|Major Banks|Multi-Line Insurance|Property/Casualty Insurance|Regional Banks|Savings Banks|Specialty Insurance');
+  add('Industrials', 'Aerospace & Defense|Air Freight/Couriers|Airlines|Building Products|Commercial Printing/Forms|Electrical Products|Electronic Production Equipment|Engineering & Construction|Environmental Services|Industrial Conglomerates|Industrial Machinery|Marine Shipping|Metal Fabrication|Miscellaneous Commercial Services|Miscellaneous Manufacturing|Other Transportation|Personnel Services|Railroads|Tools & Hardware|Trucking|Trucks/Construction/Farm Machinery|Wholesale Distributors');
+  add('Energy', 'Coal|Contract Drilling|Integrated Oil|Oil & Gas Pipelines|Oil & Gas Production|Oil Refining/Marketing|Oilfield Services/Equipment');
+  add('Basic Materials', 'Aluminum|Chemicals: Agricultural|Chemicals: Major Diversified|Chemicals: Specialty|Construction Materials|Containers/Packaging|Forest Products|Industrial Specialties|Other Metals/Minerals|Precious Metals|Pulp & Paper|Steel');
+  add('Real Estate', 'Real Estate Development|Real Estate Investment Trusts');
+  add('Utilities', 'Alternative Power Generation|Electric Utilities|Gas Distributors|Water Utilities');
+  return out;
+})();
+// A fund that says which sector it tracks (its "focus").
+const TV_FUND_FOCUS = { 'information technology': 'Technology', 'communication services': 'Communication Services', 'consumer discretionary': 'Consumer Cyclical',
+  'consumer staples': 'Consumer Defensive', 'health care': 'Healthcare', 'financials': 'Financial Services', 'industrials': 'Industrials', 'energy': 'Energy',
+  'materials': 'Basic Materials', 'real estate': 'Real Estate', 'utilities': 'Utilities' };
+const SECTOR_COLUMNS = ['description', 'type', 'industry', 'asset_class.tr', 'category.tr', 'focus.tr'];
+// -> { sector, industry, name, kind: 'stock' | 'fund' }, or null. `sector` null: found, but
+// it doesn't say (a themed fund, say), so the name has to decide.
+function parseSectorRow(d) {
+  if (!Array.isArray(d) || !d[0]) return null;
+  const [name, type, industry, asset, category, focus] = d;
+  if (type !== 'fund') return type === 'stock' || type === 'dr' ? { sector: TV_INDUSTRY[industry] || null, industry: industry || null, name, kind: 'stock' } : null;
+  const sector = asset === 'Fixed income' ? 'Bonds & Income' : asset === 'Commodities' ? 'Gold & Commodities'
+    : asset === 'Currency' ? (/bitcoin|ether|crypto|solana|xrp/i.test(focus || '') ? 'Crypto' : 'Bonds & Income')
+    : category === 'Sector' ? TV_FUND_FOCUS[String(focus || '').toLowerCase()] || null : 'ETFs & Funds';
+  return { sector, industry: focus || category || null, name, kind: 'fund' };
+}
+// wanted: [{ key, symbols }]. -> { key: row } for every one the answer holds.
+function parseSectorScan(json, wanted) {
+  const rows = json && Array.isArray(json.data) ? json.data : [];
+  const bySymbol = new Map(rows.map(r => [r && r.s, r && r.d]));
+  const out = {};
+  for (const w of wanted) {
+    const hit = w.symbols.map(s => parseSectorRow(bySymbol.get(s))).find(Boolean);
+    if (hit) out[w.key] = hit;
+  }
+  return out;
+}
+// The sector on Yahoo's own search result for exactly this symbol, or null.
+function parseSectorSearch(json, symbol) {
+  const q = ((json && json.quotes) || []).find(x => x && String(x.symbol).toUpperCase() === String(symbol).toUpperCase());
+  return q && q.sector ? { sector: q.sector, industry: q.industry || null } : null;
+}
+
+// Which split a fund follows: by ticker first, then by its name. -> { id, near } or null.
+// near = it follows something close to that index, not that index itself.
+const _fundIndex = new WeakMap();
+function matchFundSplit(ticker, market, name, tables) {
+  const mk = market === 'TFSA' ? 'JSE' : market;
+  let index = _fundIndex.get(tables.FUND_TICKERS);
+  if (!index) {
+    index = {};
+    for (const m of Object.keys(tables.FUND_TICKERS)) for (const id of Object.keys(tables.FUND_TICKERS[m]))
+      tables.FUND_TICKERS[m][id].split(' ').forEach(t => { if (t) index[m + ':' + t.replace('~', '')] = { id, near: t[0] === '~' }; });
+    _fundIndex.set(tables.FUND_TICKERS, index);
+  }
+  const t = String(ticker || '').trim().toUpperCase();
+  if (index[mk + ':' + t]) return index[mk + ':' + t];
+  const n = String(name || '').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  if (!n || n.toUpperCase() === t || tables.FUND_NAME_SKIP.test(n)) return null;
+  const rule = tables.FUND_NAME_RULES.find(r => r[0].test(n) && (!r[1] || r[1].test(n)));
+  if (!rule || !rule[2]) return null;
+  return { id: rule[2].replace('~', ''), near: rule[2][0] === '~' || tables.FUND_NAME_NEAR.test(n) };
+}
+// Percentages in the order of `sectors` -> [{ sector, weight }], largest first, one
+// decimal, adding up to exactly 100.
+function splitRows(w, sectors) {
+  const total = (w || []).reduce((n, x) => n + (x > 0 ? x : 0), 0);
+  if (!(total > 0)) return [];
+  const rows = sectors.map((sector, i) => ({ sector, weight: Math.round((w[i] > 0 ? w[i] : 0) / total * 1000) / 10 }))
+    .filter(r => r.weight > 0).sort((a, b) => b.weight - a.weight);
+  if (rows.length) rows[0].weight = Math.round((rows[0].weight + 100 - rows.reduce((n, r) => n + r.weight, 0)) * 10) / 10;
+  return rows;
+}
+// An index's members -> percentages in the order of `sectors`. An index weighs a company by
+// the value of the shares anyone can buy, so size x free float. Two share classes of one
+// company (Alphabet's GOOGL and GOOG) each carry the WHOLE company's size, so they share it.
+// byPrice: the Dow weighs by share price alone. Checked against the published tables on
+// 2026-12-23: S&P 500 and MSCI World within about 1 point per sector.
+const INDEX_COLUMNS = ['industry', 'market_cap_basic', 'float_shares_percent_current', 'close'];
+function indexSplit(json, sectors, sectorOf, byPrice) {
+  const rows = ((json && json.data) || []).filter(r => r && Array.isArray(r.d) && (byPrice ? r.d[3] > 0 : r.d[1] > 0));
+  if (!rows.length) return null;
+  const classes = {};
+  rows.forEach(r => { const k = Math.round(r.d[1]); classes[k] = (classes[k] || 0) + 1; });
+  const floats = rows.map(r => r.d[2]).filter(x => x > 0).sort((a, b) => a - b);
+  const typical = floats.length ? floats[floats.length >> 1] : 100;
+  const sums = sectors.map(() => 0);
+  let total = 0, placed = 0;
+  for (const r of rows) {
+    const v = byPrice ? r.d[3] : r.d[1] * (r.d[2] > 0 ? r.d[2] : typical) / 100 / classes[Math.round(r.d[1])];
+    total += v;
+    const i = sectors.indexOf(sectorOf(r.s) || TV_INDUSTRY[r.d[0]]);
+    if (i >= 0) { sums[i] += v; placed += v; }
+  }
+  return { rows: rows.length, placed: placed / total, w: sums.map(x => Math.round(x / placed * 1000) / 10) };
+}
+// Good enough to use in place of what the app has? Nearly all members there, nearly all of
+// them in a sector, and no wild jump: an index does not move a quarter of itself in a year.
+function indexSplitOk(got, shipped) {
+  if (!got || !shipped || got.rows < shipped.rows * 0.9 || got.rows > shipped.rows * 1.25 || got.placed < 0.97) return false;
+  return got.w.reduce((n, x, i) => n + Math.abs(x - shipped.w[i]), 0) / 2 <= 25;
+}
+// The index lists' symbols -> the app's own listings ("NYSE:BRK.B" -> US BRK-B).
+function listingFromTv(symbol) {
+  const m = String(symbol || '').match(/^([A-Z]+):(.+)$/);
+  if (!m) return [];
+  const markets = Object.keys(CAP_EXCHANGES).filter(k => k !== 'TFSA' && CAP_EXCHANGES[k].includes(m[1]));
+  const t = m[2].replace(/\.$/, '').replace(/[._\/]/g, '-');
+  return markets.map(market => ({ market, ticker: t }));
+}
+
+// Sector lines out of a fact sheet: pasted, or read off a screenshot. Takes the first
+// number after each sector's name, or the one before it where the sheet puts it there.
+// -> [{ sector, weight }] in the order found; [] when it isn't a sector table.
+const SECTOR_LABELS = [
+  ['Technology', 'information technology|info(?:rmation)? tech|technology|i\\.?t\\.?(?= +\\d)'],
+  ['Communication Services', 'communication services|communications?|telecommunications?(?: services)?|telecoms?'],
+  ['Consumer Cyclical', 'consumer discretionary|consumer cyclicals?|consumer services|cyclical consumer goods'],
+  ['Consumer Defensive', 'consumer staples|consumer defensive|consumer goods|consumer non-cyclicals?|non-cyclical consumer goods'],
+  ['Healthcare', 'health ?care'],
+  ['Financial Services', 'financial services|financials?|banks'],
+  ['Industrials', 'industrials?'],
+  ['Energy', 'energy|oil (?:&|and) gas'],
+  ['Basic Materials', 'basic materials|materials|resources|metals (?:&|and) mining'],
+  ['Real Estate', 'real estate|property'],
+  ['Utilities', 'utilities'],
+  ['Bonds & Income', 'bonds?|fixed income'],
+  ['Gold & Commodities', 'commodities|gold'],
+  ['', 'cash(?: (?:&|and|\\/)[a-z\\/ ]+)?|other|money market'],
+];
+function parseSectorText(text) {
+  const src = String(text || '').replace(/(\d),(\d)/g, '$1.$2').replace(/[|\u2502\t]/g, ' ')
+    .replace(/\b\d{1,2}(?:st|nd|rd|th)?(?= +(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gi, ' ');   // "31 October" is no 31%
+  const re = new RegExp('\\b(?:' + SECTOR_LABELS.map(x => '(' + x[1] + ')').join('|') + ')(?![a-z])', 'gi');
+  const hits = [];
+  for (let m; (m = re.exec(src));) {
+    const which = SECTOR_LABELS[m.slice(1).findIndex(Boolean)];
+    hits.push({ sector: which[0], from: m.index, to: m.index + m[0].length });
+  }
+  const numbers = [...src.matchAll(/\d[\d.]*/g)].filter(m => /^\d{1,3}(\.\d+)?\.?$/.test(m[0]))
+    .map(m => ({ v: parseFloat(m[0]), at: m.index })).filter(n => n.v <= 100);
+  const pick = after => {
+    const out = {}; let sameLine = 0;
+    hits.forEach((h, i) => {
+      const lo = after ? h.to : (i ? hits[i - 1].to : 0), hi = after ? (i + 1 < hits.length ? hits[i + 1].from : src.length) : h.from;
+      const near = numbers.filter(n => n.at >= lo && n.at < hi && (after ? n.at - h.to : h.from - n.at) < 60);
+      const n = after ? near[0] : near[near.length - 1];
+      if (!n) return;
+      if (!src.slice(Math.min(h.from, n.at), Math.max(h.to, n.at)).includes('\n')) sameLine++;
+      if (h.sector && !(h.sector in out)) out[h.sector] = n.v;
+    });
+    return { sameLine, rows: Object.keys(out).filter(k => out[k] > 0).map(sector => ({ sector, weight: out[sector] })) };
+  };
+  const score = rows => { const t = rows.reduce((n, r) => n + r.weight, 0); return rows.length < 2 || t > 104 ? 0 : t; };
+  // The number is either after its name or before it, the same way for the whole table:
+  // whichever puts more pairs on one line, or else the one that adds up to more.
+  const a = pick(true), b = pick(false);
+  const best = (b.sameLine - a.sameLine || score(b.rows) - score(a.rows)) > 0 ? [b, a] : [a, b];
+  return (best.find(x => score(x.rows) >= 50) || { rows: [] }).rows;
+}
+
 // Shares x price, or null where that would be wrong rather than missing. The share
 // count is ORDINARY shares, and one US-listed ADR can be 2 (Shell), 5 (TSMC) or 10
 // (Vodafone) of them: TSMC came out at $9.3tn. Nothing in the payload gives the ratio,
@@ -5269,6 +5443,8 @@ function analyzeBacktestSeries(series) {
     mergeFundamentals,
     baseCurrencyCode,
     fundamentalsMoney, marketCapSymbols, parseMarketCap, CAP_COLUMNS,
+    SECTOR_COLUMNS, parseSectorScan, parseSectorSearch, matchFundSplit, splitRows,
+    INDEX_COLUMNS, indexSplit, indexSplitOk, listingFromTv, parseSectorText,
     parseDividendEvents,
     parseSAForecast,
     parseSAOverviewEarnings,

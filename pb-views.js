@@ -1432,6 +1432,7 @@ function HeatmapView(_ref8b) {
   const DATA = window.PB_DATA;
   let { positions, onOpenDetail, displayCurrency, fxRates } = _ref8b;
   const prices = PBStore.usePricesMap();
+  const sectorCache = PBStore.useCollection('sectorCache');
   const exchanges = DATA.HEATMAPS;
   const [mode, setMode] = usePersistedState('pb.heatmap.mode.v1', 'market');
   const [selectedId, setSelectedId] = usePersistedState('pb.heatmap.exchange.v1', exchanges[0].id);
@@ -1541,15 +1542,10 @@ function HeatmapView(_ref8b) {
       // so a stale tile simply goes grey alongside the ones still streaming in.
       const changePct = q && typeof q.changePct === 'number' && isFinite(q.changePct)
         && quoteSessionState(q, p.market) !== 'stale' ? q.changePct : null;
-      let sec = DATA.findSector(p.ticker, p.market);
-      if (sec.sector === 'Other') {
-        const nm = p.name || resolveTickerName(p.ticker, p.market, q) || '';
-        const byName = DATA.classifySectorByName(nm);
-        if (byName !== 'Other') sec = { sector: byName, industry: byName };
-      }
+      const sec = DATA.resolveSector(p.ticker, p.market, { cache: sectorCache, name: p.name || resolveTickerName(p.ticker, p.market, q) || '' });
       return { ticker: p.ticker, market: p.market, sector: sec.sector, industry: sec.industry, value, price: q ? q.price : null, changePct };
     }).filter(Boolean);
-  }, [mode, positions, prices, portfolioFilter, displayCurrency, fxRates]);
+  }, [mode, positions, prices, portfolioFilter, displayCurrency, fxRates, sectorCache]);
   const activeRows = mode === 'market' ? (cached ? cached.rows : []) : portfolioRows;
   const stats = useMemo(() => {
     if (!activeRows || activeRows.length === 0) return null;
@@ -5169,11 +5165,13 @@ function donutPaletteColors(palette, n) {
 const DONUT_OTHER_COLOR = '#2E2E3C';
 function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, sectorCache, fundamentals, sectorWeights, onSetSectorWeights, availableModes }) {
   const { Icon, positionDisplayName, MARKET_LABELS, resolvePositionSector } = window.PBApp;
+  const DATA = window.PB_DATA;
   const SectorAllocationModal = PBModals.SectorAllocationModal;
   const donutPalette = PBStore.useSetting('donutPalette');
   const donutTopN = PBStore.useSetting('donutTopN');
   const prices = PBStore.usePricesMap();
   const valueHidden = PBStore.useSetting('valueHidden');
+  const fundSplits = PBStore.useCollection('fundSplits');
   const [mode, setMode] = useState('ticker');
   const [hovered, setHovered] = useState(null);
   const [openSector, setOpenSector] = useState(null);
@@ -5221,13 +5219,10 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
       // Pass the name so the resolver's last-resort classifier can place funds /
       // bonds / gold / foreign equities that the ticker maps don't cover.
       const sectorInfo = resolvePositionSector(p.ticker, p.market, sectorCache, fundamentals, nm) || {};
-      // A look-through sector mix for this instrument (ETF/fund), if the user has
-      // set one — used to split the holding across sectors below.
-      const rawW = sectorWeights && sectorWeights[priceKey(p.market, p.ticker)];
-      const splits = Array.isArray(rawW)
-        ? rawW.map(w => ({ sector: w.sector, weight: parseFloat(w.weight) }))
-              .filter(w => w.sector && isFinite(w.weight) && w.weight > 0)
-        : [];
+      // The sectors it is spread over: what the user chose, else what the app knows of
+      // the fund. Used to split the holding across sectors below.
+      const auto = DATA.fundSplit(p.ticker, p.market, { name: nm, cache: sectorCache, live: fundSplits });
+      const splits = DATA.savedSplit(p.ticker, p.market, sectorWeights) || (auto ? auto.weights : []);
       posVals.push({ ticker: p.ticker, market: p.market, value: val, name: nm, sector: sectorInfo.sector || 'Other', sectorWeights: splits });
     }
   });
@@ -5250,7 +5245,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
         const totalW = pv.sectorWeights.reduce((s, x) => s + x.weight, 0) || 1;
         pv.sectorWeights.forEach(sp => {
           const portion = pv.value * (sp.weight / totalW);
-          if (portion > 0) addToGroup(sp.sector, portion, { ...pv, value: portion, sector: sp.sector });
+          if (portion > 0) addToGroup(sp.sector, portion, { ...pv, value: portion, sector: sp.sector, part: pv.sectorWeights.length > 1 ? sp.weight / totalW * 100 : null });
         });
       } else {
         addToGroup(pv.sector, pv.value, pv);
@@ -5466,7 +5461,7 @@ function PortfolioPieChart({ positions, displayCurrency, fxRates, onOpenDetail, 
       ticker: editWeightsFor.ticker,
       market: editWeightsFor.market,
       name: editWeightsFor.name,
-      initialWeights: (sectorWeights && sectorWeights[priceKey(editWeightsFor.market, editWeightsFor.ticker)]) || null,
+      saved: sectorWeights,
       onClose: () => setEditWeightsFor(null),
       onSave: (weights) => onSetSectorWeights(priceKey(editWeightsFor.market, editWeightsFor.ticker), weights)
     }) : null
@@ -5514,6 +5509,8 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
           React.createElement("div", { className: "sh-summary-cell" },
             React.createElement("div", { className: "sh-summary-label" }, "Largest"),
             React.createElement("div", { className: "sh-summary-val" }, top ? top.ticker : "—"))),
+        sectorName === 'ETFs & Funds' && onEditWeights ? React.createElement("div", { className: "sector-note" },
+          "We don't have the sectors of ", members.length === 1 ? "this fund" : "these funds", ". Tap the pencil to add them.") : null,
         React.createElement("div", { className: "sh-list" },
           members.length === 0
             ? React.createElement("div", { className: "text-dim text-sm", style: { padding: 16, textAlign: 'center' } }, isMarket ? "No holdings in this market." : "No holdings in this sector.")
@@ -5533,6 +5530,7 @@ function SectorHoldingsPopup({ sectorName, members, sectorValue, portfolioTotal,
                     React.createElement("div", { className: "sh-row-figs" },
                       React.createElement("span", { className: "sh-row-val" + (valueHidden ? " val-blur" : "") }, fmtMoney(m.value)),
                       React.createElement("span", { className: "sh-row-wt" }, wSector.toFixed(1), "%"))),
+                  m.part != null ? React.createElement("div", { className: "sh-row-part" }, m.part.toFixed(1) + "% of this holding") : null,
                   React.createElement("div", { className: "sh-bar" },
                     React.createElement("div", { className: "sh-bar-fill", style: { width: Math.max(2, Math.min(100, wSector)) + '%' } })));
                 return React.createElement("div", {

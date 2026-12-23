@@ -28,6 +28,7 @@ const BACKUP_SKIP = new Set([
   'pb.fxRates.v1',         // refreshed from network
   'pb.fxDays.v1',          // the exchange rate on past buy days, refetched
   'pb.sectorCache.v1',     // sector classifications, refetched
+  'pb.fundSplits.v1',      // sector splits of the big indexes, worked out again monthly
   'pb.heatmap.lastgood.v1',// last-good heatmap snapshot, recomputed
   'pb.rotation.lastgood.v1',// last-good rotation aggregates + series, recomputed
   'pb.installDismissed.v2',// per-device UI nag state
@@ -990,25 +991,6 @@ async function fetchFundamentals(ticker, market, companyName, perplexityKey) {
     if (ed) merged.earningsDate = ed;
   }
   return merged;
-}
-// Lightweight sector/industry lookup for the background allocator fill — one
-// CORS-open request to stockanalysis.com (US listings). Used to self-heal any
-// holding the static map can't classify, so the dashboard stops dumping odd
-// tickers into "Other". Returns raw labels; the caller normalises them.
-async function fetchSectorStockAnalysis(ticker) {
-  try {
-    // Direct + time-boxed like fetchFundamentalsStockAnalysis (see the note
-    // there): the API is 404-dead and CORS-open again, so riding the proxy
-    // cascade only burns ~25s and shared-proxy rate limits per lookup.
-    const j = await fetchJsonDirect(`https://stockanalysis.com/api/symbol/s/${encodeURIComponent(String(ticker).toUpperCase())}/overview`);
-    const o = j && j.data ? j.data : null;
-    if (!o || !Array.isArray(o.infoTable)) return null;
-    const sector = o.infoTable.find(x => x.t === 'Sector')?.v || null;
-    const industry = o.infoTable.find(x => x.t === 'Industry')?.v || null;
-    return sector ? { sector, industry } : null;
-  } catch (_e) {
-    return null;
-  }
 }
 async function fetchPerplexityNews(ticker, market, companyName, apiKey) {
   if (!apiKey) return [];
@@ -2414,26 +2396,34 @@ function usePortfolio(fxRates) {
   const tfsaDeposits = PBStore.useCollection('tfsaDeposits');
   const setTfsaDeposits = useCallback(v => PBStore.setCollection('tfsaDeposits', v), []);
   const moneyLines = PBStore.useCollection('moneyLines');
-  // Background-resolved sectors for holdings the static map can't classify,
-  // keyed "MARKET:TICKER" → { sector, industry, at }. Persisted so the dashboard
-  // allocation stays accurate across reloads without re-fetching.
+  // What the background lookup found for holdings the ticker lists don't have, keyed
+  // "MARKET:TICKER" -> { sector, industry, name, kind, at }. Only a cache: what the USER
+  // chose is in sectorWeights below.
   const sectorCache = PBStore.useCollection('sectorCache');
   const setSectorCache = useCallback(v => PBStore.setCollection('sectorCache', v), []);
-  // Per-instrument sector breakdowns for ETFs/funds, keyed "MARKET:TICKER" →
-  // [{ sector, weight }]. When present, the allocation charts split that holding's
-  // value across these sectors (normalised) instead of dumping it into one bucket
-  // — giving a true look-through sector mix. Shared across accounts that hold the
-  // same fund (e.g. a normal + TFSA position). Future AI auto-fills this from the
-  // fund's latest MDD / fact sheet.
+  // The sectors the user chose for an instrument, keyed "MARKET:TICKER" ->
+  // [{ sector, weight }]: one row at 100% for a single sector, several for a fund. An
+  // instrument without an entry is worked out by the app (DATA.fundSplit / resolveSector).
   const sectorWeights = PBStore.useCollection('sectorWeights');
   const setSectorWeights = useCallback(v => PBStore.setCollection('sectorWeights', v), []);
+  // null = back to automatic.
   const setSectorWeightsFor = (key, weights) => {
     // Preview shows the demo book; a save there must not clear the REAL map.
     if (PBStore.getSetting('previewMode')) return { ok: false, code: 'preview-readonly' };
+    const [market, ticker] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    const keys = DATA.sectorKeys(ticker, market);   // a TFSA and a JSE holding are one instrument
     setSectorWeights(prev => {
       const next = { ...prev };
+      keys.forEach(k => { delete next[k]; });
       if (weights && weights.length) next[key] = weights;
-      else delete next[key];
+      return next;
+    });
+    // A choice saved the old way (among the looked-up sectors) goes too, or it would come back.
+    setSectorCache(prev => {
+      const old = keys.filter(k => prev[k] && !prev[k].kind);
+      if (!old.length) return prev;
+      const next = { ...prev };
+      old.forEach(k => { delete next[k]; });
       return next;
     });
   };
@@ -2639,15 +2629,11 @@ function usePortfolio(fxRates) {
       .map(({ t, deposit }) => ({ id: uid(), amount: deposit, date: t.date, note: 'Bought ' + t.ticker, source: 'purchase', ticker: t.ticker, buyId: t.id }));
     setTransactions(prev => [...prev, ...newTx]);
     if (tfsaBuys.length) setTfsaDeposits(prev => [...prev, ...tfsaBuys]);
-    // Learn any sector the user assigned to an unrecognised symbol during import,
-    // so the allocation chart classifies it from now on instead of "Other".
-    const learned = {};
+    // A sector the user picked in the review is their choice; one the app worked out isn't saved.
     for (const r of prepared) {
-      if (!r.sector) continue;
-      const s = DATA.normalizeSector(r.sector);
-      if (s && s !== 'Other') learned[priceKey(r.market, r.ticker.toUpperCase())] = { sector: s, industry: r.sector, at: Date.now() };
+      const sector = DATA.normalizeSector(r.sector);
+      if (sector !== 'Other') setSectorWeightsFor(priceKey(r.market, r.ticker.toUpperCase()), [{ sector, weight: 100 }]);
     }
-    if (Object.keys(learned).length) setSectorCache(prev => ({ ...prev, ...learned }));
     return { ok: true, code: 'positions-imported', added, merged };
   };
   // `currency`: what the price is in, when that isn't the market's (a coin bought in rand).
@@ -3331,6 +3317,7 @@ const PORTFOLIO_SCHEMA = [
   { name: 'alerts',          key: 'pb.alerts.v2',          default: [] },
   { name: 'sectorCache',     key: 'pb.sectorCache.v1',     default: {} },
   { name: 'sectorWeights',   key: 'pb.sectorWeights.v1',   default: {} },
+  { name: 'fundSplits',      key: 'pb.fundSplits.v1',      default: {} },
   // Money slices (Increment 3b): same mechanism, all four arrays. Mutator bodies
   // in usePortfolio are unchanged — they call the setter wrappers over setCollection.
   { name: 'positions',       key: 'pb.positions.v2',       default: [] },
@@ -3581,37 +3568,47 @@ function App() {
     // to (defined in index.html; absent in the verify-*.mjs harness shells).
     if (typeof window.applySplashTheme === 'function') window.applySplashTheme(theme);
   }, [theme]);
-  // Self-healing sector fill: any US holding the static classifier can't place
-  // (→ "Other") gets one lightweight stockanalysis.com lookup, normalised and
-  // persisted, so the allocation chart converges on real GICS sectors instead
-  // of a fat "Other" wedge. Already-classified or already-attempted symbols are
-  // skipped, so for most portfolios this does nothing.
+  // Look up what the app's own lists don't know: any holding, on any market, in one request.
+  // Something it can't find is asked again after a week; a request that failed, next launch.
+  const sectorAsked = useRef(new Set());
   useEffect(() => {
     const pending = positions.filter(p => {
-      if (p.market !== 'US') return false;
       const key = priceKey(p.market, p.ticker);
-      if (sectorCache[key]) return false;
-      if (DATA.findSector(p.ticker, p.market).sector !== 'Other') return false;
-      // The name classifier already places funds/bonds/gold/keyword names, so
-      // don't spend a network lookup on those — only genuinely unknown equities.
-      if (p.name && DATA.classifySectorByName(p.name) !== 'Other') return false;
-      return true;
+      const e = sectorCache[key];
+      if (p.market === 'CRYPTO' || isUnitTrustId(p.ticker) || sectorAsked.current.has(key)) return false;
+      if (e && e.sector) return false;
+      if (e && e.kind && Date.now() - (e.at || 0) < 7 * 86400000) return false;
+      return DATA.findSector(p.ticker, p.market).sector === 'Other';
     });
     if (pending.length === 0) return;
-    let alive = true;
-    (async () => {
-      for (const p of pending) {
-        if (!alive) break;
-        const got = await fetchSectorStockAnalysis(p.ticker).catch(() => null);
-        if (!alive) break;
-        setSectorCache(prev => ({
-          ...prev,
-          [priceKey(p.market, p.ticker)]: { sector: got?.sector || null, industry: got?.industry || null, at: Date.now() }
-        }));
-      }
-    })();
-    return () => { alive = false; };
+    pending.forEach(p => sectorAsked.current.add(priceKey(p.market, p.ticker)));
+    PBData.fetchSectorFacts(pending).then(found => {
+      if (!found) return;
+      const at = Date.now(), got = {};
+      pending.forEach(p => {
+        const key = priceKey(p.market, p.ticker);
+        got[key] = { sector: null, industry: null, name: null, kind: 'none', ...found[key], at };
+      });
+      setSectorCache(prev => ({ ...prev, ...got }));
+    }).catch(() => {});
   }, [positions, sectorCache, setSectorCache]);
+  // The big indexes move a point or so a month, so the split of one the user holds is worked
+  // out again when it is over 30 days old. Not in the first seconds: prices come first.
+  const splitsAsked = useRef(new Set());
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      const live = PBStore.getCollection('fundSplits');
+      const ids = new Set(positions.map(p => DATA.fundSplit(p.ticker, p.market, { name: p.name || resolveTickerName(p.ticker, p.market, PBStore.getPrices()[priceKey(p.market, p.ticker)]), cache: PBStore.getCollection('sectorCache'), live }))
+        .filter(f => f && PBContent.FUND_SPLITS[f.id].tv && Date.now() - Date.parse(f.asOf) > 30 * 86400000).map(f => f.id));
+      for (const id of ids) {
+        if (splitsAsked.current.has(id)) continue;
+        splitsAsked.current.add(id);
+        const w = await PBData.fetchIndexSplit(PBContent.FUND_SPLITS[id], PBContent.SPLIT_SECTORS, DATA.sectorOfTvSymbol).catch(() => null);
+        if (w) PBStore.setCollection('fundSplits', prev => ({ ...prev, [id]: { asOf: PBCore.localDateKey(), w } }));
+      }
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [positions]);
   // Persist any sector learned from an opened stock's fundamentals (Yahoo /
   // stockanalysis / Perplexity). This is how international holdings the static
   // map and the US-only background fill can't reach get permanently classified
@@ -3621,9 +3618,10 @@ function App() {
     positions.forEach(p => {
       const key = priceKey(p.market, p.ticker);
       if (sectorCache[key] && sectorCache[key].sector) return;
+      if (DATA.findSector(p.ticker, p.market).sector !== 'Other') return;   // the lists already know it
       const fund = fundamentalsByTicker[key]?.data;
       if (fund && fund.sector && DATA.normalizeSector(fund.sector) !== 'Other') {
-        updates[key] = { sector: fund.sector, industry: fund.industry || null, at: Date.now() };
+        updates[key] = { name: null, ...sectorCache[key], sector: fund.sector, industry: fund.industry || null, kind: 'stock', at: Date.now() };
       }
     });
     if (Object.keys(updates).length) setSectorCache(prev => ({ ...prev, ...updates }));
@@ -4243,10 +4241,7 @@ function App() {
     existing: posModalEditId ? positions.find(p => p.id === posModalEditId) : null,
     defaultMarket: posModalDefaultMarket,
     displayCurrency: displayCurrency,
-    initialSectorWeights: (() => {
-      const ex = posModalEditId ? positions.find(p => p.id === posModalEditId) : null;
-      return ex ? (sectorWeights[priceKey(ex.market, ex.ticker)] || null) : null;
-    })(),
+    sectorWeights: sectorWeights,
     transactions: transactions, contributions: contributions, fxRates: fxRates,
     onClose: () => setPosModalOpen(false),
     onSave: (data, quote) => {
@@ -4271,17 +4266,8 @@ function App() {
         setPosModalOpen(false);
         return;
       }
-      // Remember the sector the user confirmed/picked so the allocation chart uses
-      // it (same learned-cache path the import flow writes to).
-      if (data.sector) {
-        const s = DATA.normalizeSector(data.sector);
-        if (s && s !== 'Other') setSectorCache(prev => ({ ...prev, [priceKey(data.market, data.ticker)]: { sector: s, industry: data.sector, at: Date.now() } }));
-      }
-      // Persist the fund's sector breakdown (keyed by instrument, shared across
-      // accounts holding the same fund). Empty clears it -- but only from the EDIT
-      // form, which is seeded with the stored split. "Add holding" always opens
-      // with empty rows, so topping up a fund you already hold that way used to
-      // silently erase its look-through breakdown.
+      // The sectors the user chose; none means automatic. "Add holding" starts out automatic, so
+      // topping up a fund that way must not clear a split it already has.
       if (posModalEditId || (data.sectorWeights && data.sectorWeights.length))
         setSectorWeightsFor(priceKey(data.market, data.ticker), data.sectorWeights || null);
       setPosModalOpen(false);
@@ -4749,32 +4735,9 @@ const PriceBlock = React.memo(function PriceBlock(_ref5) {
 });
 // PortfolioLineChart (+ CHART_MONTHS / chartDayLabel / buildTimeAxisTicks axis helpers) moved to
 // pb-views.js (Phase 4 inc 24) as DashboardView's single-caller growth-chart subtree.
-// Resolve a held position to a canonical sector. Prefers a live/cached
-// classification — the persisted background fill or an opened-stock fundamentals
-// fetch — over the static map, so the allocation chart reflects real GICS
-// sectors and keeps "Other" to genuinely unknown symbols only.
+// The one sector of a holding that isn't a fund with a split. The rules are in data.js.
 function resolvePositionSector(ticker, market, sectorCache, fundamentals, name) {
-  const key = priceKey(market, ticker);
-  const cached = sectorCache && sectorCache[key];
-  if (cached && cached.sector) {
-    const s = DATA.normalizeSector(cached.sector);
-    if (s !== 'Other') return { sector: s, industry: cached.industry || s };
-  }
-  const fund = fundamentals && fundamentals[key] && fundamentals[key].data;
-  if (fund && fund.sector) {
-    const s = DATA.normalizeSector(fund.sector);
-    if (s !== 'Other') return { sector: s, industry: fund.industry || s };
-  }
-  const found = DATA.findSector(ticker, market);
-  if (found.sector !== 'Other') return found;
-  // Final fallback: read the instrument's display name. Catches funds, bonds,
-  // gold, crypto, REITs and keyword-bearing foreign equities the maps miss, so
-  // the allocation chart converges to ~zero "Other".
-  if (name) {
-    const byName = DATA.classifySectorByName(name);
-    if (byName && byName !== 'Other') return { sector: byName, industry: byName };
-  }
-  return found;
+  return DATA.resolveSector(ticker, market, { cache: sectorCache, fundamentals, name });
 }
 // SectorAllocationModal moved to pb-modals.js (Phase 4 inc 11).
 // SectorWeightRows moved to pb-modals.js (Phase 4 inc 31) — it now lives beside its only callers

@@ -310,13 +310,9 @@ const fnBody = (name) => {
   return next < 0 ? rest : rest.slice(0, next);
 };
 const saFund = fnBody('fetchFundamentalsStockAnalysis');
-const saSector = fnBody('fetchSectorStockAnalysis');
 ok('fetchFundamentalsStockAnalysis exists', !!saFund);
-ok('fetchSectorStockAnalysis exists', !!saSector);
 ok('fetchFundamentalsStockAnalysis does NOT ride the proxy chain', !!saFund && !saFund.includes('fetchViaProxies'));
-ok('fetchSectorStockAnalysis does NOT ride the proxy chain', !!saSector && !saSector.includes('fetchViaProxies'));
 ok('fetchFundamentalsStockAnalysis uses the time-boxed direct fetch', !!saFund && saFund.includes('fetchJsonDirect('));
-ok('fetchSectorStockAnalysis uses the time-boxed direct fetch', !!saSector && saSector.includes('fetchJsonDirect('));
 const directHelper = fnBody('fetchJsonDirect');
 ok('fetchJsonDirect helper exists and aborts on a timer', !!directHelper && directHelper.includes('AbortController') && directHelper.includes('setTimeout'));
 
